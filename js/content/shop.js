@@ -16,11 +16,11 @@ export const TILES = { max: 4, first: 300, more: 150, upgrade: [400, 800], level
    Relics with a one-time effect (onPick) are never lost. An outcome that cannot happen becomes `otherwise`. */
 export const GAMBLE = { first: 150, more: 50, perWave: 3 };
 export const OUTCOMES = [
-  { id: 'relic',   chance: 43, text: 'A random relic' },
-  { id: 'nothing', chance: 20, text: 'Nothing' },
+  { id: 'relic',   chance: 11, text: 'A random relic' },
+  { id: 'nothing', chance: 57, text: 'Nothing' },
   { id: 'lose',    chance: 15, text: 'You lose a random relic', otherwise: 'nothing' },
   { id: 'jackpot', chance: 10, text: 'Jackpot: 4 times what you paid' },
-  { id: 'two',     chance: 7,  text: 'Two random relics' },
+  { id: 'two',     chance: 2,  text: 'Two random relics' },
   { id: 'curse',   chance: 5,  text: 'Cursed: the next wave has +30% life but pays double gold', otherwise: 'nothing' }
 ];
 export const JACKPOT = 4;

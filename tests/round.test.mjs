@@ -170,5 +170,5 @@ test('ultimate texts: damage of its own shows as a number; "x2 damage" only for 
 
 test('every relic has an icon', () => {
   for (const r of RELICS) assert.ok(existsSync(new URL('../assets/' + relicIcon(r.name) + '.png', import.meta.url)), r.name);
-  assert.equal(relicIcon('Four-leaf clover'), 'relic_four_leaf_clover');
+  assert.equal(relicIcon('Sharpened rounds'), 'relic_sharpened_rounds');
 });

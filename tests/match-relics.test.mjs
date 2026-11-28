@@ -145,3 +145,9 @@ test('the Collector legendary: a match relic that would count twice is twice as 
   assert.equal(p.relics.length, 3); assert.equal(p.relics[2].k, 2); recalc(w);
   assert.equal(p.gs.bountyBoard, 1, 'Bounty Board at double strength');
 });
+
+test('the gamble gives 0.15 relics on average (11% one, 2% two)', async () => {
+  const { OUTCOMES } = await import('../js/content/shop.js');
+  const c = id => OUTCOMES.find(o => o.id === id).chance / 100;
+  assert.ok(near(c('relic') + 2 * c('two'), 0.15)); assert.equal(OUTCOMES.reduce((a, o) => a + o.chance, 0), 100);
+});

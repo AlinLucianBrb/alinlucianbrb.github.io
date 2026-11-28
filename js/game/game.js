@@ -62,7 +62,7 @@ function newRun(resumeLog = null) {
   w = playerView(world, me);
   net = !c ? null : c.isHost ? createHost({ world, transport: c.transport, me })
     : createGuest({ world, transport: c.transport, me, onDesync: () => netBanner('Out of step with the host: what you see may differ a little.') });
-  coopInfo = c ? { names: c.config.players.map(p => p.name), me } : null; netDead = false; netBanner('');
+  coopInfo = c ? { names: c.config.players.map(p => p.name), me, host: !!c.isHost, direct: c.transport.direct || null } : null; netDead = false; netBanner('');
   w.ev.on('end', ({ won }) => finish(current, won));
   w.ev.on('crit', ({ enemy }) => { if (w.fx && !calm()) addImpact(v.vfx, 'fx_crit', enemy, 0.75, 0.45); });   /* a burst of hot streaks on critical hits */
   w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) addImpact(v.vfx, 'fx_impact_physical', enemy, 0.9, 0.35); });

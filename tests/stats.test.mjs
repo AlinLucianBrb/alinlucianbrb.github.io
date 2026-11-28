@@ -112,11 +112,7 @@ test('relic luck shifts the odds toward rarer relics', async () => {
   assert.equal(count(0), 400); assert.ok(count(1) > 1500);
 });
 
-test('Four-leaf clover still gives relic luck, but match relics have no rarity: every offer is the same', async () => {
-  const { createWorld, recalc } = await import('../js/engine/world.js');
-  const { apply } = await import('../js/engine/commands.js');
-  const w = createWorld({ seed: 3 }); w.gold = 1e9;
-  w.mods.push(...R('Four-leaf clover').mods(4).map(m => ({ ...m, source: 'x', ri: 0 }))); recalc(w);
-  assert.ok(Math.abs(w.gs.relicLuck - 0.3) < 1e-9, 'Epic clover: +30% luck');
-  apply(w, { type: 'buyRelic' }); assert.ok(w.pick.offers.every(o => o.ri === 0));
+test('Four-leaf clover is gone: no relic gives relic luck any more', () => {
+  assert.ok(!RELICS.some(r => r.name === 'Four-leaf clover'));
+  assert.ok(!RELICS.some(r => r.mods && r.mods(1).some(m => m.stat === 'relicLuck')));
 });

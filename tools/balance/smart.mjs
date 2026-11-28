@@ -69,7 +69,6 @@ export function offerValue(w, o, p = w.players[0]) {
       case 'Reinforced gate': return (w.lives < 10 ? 6 : 1.5) * m;
       case 'Prospector': return 3 * m * left;
       case 'Tax collector': case 'Compound interest': return 2.5 * m * left;
-      case 'Four-leaf clover': return 1.2 * m * left;
       default: return m;
     }
   }

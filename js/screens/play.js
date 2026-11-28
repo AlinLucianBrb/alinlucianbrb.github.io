@@ -10,6 +10,7 @@ import { rewardBonus } from '../content/talents.js';
 import { bus } from '../core/bus.js';
 import { state } from '../core/state.js';
 import { coop, closeLobby, seatOf } from '../net/session.js';
+import { directTransport, useDirect } from '../net/direct.js';
 import { leaveLobby } from '../services/api.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -70,9 +71,11 @@ export default {
       return { text, node: n || stones ? lootRow(drops, stones, { run: id, rerolls }) : null, milestone: actMilestone(before.levels_cleared, profile.levels_cleared) };
     }
     const seat = config && seatOf(config, uid);
+    /* A private lobby (friends) plays over direct connections, with the lobby's channel as the fallback (js/net/direct.js). */
+    if (config && coop.channel && useDirect(lobby) && !coop.direct) coop.direct = directTransport(coop.channel, { me: uid, host: config.host, seats: config.players.map(p => p.uid) });
     startGame({
       stage, talents: state.profile.talents || [], lineup: state.profile.lineup, items: equipped, paths: activePaths(stage), shop: inMatch('shop', state.profile.levels_cleared, stage), matchEffects: inMatch('effects', state.profile.levels_cleared, stage), maxSpeed: maxSpeed(state.profile.levels_cleared, endless, stage), onRunEnd, resume: saved ? saved.log : null,
-      coop: config ? { config, ...seat, transport: coop.channel || offlineChannel() } : null,
+      coop: config ? { config, ...seat, transport: coop.direct || coop.channel || offlineChannel() } : null,
       onRunStart: () => { runId = null; if (!config) clearRun(uid); starting = register(); },
       onExit: () => { if (!config) clearRun(uid); bus.emit('nav', { to: 'menu' }); },   /* quitting gives the run up (co-op: leaves the match) */
       onNext: () => bus.emit('nav', { to: 'levels', params: { stage: stage + 1 } })   /* choose heroes for the next level */

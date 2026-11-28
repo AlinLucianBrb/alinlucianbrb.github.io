@@ -239,6 +239,13 @@ let coop = null;
 export function setCoop(info) {
   coop = info; const bar = $('coopBar');
   bar.hidden = !info; bar.textContent = ''; bar._k = '';
+  /* How the match travels: direct connections (a private lobby) or the server (js/net/direct.js). */
+  if (!bar._tip) (bar._tip = true, bindTip(bar, () => {
+    const n = coop && coop.direct ? coop.direct() : null, others = coop ? coop.names.length - 1 : 0;
+    return { title: 'Connection', lines: n === null ? ['Through the server. Public lobbies always play this way, so nobody sees your IP address.']
+      : [coop.host ? 'Direct to ' + n + ' of ' + others + ' players.' : n ? 'Direct to the host.' : 'Through the server (a direct connection could not be made).',
+        { text: 'Private lobbies connect directly, with the server as the fallback.', color: '#ab9f8a' }] };
+  }));
   $('playOnPickRow').hidden = !!info;   /* co-op matches never wait for a relic choice (also on the Settings screen) */
   $('spd').title = info && info.me !== undefined ? 'Game speed (the host sets it)' : 'Game speed';
 }

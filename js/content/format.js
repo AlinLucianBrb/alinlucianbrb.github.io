@@ -7,7 +7,7 @@ export function fmtMod(m) {
   if (GLOBAL_EFFECTS[m.stat]) return GLOBAL_EFFECTS[m.stat](m.value);
   const f = x => +x.toFixed(2), label = (STAT_LABELS[m.stat] || m.stat).toLowerCase().replace(/ \(multiplier\)$/, '');
   /* Stats that are shares (chances, penetration, crit damage, relic luck) read as percentages: "+10% crit damage". */
-  const pct = /Chance$|Pen$|^critDamage$|^relicLuck$|^interest$|^itemRarity$/.test(m.stat), sign = m.value < 0 ? '−' : '+', v = Math.abs(m.value);
+  const pct = /Chance$|Pen$|^critDamage$|^interest$|^itemRarity$/.test(m.stat), sign = m.value < 0 ? '−' : '+', v = Math.abs(m.value);
   /* A modifier for some heroes only (a tag such as melee or fire): "+3% melee damage", "+2% cast speed for spell heroes". */
   const tag = Array.isArray(m.scope) && m.scope.length === 1 && m.scope[0] !== 'all' ? m.scope[0] : null;
   const named = tag && m.stat === 'damage' ? tag + ' damage' : tag && !label.includes(tag) ? label + ' for ' + tag + ' heroes' : label;

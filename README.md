@@ -52,6 +52,7 @@ js/game/                   the browser shell around the engine
 js/net/                    co-op
   lockstep.js              keeps every player's game in step (host and guests)
   channel.js               a lobby's live channel (Supabase Realtime: messages and who is here)
+  direct.js                direct connections between the players (WebRTC) for private lobbies, with the channel as the fallback
   session.js               the lobby this browser is in, shared by the Lobby and Play screens
 
 assets/                    the pixel art the game loads (built by python3 art/build.py; do not edit by hand)
@@ -97,6 +98,7 @@ A solo run is kept on this browser every few seconds and when the page is hidden
 - **Rewards:** each player saves their own run, with their own talents' bonuses and drops. The level only has to be unlocked for the host, so friends can bring someone along; a level you clear in co-op unlocks the next one for you only if it was your next level.
 - **Leaderboards:** one tab per mode (Solo, 2, 3 and 4 players), each with its own records.
 - **How it stays in step:** every game runs the same deterministic engine, and only commands travel (Supabase Realtime, on the lobby's channel). The host's game is the clock: it applies everyone's commands and sends them, with the tick each happened on, to the others, who never run ahead of the host. To balance Realtime traffic (Supabase limits messages per second for the whole project) against delay, it sends 3 times a second, plus an early turn as soon as someone acts, so a guest's command comes straight back. The other players' games play smoothly about half a second behind the host, so a guest's own clicks take effect about 0.5 s later; until then they show as pending (a faded hero where you placed or moved it, Ready already pressed, the relic button busy). The numbers are `TURN_MS` and `IDLE_MS` in `js/net/lockstep.js`. Every few seconds a fingerprint of the world goes along, so a guest notices if it ever falls out of step. A lost message is asked for again. Realtime is on by default in Supabase; nothing to set up.
+- **Direct connections (private lobbies):** in a lobby with a password (friends), the players' browsers connect to each other directly (WebRTC, `js/net/direct.js`): the host links to each guest, and the match's messages go over those links instead of Supabase, so a match costs Supabase only the few messages that set the links up. A player whose network blocks direct connections plays through Supabase as before, without anyone noticing. Public lobbies always go through Supabase, because a direct connection shows each player the others' IP addresses. What arrives over a direct link is checked (JSON, small enough, an event that side may send), and a guest's commands are stamped with that guest's own seat, so nobody can act for someone else. Hover the players' bar at the top of a match to see how it is connected.
 
 ## Tests and the balance bot
 - `npm test` runs everything (needs Node 22). Tests cover the random numbers, stat math, talents, every command, each hero's behavior, enemies and waves, winning and losing, replays, the browser shell on a fake page, and checks that the SQL files still match the game rules (wave counts, rewards, timings, talent trees). GitHub runs them on every push.
@@ -232,6 +234,25 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## Co-op: private lobbies play over direct connections (Nov 28, v0.82.0)
+- In a private lobby (with a password) the players' games now connect to each other directly (WebRTC) and the match's
+  messages go over those links, not through Supabase Realtime. Setting up takes about 7 messages per player; after that the
+  match sends nothing through Supabase, so co-op no longer eats into the project's Realtime message allowance.
+- If a direct connection cannot be made (some office and mobile networks block them), that player's match goes through
+  Supabase as before; the others stay direct.
+- Public lobbies still go through Supabase: a direct connection would show each player the others' IP addresses.
+- Safety: messages over a direct link are checked and dropped if wrong; a guest can only act as itself (its commands are
+  stamped with its own seat); the host takes no turns and a guest no commands from anyone.
+- Hover the players' bar at the top of a co-op match to see whether it is direct or through the server.
+- **SQL:** no change. Rules: no change (`ENGINE_VERSION` stays 45).
+
+## Four-leaf clover removed, the gamble gives fewer relics (Nov 28, v0.81.1)
+- **Four-leaf clover** is gone: its relic luck only made rarer relics likelier, and match relics have no rarity. Old
+  items that still have it already showed it as "no longer works on gear".
+- **The gamble** now gives 0.15 relics on average (was about 0.57): a random relic 11% (was 43%), two relics 2% (was 7%),
+  nothing 57% (was 20%). Buying relics is the way to get the one you want; the gamble is a long shot.
+- **SQL:** no change. Rules change: `ENGINE_VERSION` 45.
 
 ## Match relics: fewer, build-defining, no rarity (Nov 28, v0.81.0)
 - The match offers a new list of **27 relics** (`js/content/match-relics.js`) that change how a build plays instead of
