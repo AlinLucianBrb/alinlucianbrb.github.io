@@ -6,6 +6,7 @@ import { replay, resume, exportLog } from '../js/engine/replay.js';
 import { playRun } from '../tools/bot.mjs';
 import { suites, RELIC_SETUP, formTeams, relicTeams, relicApplies } from '../tools/balance/suites.mjs';
 import { RELICS } from '../js/content/data.js';
+import { MATCH_RELICS } from '../js/content/match-relics.js';
 import { analyze, progress } from '../tools/balance/analyze.mjs';
 import { buildReport } from '../tools/balance/report.mjs';
 import { gearFor } from '../tools/balance/gear.mjs';
@@ -47,15 +48,18 @@ test('every team of three heroes with every form combination is tested', () => {
   assert.equal(suites({ seeds: 1 }).filter(j => j.suite === 'comps').length, 2268);
 });
 
-test('every relic is tested on teams it does something for, each with a no-relic twin', () => {
+test('every match relic is tested on teams it does something for, each with a no-relic twin', () => {
   const jobs = suites({ seeds: 1 }).filter(j => j.suite === 'relics');
-  for (const rel of RELICS) {
+  for (const rel of MATCH_RELICS) {
     const mine = jobs.filter(j => j.relic === rel.name);
     assert.ok(mine.length > 0, rel.name);
     for (const j of mine) assert.ok(jobs.some(b => !b.relic && b.team === j.team && b.seed === j.seed), rel.name + ' twin');
   }
-  const pact = RELICS.find(r => r.name === 'Dark pact');
-  assert.ok(relicTeams(pact).every(t => relicApplies(pact, t)));
+  /* the offers' rules hold: Conductor goes to fire and lightning teams, Swarm to Summoner teams */
+  const cond = MATCH_RELICS.find(r => r.name === 'Conductor'), swarm = MATCH_RELICS.find(r => r.name === 'Swarm');
+  assert.ok(relicTeams(cond).every(t => relicApplies(cond, t) && t.forms.some(f => /fire|alchemist|infernalist|heretic/.test(f))));
+  assert.ok(relicTeams(swarm).every(t => t.forms.includes('summoner')));
+  assert.ok(jobs.every(j => !j.relic || j.opts.startRelics.length === 1), 'one copy: a match relic has no duplicates');
 });
 
 test('analysis and report work on synthetic results', () => {
@@ -66,10 +70,10 @@ test('analysis and report work on synthetic results', () => {
     run({ suite: 'comps', ids: ['warrior', 'mage', 'warlock'], forms: ['berserker', 'firemage', 'occult'], stage: 4, cleared: 29.5 }),
     run({ suite: 'comps', ids: ['warrior', 'mage', 'warlock'], forms: ['berserker', 'firemage', 'summoner'], stage: 4, cleared: 28 }),
     run({ suite: 'relics', relic: null, team: 'a,b,c', forms: ['berserker', 'firemage', 'occult'] }),
-    run({ suite: 'relics', relic: 'Keen edge', cleared: 12, team: 'a,b,c', forms: ['berserker', 'firemage', 'occult'] }),
+    run({ suite: 'relics', relic: 'Executioner', cleared: 12, team: 'a,b,c', forms: ['berserker', 'firemage', 'occult'] }),
     run({ suite: 'gear', level: 1, gear: 'none' })] };
   const o = analyze(data);
-  assert.ok(o.forms.some(f => f.form === 'berserker') && o.relics.find(r => r.name === 'Keen edge').effect > 0);
+  assert.ok(o.forms.some(f => f.form === 'berserker') && o.relics.find(r => r.name === 'Executioner').effect > 0);
   assert.ok(progress({ stage: 1, won: true, waves: 15, lives: 20 }) > 1);
   const html = buildReport(data, null);
   assert.match(html, /<!DOCTYPE html>/i);

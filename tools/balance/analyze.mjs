@@ -12,7 +12,8 @@
    team; semi-supports, a quarter alone and three quarters value as a partner; supports, value as a partner only.
    Team values map to the 0-100 scale with 0 points at 50 and TEAM_SCALE points at 0 or 100.
    Synergy of a pair: how much better (or worse) the teams with both do than their two team values add up to. */
-import { HEROES, RELICS, STAGES } from '../../js/content/data.js';
+import { HEROES, STAGES } from '../../js/content/data.js';
+import { MATCH_RELICS } from '../../js/content/match-relics.js';
 import { RELIC_SETUP, FORM_SETUP, COMP_SETUP, GEAR_STAGE, PROGRESSION, TARGET } from './suites.mjs';
 import { roleOf, SOLO_WEIGHT } from './roles.mjs';
 const SOLO = FORM_SETUP.solo;
@@ -136,7 +137,7 @@ export function analyze(data) {
   out.relicSetup = RELIC_SETUP;
   out.relicBase = { progress: r1((mean(B.map(r => r.p)) ?? 0) * 100), wave: r1(mean(B.map(r => r.waves))), win: pct(B.map(r => r.won)), teams: new Set(B.map(r => r.team)).size };
   const picks = runs.filter(r => r.suite !== 'relics' && r.relics);
-  out.relics = RELICS.map(rel => {
+  out.relics = MATCH_RELICS.map(rel => {
     const rs = R.filter(r => r.relic === rel.name && base.has(r.team + '#' + r.seed)), d = rs.map(r => r.p - base.get(r.team + '#' + r.seed).p);
     const n = picks.reduce((a, r) => a + r.relics.filter(x => x.name === rel.name).length, 0);
     return { name: rel.name, applies: rs.length > 0, teams: [...new Set(rs.map(r => (r.forms || []).map(formName).join(', ')))], effect: d.length ? r1(mean(d) * 100) : null,

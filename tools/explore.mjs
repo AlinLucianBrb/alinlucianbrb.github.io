@@ -22,6 +22,7 @@ import { createWorld, step } from '../js/engine/world.js';
 import { apply, COMMANDS } from '../js/engine/commands.js';
 import { exportLog, replay, resume } from '../js/engine/replay.js';
 import { hashWorld } from '../js/engine/hash.js';
+import { cloneWorld } from '../js/engine/snapshot.js';
 import { gearFor, GEAR_TIERS } from './balance/gear.mjs';
 import { spotsFor } from './balance/smart.mjs';
 
@@ -181,7 +182,10 @@ export function exploreMatch(cfg, d, cov = newCoverage(), { maxTicks = 60 * 60 *
 
   let stuck = 0, retired = false;
   const retireAt = w.stage.endless && !coop && d.chance(0.8) ? w.wave + 1 + d.int(4) : Infinity;   /* most solo endless runs retire */
+  /* Copies of the match (snapshot.js) at two random moments: each must end exactly like the match itself. */
+  const copyAt = [d.int(60 * 60 * 6), d.int(60 * 60 * 20)], copies = [];
   while (w.phase !== 'over' && w.tick < maxTicks) {
+    if (copyAt.includes(w.tick)) try { copies.push(cloneWorld(w)); } catch (e) { problem('copying the match threw: ' + e.message, { stack: String(e.stack).split('\n').slice(0, 4).join(' | ') }); }
     if (w.tick % every === 0 || w.phase === 'build') for (let p = 0; p < w.players.length; p++) play(p);
     if (w.wave >= retireAt && w.phase !== 'over' && !retired) { retired = true; act({ type: 'retire' }, 0); }
     for (const e of w.enemies) bump(cov.enemies, e.type, 0);
@@ -200,6 +204,15 @@ export function exploreMatch(cfg, d, cov = newCoverage(), { maxTicks = 60 * 60 *
     if (hashWorld(r) !== h) problem('the replay ends differently (tick ' + r.tick + ' vs ' + w.tick + ')');
     if (w.phase !== 'over') { const s = resume(log); if (hashWorld(s) !== h) problem('resuming the run ends differently'); }
   } catch (e) { problem('replaying threw: ' + e.message, { stack: String(e.stack).split('\n').slice(0, 4).join(' | ') }); }
+  for (const c of copies) try {
+    const t0 = c.tick, cmds = w.log.commands.filter(x => x.t >= t0); let i = 0;
+    while (c.tick < w.tick || i < cmds.length) {
+      while (i < cmds.length && cmds[i].t <= c.tick) { const { t, ...cmd } = cmds[i++]; apply(c, cmd); }
+      if (c.tick >= w.tick || (!step(c) && (i >= cmds.length || cmds[i].t > c.tick))) break;
+    }
+    cov.copies = (cov.copies || 0) + 1;
+    if (hashWorld(c) !== hashWorld(w)) problem('a copy of the match (made at tick ' + t0 + ') ends differently');
+  } catch (e) { problem('playing a copy on threw: ' + e.message, { stack: String(e.stack).split('\n').slice(0, 4).join(' | ') }); }
   return { cov, world: w, me };
 }
 
@@ -225,6 +238,7 @@ export function missing(cov) {
 export function report(cov) {
   const cat = catalog(), lines = [], pct = (k, o) => Math.round(100 * cat[k].filter(x => o[x]).length / cat[k].length) + '% (' + cat[k].filter(x => o[x]).length + '/' + cat[k].length + ')';
   lines.push('Explorer: ' + cov.matches + ' matches (' + Object.entries(cov.modes).map(([k, v]) => v + ' ' + k).join(', ') + '), ' + cov.waves + ' waves, ' + Math.round(cov.ticks / 3600) + ' game minutes');
+  lines.push('Copies of a match played on: ' + (cov.copies || 0));
   lines.push('', 'Problems: ' + (cov.problems.length ? cov.problems.length : 'none'));
   const seen = new Map(); for (const p of cov.problems) { const k = p.what.replace(/#\d+/g, '#').replace(/-?\d+(\.\d+)?(e[-+]?\d+)?/g, 'N'); if (!seen.has(k)) seen.set(k, { n: 0, first: p }); seen.get(k).n++; }
   for (const [, { n, first }] of seen) lines.push('  ' + n + 'x ' + first.what + '  [stage ' + first.stage + ', seed ' + first.seed + ', ' + first.players + ' player(s), wave ' + first.wave + ']' + (first.stack ? '\n      ' + first.stack : ''));

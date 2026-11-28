@@ -18,6 +18,7 @@ export function createRng(seed) {
     next,
     int: n => Math.floor(next() * n),
     fork: label => createRng(hashSeed(seed0 + ':' + label)),
-    get state() { return a; }
+    get state() { return a; },
+    restore(state) { a = state >>> 0; }   /* a copied match (snapshot.js) carries on from the same point */
   };
 }

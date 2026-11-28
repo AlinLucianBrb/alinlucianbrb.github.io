@@ -3,9 +3,14 @@
      already placed cover counts less (each extra hero on a stretch adds less), so the team spreads along the path and
      no hero is left where the others have already killed everything (heroes that may stand on the path, the Archangel
      and the Crusader, can take path tiles too);
-   - which relic: each offer is valued by how much it raises the team's damage per second (power()) or, for the economy and
-     the gate, by what it is worth for the rest of the run;
-   - which form: a look ahead. The run so far is replayed into copies of the world (resume), each copy evolves the hero
+   - which relic: a match relic by what it does for this team (matchRelicValue: an element's relic by the share of the damage
+     of that element, a placement relic by where the heroes stand, gold relics by how much of the run is left); an old stat
+     relic (starting relics) by how much it raises the team's damage per second (power()); a poor offer is rerolled while
+     rerolls are free or cheap, and a relic that does nothing for the team is banished while there are banishes;
+   - legendaries and match effects by what they do for the team (legendaryValue, effectValue), none when every effect hurts;
+   - the shop (when the player has it): a Greed tile under the hero that kills the most, upgraded when gold is plentiful,
+     and a summoned boss when the last waves cost no lives;
+   - which form (and which level-30 upgrade): a look ahead. The match is copied (cloneWorld), each copy evolves the hero
      into one form and plays on through the next boss wave (if one comes within LOOKAHEAD.bossWithin waves) or for
      LOOKAHEAD.seconds; the copy that lost the fewest lives, killed its boss and dealt the most damage (damage to bosses
      counting LOOKAHEAD.bossWeight times) wins, so a form that clears crowds but cannot kill bosses is not picked;
@@ -15,8 +20,8 @@
      overlap the path inside theirs, a blessing aura (Incantation) and the forms that help the heroes
      around them (Gospel's energy) among as many heroes as possible; they are checked again after every evolution, since
      the others move too. */
-import { T, COLS, ROWS, RARITIES } from '../../js/content/data.js';
-import { resume, exportLog } from '../../js/engine/replay.js';
+import { T, COLS, ROWS, RARITIES, nextStep } from '../../js/content/data.js';
+import { cloneWorld } from '../../js/engine/snapshot.js';
 import { step } from '../../js/engine/world.js';
 import { apply } from '../../js/engine/commands.js';
 import { affected } from '../../js/engine/stats.js';
@@ -60,8 +65,92 @@ export function dps(w, h) {
 }
 export const power = (w, p = w.players[0]) => w.heroes.filter(h => (h.owner || 0) === p.i).reduce((a, h) => a + dps(w, h), 0);
 
+/* ---- Match relics, legendaries and match effects: what each is worth to this team now, in "percent of the team's damage"
+   (gold and lives are turned into the same scale). Rough on purpose: enough to tell a relic that fits the build from one that
+   does nothing for it. ---- */
+const START = new WeakMap();   /* the lives a run started with (livesLost) */
+export const noteStart = w => { if (!START.has(w)) START.set(w, w.lives); };
+export const livesLost = w => Math.max(0, (START.get(w) ?? w.lives) - w.lives);
+const mineOf = (w, p) => w.heroes.filter(h => (h.owner || 0) === p.i && !h.echoOf);
+/* The share of the player's damage from heroes with any of these tags (0 to 1). */
+export function share(w, p, tags) {
+  const hs = mineOf(w, p), all = hs.reduce((a, h) => a + dps(w, h), 0) || 1;
+  return hs.filter(h => tags.some(t => h.def.tags.includes(t))).reduce((a, h) => a + dps(w, h), 0) / all;
+}
+const heroShare = (w, p, h) => { const all = mineOf(w, p).reduce((a, x) => a + dps(w, x), 0) || 1; return h ? dps(w, h) / all : 0; };
+const AILMENT_TAGS = ['fire', 'cold', 'lightning', 'toxic', 'shadow'];
+const tileDist = (a, b) => Math.max(Math.abs(a.cx - b.cx), Math.abs(a.cy - b.cy));
+function nearestTo(w, p, [cx, cy]) { let best = null, d = Infinity; for (const h of mineOf(w, p)) { const k = (h.cx - cx) ** 2 + (h.cy - cy) ** 2; if (k < d) { d = k; best = h; } } return best; }
+const avgCrit = (w, p) => { const hs = mineOf(w, p); return hs.length ? hs.reduce((a, h) => a + Math.min(1, h.s.critChance || 0), 0) / hs.length : 0; };
+const runLeft = w => Math.max(0, 1 - w.wave / w.maxWave);
+
+export function matchRelicValue(w, r, p = w.players[0]) {
+  const hs = mineOf(w, p), n = Math.max(1, hs.length), L = runLeft(w);
+  switch (r.name) {
+    case 'Wildfire': return 25 * share(w, p, ['fire']);
+    case 'Conductor': return 60 * Math.min(share(w, p, ['fire']), share(w, p, ['lightning']));
+    case 'Permafrost': return 18 * share(w, p, ['cold']);
+    case 'Rot': return 30 * share(w, p, ['toxic']) * (share(w, p, ['shadow']) > 0 ? 1 : 0);
+    case 'Cruel Streak': return 4 * 0.7 * AILMENT_TAGS.filter(t => share(w, p, [t]) > 0).length;
+    case 'Hex Mark': return 12 * (n - 1) / n * 0.8;
+    case 'Chain reaction': return 50 * avgCrit(w, p);
+    case 'Momentum': return 7;
+    case 'Opening Volley': return 8;
+    case 'Executioner': return 11;
+    case 'Ambush': return 6;
+    case 'Lone wolf': return 6 * hs.filter(h => !hs.some(o => o !== h && tileDist(o, h) <= 3)).reduce((a, h) => a + heroShare(w, p, h), 0);
+    case 'Brotherhood': return 25 * hs.reduce((a, h) => a + heroShare(w, p, h) * hs.filter(o => o !== h && tileDist(o, h) <= 1).length, 0);
+    case 'Vanguard': return 20 * heroShare(w, p, nearestTo(w, p, w.path[0]));
+    case 'Rear Guard': return 20 * heroShare(w, p, nearestTo(w, p, w.path[w.path.length - 1]));
+    case 'Overflow': return 4 * (n - 1);
+    case 'Afterglow': return 8;
+    case 'Battery': return 5;
+    case 'Encore': return 8;
+    case 'Swarm': return 15 * share(w, p, ['minion']);
+    case 'Alpha': return 12 * share(w, p, ['minion']);
+    case 'Last stand': return 2 + 3 * Math.max(0, 10 - w.lives);
+    case 'Hazard Pay': return 3 * L + Math.min(6, livesLost(w));
+    case 'Reckless': return livesLost(w) === 0 && w.lives >= 15 && !w.effects.includes('glass') ? 30 * L : -50;   /* only while nothing gets through */
+    case 'Fever': return 1 + Math.min(10, p.gold / 200);
+    case 'Body Count': return 20 * L;
+    case 'Bounty Board': return 5 * (w.maxWave - w.wave) / 10;
+    default: return 3;
+  }
+}
+/* A legendary relic (ids in js/content/legendaries.js). */
+export function legendaryValue(w, id, p = w.players[0]) {
+  const byHero = { bladestorm: 'warrior', ricochet: 'ranger', echo: 'mage', mark: 'rogue', overgrowth: 'druid', light: 'priest', souls: 'warlock', wrath: 'paladin', gift: 'shaman' };
+  if (byHero[id]) return 8 + 30 * heroShare(w, p, mineOf(w, p).find(h => h.base.id === byHero[id]));
+  switch (id) {
+    case 'plague': return 6 + 20 * share(w, p, ['fire', 'toxic', 'shadow']);
+    case 'overload': return 4 + 40 * avgCrit(w, p);
+    case 'motion': return 12;
+    case 'gate': return w.lives < 10 ? 15 : 6;
+    case 'collector': return 25 * runLeft(w);
+    default: return 5;
+  }
+}
+/* A match effect (js/content/match-effects.js); below 0 the bot votes for none. */
+export function effectValue(w, id, p = w.players[0]) {
+  const c = avgCrit(w, p), cd = 1.5, n = p.relics.length, dot = Math.min(0.6, 0.1 + 0.4 * share(w, p, ['fire', 'toxic', 'shadow']));
+  switch (id) {
+    case 'glass': return livesLost(w) <= 2 && !p.relics.some(r => r.name === 'Reckless') ? 25 : -10;
+    case 'adrenaline': return 8;
+    case 'giants': return 2;
+    case 'bloodmoney': return -2;
+    case 'overcharge': return 4;
+    case 'longshot': return 2;
+    case 'precision': { const before = c * cd + (1 - c), cc = Math.min(1, c + 0.25), after = cc * cd + (1 - cc) * 0.8; return 100 * (after / before - 1); }
+    case 'slowburn': return 100 * (1.6 * dot + 0.85 * (1 - dot) - 1);
+    case 'finetaste': return -6;
+    case 'meltingpot': return 6 * n - 12;
+    default: return 0;
+  }
+}
+
 /* An offer's worth to the bot right now. */
 export function offerValue(w, o, p = w.players[0]) {
+  if (o.relic && o.relic.match) return matchRelicValue(w, o.relic, p);
   const m = RARITIES[o.ri].mult, r = o.relic, left = Math.max(0, 1 - w.wave / w.maxWave);
   const a = affected(r, m, w.heroes);
   if (a.global) {
@@ -83,31 +172,60 @@ export function offerValue(w, o, p = w.players[0]) {
   return v;
 }
 
-/* The form to evolve into, by look ahead. Returns the choice index. */
-export function bestForm(w, h, spend) {
-  const step0 = h.base.evolutions[h.tier], scores = [];
-  if (!step0 || step0.choices.length < 2) return 0;
-  const log = exportLog(w);
-  for (let i = 0; i < step0.choices.length; i++) {
-    const c = resume(log), hc = c.heroes.find(x => x.id === h.id);
-    if (!apply(c, { type: 'evolve', id: hc.id, choice: i }).ok) { scores.push(-Infinity); continue; }
-    if (c.phase === 'build') apply(c, { type: 'wave' });
+/* Look ahead: each try is played out in its own copy of the match (js/engine/snapshot.js) and scored. tries: functions
+   (copy) => true when the try could be made. Each copy plays on (spend(copy) between waves) through the next boss wave if
+   one comes within LOOKAHEAD.bossWithin waves (toBoss), else for `seconds`. The score: damage dealt (to bosses counting
+   LOOKAHEAD.bossWeight times), minus 2000 a life lost, plus a killed boss, minus a boss that got through, minus a lost run.
+   Returns { scores, dealt } (dealt: each copy's plain damage, for turning scores into percents). */
+export function lookAhead(w, tries, spend, { seconds = LOOKAHEAD.seconds, toBoss = true } = {}) {
+  const scores = [], dealtBy = [];
+  for (const tryIt of tries) {
+    const c = cloneWorld(w);
+    if (!tryIt(c)) { scores.push(-Infinity); dealtBy.push(0); continue; }
+    if (c.phase === 'build' && !c.vote && !c.pick) apply(c, { type: 'wave' });
     let boss = 0, bossKilled = 0, bossLost = 0;
     c.ev.on('damage', ({ enemy, amount }) => { if (enemy.def.boss) boss += amount; });
     c.ev.on('kill', ({ enemy }) => { if (enemy.def.boss && !enemy.escaped) bossKilled++; });
     c.ev.on('escape', ({ enemy }) => { if (enemy.def.boss) bossLost++; });
     let target = null;
-    for (let k = c.wave; k <= Math.min(c.maxWave, c.wave + LOOKAHEAD.bossWithin); k++) if (isBossWave(k, c.stage)) { target = k; break; }
-    const lives = c.lives, dealt = c.heroes.reduce((a, x) => a + x.dealt, 0), limit = (target ? LOOKAHEAD.maxSeconds : LOOKAHEAD.seconds) * 60;
+    if (toBoss) for (let k = c.wave; k <= Math.min(c.maxWave, c.wave + LOOKAHEAD.bossWithin); k++) if (isBossWave(k, c.stage)) { target = k; break; }
+    const lives = c.lives, dealt = c.heroes.reduce((a, x) => a + x.dealt, 0), limit = (target ? LOOKAHEAD.maxSeconds : seconds) * 60;
     for (let t = 0; t < limit && c.phase !== 'over'; t++) {
-      if (c.pick && c.pick.legendary) apply(c, { type: 'choose', index: 0 });
+      if (c.pick) apply(c, { type: 'choose', index: 0 });                                   /* a relic or legendary choice: the first */
+      if (c.vote && !(0 in c.vote.votes)) apply(c, { type: 'vote', index: c.vote.kind === 'map' ? 0 : -1 });
       if (c.phase === 'build') { if (target && c.wave >= target) break; if (spend) spend(c); apply(c, { type: 'wave' }); }
       step(c);
     }
-    scores.push(c.heroes.reduce((a, x) => a + x.dealt, 0) - dealt + boss * (LOOKAHEAD.bossWeight - 1) - (lives - c.lives) * 2000
+    const plain = c.heroes.reduce((a, x) => a + x.dealt, 0) - dealt;
+    dealtBy.push(plain);
+    scores.push(plain + boss * (LOOKAHEAD.bossWeight - 1) - (lives - c.lives) * 2000
       + bossKilled * 1e5 - bossLost * 1e6 - (c.phase === 'over' && !c.won ? 1e9 : 0));
   }
+  return { scores, dealt: dealtBy };
+}
+/* Scores as percents of the average damage of the tries (so they can be added to the long-term values of relics). */
+export function asPercents({ scores, dealt }) {
+  const ok = dealt.filter((d, i) => scores[i] > -Infinity), base = ok.reduce((a, d) => a + d, 0) / Math.max(1, ok.length);
+  const mean = scores.filter(x => x > -Infinity).reduce((a, x) => a + x, 0) / Math.max(1, ok.length);
+  return scores.map(x => (x === -Infinity ? -Infinity : base > 0 ? 100 * (x - mean) / base : 0));
+}
+
+/* The form (or level-30 upgrade) to evolve into, by look ahead. Returns the choice index. */
+export function bestForm(w, h, spend) {
+  const st = nextStep(h);
+  if (!st || st.choices.length < 2) return 0;
+  const { scores } = lookAhead(w, st.choices.map((_, i) => c => apply(c, { type: 'evolve', id: h.id, choice: i }).ok), spend);
   return scores.indexOf(Math.max(...scores));
+}
+
+/* Relics whose worth is mostly later than a look ahead can see (gold, growing damage, risk): their long-term part, added to
+   what the look ahead measured. Reckless is never taken while anything gets through. */
+export function longTerm(w, r, p = w.players[0]) {
+  switch (r.name) {
+    case 'Bounty Board': case 'Body Count': case 'Hazard Pay': return matchRelicValue(w, r, p);
+    case 'Reckless': return matchRelicValue(w, r, p) < 0 ? -1e3 : 0;
+    default: return 0;
+  }
 }
 
 /* After an evolution: a better tile for the new range, if it beats the current one by a fifth. */

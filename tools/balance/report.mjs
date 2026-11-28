@@ -168,7 +168,7 @@ ${curveTable}</section>
 ${diffTable}<h3>How far runs get</h3>${survival}<h3>Where lives are lost</h3>${leaks}<h3>Lost runs</h3>${fails}</section>
 
 <section><h2 style="margin-top:0">Relics</h2>
-<p class="note">Every relic given twice (Rare) before wave 1 to ${R.comps} teams it does something for (relics for some heroes only go to teams with one of them), ${R.seeds} runs each, the bot shopping as usual, on level ${R.stage}, player level ${R.level}, ${R.gear} gear. <b>Effect</b> is how much further those runs got than the same team and seed with no relic given (points of progress; without relics the test teams average ${fmt(a.relicBase.progress)} progress, wave ${fmt(a.relicBase.wave)}). <b>Helped</b>: the share of runs it improved. Picks come from the smart bot in the other experiments.</p>
+<p class="note">Every match relic given before wave 1 to ${R.comps} teams it does something for (relics for some heroes only go to teams with one of them), ${R.seeds} runs each, the bot shopping as usual, on level ${R.stage}, player level ${R.level}, ${R.gear} gear. <b>Effect</b> is how much further those runs got than the same team and seed with no relic given (points of progress; without relics the test teams average ${fmt(a.relicBase.progress)} progress, wave ${fmt(a.relicBase.wave)}). <b>Helped</b>: the share of runs it improved. Picks come from the smart bot in the other experiments.</p>
 ${relicChart}${relicsTable}</section>
 
 <section><h2 style="margin-top:0">Gear and talents</h2>

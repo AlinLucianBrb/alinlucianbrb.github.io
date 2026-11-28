@@ -8,13 +8,14 @@
                  fairly), the best and worst teams and pairs;
    - difficulty: every level at player levels 1, 10, 20 and 30 (gear growing with them: none, common, rare, epic) with three
                  different lineups: win rate, how far runs get, where they fail, leaks per wave;
-   - relics:     every relic, one at a time, given at the start (two Rare copies) to several teams it does something for,
+   - relics:     every match relic, one at a time, given at the start to several teams it does something for,
                  the bot shopping as usual, against the same teams and seeds with no relic given, on level 5 (where runs
                  fail, so every relic shows in how far they get); the smart bot's picks in the other suites give pick rates;
    - gear:       player level x gear tier on level 4: how much talents and items each add.
    seeds: how many runs per setting (more is steadier, slower); compSeeds: the same for the comps (one is already 2268
    games). quick: one seed and fewer settings (a sample of the teams). */
-import { HEROES, RELICS, STAGES } from '../../js/content/data.js';
+import { HEROES, STAGES } from '../../js/content/data.js';
+import { MATCH_RELICS } from '../../js/content/match-relics.js';
 import { playedDef } from './gear.mjs';
 import { affected } from '../../js/engine/stats.js';
 
@@ -32,7 +33,7 @@ export const PROGRESSION = { 1: { level: 1, gear: 'none' }, 2: { level: 5, gear:
    helps the entire team more than any damage buff to the others can make up for; teams with them clear far more often. */
 export const TARGET = { weak: 40, strong: 60, spread: 5, exclude: ['lunar', 'earthcaller'] };
 /* Relics: each one in `comps` teams it does something for, `seeds` runs each, with and without it. */
-export const RELIC_SETUP = { stage: 5, level: 10, gear: 'common', copies: [2, 2], comps: 6, seeds: 2 };
+export const RELIC_SETUP = { stage: 5, level: 10, gear: 'common', comps: 6, seeds: 2 };
 /* Forms alone on two levels; every team on a harder one (hard enough that they do not all win). */
 /* Forms alone: one hero on a level made for three, so at player level 30 with epic gear (lower, nearly every form loses). */
 export const FORM_SETUP = { solo: [1, 2], level: 30, gear: 'epic' };
@@ -49,11 +50,14 @@ export function formTeams() {
   }
   return out;
 }
-/* Does a relic do anything for this team? Relics limited to some heroes need one of them; the rest need a hero of the
-   types they boost (economy and gate relics always count). */
+/* Does a relic do anything for this team? The rules of the offers (needs: the team has every one of these tags; forms: one
+   of these forms), then a hero of the types it works for (relics for everyone, and gold ones, always count). */
 export function relicApplies(rel, team) {
   if (rel.lineup && !rel.lineup.some(id => team.heroes.includes(id))) return false;
-  const a = affected(rel, 1, team.heroes.map((id, k) => ({ type: k, def: playedDef(id, team.forms[k]) })));
+  const defs = team.heroes.map((id, k) => playedDef(id, team.forms[k]));
+  if (rel.needs && !rel.needs.every(t => defs.some(d => d.tags.includes(t)))) return false;
+  if (rel.forms && !rel.forms.some(f => team.forms.includes(f))) return false;
+  const a = affected(rel, 1, defs.map((def, k) => ({ type: k, def })));
   return a.global || a.types.size > 0;
 }
 /* A fixed shuffle, so the same teams are picked every run. */
@@ -85,8 +89,8 @@ export function suites({ seeds = 3, quick = false, compSeeds = 1 } = {}) {
   const RS = Array.from({ length: quick ? 1 : R.seeds }, (_, i) => i + 1), bases = new Map();
   const job = (relic, t, seed) => ({ suite: 'relics', relic, team: t.forms.join(','), ids: t.heroes, forms: t.forms, seed,
     opts: { seed, stage: R.stage, lineup: t.heroes, level: R.level, gear: R.gear, form: t.forms.join(','), paths: true, relics: true,
-      startRelics: relic ? R.copies.map(ri => ({ name: relic, ri })) : [] } });
-  for (const rel of RELICS) for (const t of relicTeams(rel, quick ? 2 : R.comps)) for (const seed of RS) {
+      startRelics: relic ? [{ name: relic, ri: 0 }] : [] } });
+  for (const rel of MATCH_RELICS) for (const t of relicTeams(rel, quick ? 2 : R.comps)) for (const seed of RS) {
     jobs.push(job(rel.name, t, seed));
     const key = t.forms.join(',') + '#' + seed;
     if (!bases.has(key)) { bases.set(key, true); jobs.push(job(null, t, seed)); }   /* the same team and seed with no relic */

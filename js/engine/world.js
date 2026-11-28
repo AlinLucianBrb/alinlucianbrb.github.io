@@ -1,7 +1,7 @@
 /* The simulation. A world holds all game state and advances in fixed steps; players change it only through commands (commands.js).
    Nothing in js/engine touches the page, the clock or Math.random, so a world can run in a browser, in Node (tests, the balance bot)
    or on a server, and the same seed plus the same commands always gives the same result. */
-import { HEROES, stageDef, nextStep, COLS, ROWS, LINEUP_SIZE, RELICS, RARITIES, START_GOLD } from '../content/data.js';
+import { HEROES, stageDef, nextStep, COLS, ROWS, LINEUP_SIZE, RARITIES, START_GOLD } from '../content/data.js';
 import { MAPS } from '../content/maps.js';
 import { itemMods, asItem } from '../content/items.js';
 import { createBus } from '../core/bus.js';
@@ -22,7 +22,8 @@ import { updateAbilities, isShielded } from './enemy-abilities.js';
 import { attachUpgrades } from './upgrades.js';
 import { attachProcs, trackFocus, closestTo } from './procs.js';
 import { PROC } from '../content/effect-stats.js';
-import { RELIC_PRICE } from '../content/match-relics.js';
+import { RELIC_PRICE, relicDef } from '../content/match-relics.js';
+import { giveRelic } from './relics.js';
 import { attachLegendaries, openLegendaries, updateLegendaries, legendMods, ironGate } from './legendaries.js';
 import { buffTime } from './legend-perks.js';
 import { updateProjectiles } from './projectiles.js';
@@ -64,8 +65,17 @@ function makePlayer(i, { talents = [], lineup = null, items = {}, paths = {}, re
     freeEvolves: resolve(0, 'freeEvolve', mods) > 0 ? 1 : 0   /* Veterans: the first evolution of the match is free */
   };
 }
-/* Starting relics (for experiments: the balance bot gives a player relics before the match): [{ name, ri }], known relics only. */
-const cleanRelics = list => (list || []).filter(r => r && RELICS.some(x => x.name === r.name) && RARITIES[r.ri]).map(r => ({ name: r.name, ri: r.ri | 0 }));
+/* Starting relics (for experiments: the balance bot gives a player relics before the match): [{ name, ri }], known relics only
+   (match relics or the old stat relics); a match relic once (it has no rarity: ri 0). */
+const cleanRelics = list => {
+  const out = [];
+  for (const r of list || []) {
+    const def = r && relicDef(r.name);
+    if (!def || !RARITIES[r.ri | 0] || (def.match && out.some(x => x.name === def.name))) continue;
+    out.push({ name: def.name, ri: def.match ? 0 : r.ri | 0 });
+  }
+  return out;
+};
 
 /* The fields that belong to a player. On the world they mean player 1's (w.gold, w.relics...), so solo code reads as before. */
 export const PLAYER_FIELDS = ['talents', 'lineup', 'paths', 'items', 'mods', 'gold', 'gs', 'relics', 'relicsBought', 'banned', 'legendary', 'picking', 'pick', 'playOnPick',
@@ -151,10 +161,7 @@ export function createWorld({ seed = 1, stage = 1, talents = [], lineup = null, 
   });
   /* Starting relics count as if picked before the first wave (same effect as the choose command). */
   for (const p of ps) for (const r of p.startRelics) {
-    const def = RELICS.find(x => x.name === r.name), m = RARITIES[r.ri].mult;
-    if (def.mods) for (const x of def.mods(m)) p.mods.push({ ...x, source: def.name, ri: r.ri });
-    if (def.onPick) def.onPick(w, m);
-    p.relics.push({ name: def.name, r: r.ri });
+    giveRelic(w, p, relicDef(r.name), r.ri, 1);
   }
   recalc(w);
   return w;

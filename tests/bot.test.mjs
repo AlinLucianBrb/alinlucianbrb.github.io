@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { playRun, talentsFor, STRATEGIES } from '../tools/bot.mjs';
 import { pointsFor, NODES, canAllocate } from '../js/content/talents.js';
 import { STAGES, PAY_FOR_HEROES } from '../js/content/data.js';
+import { MATCH_RELICS } from '../js/content/match-relics.js';
+import { matchRelicValue, legendaryValue, effectValue } from '../tools/balance/smart.mjs';
+import { createWorld } from '../js/engine/world.js';
+import { replay, exportLog } from '../js/engine/replay.js';
+import { hashWorld } from '../js/engine/hash.js';
 
 test('bot talents use exactly the available points and are a legal set', () => {
   for (const level of [1, 3, 8, 20]) {
@@ -32,4 +37,61 @@ test('level 1 at player level 1 is a real challenge: a full team can win it, one
   const alone = wins(['ranger']);   /* one hero alone: it should not be enough */
   assert.ok(strong >= 1, 'the classic trio can win (' + strong + ' of 6)');
   assert.ok(alone <= 3, 'a single hero rarely wins (' + alone + ' of 6)');
+});
+
+test('bot talents follow the team: its combat tracks first (the most heroes of a type sooner), then Energy, then match helpers', () => {
+  const fire = talentsFor(10, ['mage', 'warlock', 'paladin'], { mage: 'firemage', warlock: 'infernalist', paladin: 'heretic' });
+  assert.ok(fire.slice(0, 5).every(id => /^t6_(spell|fire)_/.test(id)), fire.slice(0, 5).join(' '));
+  assert.ok(fire.some(id => id.startsWith('t6_fire_')));
+  const melee = talentsFor(10, ['warrior', 'rogue', 'paladin']);
+  assert.ok(melee.slice(0, 10).every(id => /^t6_(melee|physical)_/.test(id)), melee.join(' '));
+  const all = talentsFor(100, 'trio');
+  assert.equal(all.length, 100);
+  const order = talentsFor(70, 'trio').map(id => id.split('_')[1]);
+  assert.ok(order.indexOf('energy') < order.indexOf('training') && order.indexOf('training') < order.indexOf('loot'), order.join(' '));
+});
+
+test('the smart bot values match relics, legendaries and effects by the team', () => {
+  const fireRun = playRun({ seed: 2, stage: 1, lineup: ['mage'], form: 'firemage', paths: true, level: 10, maxTicks: 60 * 60 }).world;
+  const iceRun = playRun({ seed: 2, stage: 1, lineup: ['mage'], form: 'coldmage', paths: true, level: 10, maxTicks: 60 * 60 }).world;
+  const wild = MATCH_RELICS.find(r => r.name === 'Wildfire'), perma = MATCH_RELICS.find(r => r.name === 'Permafrost');
+  assert.ok(matchRelicValue(fireRun, wild) > 5 && matchRelicValue(iceRun, wild) === 0);
+  assert.ok(matchRelicValue(iceRun, perma) > 5 && matchRelicValue(fireRun, perma) === 0);
+  assert.ok(legendaryValue(fireRun, 'echo') > legendaryValue(fireRun, 'bladestorm'), 'the Mage\'s legendary for a Mage');
+  assert.ok(effectValue(fireRun, 'slowburn') > effectValue(iceRun, 'slowburn'), 'damage over time for a burning team');
+  assert.ok(effectValue(fireRun, 'finetaste') < 0);
+});
+
+test('a smart run with match effects and the shop uses them, and plays back the same', () => {
+  const r = playRun({ seed: 3, stage: 12, lineup: ['mage', 'warrior', 'ranger'], level: 30, gear: 'rare', effects: true, shop: true }), w = r.world;
+  assert.ok(w.tiles.length > 0 && w.tiles.every(t => t.effect === 'greed'), 'Greed tiles under the heroes');
+  assert.ok(w.relics.length >= 4 && w.legendary, 'relics and a legendary');
+  assert.ok(w.wave < 15 || w.effects.length > 0, 'voted for a match effect');
+  assert.ok(w.heroes.some(h => h.tier >= 2), 'took a level-30 upgrade');
+  assert.equal(hashWorld(replay(r.log)), hashWorld(w));
+});
+
+test('a match relic can be a starting relic (the balance relic test), once', () => {
+  const w = createWorld({ seed: 1, stage: 5, lineup: ['warrior'], relics: [{ name: 'Executioner', ri: 2 }, { name: 'Executioner', ri: 2 }, { name: 'Nope', ri: 0 }] });
+  assert.deepEqual(w.relics.map(r => [r.name, r.r]), [['Executioner', 0]]);
+  assert.ok(w.mods.some(m => m.source === 'Executioner' && m.stat === 'execute'));
+  assert.equal(hashWorld(replay(exportLog(w))), hashWorld(w));
+});
+
+test('the benchmark: a fixed set of runs over every act, scored by how far they get (and lives kept on a win)', async () => {
+  const { benchJobs, runScore, summarize, BENCH_LEVELS, BENCH_TEAMS, BENCH_SEEDS } = await import('../tools/bench.mjs');
+  const jobs = benchJobs();
+  assert.equal(jobs.length, BENCH_LEVELS.length * BENCH_TEAMS.length * BENCH_SEEDS.length);
+  assert.ok(jobs.every(j => j.opts.shop === (j.stage >= 11) && j.opts.effects === (j.stage >= 16)), 'the shop from act 3, effects from act 4');
+  assert.deepEqual(benchJobs({ opt: { look: false } }).map(j => j.opts.look), jobs.map(() => false));
+  assert.equal(runScore({ stage: 5, cleared: 27.5, won: false, lives: 0 }), 50);
+  assert.equal(runScore({ stage: 5, cleared: 55, won: true, lives: 12 }), 112);
+  const s = summarize([{ key: 'a', stage: 5, cleared: 55, won: true, lives: 10 }, { key: 'b', stage: 5, cleared: 0, won: false, lives: 0, error: 'x' }]);
+  assert.equal(s.score, 55); assert.equal(s.errors, 1); assert.equal(s.levels[5].wins, 1);
+});
+
+test('the smart bot tries its relic choices ahead (look) and plays a run with it and without', () => {
+  const a = playRun({ seed: 6, stage: 3, lineup: ['warrior', 'ranger', 'mage'], level: 8, gear: 'common' });
+  const b = playRun({ seed: 6, stage: 3, lineup: ['warrior', 'ranger', 'mage'], level: 8, gear: 'common', look: false });
+  for (const r of [a, b]) { assert.ok(r.world.relics.length > 0); assert.equal(hashWorld(replay(r.log)), hashWorld(r.world)); }
 });

@@ -8,5 +8,5 @@ export function createMeter(ev) {
   let sum = 0;
   ev.on('damage', ({ hero, amount }) => { totals[(hero.owner || 0) * HEROES.length + hero.type] += amount; sum += amount; hero.dealt += amount; });
   ev.on('kill', ({ hero }) => { if (hero) hero.kills++; });
-  return { totals, sum: () => sum };
+  return { totals, sum: () => sum, load(m) { totals.splice(0, totals.length, ...m.totals); sum = m.sum(); } };   /* load: a copied match (snapshot.js) */
 }
