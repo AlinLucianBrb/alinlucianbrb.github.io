@@ -42,7 +42,7 @@ test('20 tracks of 5 (100 talents): three the same, a bigger fourth, the unique 
   const stats = new Set(tree.nodes.flatMap(n => n.mods.map(m => m.stat)));
   for (const st of ['damage', 'speed', 'castSpeed', 'range', 'minionDamage', 'minionSpeed', 'holyDamage', 'armorPen', 'firePen', 'coldPen',
     'lightningPen', 'poisonChance', 'corruptionChance', 'energyPerSecond', 'duration', 'rerolls', 'banishes', 'startGold', 'waveGold', 'startLives', 'evolveCost', 'heroXp',
-    'bounty', 'rewardXp', 'rewardGold', 'rewardLoot', 'interest', 'interestCap', 'relicCost', 'relicOffers', 'itemRarity', 'heroStartLevel', 'evolveLevel'])
+    'bounty', 'rewardXp', 'rewardGold', 'rewardLoot', 'interest', 'interestCap', 'relicCost', 'rerollCost', 'itemRarity', 'heroStartLevel', 'evolveLevel'])
     assert.ok(stats.has(st), 'some talent gives ' + st);
   assert.ok(!stats.has('strength') && !stats.has('intellect'), 'no attribute paths any more');
 });
@@ -188,11 +188,13 @@ test('quality of life: Training, Merchant and Economy change the match; Rewards 
   const gold = tr.gold; assert.ok(apply(tr, { type: 'evolve', id: h.id, choice: 0 }).ok, 'evolves at level 10 instead of 15');
   assert.equal(tr.gold, gold); assert.ok(tr.evolveCost(h) > 0, 'only the first');
   assert.equal(tr.evolveLevel(h), 25, 'the upgrade too: 25 instead of 30');
-  /* Merchant: relics cheaper (-3% x3, -10%, multiplied), and 0.2 x 3 + 0.75 = 1.35 more offers: always 4, sometimes 5. */
+  /* Merchant: relics cheaper (-3% x3, -10%, multiplied), rerolls cheaper (-5% x3, -20%), and Grand Bazaar: always 4 offers. */
   const m = createWorld({ seed: 3, talents: all('merchant') }); m.gold = 1e6;
-  assert.equal(m.relicCost(), Math.round(48 * 0.97 ** 3 * 0.9));
-  const counts = new Set(); for (let i = 0; i < 40; i++) { apply(m, { type: 'buyRelic' }); counts.add(m.pick.offers.length); apply(m, { type: 'choose', index: 0 }); }
-  assert.deepEqual([...counts].sort(), [4, 5]);
+  assert.equal(m.relicCost(), Math.round(400 * 0.97 ** 3 * 0.9));
+  assert.ok(near(m.gs.rerollCost, 0.95 ** 3 * 0.8));
+  const counts = new Set(); for (let i = 0; i < 10; i++) { apply(m, { type: 'buyRelic' }); counts.add(m.pick.offers.length); apply(m, { type: 'choose', index: 0 }); }
+  assert.deepEqual([...counts], [4]);
+  apply(m, { type: 'buyRelic' }); assert.equal(m.rerollCost(), Math.round(m.pick.paid * 0.25 * 0.95 ** 3 * 0.8));
   /* Economy: interest from talents works like the relic. */
   const inv = createWorld({ seed: 2, talents: all('economy') });
   assert.ok(near(inv.gs.interest, 0.005 * 3 + 0.013), 'three steps and the fourth'); assert.equal(inv.gs.interestCap, 8 * 3 + 25);

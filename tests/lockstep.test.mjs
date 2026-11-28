@@ -55,7 +55,7 @@ function run({ dropTurn = -1, ticks = 60 * 150 } = {}) {
     [20, g1, { type: 'place', hero: 'ranger', cx: t[4][0], cy: t[4][1] }],        /* refused (already placed): never played */
     [30, host, { type: 'auto', on: true }], [31, g1, { type: 'auto', on: true }], [44, g2, { type: 'wave' }],
     [400, g2, { type: 'auto', on: true }], [700, host, { type: 'place', hero: 'mage', cx: t[5][0], cy: t[5][1] }],
-    [900, g1, { type: 'buyRelic' }], [1300, g1, { type: 'choose', index: 0 }]
+    [6000, g1, { type: 'buyRelic' }], [6400, g1, { type: 'choose', index: 0 }]
   ];
   const done = new Set();
   for (let i = 0; i < ticks && !(hw.phase === 'over' && g1w.phase === 'over' && g2w.phase === 'over'); i++) {

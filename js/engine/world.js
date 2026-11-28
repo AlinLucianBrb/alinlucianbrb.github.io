@@ -20,7 +20,9 @@ import { MAP_EFFECT_OF } from '../content/map-effects.js';
 import { LEVELS_PER_ZONE } from '../content/zones.js';
 import { updateAbilities, isShielded } from './enemy-abilities.js';
 import { attachUpgrades } from './upgrades.js';
-import { attachProcs, trackFocus } from './procs.js';
+import { attachProcs, trackFocus, closestTo } from './procs.js';
+import { PROC } from '../content/effect-stats.js';
+import { RELIC_PRICE } from '../content/match-relics.js';
 import { attachLegendaries, openLegendaries, updateLegendaries, legendMods, ironGate } from './legendaries.js';
 import { buffTime } from './legend-perks.js';
 import { updateProjectiles } from './projectiles.js';
@@ -36,7 +38,7 @@ import { cleanPaths, pathChoice, pathDef, previewMods, syncPreview, updatePrevie
 
 export const STEP = 1 / 60;          /* seconds of game time per step */
 export const REROLL_GOLD = 0.25;
-export const ENGINE_VERSION = 43;     /* bump when a rule change would make old command logs play out differently */
+export const ENGINE_VERSION = 44;     /* bump when a rule change would make old command logs play out differently */
 
 /* Checks a lineup: up to LINEUP_SIZE different, playable heroes. Returns a clean copy, or the full roster if it is empty. */
 export function cleanLineup(lineup) {
@@ -110,11 +112,11 @@ export function createWorld({ seed = 1, stage = 1, talents = [], lineup = null, 
   w.evolveCost = h => { const e = nextStep(h), p = w.ownerOf(h); return e ? (p.freeEvolves > 0 ? 0 : Math.round(e.cost * p.gs.evolveCost)) : null; };
   /* The level a hero needs for its next evolution: the step's level, lowered by Training talents (never below 1). */
   w.evolveLevel = h => { const e = nextStep(h); return e ? Math.max(1, (e.level || 1) + w.ownerOf(h).gs.evolveLevel) : null; };
-  /* Each relic costs 12 more than the one before (60% of 80 + 20 per relic bought), per player. */
-  w.relicCost = (p = ps[0]) => Math.max(1, Math.round(0.6 * (80 + 20 * p.relicsBought) * p.gs.relicCost));   /* Merchant talents make it cheaper */
+  /* Relics get steeply dearer: 400 gold, then 1.6 times the last for each one bought (640, 1024, 1638...), per player. No cap. */
+  w.relicCost = (p = ps[0]) => Math.max(1, Math.round(RELIC_PRICE.first * RELIC_PRICE.growth ** p.relicsBought * p.gs.relicCost));   /* Merchant talents make it cheaper */
   /* Rerolling the relic offers: free while the player has rerolls (talents); after that it costs gold, a quarter of what the
-     relic cost, one quarter more for every gold reroll of the same choice (48 gold relic: 12, 24, 36...). */
-  w.rerollCost = (p = ps[0]) => (!p.pick || p.pick.legendary || p.rerolls > 0 ? 0 : Math.max(1, Math.round(REROLL_GOLD * p.pick.paid * (1 + (p.pick.goldRerolls || 0)))));
+     relic cost, one quarter more for every gold reroll of the same choice (400 gold relic: 100, 200, 300...); Merchant talents make it cheaper. */
+  w.rerollCost = (p = ps[0]) => (!p.pick || p.pick.legendary || p.rerolls > 0 ? 0 : Math.max(1, Math.round(REROLL_GOLD * p.pick.paid * (1 + (p.pick.goldRerolls || 0)) * p.gs.rerollCost)));
   w.previewRange = (i, p = ps[0]) => resolve(HEROES[i].stats.range, 'range', p.mods, HEROES[i].tags);
   w.meter = createMeter(w.ev);
   w.ev.on('kill', ({ hero, enemy }) => {
@@ -139,9 +141,10 @@ export function createWorld({ seed = 1, stage = 1, talents = [], lineup = null, 
   /* A boss that gets through on the last wave ends the run: a level is only won by beating its final boss. */
   w.ev.on('escape', ({ enemy }) => {
     if (!ironGate(w, enemy)) {
-      let lost = enemy.def.leak * w.fxm.leak;
+      let lost = enemy.def.leak * w.fxm.leak * (w.players.some(p => p.gs.reckless > 0) ? PROC.recklessLeak : 1);   /* Reckless */
       if (lost > 0 && !w.refunded && w.players.some(p => p.gs.lifeRefund > 0)) { w.refunded = true; lost = Math.max(0, lost - 1); w.ev.emit('lifeRefund', {}); }   /* Second Chance */
       w.lives = Math.max(0, w.lives - lost);
+      if (lost > 0) for (const p of w.players) if (p.gs.hazardPay > 0) p.gold += Math.round(p.gs.hazardPay * lost);   /* Hazard Pay */
     }
     if (enemy.prize) { enemy.prize.lost = true; payPrize(w, enemy); }
     if (w.lives <= 0 || (enemy.def.boss && !enemy.def.summoned && w.wave >= w.maxWave)) endRun(w, false);
@@ -214,11 +217,13 @@ export function recalc(w) {
       waveGold: resolve(1, 'waveGold', m), interest: resolve(0, 'interest', m), interestCap: resolve(0, 'interestCap', m),
       relicLuck: resolve(0, 'relicLuck', m), bountyChance: resolve(0, 'bountyChance', m),
       heroXp: Math.max(0, resolve(1, 'heroXp', m)),
-      relicCost: Math.max(0.25, resolve(1, 'relicCost', m)), relicOffers: Math.max(0, resolve(0, 'relicOffers', m)),
+      relicCost: Math.max(0.25, resolve(1, 'relicCost', m)), rerollCost: Math.max(0.1, resolve(1, 'rerollCost', m)),
       heroStartLevel: Math.max(0, Math.round(resolve(0, 'heroStartLevel', m))), evolveLevel: Math.min(0, Math.round(resolve(0, 'evolveLevel', m))),
       /* talent notables for the whole match (GLOBAL_EFFECTS in effect-stats.js) */
       bossInterest: resolve(0, 'bossInterest', m), betterOffer: resolve(0, 'betterOffer', m), waveReroll: resolve(0, 'waveReroll', m),
-      freeEvolve: resolve(0, 'freeEvolve', m), bossXp: resolve(0, 'bossXp', m), lifeRefund: resolve(0, 'lifeRefund', m)
+      freeEvolve: resolve(0, 'freeEvolve', m), bossXp: resolve(0, 'bossXp', m), lifeRefund: resolve(0, 'lifeRefund', m),
+      /* match relics for the whole match (match-relics.js) */
+      hazardPay: resolve(0, 'hazardPay', m), reckless: resolve(0, 'reckless', m), bountyBoard: resolve(0, 'bountyBoard', m)
     };
   }
   for (const h of w.heroes) statsFor(w, h);
@@ -244,7 +249,7 @@ export function statsFor(w, h) {
 }
 
 export function startWave(w) {
-  w.wave++; w.spawnLeft = w.fxm.half ? Math.ceil(waveCount(w.wave) / 2) : waveCount(w.wave);   /* Giants: half as many, twice as far apart */ w.spawnT = 0; w.phase = 'wave';
+  w.wave++; w.waveT = 0; w.spawnLeft = w.fxm.half ? Math.ceil(waveCount(w.wave) / 2) : waveCount(w.wave);   /* Giants: half as many, twice as far apart */ w.spawnT = 0; w.phase = 'wave';
   for (const p of w.players) { p.ready = false; if (p.gs.waveReroll > 0 && p.rerolls < 1) p.rerolls = 1; }   /* Relic Hunter: a free reroll every wave */
   w.ev.emit('waveStart', { wave: w.wave });
 }
@@ -256,6 +261,7 @@ function waveCleared(w) {
     if (p.gs.bossInterest > 0 && isBossWave(w.wave, w.stage)) interest *= 2;   /* Compounding */
     p.gold += Math.round((15 + w.wave * 3) * p.gs.waveGold) + interest;
   }
+  for (const p of w.players) if (p.gs.bountyBoard > 0 && w.wave % PROC.bountyEvery === 0) p.gold += Math.round(w.relicCost(p) * p.gs.bountyBoard);   /* Bounty Board */
   w.ev.emit('waveClear', { wave: w.wave });
   if (w.wave >= w.maxWave) { endRun(w, !w.stage.endless); return; }   /* endless is never won, only ended */
   w.phase = 'build'; w.autoT = 3;
@@ -288,11 +294,13 @@ export function step(w) {
   updateMap(w, STEP);
   updateAbilities(w, STEP);
   updateEnemies(w, STEP);
+  if (w.phase === 'wave') w.waveT = (w.waveT || 0) + STEP;
   for (const h of w.heroes) {
     tickBuffs(w, h, STEP);
     if (h.s.focus > 0 || h.near) trackFocus(w, h, STEP);   /* Relentless */
     if (h.stun > 0) { h.stun -= STEP; continue; }   /* stunned by an enemy: it does nothing until it wears off */
     if (h.settle > 0) h.settle -= STEP;   /* just moved: resting before its next attack (shown on screen) */
+    if (h.s.rearguard > 0 && w.phase === 'wave' && closestTo(w, h, true)) h.cd -= STEP * h.s.rearguard;   /* Rear Guard: attacks come sooner */
     if (h.s.energyPerSecond > 0 && w.phase === 'wave') gainEnergy(h, h.s.energyPerSecond * STEP);
     BEHAVIORS[h.def.kind].update(w, h, STEP);
     if (h.preview) updatePreview(w, h, STEP);

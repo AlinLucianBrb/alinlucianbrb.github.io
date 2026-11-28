@@ -183,15 +183,16 @@ test('minion stats: the wolf fights with the Druid\'s stats plus minion damage, 
   assert.equal(plain.h.ms.damage, plain.h.s.damage, 'with no minion modifiers the wolf hits like the Druid');
   const mage = hero('mage');
   assert.equal(mage.h.ms, null, 'heroes without a minion have no minion stats');
-  /* relic offers */
-  const minion = new Set(['Pack leader', 'Feral haste', 'Hunting instinct', 'Savage bite']);
+  /* relic offers: the minion relics (Swarm, Alpha) are for the Summoner's imps only */
+  const minion = new Set(['Swarm', 'Alpha']);
   const offered = lineup => {
     const w = richWorld({ seed: 9, lineup }), seen = new Set();
     let t; for (let cx = 4; !t && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) t = [cx, cy];
     place(w, lineup[0], ...t);
-    for (let i = 0; i < 60; i++) { apply(w, { type: 'buyRelic' }); for (const o of w.pick.offers) seen.add(o.relic.name); apply(w, { type: 'choose', index: 0 }); }
+    for (let i = 0; i < 60 && apply(w, { type: 'buyRelic' }).ok; i++) { for (const o of w.pick.offers) seen.add(o.relic.name); apply(w, { type: 'choose', index: 0 }); }
     return [...seen].filter(n => minion.has(n)).length;
   };
-  assert.equal(offered(['mage']), 0, 'no minion relics without a Druid');
-  assert.ok(offered(['druid']) > 0, 'with a Druid they can turn up');
+  assert.equal(offered(['mage']), 0, 'no minion relics without a Summoner');
+  assert.equal(offered(['druid']), 0, 'nor for the Druid\'s wolf');
+  assert.ok(offered(['warlock']) > 0, 'a Warlock (who can become the Summoner) can be offered them');
 });

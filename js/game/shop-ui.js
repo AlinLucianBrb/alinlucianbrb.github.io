@@ -2,7 +2,6 @@
    own and the gamble are icons in the hover card at the left edge of the screen (with the relics); the boss to summon is a
    button in the bottom bar. Prices are under the icons; everything else is in the tooltips. The last gamble's result shows
    for a few seconds under the top bar. Drawn again only when something it shows has changed. Rules: js/content/shop.js. */
-import { RARITIES } from '../content/data.js';
 import { TILE_EFFECTS, TILES, GAMBLE, OUTCOMES, SUMMON_BOSS } from '../content/shop.js';
 import { tilesOf, tileCost, upgradeCost, gambleCost, gamblesLeft, bossWait, bossPay } from '../engine/shop.js';
 import { tileValue } from '../engine/tiles.js';
@@ -21,8 +20,8 @@ export function resetShop() { key = bossKey = ''; shown = null; resultT = 0; $('
 /* What the last gamble did, in words. */
 export function gambleText(g) {
   if (!g) return '';
-  const names = g.got.map(r => RARITIES[r.r].name + ' ' + r.name).join(' and ');
-  return { relic: names ? 'You won ' + names + '.' : 'Nothing: there are no relics left for your heroes.', two: names ? 'Two relics! ' + names + '.' : 'Nothing: there are no relics left for your heroes.', raise: 'Raised to ' + names + '.', lose: 'You lost ' + names + '.', nothing: 'Nothing this time.',
+  const names = g.got.map(r => r.name).join(' and ');   /* match relics have no rarity */
+  return { relic: names ? 'You won ' + names + '.' : 'Nothing: there are no relics left for your heroes.', two: names ? 'Two relics! ' + names + '.' : 'Nothing: there are no relics left for your heroes.', lose: 'You lost ' + names + '.', nothing: 'Nothing this time.',
     jackpot: 'Jackpot! ' + g.paid * 4 + ' gold.', curse: 'Cursed! The next wave is tougher, and pays double.' }[g.id];
 }
 const fmt = v => (v < 1 ? Math.round(v * 100) + '%' : '×' + v);

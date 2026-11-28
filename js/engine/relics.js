@@ -1,8 +1,7 @@
 /* Giving a relic to a player and taking one back (the relic shop, the gamble, Melting pot). A relic a player has is
    { name, r: rarity, k?: its strength if not full (Fine taste) }. recalc(w) follows. */
-import { RELICS, RARITIES } from '../content/data.js';
-
-const relic = name => RELICS.find(x => x.name === name);
+import { RARITIES } from '../content/data.js';
+import { relicDef as relic } from '../content/match-relics.js';
 /* How strong a relic is: its rarity's multiplier times its own strength. */
 export const relicMult = r => RARITIES[r.r].mult * (r.k || 1);
 export function giveRelic(w, p, def, ri, k = w.fxm ? w.fxm.relicPower : 1) {

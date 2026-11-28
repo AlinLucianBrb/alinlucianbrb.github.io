@@ -96,10 +96,12 @@ export function tickEffects(g, e, dt) {
     const def = EFFECTS[id], f = e.fx[id];
     if (def.stacks) {
       const st = f.stacks, ramp = 1 + (def.ramp || 0) * st.length;   /* Corruption: each stack makes them all stronger */
+      const rot = id === 'poison' && !!e.fx.corruption;   /* the Rot relic: its owner's poison does not run out on a corrupted enemy */
       let j = 0;
       for (let i = 0; i < st.length; i++) {
         const s = st[i], d = Math.min(dt, s.t);
         if (g.dot) g.dot(s.src, e, s.dps * d * ramp, def.type);
+        if (rot && s.src && s.src.s && s.src.s.rot > 0) { st[j++] = s; continue; }
         if ((s.t -= dt) > 0) st[j++] = s;
       }
       st.length = j;

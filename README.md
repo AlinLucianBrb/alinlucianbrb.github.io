@@ -24,7 +24,8 @@ js/content/                WHAT the game contains (plain data, no logic)
   crafting.js              materials, disenchanting and crafting (the server's copy is generated from it)
   upgrades.js              the level-30 upgrades: two per form, basic attack or ultimate
   unlocks.js               what each act unlocks (the server's copy is generated from it)
-  data.js                  heroes (and archived ones for later), energy defaults, attributes, relics, rarities, levels
+  data.js                  heroes (and archived ones for later), energy defaults, attributes, relics (now gear bonuses), rarities, levels
+  match-relics.js          the 27 relics offered in a match (no rarity) and their price
   previews.js              what each evolution path shows before level 15 (the form previews)
   items.js                 items that drop after matches (one slot per hero)
   talents.js               the talent tracks (20 of 5) and allocation rules
@@ -198,8 +199,8 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
     defenses), Holy (damage | added holy damage; *Judgement*: a killing holy hit passes its extra damage to the nearest enemy).
     Last, Energy (energy per second | duration; *Second Wind*: a 20% chance to keep the energy when an ultimate is cast).
   - **Quality of life** (right column, 8): Economy (interest and its limit | wave gold; *Compounding*: double interest on a boss
-    wave), Merchant (cheaper relics | chance of a 4th or 5th offer; *Grand Bazaar*: the weakest relic offered is one rarity
-    better), Relics (rerolls | banishes; *Relic Hunter*: a free reroll every wave), Training (heroes start at a higher level |
+    wave), Merchant (cheaper relics | cheaper rerolls; *Grand Bazaar*: a 4th relic to choose
+    from), Relics (rerolls | banishes; *Relic Hunter*: a free reroll every wave), Training (heroes start at a higher level |
     evolve earlier and cheaper; *Veterans*: the first evolution of each match is free), Rewards (gold | XP at the end of a
     match; *Pioneer*: +50% of both on a level you have not cleared yet), Loot (item rarity luck | item find; *Hoard*: once per
     match, reroll one item you found), Head Start (starting gold | lives; *Second Chance*: the first life lost each match is given back), Bounty (hero XP |
@@ -213,10 +214,11 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
   - Talent ids start with `t6_`; `supabase-update.sql` refunds points spent in any older tree.
 - **Timed buffs:** Frenzy and Rally are buffs on the hero (`h.buffs`, added with `w.addBuff`). They are modifiers that last a few seconds; getting the same buff again refreshes it instead of stacking. The hero panel lists them as "Buff", and a coloured ring shows around the hero while one is active.
 - Talents, items, evolutions and relics are all modifiers, so they stack, and the hero panel shows where each bonus comes from. Bonuses from the same source are shown as one line whatever their rarity (a Common and a Rare Sharpened rounds: "+15% · Sharpened rounds ×2"), and the relic strip shows one chip per relic with the copies added together. All talent nodes count as one source, so each stat has a single "Talents" line (for example "+16% · Talents ×3").
-- **Relic rarities** are whole multiples of the Common version: Uncommon 2×, Rare 3×, Epic 4×. Relics are written at Common strength in `data.js`.
+- **Match relics** (`match-relics.js`, since v0.81): 27 relics that change how a build plays, with no rarity and never twice. Some are only offered when your heroes fit (fire, cold, toxic + shadow, fire + lightning, the Summoner). The plain stat relics in `data.js` (`RELICS`) are no longer offered in a match; they are item bonuses, and their rarities below are the ranks of those bonuses.
+- **Relic rarities** (gear bonuses) are whole multiples of the Common version: Uncommon 2×, Rare 3×, Epic 4×. Relics are written at Common strength in `data.js`.
 - **Relic strength:** relics are 15% of their earlier values (`RELIC_POWER` in `data.js`, one number to tune them all), for example Sharpened rounds +3.75% damage per Common. Exceptions: **Prospector** is a 25% chance (per Common) of +2 gold per kill; chances add up, and past 100% it rolls again (200% is a sure +4, 250% is +4 and a 50% chance of +2 more). **Compound interest** keeps its full strength (5% up to 60 gold per Common), **Tax collector** is half its old value (+25% wave gold), **Reinforced gate** gives whole lives (1, 2, 2, 3), and **Split bolt** is a 15% chance per Common of hitting one more target.
-- **Relic prices** go up by 12 gold per relic bought (half the old step): 48, 60, 72...
-- **Rerolls and banishes** are free, but you only get them from the Relics talents (a number per match, shown on the buttons); without any, the buttons are not shown. The relic picker shows each offer as a card in its rarity's colour, with the relic's icon big above its name.
+- **Relic prices:** 400 gold, then 1.6 times the last for each one bought (400, 640, 1024, 1638, 2621...), with no cap (`RELIC_PRICE`). Merchant talents make them cheaper.
+- **Rerolls and banishes:** rerolls are free while the Relics talents give you some, then cost a quarter of the relic's price (a quarter more each time; Merchant talents make them cheaper). Banishes come only from the Relics talents; without any, the button is not shown. The relic picker shows each offer as a card with the relic's icon big above its name and its group under it.
 
 ## Changes from the design notes (Nov 10)
 - **Hunter tree renamed:** the Ranger is now the **Hunter**, and its forms the **Ranger**, **Boomerang** and **Poacher** (the ids stay ranger, marksman, boomeranger and hunter, so saves, art and talents keep working).
@@ -230,6 +232,41 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## Match relics: fewer, build-defining, no rarity (Nov 28, v0.81.0)
+- The match offers a new list of **27 relics** (`js/content/match-relics.js`) that change how a build plays instead of
+  adding a few percent. No rarity, and you never get the same one twice. The 28 plain stat relics (Sharpened rounds, Keen
+  edge, Brawn...) are no longer offered in a match; they stay as item bonuses.
+  - Damage types: **Wildfire** (fire: a burning enemy that dies sets 2 close by on fire), **Conductor** (fire + lightning:
+    fire hits on shocked enemies explode for 30%), **Permafrost** (cold: the first hit on each frozen enemy +100%), **Rot**
+    (toxic + shadow: your poison never runs out on a corrupted enemy).
+  - Debuffs: **Cruel Streak** (+4% per different ailment on the enemy), **Hex Mark** (the first of your heroes to hit an
+    enemy deals 12% less to it, the others 12% more).
+  - Crits and hits: **Chain reaction**, **Momentum**, **Opening Volley** (the first hit on each enemy +40%).
+  - Enemy health: **Executioner** (hits kill enemies under 10% life, not bosses), **Ambush** (+100% for the first 5 s of a
+    boss wave).
+  - Placement: **Lone wolf** (+6% with no other hero within 3 tiles), **Brotherhood** (+25% per hero on the 8 tiles
+    around), **Vanguard** (your hero closest to where enemies come in +20%), **Rear Guard** (your hero closest to the gate
+    attacks 20% faster).
+  - Ultimates and energy: **Overflow** (15 energy to your other heroes), **Afterglow** (+50% damage for 4 s after an
+    ultimate), **Battery** (energy 40% faster, normal attacks 15% weaker), **Encore** (every 3rd ultimate is cast twice).
+  - Minions, for the Summoner only, one or the other: **Swarm** (twice the imps, half as long), **Alpha** (one imp, 3 times
+    the damage).
+  - Risk and reward: **Last stand**, **Hazard Pay** (50 gold per life lost), **Reckless** (+100% damage, leaks cost 5 times
+    the lives).
+  - Gold and growth: **Fever** (+1% per 200 gold you hold, no cap now), **Body Count** (+1% per 50 kills, up to 50%),
+    **Bounty Board** (every 10 waves, half the price of your next relic).
+- Relics for some heroes are offered only when your heroes fit (an element both need, or the Summoner).
+- **Price:** 400 gold, then 1.6 times the last (640, 1024, 1638...), with no cap: about 6 or 7 relics in a full level.
+- **Merchant:** its chance of more offers is now cheaper rerolls (-5% three times, -15% on the fourth). **Grand Bazaar**:
+  a 4th relic to choose from.
+- **Collector** (legendary): a relic that would count twice is twice as strong instead.
+- **Death mark** (Rogue legendary) now kills under 15% life (was 8%), so it stays ahead of Executioner.
+- Match effects: **Fine taste** now gives a 4th relic to choose from (relics still 35% weaker after it); **Melting pot**
+  gives +6% damage per relic you have and takes one at random. The gamble can no longer raise a relic's rarity (its
+  chance went to "a random relic").
+- The relic picker has no rarity tag or odds; each card shows the relic's group. New relics use existing icons for now.
+- **SQL:** no change (the gear bonuses are the same). Rules change: `ENGINE_VERSION` 44.
 
 ## Talents: three the same, a bigger fourth, the notable alone, each type its own damage; Second Chance (Nov 26, v0.80.0)
 - Every track now follows one rule: the first three talents are the same (the track's two stats), the fourth gives more of

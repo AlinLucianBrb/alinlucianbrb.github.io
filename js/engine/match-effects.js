@@ -4,8 +4,7 @@
    it; in co-op it goes on, and the vote closes when everyone has voted or the time is up. */
 import { MATCH_EFFECTS, MATCH_PICKS, FX_BASE } from '../content/match-effects.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
-import { RELICS } from '../content/data.js';
-import { giveRelic, removeRelic, looseRelics } from './relics.js';
+import { removeRelic, looseRelics } from './relics.js';
 
 /* Adds an effect's flags to w.fxm: numbers multiply, switches turn on. */
 export function addFlags(w, flags) {
@@ -56,10 +55,10 @@ export function startEffect(w, id, recalc) {
   w.effects.push(id);
   addFlags(w, e.flags);
   addHeroMods(w, e.mods, e.name);
-  if (e.once === 'melt') for (const p of w.players) {
-    let lost = 0;
-    for (const r of looseRelics(p)) if (r.r > 0) { lost += r.r; const d = RELICS.find(x => x.name === r.name); removeRelic(p, r); giveRelic(w, p, d, 0, r.k || 1); }
-    if (lost) p.mods.push({ stat: 'damage', type: 'more', value: e.perRarity * lost, scope: ['all'], source: e.name, ri: -6 });
+  if (e.once === 'melt') for (const p of w.players) {   /* the damage counts the relics before one is lost */
+    if (p.relics.length) p.mods.push({ stat: 'damage', type: 'more', value: e.perRelic * p.relics.length, scope: ['all'], source: e.name, ri: -6 });
+    const l = looseRelics(p);
+    if (l.length) removeRelic(p, l[w.rng.fx.int(l.length)]);
   }
   recalc(w);
 }

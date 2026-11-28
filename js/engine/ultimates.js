@@ -1,6 +1,7 @@
 /* Ultimates: what a hero does when its energy bar is full. The next attack becomes the ultimate.
    Each has damageMult (for the attack that triggers it) and can do something of its own in onFire(world, hero).
    To add one, register it here and set `ultimate` on a hero or an evolution choice in js/content/data.js. */
+import { PROC } from '../content/effect-stats.js';
 import { inflict, execute } from './combat.js';
 import { applyEffect, lasting } from './effects.js';
 import { T, COLS, ROWS } from '../content/data.js';
@@ -45,11 +46,12 @@ registerUltimate('storm', { name: 'Storm', desc: 'A storm around the Mage strike
    (1, or the ultimate's) and empties the bar when the ultimate fires. An ultimate with replaces: true returns 0: the hero
    does not make its normal attack (the ultimate is the attack, like the Marksman's arrow). */
 export function attackMult(w, h, target) {
-  const basic = w.fxm ? w.fxm.basic : 1;   /* Overcharge */
+  const basic = (w.fxm ? w.fxm.basic : 1) * (h.s.battery > 0 ? 1 - h.s.battery : 1);   /* the Overcharge match effect, the Battery relic */
   if (h.energy < h.s.energyMax) return basic;
   const u = ULTIMATES[h.def.ultimate];
   if (!u || buffActive(h, u)) return basic;   /* a buff ultimate waits, bar full, until its buff on the caster runs out */
-  if (!keepsEnergy(w, h) && !(h.s.thrift > 0 && w.rng.combat.next() < h.s.thrift)) h.energy = 0;   /* Second Wind: a chance to keep it */
+  const encore = h.s.encore > 0 && (h.ults + 1) % PROC.encoreEvery === 0;   /* Encore: every 3rd ultimate keeps the bar full, so it comes again at once */
+  if (!encore && !keepsEnergy(w, h) && !(h.s.thrift > 0 && w.rng.combat.next() < h.s.thrift)) h.energy = 0;   /* Second Wind: a chance to keep it */
   h.ults++; h.ultNow = true;
   if (u.onFire) u.onFire(w, h, target);
   w.ev.emit('ultimate', { hero: h, ultimate: u, target });

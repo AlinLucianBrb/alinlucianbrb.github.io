@@ -4,6 +4,7 @@
    never waits for art. Images are drawn with smoothing off so the pixels stay sharp. */
 import { LEGENDARIES } from '../content/legendaries.js';
 import { HEROES, RELICS } from '../content/data.js';
+import { MATCH_RELICS, relicDef } from '../content/match-relics.js';
 import { ITEMS } from '../content/items.js';
 import { MATERIALS } from '../content/crafting.js';
 import { ENEMIES } from '../engine/enemies.js';
@@ -31,7 +32,8 @@ export const ATTACK_ICON = {
 export const attackIcon = def => 'ability_' + (ATTACK_ICON[def.form || def.id] || 'atk_sword');
 export const ultimateIcon = def => 'ability_ult_' + def.ultimate;
 /* A relic's icon (art/relics.py): relic_ and its name in lower case, every run of other characters turned into "_". */
-export const relicIcon = name => 'relic_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+/* A relic's icon: a match relic names its own (match-relics.js), the others are relic_<name>. */
+export const relicIcon = name => (relicDef(name) && relicDef(name).icon) || 'relic_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 /* Animated heroes (the 128 px style, made with Pixel Lab; the source files are in art/pixellab/). Each animation is a sheet of
    square frames side by side, the figure facing left. foot: where the feet touch the ground on a frame (the hero stands on
    that point); attack.swings: which way the attack art swings; height: the figure's height in frame pixels; tiles: how tall it is drawn on the map, in tiles. A hero without
@@ -208,7 +210,7 @@ export const SPRITES = [...new Set([
   ...['flame', 'frost', 'storm'].map(n => 'minion_totem_' + n),
   ...['imp', 'demon', 'golem'].flatMap(n => ['minion_' + n, 'minion_' + n + '_2']),
   ...MATERIALS.map(m => m.icon),
-  'fx_judgement', ...RELICS.map(r => relicIcon(r.name)), ...Object.values(LEGENDARIES).map(l => relicIcon(l.name)),
+  'fx_judgement', ...RELICS.map(r => relicIcon(r.name)), ...MATCH_RELICS.map(r => r.icon), ...Object.values(LEGENDARIES).map(l => relicIcon(l.name)),
   'proj_orb_arcane', 'proj_orb_holy', 'proj_orb_shadow', 'proj_orb_nature', 'proj_shard', 'proj_lightbolt', 'proj_skullflame', 'proj_leaf', 'fx_swing', 'fx_slash2', 'fx_crit',
   ...['arcane', 'holy', 'nature', 'shadow', 'physical', 'lightning'].map(n => 'fx_impact_' + n),
   'fx_hit', 'fx_slash', 'fx_explosion', 'fx_strike', 'fx_spikes', 'fx_moon', 'fx_moonburst', 'minion_wolf', 'minion_wolf_2',

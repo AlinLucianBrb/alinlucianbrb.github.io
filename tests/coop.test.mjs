@@ -2,7 +2,7 @@
    items, gold and relics. Enemies have as many times the life as there are players. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { START_GOLD } from '../js/content/data.js';
+import { START_GOLD, HERO_COST, PAY_FOR_HEROES } from '../js/content/data.js';
 import { createWorld, step, playerView } from '../js/engine/world.js';
 import { apply } from '../js/engine/commands.js';
 import { exportLog, replay } from '../js/engine/replay.js';
@@ -36,9 +36,10 @@ test('each player places, moves and evolves only their own heroes, and pays with
   assert.equal(apply(w, { type: 'move', id: ran.id, cx: t[0][0], cy: t[0][1], p: 1 }).reason, 'blocked', 'tiles are shared');
   assert.equal(apply(w, { type: 'place', hero: 'warrior', cx: 0, cy: 0, p: 7 }).reason, 'no such player');
   /* relics: each player's own gold, choice and relics */
+  w.players[1].gold = 1000;   /* test only */
   assert.ok(apply(w, { type: 'buyRelic', p: 1 }).ok);
+  assert.equal(w.players[1].gold, 600); assert.equal(w.players[0].gold, START_GOLD - (PAY_FOR_HEROES.on ? HERO_COST : 0));
   assert.equal(w.players[1].picking, true); assert.equal(w.players[0].picking, false);
-  assert.ok(w.players[1].gold < START_GOLD && w.players[0].gold === START_GOLD);
   const before = w.tick; step(w); assert.equal(w.tick, before + 1, 'a co-op match never waits for one player\'s relic choice');
   assert.equal(apply(w, { type: 'move', id: ran.id, cx: t[3][0], cy: t[3][1], p: 1 }).reason, 'busy', 'that player finishes choosing first');
   assert.ok(apply(w, { type: 'move', id: war.id, cx: t[3][0], cy: t[3][1], p: 0 }).ok, 'the other player is not held up');
@@ -71,12 +72,13 @@ test('a player\'s view shows that player\'s gold and relics on the shared world;
   const w = coop(2), t = tilesNearPath(w, 4);
   apply(w, { type: 'place', hero: 'warrior', cx: t[0][0], cy: t[0][1], p: 0 });
   apply(w, { type: 'place', hero: 'ranger', cx: t[2][0], cy: t[2][1], p: 1 });
-  apply(w, { type: 'buyRelic', p: 1 });
+  apply(w, { type: 'auto', on: true, p: 0 }); apply(w, { type: 'auto', on: true, p: 1 });
+  for (let i = 0; i < 60 * 600 && w.players[1].gold < w.relicCost(w.players[1]); i++) step(w);   /* play until player 2 can buy a relic */
+  assert.ok(apply(w, { type: 'buyRelic', p: 1 }).ok);
   const v1 = playerView(w, 1), v0 = playerView(w, 0);
-  assert.equal(v1.gold, w.players[1].gold); assert.equal(v0.gold, START_GOLD); assert.equal(v1.picking, true); assert.equal(v0.picking, false);
+  assert.equal(v1.gold, w.players[1].gold); assert.equal(v0.gold, w.players[0].gold); assert.notEqual(v0.gold, v1.gold); assert.equal(v1.picking, true); assert.equal(v0.picking, false);
   assert.equal(v1.heroes, w.heroes, 'the map is shared'); assert.equal(v1.relicCost(), w.relicCost(w.players[1]));
   apply(w, { type: 'choose', index: 1, p: 1 });
-  apply(w, { type: 'auto', on: true, p: 0 }); apply(w, { type: 'auto', on: true, p: 1 });
   for (let i = 0; i < 60 * 120 && w.phase !== 'over'; i++) step(w);
   assert.ok(w.wave >= 3);
   assert.equal(hashWorld(replay(exportLog(w))), hashWorld(w));

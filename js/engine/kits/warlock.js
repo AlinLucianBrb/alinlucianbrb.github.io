@@ -97,7 +97,7 @@ registerBehavior('imps', {
       for (const e of g.enemies) { if (e.dead) continue; const q = (e.x - imp.x) ** 2 + (e.y - imp.y) ** 2; if (q <= bd) { bd = q; best = e; } }
       if (!best) continue;
       imp.cd = IMP.every / rate;
-      g.attack(t, best, IMP.scale * (g.fxm ? g.fxm.basic : 1), 1, null, ms);
+      g.attack(t, best, IMP.scale * (1 + (ms.alpha || 0)) * (g.fxm ? g.fxm.basic : 1), 1, null, ms);   /* Alpha: one imp, much stronger */
       g.fx?.beam(imp.x, imp.y, best.x, best.y, 0.1, '#c46aff', 2);
     }
     for (let i = imps.length - 1; i >= 0; i--) if (imps[i].t <= 0) imps.splice(i, 1);
@@ -107,9 +107,10 @@ registerBehavior('imps', {
     const mult = strike(g, t, tg);
     rearm(t);
     if (mult !== 0) {
-      if (imps.length >= (t.impMax || (upgradeOf(t, 'summoner_attack') || IMP).max)) imps.shift();   /* a path preview keeps just one */
+      const swarm = (ms.swarm || 0) > 0, max = (ms.alpha || 0) > 0 ? 1 : (t.impMax || (upgradeOf(t, 'summoner_attack') || IMP).max) * (swarm ? 2 : 1);   /* the Swarm and Alpha relics */
+      while (imps.length >= max) imps.shift();   /* a path preview keeps just one */
       const k = g.rng.combat.int(6);   /* where it hovers around the target, on the seeded stream */
-      imps.push({ x: t.x, y: t.y - 20, ox: (k - 2.5) * 12, oy: (k % 3) * 8, t: lasting(t, IMP.life), cd: 0.3, face: 1 });
+      imps.push({ x: t.x, y: t.y - 20, ox: (k - 2.5) * 12, oy: (k % 3) * 8, t: lasting(t, IMP.life) * (swarm ? 0.5 : 1), cd: 0.3, face: 1 });
     }
     charge(g, t);
   }

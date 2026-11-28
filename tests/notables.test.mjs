@@ -2,7 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { RARITIES } from '../js/content/data.js';
 import { PROC } from '../js/content/effect-stats.js';
 import { NODES, pathTo } from '../js/content/talents.js';
 import { fmtMod } from '../js/content/format.js';
@@ -66,12 +65,10 @@ test('Economy, Merchant, Relics, Training, Bounty: their notables change the mat
   /* Compounding: interest doubled on a boss wave. */
   const ec = createWorld({ seed: 2, talents: all('economy') });
   assert.equal(ec.gs.bossInterest, 1);
-  /* Grand Bazaar: the weakest offer is one rarity better than without it. */
+  /* Grand Bazaar: one more relic to choose from. */
   const offers = on => { const w = createWorld({ seed: 5 }); w.gold = 1e6; if (on) { w.mods.push({ stat: 'betterOffer', type: 'flat', value: 1, scope: 'global', source: 'test' }); recalc(w); }
-    apply(w, { type: 'buyRelic' }); return w.pick.offers.map(o => o.ri); };
-  const was = offers(false), now = offers(true), low = was.indexOf(Math.min(...was));
-  assert.equal(now[low], Math.min(RARITIES.length - 1, was[low] + 1), 'the weakest is bumped');
-  assert.equal(now.reduce((a, b) => a + b), was.reduce((a, b) => a + b) + (was[low] < RARITIES.length - 1 ? 1 : 0), 'and only it');
+    apply(w, { type: 'buyRelic' }); return w.pick.offers.length; };
+  assert.equal(offers(false), 3); assert.equal(offers(true), 4);
   /* Relic Hunter: a free reroll every wave. */
   const rh = createWorld({ seed: 1, talents: all('relics') }); rh.players[0].rerolls = 0;
   apply(rh, { type: 'wave' }); assert.equal(rh.players[0].rerolls, 1);

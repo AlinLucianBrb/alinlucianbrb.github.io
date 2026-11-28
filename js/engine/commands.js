@@ -2,7 +2,7 @@
    can only move or evolve its own heroes, and spends its own gold. Commands: place, move, evolve, wave, leave, auto, buyRelic, reroll, banish, choose. apply() checks it, changes the world and, if it worked, records it
    in world.log with the tick it happened on. A failed command changes nothing and is not recorded.
    To add an action, add an entry to COMMANDS. */
-import { HEROES, RARITIES, RELICS, rollRarity, COLS, ROWS, T, evolvedDef, nextStep, HERO_LEVELS, HERO_COST, PAY_FOR_HEROES } from '../content/data.js';
+import { HEROES, COLS, ROWS, T, evolvedDef, nextStep, HERO_LEVELS, HERO_COST, PAY_FOR_HEROES } from '../content/data.js';
 import { pathChoice, pathDef, startPreview, endPreview } from './preview.js';
 import { affected } from './stats.js';
 import { levelMods } from './levels.js';
@@ -11,6 +11,7 @@ import { shopCommands } from './shop.js';
 import { applyConduits, hasConduit } from './tiles.js';
 import { takeRelic, takeLegendary, legendDue } from './legendaries.js';
 import { castVote, mapVoteOpen } from './match-effects.js';
+import { MATCH_RELICS } from '../content/match-relics.js';
 
 const OK = { ok: true };
 const fail = reason => ({ ok: false, reason });
@@ -31,7 +32,8 @@ const playerOf = (w, c) => w.players[c.p | 0];
 /* Does a relic do anything for this player's heroes? Economy and gate relics always do. A hero relic must touch one of the
    heroes ON THE MAP (with none placed yet: the lineup), as it plays: a form takes priority, so an evolved hero, or one with
    a path chosen, counts only as that form; a basic hero with no path counts as itself and every form it could become.
-   Relics limited to some heroes (r.lineup) also need one of them there. */
+   Relics limited to some heroes (r.lineup) also need one of them there; r.needs: hero tags the heroes must have between
+   them (every one; Conductor: fire and lightning); r.forms: one of these forms (Swarm, Alpha: the Summoner). */
 export function relicFits(r, p, w = null) {
   const mine = w ? w.heroes.filter(h => (h.owner || 0) === p.i) : [];
   const heroes = mine.length ? mine.map(h => ({ id: h.base.id, h })) : p.lineup.map(id => ({ id, h: null }));
@@ -46,30 +48,29 @@ export function relicFits(r, p, w = null) {
     if (!path) defs.push(base);
     for (const c of forms) defs.push(evolvedDef(base, c));
   }
+  if (r.needs && !r.needs.every(t => defs.some(d => (d.tags || []).includes(t)))) return false;
+  if (r.forms && !defs.some(d => r.forms.includes(d.form))) return false;
   const a = affected(r, 1, defs.map((def, k) => ({ type: k, def })));
   return !!(a.global || a.types.size);
 }
 
+/* The match relics a player can still be offered: not owned (no duplicates), not banished, not shut out by one they own
+   (Swarm and Alpha), and for the heroes on the map. */
+export function relicPool(w, p, taken = []) {
+  const own = new Set(p.relics.map(r => r.name));
+  return MATCH_RELICS.filter(r => !own.has(r.name) && !p.banned.has(r.name) && !taken.includes(r.name)
+    && !(r.excludes && r.excludes.some(x => own.has(x))) && relicFits(r, p, w));
+}
+/* Match relics have no rarity (ri 0). */
 function drawRelics(w, p, n, taken) {
-  const pool = RELICS.filter(r => !p.banned.has(r.name) && !taken.includes(r.name) && relicFits(r, p, w)), out = [];   /* only relics for the heroes on the map */
-  const draw = () => out.push({ relic: pool.splice(w.rng.relic.int(pool.length), 1)[0], ri: w.fxm.epicRelics ? RARITIES.length - 1 : rollRarity(w.rng.relic.next(), p.gs.relicLuck) });
-  while (out.length < n && pool.length) draw();
-  if (n > 1 && p.gs.betterOffer > 0 && out.length) { const o = out.reduce((a, b) => (b.ri < a.ri ? b : a)); o.ri = Math.min(RARITIES.length - 1, o.ri + 1); }   /* Grand Bazaar */
-  /* at least one relic of every offer does something in a fight (fresh), when there is one for these heroes */
-  if (n > 1 && out.length && !out.some(o => o.relic.fresh) && pool.some(r => r.fresh)) {
-    const fresh = pool.filter(r => r.fresh), o = out[out.length - 1];
-    o.relic = fresh[w.rng.relic.int(fresh.length)];
-  }
+  const pool = relicPool(w, p, taken), out = [];
+  while (out.length < n && pool.length) out.push({ relic: pool.splice(w.rng.relic.int(pool.length), 1)[0], ri: 0 });
   return out;
 }
 
-/* How many relics to offer: 3, plus Merchant talents (each full 1 is one more; the rest is a chance of one more), at most 5.
-   Rolls only when there is a fraction, so matches without Merchant talents use no extra random numbers. */
+/* How many relics to offer: 3, one more with the Grand Bazaar notable (Merchant) and with the Fine taste match effect. */
 export const MAX_OFFERS = 5;
-function offerCount(w, p) {
-  const x = p.gs.relicOffers || 0, whole = Math.floor(x + 1e-9), rest = x - whole;
-  return Math.min(MAX_OFFERS, 3 + whole + (rest > 1e-9 && w.rng.relic.next() < rest ? 1 : 0));
-}
+const offerCount = (w, p) => Math.min(MAX_OFFERS, 3 + (p.gs.betterOffer > 0 ? 1 : 0) + (w.fxm.extraOffer ? 1 : 0));
 
 export const COMMANDS = {
   /* Placing a hero costs HERO_COST gold, one of each, and only those in the match lineup. */
@@ -183,6 +184,7 @@ export const COMMANDS = {
     const b = blocked(w, p); if (b) return b;
     const cost = w.relicCost(p);
     if (p.gold < cost) return fail('gold');
+    if (!relicPool(w, p).length) return fail('no relics left');
     p.gold -= cost; p.relicsBought++;
     p.pick = { offers: drawRelics(w, p, offerCount(w, p), []), paid: cost, uses: 0 };
     p.picking = true;

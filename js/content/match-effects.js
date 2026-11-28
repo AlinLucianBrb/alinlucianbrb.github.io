@@ -6,8 +6,8 @@
 export const MATCH_PICKS = { waves: [15, 30, 45], endless: [10, 20, 30], offers: 3, seconds: 20 };   /* seconds: how long a co-op vote stays open */
 const all = (stat, type, value) => ({ stat, type, value, scope: ['all'] });
 export const MATCH_EFFECTS = {
-  finetaste:  { name: 'Fine taste',   good: 'Only Epic relics are offered', bad: 'Relics from now on are 35% weaker', flags: { epicRelics: true, relicPower: 0.65 } },
-  meltingpot: { name: 'Melting pot',  good: '+6% damage for every rarity your relics lose', bad: 'All your relics become Common', once: 'melt', perRarity: 0.06 },
+  finetaste:  { name: 'Fine taste',   good: 'Relic offers have one more relic to choose from', bad: 'Relics from now on are 35% weaker', flags: { extraOffer: true, relicPower: 0.65 } },
+  meltingpot: { name: 'Melting pot',  good: '+6% damage for every relic you have', bad: 'You lose a random relic', once: 'melt', perRelic: 0.06 },
   glass:      { name: 'Glass cannon', good: 'Heroes deal +40% damage', bad: 'Enemies that get through cost double lives', mods: [all('damage', 'more', 0.4)], flags: { leak: 2 } },
   adrenaline: { name: 'Adrenaline',   good: 'Heroes attack and cast 25% faster', bad: 'Enemies are 20% faster', mods: [all('speed', 'more', 0.25), all('castSpeed', 'more', 0.25)], flags: { enemySpeed: 1.2 } },
   giants:     { name: 'Giants',       good: 'Double gold and XP per kill', bad: 'Half as many enemies, each with 2.3 times the life', flags: { half: true, life: 2.3, killGold: 2, xp: 2 } },
@@ -18,4 +18,4 @@ export const MATCH_EFFECTS = {
   slowburn:   { name: 'Slow burn',    good: 'Damage over time +60%', bad: 'Direct hits deal 15% less', flags: { dot: 1.6, hit: 0.85 } }
 };
 /* A match with no effects. */
-export const FX_BASE = { epicRelics: false, relicPower: 1, leak: 1, enemySpeed: 1, half: false, life: 1, killGold: 1, xp: 1, noWaveGold: false, basic: 1, noCrit: 1, dot: 1, hit: 1 };
+export const FX_BASE = { extraOffer: false, relicPower: 1, leak: 1, enemySpeed: 1, half: false, life: 1, killGold: 1, xp: 1, noWaveGold: false, basic: 1, noCrit: 1, dot: 1, hit: 1 };

@@ -57,5 +57,5 @@ test('the shop: always on screen at the left, icons with their price, the boss i
 
 test('every gamble outcome has its words', () => {
   for (const o of OUTCOMES) assert.ok(gambleText({ id: o.id, got: [{ name: 'Brawn', r: 1 }, { name: 'Finesse', r: 0 }], paid: 150 }).length > 5, o.id);
-  assert.match(gambleText({ id: 'jackpot', got: [], paid: 150 }), /600 gold/); assert.match(gambleText({ id: 'two', got: [{ name: 'Brawn', r: 1 }, { name: 'Finesse', r: 0 }], paid: 1 }), /Uncommon Brawn and Common Finesse/);
+  assert.match(gambleText({ id: 'jackpot', got: [], paid: 150 }), /600 gold/); assert.match(gambleText({ id: 'two', got: [{ name: 'Brawn', r: 1 }, { name: 'Finesse', r: 0 }], paid: 1 }), /Brawn and Finesse/);
 });

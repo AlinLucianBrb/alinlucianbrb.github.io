@@ -20,6 +20,7 @@ test('the remembered setting turns on "keep playing while choosing" at the start
   const w = _debug().world;
   assert.equal(w.playOnPick, true);
   assert.deepEqual(w.log.commands[0], { type: 'playOnPick', on: true, t: 0 });
+  w.gold = 1000;   /* test only: enough for a relic */
   byId.relic.onclick();   /* buys a relic and opens the picker */
   assert.equal(w.picking, true);
   dom.frames(2);

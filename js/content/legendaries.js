@@ -15,7 +15,7 @@ const L = {
   bladestorm: { name: 'Bladestorm', hero: 'warrior', every: 5, reach: 2, text: l => 'Every ' + l.every + 'th attack is followed by a spin that hits everything around at double range' },
   ricochet: { name: 'Ricochet', hero: 'ranger', reach: 110, scale: 0.7, speed: 620, text: l => 'Projectiles bounce to one more enemy for ' + pc(l.scale) + ' of the hit' },
   echo:     { name: 'Arcane echo', hero: 'mage', delay: 1, power: 0.5, text: l => 'The ultimate fires again ' + l.delay + ' second later at half strength' },
-  mark:     { name: 'Death mark', hero: 'rogue', share: 0.08, text: l => 'Crits kill enemies under ' + pc(l.share) + ' life (not bosses)' },
+  mark:     { name: 'Death mark', hero: 'rogue', share: 0.15, text: l => 'Crits kill enemies under ' + pc(l.share) + ' life (not bosses)' },
   overgrowth: { name: 'Overgrowth', hero: 'druid', count: 2, radius: 80, text: l => 'Roots spread to ' + l.count + ' enemies close by' },
   light:    { name: 'Lasting light', hero: 'priest', times: 2, radius: 100, seconds: 3, damage: 0.1,
     text: l => 'Buffs from the Priest last twice as long, and each attack gives the heroes close by +' + pc(l.damage) + ' damage for ' + l.seconds * l.times + ' s' },

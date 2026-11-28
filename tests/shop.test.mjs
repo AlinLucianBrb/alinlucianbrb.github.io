@@ -109,17 +109,17 @@ test('the gamble: chances add up to 100, the price rises, 3 a wave', () => {
   p.gold = 1; assert.equal(apply(w, { type: 'gamble' }).reason, 'gold');
 });
 
-test('the gamble: relics are won, lost and raised with exactly their modifiers; the jackpot; what cannot happen becomes something else', () => {
+test('the gamble: relics are won and lost with exactly their modifiers; the jackpot; what cannot happen becomes something else', () => {
   const w = shopWorld(), p = w.players[0], t = trio(w); place(w, 'warrior', ...t[0]);
   const go = (id, ...r) => { p.gambleN = 0; force(w, id, ...r); const g = p.gold, c = gambleCost(p); assert.ok(apply(w, { type: 'gamble' }).ok, id); return p.gold - g + c; };
   go('lose'); assert.equal(p.lastGamble.id, 'nothing', 'no relic to lose');
-  go('raise'); assert.equal(p.lastGamble.id, 'relic', 'none to raise: a relic instead'); assert.equal(p.relics.length, 1);
+  go('relic'); assert.equal(p.relics.length, 1); assert.equal(p.relics[0].r, 0, 'match relics have no rarity');
   p.relics.length = 0; p.mods.length = 0; recalc(w);
   go('two'); assert.equal(p.relics.length, 2);
   p.relics.length = 0; p.mods.length = 0; recalc(w); const clean = JSON.stringify(w.heroes[0].s);
   const give = (name, ri) => { const d = RELICS.find(r => r.name === name); for (const x of d.mods ? d.mods(RARITIES[ri].mult) : []) p.mods.push({ ...x, source: name, ri }); p.relics.push({ name, r: ri }); recalc(w); };
-  give('Sharpened rounds', 1); give('Sharpened rounds', 1); const dmg2 = w.heroes[0].s.damage;
-  go('raise', 0); assert.deepEqual(p.lastGamble.got, [{ name: 'Sharpened rounds', r: 2 }]); assert.deepEqual(p.relics.map(r => r.r).sort(), [1, 2]); assert.ok(w.heroes[0].s.damage > dmg2);
+  give('Sharpened rounds', 1); give('Sharpened rounds', 2);
+  assert.ok(!OUTCOMES.some(o => o.id === 'raise'), 'no more raising a rarity');
   go('lose', 0); go('lose', 0); assert.equal(p.relics.length, 0); assert.equal(p.mods.length, 0); assert.equal(JSON.stringify(w.heroes[0].s), clean, 'stats are back exactly');
   p.relics.push({ name: 'Reinforced gate', r: 0 }); go('lose'); assert.equal(p.lastGamble.id, 'nothing', 'a one-time relic cannot be lost'); assert.equal(p.relics.length, 1);
   const c = gambleCost(p); assert.equal(go('jackpot'), c * JACKPOT);

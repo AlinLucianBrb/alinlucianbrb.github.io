@@ -453,7 +453,6 @@ ui.initUI({
     return { stats: unit ? unit.s : heroStats(def, w ? w.mods : []), unit, evo, evoCost, evoLevel, gold: w ? w.gold : 0, path };
   },
   onLayoutChange: () => { if (!v.cam.touched) v.needFit = true; },
-  luck: () => (w ? w.gs.relicLuck : 0),
   playerName: i => (coopInfo ? coopInfo.names[i] : '')
 });
 $('go').onclick = () => act({ type: 'wave' });

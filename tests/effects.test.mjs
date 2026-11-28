@@ -11,7 +11,8 @@ import { openVote, startEffect } from '../js/engine/match-effects.js';
 import { updateMap } from '../js/engine/map-effects.js';
 import { spawnEnemy, updateEnemies, waveCount, spawnDelay } from '../js/engine/enemies.js';
 import { minRunSeconds } from '../js/content/rules.js';
-import { relicMult } from '../js/engine/relics.js';
+import { relicMult, giveRelic } from '../js/engine/relics.js';
+import { relicDef } from '../js/content/match-relics.js';
 import { exportLog, replay, resume } from '../js/engine/replay.js';
 import { hashWorld } from '../js/engine/hash.js';
 import { worldOptions } from '../js/net/session.js';
@@ -77,22 +78,23 @@ test('Giants: half as many with 2.3x life, twice the gold and XP, and the wave t
   const h = place(w, 'warrior', ...tilesNearPath(w, 1)[0]), x0 = h.xp, lv = h.level; w.hit(null, enemyAt(w, 0, 0, 0, 1), 9); assert.ok(h.xp - x0 === 2 || h.level > lv);
 });
 
-test('Fine taste: only Epic relics, 35% weaker from now on; what was there stays, and a weak one is taken back exactly', () => {
+test('Fine taste: one more relic to choose from, 35% weaker from now on; what was there stays', () => {
   const w = fxWorld(), p = w.players[0], h = place(w, 'warrior', ...tilesNearPath(w, 1)[0]);
-  apply(w, { type: 'buyRelic' }); apply(w, { type: 'choose', index: 0 }); const old = { ...p.relics[0] }, before = JSON.stringify(h.s);
+  apply(w, { type: 'buyRelic' }); assert.equal(w.pick.offers.length, 3); apply(w, { type: 'choose', index: 0 }); const old = { ...p.relics[0] }, before = JSON.stringify(h.s);
   start(w, 'finetaste'); assert.deepEqual(p.relics[0], old); assert.equal(JSON.stringify(h.s), before);
-  apply(w, { type: 'buyRelic' }); assert.ok(w.pick.offers.every(o => o.ri === 3)); apply(w, { type: 'reroll' }); assert.ok(w.pick.offers.every(o => o.ri === 3));
-  apply(w, { type: 'choose', index: 0 }); const r = p.relics[1]; assert.equal(r.k, 0.65); assert.ok(near(relicMult(r), RARITIES[3].mult * 0.65));
+  apply(w, { type: 'buyRelic' }); assert.equal(w.pick.offers.length, 4); apply(w, { type: 'reroll' }); assert.equal(w.pick.offers.length, 4);
+  apply(w, { type: 'choose', index: 0 }); const r = p.relics[1]; assert.equal(r.k, 0.65); assert.ok(near(relicMult(r), 0.65));
 });
 
-test('Melting pot: every relic becomes Common and each rarity lost is +6% damage; one-time relics and later ones are left alone', () => {
+test('Melting pot: +6% damage for every relic you have, then one of them is lost (with exactly its modifiers)', () => {
   const w = fxWorld(), p = w.players[0], h = place(w, 'warrior', ...tilesNearPath(w, 1)[0]), base = h.s.damage;
-  const give = (name, ri) => { const d = RELICS.find(r => r.name === name); for (const x of d.mods ? d.mods(RARITIES[ri].mult) : []) p.mods.push({ ...x, source: name, ri }); p.relics.push({ name, r: ri }); recalc(w); };
-  give('Long barrels', 3); give('Keen edge', 1); give('Fine arrows', 0); give('Reinforced gate', 2);
+  for (const name of ['Hazard Pay', 'Bounty Board', 'Fever', 'Lone wolf']) giveRelic(w, p, relicDef(name), 0);
+  recalc(w);
   start(w, 'meltingpot');
-  assert.deepEqual(p.relics.map(r => [r.name, r.r]).sort(), [['Fine arrows', 0], ['Keen edge', 0], ['Long barrels', 0], ['Reinforced gate', 2]]);
-  assert.ok(near(h.s.damage / base, 1 + 0.06 * 4)); assert.equal(p.mods.filter(m => m.source === 'Long barrels').length, 1);
-  give('Keen edge', 2); assert.equal(p.relics.at(-1).r, 2);
+  assert.equal(p.relics.length, 3, 'one lost');
+  const left = new Set(p.relics.map(r => r.name)), lost = ['Hazard Pay', 'Bounty Board', 'Fever', 'Lone wolf'].find(n => !left.has(n));
+  assert.equal(p.mods.filter(m => m.source === lost).length, 0, 'its modifiers are gone');
+  assert.ok(near(h.s.damage / base, 1 + 0.06 * 4), 'all four counted');
 });
 
 test('every effect says both sides, and its flags are ones the engine reads', () => {

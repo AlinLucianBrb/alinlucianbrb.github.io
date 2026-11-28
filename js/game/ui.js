@@ -1,5 +1,6 @@
 /* All DOM work for the game screen. Values are only written when they change, to avoid needless page updates. */
-import { HEROES, RARITIES, RELICS, STAT_LABELS, rarityOdds, HERO_LEVELS, ATTRIBUTES, ATTRIBUTE_EFFECTS, HERO_COST, nextStep, evolvedDef } from '../content/data.js';
+import { HEROES, RARITIES, RELICS, STAT_LABELS, HERO_LEVELS, ATTRIBUTES, ATTRIBUTE_EFFECTS, HERO_COST, nextStep, evolvedDef } from '../content/data.js';
+import { MATCH_RELICS, relicDef, RELIC_COLOR } from '../content/match-relics.js';
 /* Attribute short names and colours: strength red, dexterity green, intellect blue. */
 export const ATTR_SHORT = { strength: 'Str', dexterity: 'Dex', intellect: 'Int' };
 export const ATTR_COLOR = { strength: '#e5645a', dexterity: '#5fd46f', intellect: '#5aa9ff' };
@@ -29,7 +30,6 @@ const setText = (el, v) => { v = String(v); if (el._v !== v) { el._v = v; el.tex
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const f = x => +x.toFixed(2);
 const num = x => Math.round(x).toLocaleString();
-const odd = x => (Math.round(x * 1000) / 10) + '%';   /* odds with one decimal */
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const btns = [], rows = [];
 export const heroButton = i => btns[i];
@@ -115,10 +115,9 @@ export function initUI(callbacks) {
     wrap.append(up, b); $('tbtns').append(wrap); btns.push(b);
   });
   bindTip($('relic'), () => ({ title: 'Relic', color: '#dcc6ff', lines: [
-    'Spend gold to choose 1 of 3 random relics: permanent bonuses for the rest of this run.',
-    'Rarer relics are stronger. You can reroll the offers for gold; Relic talents give free rerolls and banishes.',
-    ...oddsLines(cb.luck ? cb.luck() : 0),
-    { text: 'The price goes up with each relic you buy. Key: Space (then 1, 2 or 3 to pick)', color: '#ab9f8a' }] }));
+    'Spend gold to choose 1 of 3 relics that change how your heroes fight, for the rest of this match. Only relics for your heroes are offered, and never one you have.',
+    'You can reroll the offers for gold; Relic talents give free rerolls and banishes.',
+    { text: 'Each relic costs 1.6 times the one before. Key: Space (then 1, 2 or 3 to pick)', color: '#ab9f8a' }] }));
   bindTip($('auto'), () => ({ title: 'Auto-start', lines: ['Starts the next wave by itself 3 seconds after a wave is cleared. When it is on, the button is green with a glowing, pulsing border; when it is off, it is red.', { text: 'Turned off again when you retry a level.', color: '#ab9f8a' }] }));
   bindTip($('spd'), () => ({ title: 'Game speed', lines: (cb.maxSpeed ? cb.maxSpeed() : 1) > 1 ? ['Switch between ' + (cb.maxSpeed() > 2 ? '1x, 2x and 3x' : 'normal (1x) and double (2x)') + ' speed.']
     : ['Normal speed (1x).', { text: '2x unlocks in Act ' + UNLOCKS.speed2.act + '.', color: '#ab9f8a' }] }));
@@ -137,12 +136,6 @@ export function initUI(callbacks) {
   $('reroll').onclick = () => cb.onReroll();
 }
 
-/* Rarity odds as tooltip lines, e.g. "Odds: Common 55% · Uncommon 28% ...", plus the luck that shaped them. */
-function oddsLines(luck) {
-  const odds = rarityOdds(luck);
-  return [{ text: 'Odds: ' + RARITIES.map((r, i) => r.name + ' ' + odd(odds[i])).join(' · '), color: '#ab9f8a' },
-    ...(luck > 0 ? [{ text: 'Relic luck +' + f(luck * 100) + '%', color: '#8be28b' }] : [])];
-}
 
 export function renderHUD(g, v) {
   const sel = v.sel, auto = g.auto;
@@ -207,19 +200,19 @@ export function renderHUD(g, v) {
     box.hidden = !g.relics.length && !g.legendary;   /* inside the left edge's card (index.html) */
     if (g.legendary) box.append(legendChip(g));
     if (g.relics.length) {
-      /* One chip per relic, whatever the rarities of its copies; the colour is the rarest copy's. */
+      /* One chip per relic, whatever the rarities of its copies; the colour is the rarest copy's (match relics: one colour). */
       const byName = new Map();
       g.relics.forEach(r => { const list = byName.get(r.name) || []; list.push(r); byName.set(r.name, list); });
       for (const [name, rs] of byName) {
-        const top = RARITIES[Math.max(...rs.map(r => r.r))], def = RELICS.find(x => x.name === name), n = rs.length;
+        const def = relicDef(name), top = def && def.match ? { name: 'Relic', color: RELIC_COLOR } : RARITIES[Math.max(...rs.map(r => r.r))], n = rs.length;
         const total = rs.reduce((a, r) => a + relicMult(r), 0);   /* relic effects scale with the multiplier, so copies add up */
         const sp = el('span', 'relicchip'); sp.append(spriteImg(relicIcon(name), 'pix relicico'));   /* an icon; the name is in the tooltip */
         if (n > 1) sp.append(el('span', 'relicn', String(n)));
         sp.setAttribute('aria-label', name + (n > 1 ? ' ×' + n : ''));
-        sp.style.color = top.color; sp.style.borderColor = top.color; sp.tabIndex = 0; sp.setAttribute('data-rar', top.name[0]);
+        sp.style.color = top.color; sp.style.borderColor = top.color; sp.tabIndex = 0; if (!def.match) sp.setAttribute('data-rar', top.name[0]);   /* the rarity letter: match relics have none */
         bindTip(sp, () => {
-          const parts = RARITIES.map((r, i) => [r, rs.filter(x => x.r === i).length]).filter(([, c]) => c).map(([r, c]) => (c > 1 ? c + '× ' : '') + r.name);
-          return { title: name + (n > 1 ? ' ×' + n : ''), color: top.color, lines: [{ text: parts.join(' + '), color: '#ab9f8a' }, (n > 1 ? 'Together: ' : '') + def.desc(total)] };
+          const parts = def.match ? [] : RARITIES.map((r, i) => [r, rs.filter(x => x.r === i).length]).filter(([, c]) => c).map(([r, c]) => (c > 1 ? c + '× ' : '') + r.name);
+          return { title: name + (n > 1 ? ' ×' + n : ''), color: top.color, lines: [...(parts.length ? [{ text: parts.join(' + '), color: '#ab9f8a' }] : []), (n > 1 ? 'Together: ' : '') + def.desc(total)] };
         });
         box.append(sp);
       }
@@ -424,7 +417,11 @@ const STAT_ICON = { damage: 'damage', range: 'range', speed: 'speed', castSpeed:
   chillTime: 'chill', jumps: 'jumps', firePen: 'respen', coldPen: 'respen', lightningPen: 'respen' };
 /* An effect stat shows its relic's icon, or its talent cluster's. */
 const EFFECT_TALENT = { splash: 'might', stagger: 'fire', wither: 'sunder', venom: 'toxins', lucky: 'precision', vsFrozen: 'cold', arcing: 'lightning', recast: 'sorcery', perTile: 'marksman', fifth: 'martial' };
-const effectIcon = key => EFFECT_TALENT[key] ? 'icon_talent_' + EFFECT_TALENT[key] : relicIcon(RELICS.find(r => r.fresh && r.mods(1)[0].stat === key).name);
+const effectIcon = key => {
+  if (EFFECT_TALENT[key]) return 'icon_talent_' + EFFECT_TALENT[key];
+  const r = MATCH_RELICS.find(x => x.mods(1).some(m => m.stat === key)) || RELICS.find(x => x.fresh && x.mods(1)[0].stat === key);
+  return r ? relicIcon(r.name) : 'icon_talent_relics';
+};
 function statIcon(key) {
   if (STAT_ICON[key]) return STAT_ICON[key];
   if (key.startsWith('minion')) return 'minion';
@@ -525,10 +522,11 @@ export function showPick(g) {
   $('pickBar').hidden = $('pickOdds').hidden = legendary;
   if (legendary) g.pick.offers.forEach((o, i) => box.append(legendCard(o, i)));
   else  g.pick.offers.forEach((o, i) => {
-    const rar = RARITIES[o.ri], card = el('div', 'card'), b = el('button', 'choose'), tag = el('small', 'rar', rar.name), ban = el('button', 'linkbtn');
-    tag.style.color = rar.color; b.classList.add('relicard'); b.style.setProperty('--rc', rar.color);   /* the card in its rarity's colour */
+    const card = el('div', 'card'), b = el('button', 'choose'), tag = el('small', 'rar', o.relic.group || ''), ban = el('button', 'linkbtn');
+    const k = (o.relic.match ? 1 : RARITIES[o.ri].mult) * g.fxm.relicPower;   /* match relics have no rarity */
+    tag.style.color = '#ab9f8a'; b.classList.add('relicard'); b.style.setProperty('--rc', RELIC_COLOR);
     const nm = el('b', 'relicname', o.relic.name);
-    b.append(el('small', 'pickkey', 'Key ' + (i + 1)), spriteImg(relicIcon(o.relic.name), 'pix relicico top'), nm, tag, el('small', '', o.relic.desc(rar.mult * g.fxm.relicPower)), indicator(g, o.relic, rar.mult * g.fxm.relicPower));
+    b.append(el('small', 'pickkey', 'Key ' + (i + 1)), spriteImg(relicIcon(o.relic.name), 'pix relicico top'), nm, tag, el('small', '', o.relic.desc(k)), indicator(g, o.relic, k));
     b.onclick = () => cb.onChoose(i); ban.onclick = () => cb.onBanish(i);
     ban.title = 'Remove this relic from your pool for the rest of the run, and draw another';
     card.append(b, ban); box.append(card); banishBtns.push(ban);
@@ -543,19 +541,12 @@ export function showPick(g) {
 export function updatePick(g) {
   $('pick').classList.toggle('live', !!g.playOnPick || !!coop);   /* lighter backdrop, so the match shows through */
   if (g.pick && g.pick.legendary) return;
-  const odds = rarityOdds(g.gs.relicLuck), box = $('pickOdds');
-  box.hidden = true;   /* the odds: on the Reroll button's tooltip */
-  if (box._luck !== g.gs.relicLuck) {
-    box._luck = g.gs.relicLuck; box.textContent = '';
-    box.append('Odds: ');
-    RARITIES.forEach((r, i) => { const sp = el('span', '', r.name + ' ' + odd(odds[i])); sp.style.color = r.color; if (i) box.append(' · '); box.append(sp); });
-    if (g.gs.relicLuck > 0) box.append(' (luck +' + f(g.gs.relicLuck * 100) + '%)');
-  }
+  $('pickOdds').hidden = true;   /* match relics have no rarity: no odds to show */
   /* Rerolls: free while talents give you some, then for gold (more for each gold reroll of the same choice). */
   const rc = g.rerolls > 0 ? 0 : g.rerollCost(), poorR = rc > g.gold;
   setText($('reroll'), g.rerolls > 0 ? 'Reroll all · ' + g.rerolls + ' free' : 'Reroll all · ' + rc + ' gold');
   $('reroll').hidden = false; $('reroll').disabled = poorR; $('reroll').classList.toggle('poor', poorR);
-  $('reroll').title = (g.rerolls > 0 ? 'New offers (free)' : 'New offers for ' + rc + ' gold') + '. Odds: ' + RARITIES.map((r, i) => r.name + ' ' + odd(odds[i])).join(', ');
+  $('reroll').title = g.rerolls > 0 ? 'New offers (free)' : 'New offers for ' + rc + ' gold';
   setText($('pickGold'), 'Gold ' + g.gold);
   banishBtns.forEach(b => { setText(b, 'Banish · ' + g.banishes + ' left'); b.disabled = !(g.banishes > 0); b.hidden = !(g.banishes > 0); });
 }

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, recalc } from '../js/engine/world.js';
 import { apply } from '../js/engine/commands.js';
+import { MATCH_RELICS } from '../js/content/match-relics.js';
 import { RELICS, FORM_TUNING, START_GOLD, HERO_COST, EVOLVE_COST, PAY_FOR_HEROES, T } from '../js/content/data.js';
 import { levelMods } from '../js/engine/levels.js';
 import { pathTo } from '../js/content/talents.js';
@@ -105,12 +106,13 @@ test('wave and auto-start', () => {
   assert.equal(w2.phase, 'wave', 'auto-start begins the wave after 3 seconds');
 });
 
-test('relic shop: price is 60% and rises; three different offers; choosing applies the relic', () => {
+test('relic shop: 400 gold, then 1.6 times the last; three different match relics, no rarity; choosing applies the relic', () => {
   const w = richWorld();
-  assert.equal(w.relicCost(), 48);
+  assert.equal(w.relicCost(), 400);
   assert.ok(apply(w, { type: 'buyRelic' }).ok);
-  assert.equal(w.relicCost(), 60, 'each relic costs 12 more (half the old step)'); assert.equal(w.picking, true);
+  assert.equal(w.relicCost(), 640, 'each relic costs 1.6 times the one before'); assert.equal(w.picking, true);
   assert.equal(new Set(w.pick.offers.map(o => o.relic.name)).size, 3);
+  assert.ok(w.pick.offers.every(o => o.ri === 0 && o.relic.match), 'only match relics, all without rarity');
   assert.equal(step(w), false, 'the game waits while a relic is being chosen');
   for (const c of ['place', 'move', 'evolve', 'buyRelic']) assert.equal(apply(w, { type: c, hero: 'ranger', id: 1, cx: 0, cy: 0 }).reason, 'busy');
   const name = w.pick.offers[1].relic.name;
@@ -138,15 +140,22 @@ test('rerolls: free from talents, then for gold (rising); banishes only from tal
   assert.ok(w.banned.has(gone)); assert.equal(w.pick.offers.length, 3);
   assert.equal(new Set(w.pick.offers.map(o => o.relic.name)).size, 3, 'no duplicate offers after a banish');
   apply(w, { type: 'choose', index: 0 });
-  w.rerolls = 40;   /* test only */
-  for (let i = 0; i < 40; i++) { apply(w, { type: 'buyRelic' }); assert.ok(!w.pick.offers.some(o => o.relic.name === gone)); apply(w, { type: 'reroll' }); assert.ok(!w.pick.offers.some(o => o.relic.name === gone)); apply(w, { type: 'choose', index: 0 }); }
+  w.rerolls = 40; w.gold = 1e12;   /* test only */
+  for (let i = 0; i < 40 && apply(w, { type: 'buyRelic' }).ok; i++) {
+    const own = new Set(w.relics.map(r => r.name));
+    assert.ok(!w.pick.offers.some(o => o.relic.name === gone)); apply(w, { type: 'reroll' }); assert.ok(!w.pick.offers.some(o => o.relic.name === gone));
+    assert.ok(!w.pick.offers.some(o => own.has(o.relic.name)), 'never one you have');
+    apply(w, { type: 'choose', index: 0 });
+  }
+  assert.equal(new Set(w.relics.map(r => r.name)).size, w.relics.length, 'no duplicates');
+  const g2 = w.gold; assert.equal(apply(w, { type: 'buyRelic' }).reason, 'no relics left', 'all taken: refused'); assert.equal(w.gold, g2, 'and not charged');
 });
 
 test('banishing can empty the pool without breaking anything', () => {
   const w = richWorld(); w.banishes = 99; apply(w, { type: 'buyRelic' });
-  for (let i = 0; i < RELICS.length + 5; i++) apply(w, { type: 'banish', index: 0 });
+  for (let i = 0; i < MATCH_RELICS.length + 5; i++) apply(w, { type: 'banish', index: 0 });
   assert.ok(w.pick.offers.length <= 3);
-  assert.ok(w.banned.size <= RELICS.length);
+  assert.ok(w.banned.size <= MATCH_RELICS.length);
 });
 
 test('not enough gold is refused without side effects', () => {
@@ -164,9 +173,9 @@ test('keep playing while choosing a relic: off by default the match waits; turne
     const w = createWorld({ seed: 7, lineup: ['ranger'] }), t = tilesNearPath(w, 1);
     apply(w, { type: 'place', hero: 'ranger', cx: t[0][0], cy: t[0][1] });
     if (on) assert.ok(apply(w, { type: 'playOnPick', on: true }).ok);
-    apply(w, { type: 'wave' });
-    for (let i = 0; i < 60; i++) step(w);
-    assert.ok(apply(w, { type: 'buyRelic' }).ok, 'the starting gold buys one'); assert.equal(w.picking, true);
+    apply(w, { type: 'auto', on: true }); apply(w, { type: 'wave' });
+    for (let i = 0; i < 60 * 600 && w.gold < w.relicCost(); i++) step(w);   /* play until the gold buys one */
+    assert.ok(apply(w, { type: 'buyRelic' }).ok, 'the gold buys one'); assert.equal(w.picking, true);
     const before = w.tick;
     for (let i = 0; i < 120; i++) step(w);
     return { w, moved: w.tick - before };

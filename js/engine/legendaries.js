@@ -37,12 +37,11 @@ export function takeLegendary(w, p, id) { p.legendary = id; w.ev.emit('legendary
 /* ---- Relics: the Collector ---- */
 /* A relic newly taken by a player (the shop's choice, the gamble): every third one counts twice. Returns whether it did. */
 export function takeRelic(w, p, def, ri) {
+  const twice = p.legendary === 'collector' && (p.taken = (p.taken || 0) + 1) % LEGENDARIES.collector.every === 0;
+  if (twice && def.match) { giveRelic(w, p, def, ri, (w.fxm ? w.fxm.relicPower : 1) * 2); return false; }   /* a match relic is never had twice: it is twice as strong */
   giveRelic(w, p, def, ri);
-  if (p.legendary !== 'collector') return false;
-  p.taken = (p.taken || 0) + 1;
-  if (p.taken % LEGENDARIES.collector.every) return false;
-  giveRelic(w, p, def, ri);
-  return true;
+  if (twice) giveRelic(w, p, def, ri);
+  return twice;
 }
 
 /* ---- Stats ---- */

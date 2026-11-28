@@ -25,11 +25,12 @@ const FRESH = RELICS.filter(r => r.fresh);
 function setup(stat = null, v = 0, roll = 0.5, hero = 'warrior') {
   const w = richWorld({ stage: 2, lineup: ['warrior', 'ranger', 'mage'] }), free = []; w.gold = 0; w.lives = 20;
   for (let y = 0; y < 8; y++) for (let x = 0; x < 12; x++) if (!w.pathSet.has(x + ',' + y)) free.push([x, y]);
-  const a = free.find(([x, y]) => free.some(t => t[0] === x + 1 && t[1] === y)), far = free.filter(t => Math.max(Math.abs(t[0] - a[0]), Math.abs(t[1] - a[1])) > 2);
+  const a = free.find(([x, y]) => free.some(t => t[0] === x + 1 && t[1] === y)), far = free.filter(t => Math.max(Math.abs(t[0] - a[0]), Math.abs(t[1] - a[1])) > PROC.loneReach);
   const h = place(w, hero, ...a);
   if (stat) w.mods.push({ stat, type: 'flat', value: v, scope: ['all'], source: 'test', ri: 0 });
   recalc(w); w.rng.combat.next = () => roll;
-  return { w, h, beside: [a[0] + 1, a[1]], far: far[0], at: (dx = 20, dy = 0, hp = 1e6, type = 'grunt') => enemyAt(w, h.x + dx, h.y + dy, 0, hp, type) };
+  const reach = free.find(t => Math.max(Math.abs(t[0] - a[0]), Math.abs(t[1] - a[1])) === PROC.loneReach);
+  return { w, h, beside: [a[0] + 1, a[1]], far: far[0], reach, at: (dx = 20, dy = 0, hp = 1e6, type = 'grunt') => enemyAt(w, h.x + dx, h.y + dy, 0, hp, type) };
 }
 const hit = (w, h, e) => { const b = e.hp; w.attack(h, e); return b - e.hp; };
 /* The damage of one hit with the stat against without it. */
@@ -47,10 +48,13 @@ test('a hero without any of them is untouched: no flag, no extra random rolls', 
   const n = () => { rolls = 0; w.attack(h, at()); return rolls; }, plain = n(); w.mods.push({ stat: 'vsBoss', type: 'flat', value: 1, scope: ['all'] }); recalc(w); assert.equal(h.s.fxOn, true); assert.equal(n(), plain, 'a situational one rolls nothing either');
 });
 
-test('every offer of relics has at least one of the new ones; plain ones are still there', () => {
-  const w = richWorld({ stage: 2 }); let plain = 0;
-  for (let k = 0; k < 60; k++) { apply(w, { type: 'buyRelic' }); assert.ok(w.pick.offers.some(o => o.relic.fresh), 'offer ' + k); plain += w.pick.offers.filter(o => !o.relic.fresh).length; assert.equal(new Set(w.pick.offers.map(o => o.relic.name)).size, w.pick.offers.length); apply(w, { type: 'choose', index: 0 }); }
-  assert.ok(plain > 40, 'plain offers: ' + plain);
+test('relic offers are match relics only: no plain stat relics, no duplicates', () => {
+  const w = richWorld({ stage: 2 }), plain = new Set(RELICS.filter(r => !r.fresh).map(r => r.name));
+  for (let k = 0; k < 60 && apply(w, { type: 'buyRelic' }).ok; k++) {
+    assert.ok(w.pick.offers.every(o => o.relic.match && !plain.has(o.relic.name)), 'offer ' + k);
+    assert.equal(new Set(w.pick.offers.map(o => o.relic.name)).size, w.pick.offers.length); apply(w, { type: 'choose', index: 0 });
+  }
+  assert.equal(new Set(w.relics.map(r => r.name)).size, w.relics.length);
 });
 
 test('on an item it works for the wearer only', () => {
@@ -69,10 +73,11 @@ test('damage by the target: Executioner, First blood, Giant slayer, Shatter, fro
 
 test('damage by the situation: alone, beside others, few lives, kills, gold, distance', () => {
   assert.ok(near(ratio('lone', 0.4), 1.4)); assert.ok(near(ratio('lone', 0.4, s => { place(s.w, 'ranger', ...s.beside); }), 1)); assert.ok(near(ratio('lone', 0.4, s => { place(s.w, 'ranger', ...s.far); }), 1.4));
-  assert.ok(near(ratio('brother', 0.2, s => { place(s.w, 'ranger', ...s.beside); }), 1.2)); assert.ok(near(ratio('brother', 0.2), 1));
+  assert.ok(near(ratio('lone', 0.4, s => { place(s.w, 'ranger', ...s.reach); }), 1), 'a hero 3 tiles away is still too close');
+  assert.ok(near(ratio('brother', 0.25, s => { place(s.w, 'ranger', ...s.beside); }), 1.25)); assert.ok(near(ratio('brother', 0.25), 1));
   assert.ok(near(ratio('lastStand', 0.03, s => { s.w.lives = 4; }), 1.18)); assert.ok(near(ratio('lastStand', 0.03), 1));
-  assert.ok(near(ratio('trophy', 0.01, s => { s.w.kills = 149; }), 1.02)); assert.ok(near(ratio('trophy', 0.01, s => { s.w.kills = 99999; }), 1.15));
-  assert.ok(near(ratio('fever', 0.01, s => { s.w.gold = 650; }), 1.03)); assert.ok(near(ratio('fever', 0.01, s => { s.w.gold = 1e6; }), 1.1));
+  assert.ok(near(ratio('trophy', 0.01, s => { s.w.kills = 149; }), 1.02)); assert.ok(near(ratio('trophy', 0.01, s => { s.w.kills = 99999; }), 1 + 0.01 * PROC.trophyMost));
+  assert.ok(near(ratio('fever', 0.01, s => { s.w.gold = 650; }), 1.03)); assert.ok(near(ratio('fever', 0.01, s => { s.w.gold = 5000; }), 1.25), 'Fever has no cap');
   assert.ok(near(ratio('perTile', 0.04, s => s.at(3 * T, 0)), 1.12));
 });
 

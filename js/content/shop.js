@@ -13,12 +13,11 @@ export const TILE_EFFECTS = {
 export const TILES = { max: 4, first: 300, more: 150, upgrade: [400, 800], levels: 3 };
 
 /* Gambling: `first` gold, `more` for each one before it this match, at most perWave times a wave. Chances are in %.
-   Relics with a one-time effect (onPick) are never lost or raised. An outcome that cannot happen becomes `otherwise`. */
+   Relics with a one-time effect (onPick) are never lost. An outcome that cannot happen becomes `otherwise`. */
 export const GAMBLE = { first: 150, more: 50, perWave: 3 };
 export const OUTCOMES = [
-  { id: 'relic',   chance: 28, text: 'A random relic' },
+  { id: 'relic',   chance: 43, text: 'A random relic' },
   { id: 'nothing', chance: 20, text: 'Nothing' },
-  { id: 'raise',   chance: 15, text: 'One of your relics goes up a rarity', otherwise: 'relic' },
   { id: 'lose',    chance: 15, text: 'You lose a random relic', otherwise: 'nothing' },
   { id: 'jackpot', chance: 10, text: 'Jackpot: 4 times what you paid' },
   { id: 'two',     chance: 7,  text: 'Two random relics' },

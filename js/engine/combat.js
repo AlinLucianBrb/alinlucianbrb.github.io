@@ -55,6 +55,7 @@ export function attack(w, hero, e, scale = 1, rate = 1, as = null, stats = null)
   const shocked = !!(e.fx && e.fx.shock), base0 = scale, crit = critMult(w, hero, e, rate, s);
   scale *= crit;
   if (s.fxOn) scale *= damageBonus(w, hero, e, s, rate === 1);
+  e.struck = true;   /* it has been hit by an attack (the Opening Volley relic counts the first) */
   if (w.fxm) scale *= w.fxm.hit;
   if (hero.def.bloodPrice) scale *= 1 + hero.def.bloodPrice * Math.max(0, (w.livesStart || 0) - w.lives);
   if (e.fx || hero.buffs) scale *= passiveMult(hero, e);   /* the level-30 passive: more against enemies with a debuff (synergy.js) */

@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { apply, relicFits } from '../js/engine/commands.js';
 import { RELICS } from '../js/content/data.js';
+import { MATCH_RELICS, relicDef } from '../js/content/match-relics.js';
 import { richWorld, place } from './helpers.mjs';
 
 /* Every relic offered over many picks, for a lineup and its paths. */
@@ -11,7 +12,7 @@ function offered(lineup, paths = {}) {
   const w = richWorld({ seed: 9, lineup, paths }), seen = new Set();
   let t; for (let cx = 4; !t && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) t = [cx, cy];
   place(w, lineup[0], ...t);
-  for (let i = 0; i < 25; i++) { apply(w, { type: 'buyRelic' }); for (const o of w.pick.offers) seen.add(o.relic.name); apply(w, { type: 'choose', index: 0 }); }
+  for (let i = 0; i < 25 && apply(w, { type: 'buyRelic' }).ok; i++) { for (const o of w.pick.offers) seen.add(o.relic.name); apply(w, { type: 'choose', index: 0 }); }
   return seen;
 }
 
@@ -19,11 +20,19 @@ test('Bulk order (cheaper evolutions) is no longer a relic', () => {
   assert.ok(!RELICS.some(r => r.name === 'Bulk order'));
 });
 
-test('a Berserker-path Warrior is offered no spell, projectile or minion relics, but still economy ones', () => {
+test('a Berserker-path Warrior is offered no element or minion relics, but still the gold ones', () => {
   const seen = offered(['warrior'], { warrior: 'berserker' });
-  for (const name of ['Arcane focus', 'Quick incantation', 'Split bolt', 'Fine arrows', 'Pack leader', 'Holy water']) assert.ok(!seen.has(name), name);
-  assert.ok(seen.has('Prospector') || seen.has('Tax collector') || seen.has('Reinforced gate'), 'economy and gate relics still come');
-  assert.ok([...seen].every(n => relicFits(RELICS.find(r => r.name === n), { lineup: ['warrior'], paths: { warrior: 'berserker' } })));
+  for (const name of ['Wildfire', 'Conductor', 'Permafrost', 'Rot', 'Swarm', 'Alpha']) assert.ok(!seen.has(name), name);
+  assert.ok(seen.has('Hazard Pay') || seen.has('Bounty Board') || seen.has('Fever'), 'gold relics still come');
+  assert.ok([...seen].every(n => relicFits(relicDef(n), { lineup: ['warrior'], paths: { warrior: 'berserker' } })));
+});
+
+test('relics for some heroes: every tag they need (Conductor: fire and lightning), or the form (Swarm, Alpha: the Summoner)', () => {
+  const fits = (name, lineup, paths = {}) => relicFits(relicDef(name), { lineup, paths });
+  assert.ok(fits('Wildfire', ['mage'], { mage: 'firemage' })); assert.ok(!fits('Wildfire', ['mage'], { mage: 'lightningmage' }));
+  assert.ok(fits('Conductor', ['mage']), 'a Mage with no path could be either'); assert.ok(!fits('Conductor', ['mage'], { mage: 'firemage' }), 'fire alone is not enough');
+  assert.ok(fits('Swarm', ['warlock'])); assert.ok(!fits('Swarm', ['druid']));
+  assert.equal(MATCH_RELICS.length, 27); assert.equal(new Set(MATCH_RELICS.map(r => r.name)).size, 27);
 });
 
 test('with no path chosen, a relic counts if it helps any of the hero\'s forms', () => {

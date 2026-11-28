@@ -1,7 +1,7 @@
 /* The match shop's commands (the data and prices are js/content/shop.js): buyTile, upgradeTile, gamble, summonBoss. They join
    COMMANDS in commands.js, which hands over the helpers they share with the relic shop. A player has the shop if its account
    had unlocked it when the match began (player.shop). Rolls use the world's own 'shop' random stream. */
-import { RELICS, RARITIES, rollRarity } from '../content/data.js';
+import { RARITIES } from '../content/data.js';
 import { TILE_EFFECTS, TILES, GAMBLE, OUTCOMES, JACKPOT, SUMMON_BOSS, summonReward } from '../content/shop.js';
 import { tileAt, applyConduits } from './tiles.js';
 import { spawnEnemy } from './enemies.js';
@@ -54,18 +54,14 @@ export function shopCommands({ fail, OK, playerOf, blocked, inBounds, drawRelics
       p.gambleN = p.gambleWave === w.wave ? p.gambleN + 1 : 1; p.gambleWave = w.wave;
       let x = w.rng.shop.next() * 100, o = OUTCOMES[0];
       for (const k of OUTCOMES) { if ((x -= k.chance) < 0) { o = k; break; } }
-      const can = { raise: loose(p).some(r => r.r < RARITIES.length - 1), lose: loose(p).length > 0, curse: w.wave < w.maxWave };
+      const can = { lose: loose(p).length > 0, curse: w.wave < w.maxWave };
       const id = o.id in can && !can[o.id] ? o.otherwise : o.id, got = [];
-      const give = () => { const d = drawRelics(w, p, 1, [])[0]; if (d) { const ri = w.fxm.epicRelics ? RARITIES.length - 1 : rollRarity(w.rng.shop.next(), p.gs.relicLuck); const twice = takeRelic(w, p, d.relic, ri); for (let k = 0; k < (twice ? 2 : 1); k++) got.push({ name: d.relic.name, r: ri }); } };
+      const give = () => { const d = drawRelics(w, p, 1, [])[0]; if (d) { takeRelic(w, p, d.relic, 0); got.push({ name: d.relic.name, r: 0 }); } };
       if (id === 'relic') give();
       else if (id === 'two') { give(); give(); }
       else if (id === 'jackpot') p.gold += cost * JACKPOT;
       else if (id === 'curse') w.curse = { wave: w.wave + 1, n: w.curse && w.curse.wave === w.wave + 1 ? w.curse.n + 1 : 1 };
       else if (id === 'lose') { const l = loose(p), r = l[w.rng.shop.int(l.length)]; removeRelic(p, r); got.push({ ...r }); }
-      else if (id === 'raise') {
-        const l = loose(p).filter(r => r.r < RARITIES.length - 1), r = l[w.rng.shop.int(l.length)];
-        removeRelic(p, r); giveRelic(w, p, RELICS.find(d => d.name === r.name), r.r + 1, r.k || 1); got.push({ name: r.name, r: r.r + 1 });
-      }
       recalc(w);
       p.lastGamble = { id, got, paid: cost, n: p.gambles };
       w.ev.emit('gamble', { player: p.i, result: p.lastGamble });

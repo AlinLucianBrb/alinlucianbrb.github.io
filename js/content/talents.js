@@ -62,7 +62,7 @@ const K = {
     [gflat('interest', 0.005), gflat('interestCap', 8), ginc('waveGold', 0.05)], [gflat('interest', 0.008), gflat('interestCap', 17), ginc('waveGold', 0.08)],
     ['Compounding', gflat('bossInterest', 1)]),
   merchant: C('merchant', 'Merchant', '#d9a0ff', 'icon_talent_merchant', ['Haggler', 'Wide Stock', 'Trader'],
-    [more('relicCost', -0.03), gflat('relicOffers', 0.2)], [more('relicCost', -0.07), gflat('relicOffers', 0.55)],
+    [more('relicCost', -0.03), more('rerollCost', -0.05)], [more('relicCost', -0.07), more('rerollCost', -0.15)],
     ['Grand Bazaar', gflat('betterOffer', 1)]),
   relics: C('relics', 'Relics', '#dcc6ff', 'icon_talent_relics', ['Second Look', 'Picky', 'Collector'],
     [gflat('rerolls', 1), gflat('banishes', 1)], [gflat('rerolls', 1), gflat('banishes', 1)],
