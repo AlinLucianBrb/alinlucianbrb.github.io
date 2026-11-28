@@ -59,6 +59,7 @@ assets/                    the pixel art the game loads (built by python3 art/bu
 art/                       the scripts that draw the art (Python + Pillow); art/out/ is their working folder (not kept in git)
 tests/                     run with: npm test
 tools/bot.mjs              a bot that plays through the same commands as a player
+tools/explore.mjs          the explorer: a tester bot that tries every command and choice and checks the world: npm run explore
 tools/balance-report.mjs   quick win-rate table: npm run balance
 tools/balance/             the full balance report (experiments, analysis, HTML report): npm run balance:report
                            and the difficulty check per level: npm run balance:tune
@@ -102,6 +103,7 @@ A solo run is kept on this browser every few seconds and when the page is hidden
 
 ## Tests and the balance bot
 - `npm test` runs everything (needs Node 22). Tests cover the random numbers, stat math, talents, every command, each hero's behavior, enemies and waves, winning and losing, replays, the browser shell on a fake page, and checks that the SQL files still match the game rules (wave counts, rewards, timings, talent trees). GitHub runs them on every push.
+- `npm run explore` runs the **explorer** (`tools/explore.mjs`), a tester bot rather than a player: it plays 40 matches (`node tools/explore.mjs 200 5` plays 200 with seed 5) solo, in co-op with 2 to 4 players and in endless, with random talents and gear (with gems), and makes varied, legal choices through every command: placing, moving and swapping, every form and level-30 upgrade, relics with rerolls and banishes, legendaries, match effects and map votes, the shop's tiles, gambles and summoned bosses, Auto-start, leaving a co-op match, retiring. It mostly picks what it has seen least, so a run reaches everything. After every wave it checks the world (every number a real number, no negative gold or lives, no relic owned twice, energy within its bar, heroes on the map), and at the end it plays the match's log again (replay and resume) and checks it ends the same. The report lists the problems (with level, seed and wave to repeat them), how much of each list came up (relics offered and taken, forms, upgrades, legendaries, effects, map effects, gamble outcomes, tiles, ultimates, commands) and what never did. `npm test` runs a short version.
 - `npm run balance` plays every level with four bot strategies and prints win rates. Options: `--runs 8 --stages 1,2,3 --strategies trio,ranger --level 10 --form lightningmage,hunter` (`--level` is the player level, so talents are included; `--form` picks each hero's evolution, for example `berserker,lightningmage,hunter`). The bot is not clever, so treat results as a yardstick for comparing changes, not as how hard a level feels to a person.
 - `npm run balance:report` runs the full balance experiments (about 3,000 games: some 25 minutes on two cores, a few minutes on eight; it uses every core) and writes `tools/balance/out/balance-report.html`: open it in a browser. Options: `--quick` (one seed, fewer settings, a sample of the teams: a few minutes), `--seeds 5` (steadier, slower), `--comp-seeds 2` (every team twice), `--only comps,relics` (rerun some experiments, keep the rest), `--workers N`. Each run keeps the previous results, and the report shows what changed since then in colour, so run it before and after a balance change. Its last experiment is the **difficulty curve** (below).
 - `npm run balance:tune` is the quick difficulty check (a few minutes): every level at its point on the progression curve, played by the weakest and strongest tenth of teams (ranked by the last report's team runs) and by the single worst and best team, against the targets. `--levels 4,5`, `--every 1` (every team of each tenth, steadier), `--try changes.json` tries changes in memory without editing the game, e.g. `{ "stages": { "5": { "hpMult": 6, "growth": 1.1 } }, "forms": { "marksman": 1.8 }, "hex": 0.3 }`.
@@ -234,6 +236,15 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## The explorer: a tester bot (Nov 28, v0.82.1)
+- New `npm run explore` (`tools/explore.mjs`): a bot that tries every part of the game instead of trying to win. Solo,
+  co-op (2 to 4 players, someone sometimes leaves) and endless (sometimes retiring), random talents and gear with gems,
+  every command, every form and upgrade, relics with rerolls and banishes, legendaries, match effects, map votes, the shop.
+  It checks the world after every wave and replays each match's log, and reports problems and anything that never came up.
+- First wide runs (about 250 matches): no crashes, no broken numbers, every replay the same. Every relic, form, upgrade, legendary,
+  effect, map effect, gamble outcome, tile and command came up.
+- Tests: a short explorer run in `npm test`. No rule or SQL changes.
 
 ## Co-op: private lobbies play over direct connections (Nov 28, v0.82.0)
 - In a private lobby (with a password) the players' games now connect to each other directly (WebRTC) and the match's

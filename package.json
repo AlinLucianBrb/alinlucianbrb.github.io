@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test --experimental-test-module-mocks --import ./tests/setup.mjs",
+    "explore": "node tools/explore.mjs",
     "balance": "node tools/balance-report.mjs",
     "sql": "node tools/build-sql.mjs",
     "balance:report": "node tools/balance/run.mjs",
