@@ -9,7 +9,8 @@
      rerolls are free or cheap, and a relic that does nothing for the team is banished while there are banishes;
    - legendaries and match effects by what they do for the team (legendaryValue, effectValue), none when every effect hurts;
    - the shop (when the player has it): a Greed tile under the hero that kills the most, upgraded when gold is plentiful,
-     and a summoned boss when the last waves cost no lives;
+     and a summoned boss when the last waves cost no lives and a copy that summons it ends better (LOOKAHEAD.summonSeconds;
+     summoning whenever things were calm lost runs: the benchmark went from 94.5 to 101.1 with this);
    - which form (and which level-30 upgrade): a look ahead. The match is copied (cloneWorld), each copy evolves the hero
      into one form and plays on through the next boss wave (if one comes within LOOKAHEAD.bossWithin waves) or for
      LOOKAHEAD.seconds; the copy that lost the fewest lives, killed its boss and dealt the most damage (damage to bosses
@@ -27,7 +28,7 @@ import { apply } from '../../js/engine/commands.js';
 import { affected } from '../../js/engine/stats.js';
 import { isBossWave } from '../../js/engine/enemies.js';
 
-export const LOOKAHEAD = { seconds: 60, bossWithin: 5, bossWeight: 3, maxSeconds: 420 };
+export const LOOKAHEAD = { seconds: 60, bossWithin: 5, bossWeight: 3, maxSeconds: 420, summonSeconds: 120 };
 
 /* Free tiles for a hero, best first: { cx, cy, score }. def decides whether path tiles are allowed. */
 export function spotsFor(w, range, def = null) {

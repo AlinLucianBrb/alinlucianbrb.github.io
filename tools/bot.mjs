@@ -1,7 +1,8 @@
 /* The balance bot: plays the game through the same commands a player uses, as a repeatable yardstick for balance ("how often
    does a good player win level 3 with these heroes?") and a source of long, realistic test runs. It places each hero on the
-   best tile it can find, then spends gold on evolutions and relics. With skill 'smart' (the default) it plays like a good
-   player (tools/balance/smart.mjs); 'simple' is the first, plainer bot. The experiments and the HTML report built on it are
+   best tile it can find, then spends gold on evolutions and relics. Three skills (SKILLS): 'strong' (the default) plays like
+   a good player (tools/balance/smart.mjs) and tries its choices ahead in copies of the match; 'average' decides the same
+   way but by the values in smart.mjs alone, without trying ahead; 'weak' is the first, plainer bot. The experiments and the HTML report built on it are
    in tools/balance/ (npm run balance:report). */
 import { HEROES, RARITIES, stageDef, T, HERO_COST, nextStep } from '../js/content/data.js';
 import { TREES, TREE_ID, pathTo, pointsFor, COMBAT_CLUSTERS, QOL_CLUSTERS } from '../js/content/talents.js';
@@ -61,21 +62,33 @@ function scoreOffer(w, o) {
   return n * 3 * m;
 }
 
+/* The bot's skills: how a weak, an average and a strong player decide. Benchmark (npm run bench, Nov 28): weak 93.1 (16 wins
+   of 120), average 96.4 (31), strong 101.1 (45). */
+export const SKILLS = {
+  weak:    { smart: false, look: false, about: 'the first bot: the best tile once, the first form, relics by how many heroes they touch' },
+  average: { smart: true, look: false, about: 'good tiles, forms tried ahead, relics, legendaries and effects by the values in smart.mjs' },
+  strong:  { smart: true, look: true, about: 'as average, and every relic, legendary, match effect and summoned boss tried ahead' }
+};
+const SKILL_ALIAS = { smart: 'strong', simple: 'weak' };
+
 /* Plays one run and returns { world, result, log, stage, strategy, level, maxWave, metrics }.
    lineup (or strategy, a name in STRATEGIES): the heroes. level: the player level (its talents, see talentsFor).
-   skill: 'smart' (default: see tools/balance/smart.mjs) or 'simple' (the first bot: best tile once, first form, relics by
-   how many heroes they touch). form: forms to take, by id, comma-separated ('firemage,hunter'); others are chosen by the
+   skill: 'strong' (default), 'average' or 'weak' (SKILLS; the old names 'smart' and 'simple' are 'strong' and 'weak'). form: forms to take, by id, comma-separated ('firemage,hunter'); others are chosen by the
    skill. paths: true takes those forms as evolution paths before the match. gear: 'none', 'common', 'rare' or 'epic'
    (tools/balance/gear.mjs; items overrides it). relics: false buys none. startRelics: [{ name, ri }] given before wave 1.
    legendary: which legendary relic to take if offered (an id; null: the smart bot's pick, legendaryValue).
    effects: true turns on the match effects (votes at waves 15, 30 and 45; the smart bot votes by effectValue).
-   shop: true opens the match shop (the smart bot buys Greed tiles and summons bosses, see smart.mjs).
+   shop: true opens the match shop (the smart bot buys Greed tiles; with look, it also summons a boss when trying it ahead
+   shows it pays).
    look: the smart bot tries its relic, legendary and match effect choices ahead in copies of the match (default true;
    false: by the values in smart.mjs alone). lookSeconds: how long each try plays (60).
    collect: true also returns the measurements of tools/balance/collect.mjs. */
 export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null, level = 1, relics = true, startRelics = [], items = null, gear = 'none',
-  form = '', paths = false, legendary = null, skill = 'smart', collect = false, effects = false, shop = false, look = true, lookSeconds = LOOKAHEAD.seconds, maxTicks = 4000000 } = {}) {
-  const wanted = String(form || '').split(',').filter(Boolean), smart = skill !== 'simple';
+  form = '', paths = false, legendary = null, skill = 'strong', collect = false, effects = false, shop = false, look = true, lookSeconds = LOOKAHEAD.seconds, maxTicks = 4000000 } = {}) {
+  const sk = SKILL_ALIAS[skill] || skill;
+  if (!SKILLS[sk]) throw new Error('playRun: no skill ' + skill + ' (' + Object.keys(SKILLS).join(', ') + ')');
+  const smart = SKILLS[sk].smart; look = look && SKILLS[sk].look;
+  const wanted = String(form || '').split(',').filter(Boolean);
   const team = lineup || STRATEGIES[strategy];
   const way = {};
   if (paths) for (const id of team) { const c = HEROES.find(h => h.id === id).evolutions[0].choices.find(x => wanted.includes(x.id)); if (c) way[id] = c.id; }
@@ -147,7 +160,7 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
     apply(g, { type: 'choose', index: v.indexOf(Math.max(...v)) });
   }
   /* The shop: a Greed tile under the hero that deals the most (more gold from its kills), upgraded when there is gold to
-     spare; a summoned boss for its prize when the last waves cost no lives and the team clears quickly. */
+     spare; a summoned boss for its prize when the last waves cost no lives and trying it ahead shows it pays. */
   let calm = 0, lastLives = w.lives;
   w.ev.on('waveClear', () => { calm = w.lives === lastLives ? calm + 1 : 0; lastLives = w.lives; });
   function shopping(g, reserve) {
@@ -158,7 +171,12 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
     if (bare && tiles.length < Math.min(TILES.max, mine.length) && g.gold >= tileCost(g, g.players[0]) + reserve) apply(g, { type: 'buyTile', effect: 'greed', cx: bare.cx, cy: bare.cy });
     const low = tiles.filter(t => t.level < TILES.levels).sort((a, b) => a.level - b.level)[0];
     if (low && g.gold >= TILES.upgrade[low.level - 1] + reserve)   /* after the relics: only gold a relic could not use */ apply(g, { type: 'upgradeTile', cx: low.cx, cy: low.cy });
-    if (g.phase === 'wave' && calm >= 3 && livesLost(g) <= 2) { if (apply(g, { type: 'summonBoss' }).ok) calm = 0; }
+    /* a summoned boss: tried ahead (LOOKAHEAD.summonSeconds), summoned only when the copy that did ends better; never without look */
+    if (g.phase === 'wave' && calm >= 3 && livesLost(g) <= 2 && look && g === w) {
+      const { scores } = lookAhead(g, [() => true, c => apply(c, { type: 'summonBoss' }).ok], spendSimple, { seconds: LOOKAHEAD.summonSeconds, toBoss: false });
+      if (scores[1] > scores[0]) apply(g, { type: 'summonBoss' });
+      calm = 0;
+    }
   }
   /* What the copies in a look ahead do between waves: the simple rules, so the look ahead stays quick. */
   function spendSimple(g) {
@@ -190,7 +208,7 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
   return { world: w, result: summary(w), log: exportLog(w), stage, strategy, lineup: team, level, maxWave: stageDef(stage).waves, metrics: rec ? rec.finish() : null };
 }
 
-/* The first bot's tiles: free tiles ranked by path covered (kept for skill: 'simple'). */
+/* The first bot's tiles: free tiles ranked by path covered (kept for skill: 'weak'). */
 function simpleSpots(w, range) {
   const out = [], cells = w.path.map(([x, y], i) => [(x + 0.5) * T, (y + 0.5) * T, 1 + i / w.path.length]);
   for (let cx = 0; cx < 16; cx++) for (let cy = 0; cy < 10; cy++) {

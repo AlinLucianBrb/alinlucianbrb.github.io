@@ -36,7 +36,9 @@ test('gear tiers grow and suit the hero', () => {
 
 test('the experiments cover every suite, and the quick set is smaller', () => {
   const full = suites({ seeds: 2 }), quick = suites({ quick: true });
-  for (const s of ['forms', 'comps', 'difficulty', 'relics', 'gear']) assert.ok(quick.some(j => j.suite === s), s);
+  for (const s of ['forms', 'comps', 'difficulty', 'relics', 'gear', 'skill']) assert.ok(quick.some(j => j.suite === s), s);
+  const sk = full.filter(j => j.suite === 'skill');
+  assert.deepEqual([...new Set(sk.map(j => j.opts.skill))], ['weak', 'average', 'strong'], 'the benchmark runs at each skill');
   assert.ok(quick.length < full.length);
   assert.ok(full.filter(j => j.suite === 'relics').every(j => j.opts.stage === RELIC_SETUP.stage));
 });
@@ -71,7 +73,8 @@ test('analysis and report work on synthetic results', () => {
     run({ suite: 'comps', ids: ['warrior', 'mage', 'warlock'], forms: ['berserker', 'firemage', 'summoner'], stage: 4, cleared: 28 }),
     run({ suite: 'relics', relic: null, team: 'a,b,c', forms: ['berserker', 'firemage', 'occult'] }),
     run({ suite: 'relics', relic: 'Executioner', cleared: 12, team: 'a,b,c', forms: ['berserker', 'firemage', 'occult'] }),
-    run({ suite: 'gear', level: 1, gear: 'none' })] };
+    run({ suite: 'gear', level: 1, gear: 'none' }),
+    run({ suite: 'skill', skill: 'weak', stage: 3 }), run({ suite: 'skill', skill: 'strong', stage: 3, won: true, waves: 20, lives: 15 })] };
   const o = analyze(data);
   assert.ok(o.forms.some(f => f.form === 'berserker') && o.relics.find(r => r.name === 'Executioner').effect > 0);
   assert.ok(progress({ stage: 1, won: true, waves: 15, lives: 20 }) > 1);
@@ -80,6 +83,9 @@ test('analysis and report work on synthetic results', () => {
   assert.match(html, /Berserker/);
   assert.ok(o.forms.find(f => f.form === 'occult').value > 0);   /* a support is credited for what its team does */
   assert.match(html, /Teams of heroes/);
+  const lv3 = o.skill.find(x => x.stage === 3);
+  assert.deepEqual(lv3.cells.map(c => c.win), [0, null, 100]);
+  assert.match(html, /Player skill/); assert.match(html, /Strong player/);
 });
 
 test('supports are judged as partners: their power does not depend on playing alone', async () => {

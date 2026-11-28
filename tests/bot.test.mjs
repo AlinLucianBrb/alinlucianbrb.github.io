@@ -90,6 +90,17 @@ test('the benchmark: a fixed set of runs over every act, scored by how far they 
   assert.equal(s.score, 55); assert.equal(s.errors, 1); assert.equal(s.levels[5].wins, 1);
 });
 
+test('three skills: weak (the first bot), average (no look ahead) and strong; the old names still work', async () => {
+  const { SKILLS } = await import('../tools/bot.mjs');
+  assert.deepEqual(Object.keys(SKILLS), ['weak', 'average', 'strong']);
+  const o = { seed: 3, stage: 2, lineup: ['warrior', 'ranger'], level: 5, gear: 'common' };
+  const h = r => hashWorld(r.world);
+  assert.equal(h(playRun({ ...o, skill: 'average' })), h(playRun({ ...o, look: false })), 'average: the strong bot without look ahead');
+  assert.equal(h(playRun({ ...o, skill: 'weak' })), h(playRun({ ...o, skill: 'simple' })));
+  assert.equal(h(playRun({ ...o, skill: 'smart' })), h(playRun(o)));
+  assert.throws(() => playRun({ ...o, skill: 'great' }), /no skill/);
+});
+
 test('the smart bot tries its relic choices ahead (look) and plays a run with it and without', () => {
   const a = playRun({ seed: 6, stage: 3, lineup: ['warrior', 'ranger', 'mage'], level: 8, gear: 'common' });
   const b = playRun({ seed: 6, stage: 3, lineup: ['warrior', 'ranger', 'mage'], level: 8, gear: 'common', look: false });

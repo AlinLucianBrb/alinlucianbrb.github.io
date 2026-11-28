@@ -7,41 +7,19 @@
      node tools/bench.mjs                 run, compare with tools/balance/out/bench.json, save as the new one
      --save name                          also keep it as bench-<name>.json (and compare with --vs name later)
      --vs name                            compare with bench-<name>.json instead of the last run
-     --opt key=value,key=value            playRun options for every run (e.g. --opt look=false to try the bot without
-                                          its look ahead)
+     --opt key=value,key=value            playRun options for every run (e.g. --opt skill=average to score the
+                                          average bot, --opt look=false to try the bot without its look ahead)
      --quick                              one seed, every other setting (for a fast check)
      --workers N                          threads (default: every core) */
 import { cpus } from 'node:os';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { stageDef } from '../js/content/data.js';
 import { runJobs } from './balance/run.mjs';
+import { benchJobs } from './balance/suites.mjs';
 
-/* Levels, with the player level and gear a player usually has there (the balance report's progression, carried on). */
-export const BENCH_LEVELS = [
-  { stage: 3, level: 8, gear: 'common' }, { stage: 5, level: 12, gear: 'common' },
-  { stage: 8, level: 18, gear: 'rare' }, { stage: 10, level: 22, gear: 'rare' },
-  { stage: 13, level: 28, gear: 'rare' }, { stage: 15, level: 32, gear: 'epic' },
-  { stage: 18, level: 40, gear: 'epic' }, { stage: 20, level: 45, gear: 'epic' },
-  { stage: 23, level: 55, gear: 'epic' }, { stage: 25, level: 60, gear: 'epic' }
-];
-export const BENCH_TEAMS = [
-  ['warrior', 'ranger', 'mage'], ['paladin', 'druid', 'warlock'], ['rogue', 'priest', 'shaman'],
-  ['warrior', 'mage', 'priest'], ['ranger', 'warlock', 'shaman'], ['rogue', 'druid', 'paladin']
-];
-export const BENCH_SEEDS = [11, 12];
-
-export function benchJobs({ quick = false, opt = {} } = {}) {
-  const jobs = [];
-  BENCH_LEVELS.forEach((L, li) => BENCH_TEAMS.forEach((team, ti) => {
-    if (quick && (li + ti) % 2) return;
-    for (const seed of quick ? BENCH_SEEDS.slice(0, 1) : BENCH_SEEDS) {
-      const act = stageDef(L.stage).zone;
-      jobs.push({ key: L.stage + '/' + team.join(',') + '/' + seed, stage: L.stage,
-        opts: { seed, stage: L.stage, lineup: team, level: L.level, gear: L.gear, shop: act >= 3, effects: act >= 4, ...opt } });
-    }
-  }));
-  return jobs;
-}
+/* The levels, teams and seeds (BENCH_LEVELS, BENCH_TEAMS, BENCH_SEEDS) and the jobs are in balance/suites.mjs: the balance
+   report's skill suite plays the same runs at each skill. */
+export { BENCH_LEVELS, BENCH_TEAMS, BENCH_SEEDS, benchJobs } from './balance/suites.mjs';
 export const runScore = r => r.error ? 0 : 100 * r.cleared / stageDef(r.stage).waves + (r.won ? r.lives : 0);
 
 export function summarize(results) {

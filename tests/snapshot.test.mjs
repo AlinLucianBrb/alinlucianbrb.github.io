@@ -17,7 +17,7 @@ function together(a, b, secs) {
 }
 
 test('a copy made in the middle of a wave is the same match and plays on the same', () => {
-  const w = playRun({ seed: 4, stage: 12, lineup: ['mage', 'warlock', 'druid'], form: 'summoner,lunar', paths: true, level: 40, gear: 'epic', effects: true, shop: true, maxTicks: 9000 }).world;
+  const w = playRun({ seed: 4, stage: 12, lineup: ['mage', 'warlock', 'druid'], form: 'summoner,lunar', paths: true, level: 40, gear: 'epic', effects: true, shop: true, maxTicks: 6000 }).world;
   for (let i = 0; i < 6000 && w.enemies.length < 2; i++) { if (w.phase === 'build' && !w.vote) apply(w, { type: 'wave' }); if (w.vote && !(0 in w.vote.votes)) apply(w, { type: 'vote', index: 0 }); step(w); }
   assert.ok(w.enemies.length >= 2, 'enemies on the map');
   const c = cloneWorld(w);

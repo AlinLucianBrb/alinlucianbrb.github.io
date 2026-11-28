@@ -14,7 +14,7 @@
    Synergy of a pair: how much better (or worse) the teams with both do than their two team values add up to. */
 import { HEROES, STAGES } from '../../js/content/data.js';
 import { MATCH_RELICS } from '../../js/content/match-relics.js';
-import { RELIC_SETUP, FORM_SETUP, COMP_SETUP, GEAR_STAGE, PROGRESSION, TARGET } from './suites.mjs';
+import { RELIC_SETUP, FORM_SETUP, COMP_SETUP, GEAR_STAGE, PROGRESSION, TARGET, BENCH_LEVELS, SKILL_NAMES } from './suites.mjs';
 import { roleOf, SOLO_WEIGHT } from './roles.mjs';
 const SOLO = FORM_SETUP.solo;
 /* team value points that map to the 0 and 100 ends of the team half of power */
@@ -156,6 +156,14 @@ export function analyze(data) {
     return { stage: st.n, name: st.name, ...PROGRESSION[st.n], weak: pct(g('weak').map(r => r.won)), strong: pct(g('strong').map(r => r.won)),
       worst: pct(g('worst').map(r => r.won)), best: pct(g('best').map(r => r.won)), n: g('weak').length + g('strong').length,
       wave: r1(mean(g('weak').map(r => r.cleared ?? r.waves))) }; }).filter(c => c.weak !== null);
+
+  /* ---- skill: the benchmark's levels played by the weak, average and strong bot ---- */
+  const SK = by('skill');
+  out.skills = SKILL_NAMES;
+  out.skill = BENCH_LEVELS.map(L => ({ stage: L.stage, name: STAGES[L.stage - 1].name, level: L.level, gear: L.gear,
+    cells: SKILL_NAMES.map(k => { const rs = SK.filter(r => r.stage === L.stage && r.skill === k);
+      return { skill: k, n: rs.length, win: pct(rs.map(r => r.won)), progress: r1((mean(rs.map(progress)) ?? 0) * 100), wave: r1(mean(rs.map(r => r.cleared ?? r.waves))) }; }) }))
+    .filter(x => x.cells.some(c => c.n));
 
   out.flags = flags(out);
   return out;

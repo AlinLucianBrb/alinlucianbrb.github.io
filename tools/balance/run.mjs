@@ -4,7 +4,7 @@
    npm run balance:report -- --quick         one seed, fewer settings, a sample of the teams (a few minutes)
    npm run balance:report -- --comp-seeds 2  every team twice
    npm run balance:report -- --seeds 5       steadier numbers, slower
-   npm run balance:report -- --only forms    one suite (forms, comps, difficulty, relics, gear, curve); the others keep last time's results
+   npm run balance:report -- --only forms    one suite (forms, comps, difficulty, relics, gear, skill, curve); the others keep last time's results
    The curve suite runs last: every level at its point on the progression curve, with the weakest and strongest tenth of
    teams as ranked by this run's comps (or the kept ones), against the targets (TARGET in suites.mjs).
    --workers N                               threads (default: one per CPU core)

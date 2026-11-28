@@ -120,6 +120,7 @@ export function buildReport(data, prevData = null) {
   const curveTable = (a.curve || []).length ? `<div class="tw"><table class="grid"><thead><tr><th>Level</th><th>Setup</th><th>Weakest tenth</th><th>Strongest tenth</th><th>Worst team</th><th>Best team</th></tr></thead><tbody>${a.curve.map(c => `<tr><th>${c.stage} · ${esc(c.name)}</th><td>player level ${c.level}<small>${c.gear === 'none' ? 'no gear' : esc(c.gear) + ' gear'}</small></td>
 <td class="${near(c.weak, T.weak, 8)}" style="background:${heat(100 - Math.abs(c.weak - T.weak) * 4)}"><b>${fmt(c.weak, '%')}</b><small>target ${T.weak}% · wave ${fmt(c.wave)}</small></td>
 <td style="background:${heat(100 - Math.abs(c.strong - T.strong) * 2)}"><b>${fmt(c.strong, '%')}</b><small>target ${T.strong}%</small></td><td>${fmt(c.worst, '%')}</td><td>${fmt(c.best, '%')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note">No curve runs yet (npm run balance:report runs them after the teams).</p>';
+  const skillTable = (a.skill || []).length ? `<div class="tw"><table class="grid"><thead><tr><th>Level</th><th>Setup</th>${a.skills.map(k => `<th>${esc(k[0].toUpperCase() + k.slice(1))} player</th>`).join('')}</tr></thead><tbody>${a.skill.map(x => `<tr><th>${x.stage} · ${esc(x.name)}</th><td>player level ${x.level}<small>${esc(x.gear)} gear</small></td>${x.cells.map(c => `<td style="background:${heat(c.win)}"><b>${fmt(c.win, '%')}</b><small>wave ${fmt(c.wave)} · progress ${fmt(c.progress)}</small></td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="note">No skill runs yet (npm run balance:report).</p>';
   const R = a.relicSetup;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Balance report</title>
 <style>
@@ -162,6 +163,10 @@ ${powerChart}<h3>Every form</h3>${formsTable}<h3>By hero</h3>${heroesTable}</sec
 <section><h2 style="margin-top:0">Difficulty curve</h2>
 <p class="note">Each level at its point on the progression curve (the player level and gear a player usually has on reaching it), played by the weakest and the strongest tenth of teams as ranked in Teams (teams with ${esc((T.exclude || []).map(id => (a.forms.find(f => f.form === id) || { formName: id }).formName).join(' or '))} left out: their crowd control puts them far above the rest), and by the single worst and best team. Target: the weakest tenth clears about ${T.weak}% of the time. The strongest tenth's target of ${T.strong}% would need teams within about 20% of each other in strength; they are still several times apart, so it clears far more often.</p>
 ${curveTable}</section>
+
+<section><h2 style="margin-top:0">Player skill</h2>
+<p class="note">The bot benchmark's levels (from every act, at the player level and gear a player usually has there, six teams; the shop from act 3 and match effects from act 4) played by three bots. Weak: the first bot (the best tile once, the first form, relics by how many heroes they touch). Average: good tiles and forms tried ahead, relics, legendaries and match effects by fixed values. Strong: as average, and every relic, legendary, match effect and summoned boss tried ahead in copies of the match. Win rate, waves cleared and progress (share of the level cleared, more for lives kept on a win).</p>
+${skillTable}</section>
 
 <section><h2 style="margin-top:0">Difficulty</h2>
 <p class="note">Every level with three lineups (Warrior, Hunter, Mage · Paladin, Druid, Warlock · Rogue, Priest, Shaman); gear grows with the player level (none, common, rare, epic). Hover a cell for each lineup.</p>
