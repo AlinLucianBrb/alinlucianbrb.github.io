@@ -18,7 +18,7 @@ js/content/                WHAT the game contains (plain data, no logic)
   effect-stats.js          stats that do something in a fight (relics, item bonuses, talent notables); the engine side is procs.js
   (core) prefs.js          the player's settings, kept on this browser; keys.js (game): the list of keys
   live-text.js             the numbers in ability texts, from a hero's real stats
-  legendaries.js           ultimate relics (called legendary relics before v0.88); the engine side is legendaries.js and legend-perks.js (what attacks and ultimates ask)
+  legendaries.js           ultimate relics, one per evolved form (called legendary relics before v0.88); the engine side is legendaries.js and legend-perks.js (what attacks and ultimates ask)
   match-effects.js, map-effects.js   the double-edged match effects (from act 4) and the act 5 maps' effects
   shop.js                  the match shop: ground effects, the gamble, summoned bosses
   crafting.js              materials, disenchanting and crafting (the server's copy is generated from it)
@@ -229,6 +229,7 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Relic rarities** are whole multiples of the Common version: Uncommon 2×, Rare 3×, Epic 4×. Relics are written at Common strength in `data.js`. Odds: Common 55, Uncommon 28, Rare 13, Epic 4, Legendary 1 (weights, `relicTier`); relic luck raises the rarer ones.
 - **Relic strength:** relics are 15% of their earlier values (`RELIC_POWER` in `data.js`, one number to tune them all), for example Sharpened rounds +3.75% damage per Common. Exceptions: **Prospector** is a 25% chance (per Common) of +2 gold per kill; chances add up, and past 100% it rolls again (200% is a sure +4, 250% is +4 and a 50% chance of +2 more). **Compound interest** keeps its full strength (5% up to 60 gold per Common), **Tax collector** is half its old value (+25% wave gold), **Reinforced gate** gives whole lives (1, 2, 2, 3), and **Split bolt** is a 15% chance per Common of hitting one more target.
 - **Relic prices:** 48 gold, then 12 more for each one bought (48, 60, 72...), with no cap (`RELIC_PRICE`). Merchant talents make them cheaper.
+- **Ultimate relics** (`js/content/legendaries.js`, since v0.89): after wave 25 each player picks one, free and once per match, from one card per evolved form it has on the map. The id is the form's id (`p.legendary`); `statsFor` puts it on that player's hero of that form (`h.urelic`), and the attack or ultimate asks `relicOf(hero, form)` where its effect happens. Kindling, Frostbreak and Ambush use the passives' shapes (`vs`/`more`, `full`, in `synergy.js`), Venom blades and Toxic darts `extraStack`, Serrated edge plain stats (`mods`).
 - **Rerolls and banishes:** rerolls are free while the Relics talents give you some, then cost a quarter of the relic's price (a quarter more each time; Merchant talents make them cheaper). Banishes come only from the Relics talents; without any, the button is not shown. The relic picker shows each offer as a card in its rarity's colour, with the relic's icon big above its name, and the odds under the cards.
 
 ## Changes from the design notes (Nov 10)
@@ -243,6 +244,25 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## Ultimate relics: one for each evolved form (Nov 30, v0.89.0)
+- **The relic chosen after wave 25 is now an ultimate relic for one of your evolved heroes:** one card for each evolved
+  form you have on the map (up to 3), free, once per match. It powers up that form's basic attack or its ultimate, and
+  only that hero gets it. With no evolved hero there is no choice.
+- The 14 old ones (Plague, Iron gate, Bladestorm, Arcane echo, Collector...) are gone. The 27, by hero:
+  - **Warrior:** Berserker, Rampage (ultimate): frenzy also gives the heroes within 2 tiles +25% attack speed while it lasts; Commander, Sword rain (attack): every 4th throw launches 3 swords in a fan; Sentinel, Bulwark (ultimate): enemies stopped by the Barricade take +50% damage from everyone for 3 seconds.
+  - **Hunter:** Ranger, Split arrow (attack): every 4th shot is 3 piercing arrows in a fan; Boomerang, Serrated edge (attack): boomerang hits always make enemies bleed; Poacher, Snare traps (ultimate): traps deal twice the damage and root the enemies they hit for 2 seconds.
+  - **Mage:** Fire Mage, Kindling (attack): bolts deal +50% damage to burning enemies; Cold Mage, Frostbreak (attack): hits deal triple damage to frozen enemies (Blizzard freezes them all); Lightning Mage, Overcharge (ultimate): the storm lasts twice as long.
+  - **Rogue:** Assassin, Ambush (attack): strikes on an enemy at full life deal double damage; Toxicologist, Venom blades (attack): each poison she inflicts adds 2 stacks at once; Alchemist, Unstable oil (ultimate): oil puddles explode every 2 seconds on their own, burning or not.
+  - **Druid:** Animalic Druid, Alpha wolf (attack): the wolf always bites twice as far, as when enraged; Naturist Druid, Brambles (attack): thorns last twice as long, and the first enemy to step into each patch is rooted for 1 second; Lunar Druid, Full moon (ultimate): moonfall freezes the enemies it hits for 1 second.
+  - **Priest:** Incantation, Choir (attack): the aura slows enemies inside by 20%, and is 10% wider for each other hero inside it; Archangel, Lance of heaven (attack): every 3rd lance is twice as wide and deals double damage; Gospel, Miracle (ultimate): sanctuary turns back 2 enemies a wave, and Conversion lasts twice as long.
+  - **Warlock:** Occult, Spreading hex (ultimate): during Doom, the explosions Hex every enemy they hit for 4 seconds; Summoner, Demon pact (ultimate): the Greater Demon stays twice as long; Infernalist, Meteor shower (ultimate): 3 smaller meteors follow the first, for half its damage each.
+  - **Paladin:** Heretic, Martyr (attack): the flail grows 6% stronger for each life lost (instead of 3%); Inquisitor, Final verdict (attack): verdict stacks up to 15, and at 15 stacks a non-boss under 25% life dies; Crusader, Lance storm (ultimate): he throws 3 spears in a fan.
+  - **Shaman:** Witch Doctor, Toxic darts (attack): each dart adds 2 poison stacks at once; Totemist, Ancient totems (ultimate): totems last twice as long, and Totem surge pulses 5 times; Earthcaller, Quake (ultimate): tectonic shift heaves a second time 1 second later.
+- None of them repeats what a level-30 upgrade already does. The Cold Mage's is called Frostbreak, since Shatter is
+  already a stat relic.
+- The card shows the attack's or the ultimate's icon, the form, and which of the two it changes.
+- Rules changed: ENGINE_VERSION 47 (replays saved with v0.88 no longer play back). No SQL change.
 
 ## Relics as before, the 27 become Legendary, ultimate relics, a gamble that never takes (Nov 30, v0.88.0)
 From his two 5-5 replays: heroes reach level 30 around wave 24 of 55, relics at 400 × 1.6 stopped at about 9, and both

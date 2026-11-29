@@ -31,6 +31,11 @@ export const ATTACK_ICON = {
 };
 export const attackIcon = def => 'ability_' + (ATTACK_ICON[def.form || def.id] || 'atk_sword');
 export const ultimateIcon = def => 'ability_ult_' + def.ultimate;
+/* An ultimate relic's icon (js/content/legendaries.js): its form's basic attack or ultimate icon, the one it powers up. */
+export function ultRelicIcon(l) {
+  const c = HEROES.flatMap(h => h.evolutions.flatMap(st => st.choices)).find(c => c.id === l.form);
+  return l.slot === 'attack' ? attackIcon({ form: l.form }) : ultimateIcon({ ultimate: c ? c.ultimate : '' });
+}
 /* A relic's icon (art/relics.py): relic_ and its name in lower case, every run of other characters turned into "_". */
 /* A relic's icon: a match relic names its own (match-relics.js), the others are relic_<name>. */
 export const relicIcon = name => (relicDef(name) && relicDef(name).icon) || 'relic_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -210,7 +215,7 @@ export const SPRITES = [...new Set([
   ...['flame', 'frost', 'storm'].map(n => 'minion_totem_' + n),
   ...['imp', 'demon', 'golem'].flatMap(n => ['minion_' + n, 'minion_' + n + '_2']),
   ...MATERIALS.map(m => m.icon),
-  'fx_judgement', ...RELICS.map(r => relicIcon(r.name)), ...MATCH_RELICS.map(r => r.icon), ...Object.values(LEGENDARIES).map(l => relicIcon(l.name)),
+  'fx_judgement', ...RELICS.map(r => relicIcon(r.name)), ...MATCH_RELICS.map(r => r.icon), ...Object.values(LEGENDARIES).map(ultRelicIcon),
   'proj_orb_arcane', 'proj_orb_holy', 'proj_orb_shadow', 'proj_orb_nature', 'proj_shard', 'proj_lightbolt', 'proj_skullflame', 'proj_leaf', 'fx_swing', 'fx_slash2', 'fx_crit',
   ...['arcane', 'holy', 'nature', 'shadow', 'physical', 'lightning'].map(n => 'fx_impact_' + n),
   'fx_hit', 'fx_slash', 'fx_explosion', 'fx_strike', 'fx_spikes', 'fx_moon', 'fx_moonburst', 'minion_wolf', 'minion_wolf_2',

@@ -24,8 +24,7 @@ import { attachProcs, trackFocus, closestTo } from './procs.js';
 import { PROC } from '../content/effect-stats.js';
 import { RELIC_PRICE, relicDef } from '../content/match-relics.js';
 import { giveRelic } from './relics.js';
-import { attachLegendaries, openLegendaries, updateLegendaries, legendMods, ironGate } from './legendaries.js';
-import { buffTime } from './legend-perks.js';
+import { openLegendaries, legendMods } from './legendaries.js';
 import { updateProjectiles } from './projectiles.js';
 import { updateZones } from './zones.js';
 import { createMeter } from './meter.js';
@@ -39,7 +38,7 @@ import { cleanPaths, pathChoice, pathDef, previewMods, syncPreview, updatePrevie
 
 export const STEP = 1 / 60;          /* seconds of game time per step */
 export const REROLL_GOLD = 0.25;
-export const ENGINE_VERSION = 46;     /* bump when a rule change would make old command logs play out differently */
+export const ENGINE_VERSION = 47;     /* bump when a rule change would make old command logs play out differently */
 
 /* Checks a lineup: up to LINEUP_SIZE different, playable heroes. Returns a clean copy, or the full roster if it is empty. */
 export function cleanLineup(lineup) {
@@ -95,7 +94,7 @@ export function createWorld({ seed = 1, stage = 1, talents = [], lineup = null, 
     tick: 0, phase: 'build', won: false, autoT: 3, players: ps, coop, hpMult: coopHpMult(ps.length),
     lives: 20 + ps.reduce((a, p) => a + resolve(0, 'startLives', p.mods), 0),
     wave: 0, spawnLeft: 0, spawnT: 0, kills: 0, bossKills: 0, nextHeroId: 1,
-    heroes: [], enemies: [], projs: [], zones: [], echoes: [],   /* echoes: legendaries.js */
+    heroes: [], enemies: [], projs: [], zones: [],
     tiles: [], curse: null, bossesSummoned: 0, bossNext: 1, bossKind: null,   /* the match shop */
     matchEffects: !!matchEffects, effects: [], vote: null, fxm: freshFx(),   /* match-effects.js; the map's: map-effects.js */
     ev: createBus(), fx: null,
@@ -144,13 +143,12 @@ export function createWorld({ seed = 1, stage = 1, talents = [], lineup = null, 
   });
   attachUpgrades(w);
   attachProcs(w);
-  attachLegendaries(w);
   w.statsFor = h => statsFor(w, h);
   w.addBuff = (h, id, name, mods, seconds, by) => addBuff(w, h, id, name, mods, seconds, by);
   w.erupt = h => erupt(w, h);   /* Naturist Druid's spikes */
   /* A boss that gets through on the last wave ends the run: a level is only won by beating its final boss. */
   w.ev.on('escape', ({ enemy }) => {
-    if (!ironGate(w, enemy)) {
+    {
       let lost = enemy.def.leak * w.fxm.leak * (w.players.some(p => p.gs.reckless > 0) ? PROC.recklessLeak : 1);   /* Reckless */
       if (lost > 0 && !w.refunded && w.players.some(p => p.gs.lifeRefund > 0)) { w.refunded = true; lost = Math.max(0, lost - 1); w.ev.emit('lifeRefund', {}); }   /* Second Chance */
       w.lives = Math.max(0, w.lives - lost);
@@ -201,7 +199,6 @@ export function hit(w, hero, e, amount, type = 'physical', quiet = false) {
 /* by: the hero that gives it (default: the hero itself); its duration stat (the Duration relic) makes the buff last longer. */
 export function addBuff(w, h, id, name, mods, seconds, by = h) {
   if (by && by.s && by.s.duration > 0) seconds *= by.s.duration;
-  seconds *= buffTime(w, by);   /* the Priest's Lasting light */
   const list = (h.buffs ||= []), cur = list.find(b => b.id === id);
   if (cur) { cur.t = Math.max(cur.t, seconds); return; }
   list.push({ id, name, t: seconds, mods: mods.map(m => ({ ...m, scope: ['all'], source: name, ri: -5 })) });
@@ -312,7 +309,6 @@ export function step(w) {
     BEHAVIORS[h.def.kind].update(w, h, STEP);
     if (h.preview) updatePreview(w, h, STEP);
   }
-  updateLegendaries(w, STEP);
   updateProjectiles(w, STEP);
   updateZones(w, STEP);
   sweep(w.enemies);

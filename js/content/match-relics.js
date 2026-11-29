@@ -2,8 +2,8 @@
    changes how a build plays rather than adding a few percent; no rarity, never twice. A relic offer is one of the plain stat
    relics (RELICS in data.js, at a rarity, copies stack) or, now and then, one of these: relic luck (Four-leaf clover) makes
    them turn up more often, like the rarer rarities (relicTier).
-   name, group (for the list in the README), icon (assets/<icon>.png), mods(k): what it gives, k = its strength (1, or more with
-   the Collector ultimate relic, less with the Fine taste match effect), desc(k): what it does in one sentence.
+   name, group (for the list in the README), icon (assets/<icon>.png), mods(k): what it gives, k = its strength (1, or less with
+   the Fine taste match effect), desc(k): what it does in one sentence.
    needs: hero tags the player's heroes must have between them (every one); forms: only for these forms; excludes: relics it
    cannot be taken with. Relics for some heroes only are offered when the player has them (relicFits, commands.js).
    What the effect stats do: js/engine/procs.js, world.js, ultimates.js, effects.js. */

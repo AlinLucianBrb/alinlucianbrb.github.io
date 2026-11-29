@@ -123,18 +123,10 @@ export function matchRelicValue(w, r, p = w.players[0]) {
     default: return 3;
   }
 }
-/* A legendary relic (ids in js/content/legendaries.js). */
+/* An ultimate relic (ids: form ids, js/content/legendaries.js): worth more for the hero that does more of the team's damage. */
 export function legendaryValue(w, id, p = w.players[0]) {
-  const byHero = { bladestorm: 'warrior', ricochet: 'ranger', echo: 'mage', mark: 'rogue', overgrowth: 'druid', light: 'priest', souls: 'warlock', wrath: 'paladin', gift: 'shaman' };
-  if (byHero[id]) return 8 + 30 * heroShare(w, p, mineOf(w, p).find(h => h.base.id === byHero[id]));
-  switch (id) {
-    case 'plague': return 6 + 20 * share(w, p, ['fire', 'toxic', 'shadow']);
-    case 'overload': return 4 + 40 * avgCrit(w, p);
-    case 'motion': return 12;
-    case 'gate': return w.lives < 10 ? 15 : 6;
-    case 'collector': return 25 * runLeft(w);
-    default: return 5;
-  }
+  const h = mineOf(w, p).find(x => x.def.form === id);
+  return h ? 8 + 30 * heroShare(w, p, h) : 0;
 }
 /* A match effect (js/content/match-effects.js); below 0 the bot votes for none. */
 export function effectValue(w, id, p = w.players[0]) {

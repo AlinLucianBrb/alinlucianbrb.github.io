@@ -5,6 +5,7 @@
    ultimates.js), then charge(g, t) once it has hit something. */
 import { pathPos, knockback } from './enemies.js';
 import { upgradeOf } from './upgrades.js';
+import { relicOf } from './legend-perks.js';
 import { lasting } from './effects.js';
 import { T } from '../content/data.js';
 
@@ -111,9 +112,13 @@ registerBehavior('launch', {
     if (!tg) return;
     const mult = strike(g, t, tg);
     if (mult === 0) { rearm(t); charge(g, t); return; }
-    const len = Math.hypot(tg.x - t.x, tg.y - t.y) || 1;
-    g.projs.push({ type: 'sword', owner: t, x: t.x, y: t.y, dx: (tg.x - t.x) / len, dy: (tg.y - t.y) / len, dist: 0, max: t.s.range + 20,
-      hit: new Set(), scale: mult, color: look(t, mult) });
+    const ang = Math.atan2(tg.y - t.y, tg.x - t.x), rain = relicOf(t, 'commander');   /* Sword rain: every few throws, a fan of swords */
+    const fan = rain && (t.throwN = (t.throwN || 0) + 1) % rain.every === 0 ? rain.swords : 1;
+    for (let k = 0; k < fan; k++) {
+      const a = ang + (k - (fan - 1) / 2) * (rain ? rain.spread : 0);
+      g.projs.push({ type: 'sword', owner: t, x: t.x, y: t.y, dx: Math.cos(a), dy: Math.sin(a), dist: 0, max: t.s.range + 20,
+        hit: new Set(), scale: mult, color: look(t, mult) });
+    }
     rearm(t); charge(g, t);
   }
 });
@@ -288,7 +293,7 @@ registerBehavior('wolf', {
     const w = (t.wolf ||= { x: t.x + 14, y: t.y + 10, face: 1, bite: 0 });
     if (t.rage > 0) t.rage = Math.max(0, t.rage - dt);
     if (w.bite > 0) w.bite = Math.max(0, w.bite - dt);
-    const big = t.rage > 0, reach = WOLF.reach * (big ? 2 : 1), tg = pickTarget(g, t, t.s.range);
+    const big = t.rage > 0, reach = WOLF.reach * (big || relicOf(t, 'animalic') ? 2 : 1), tg = pickTarget(g, t, t.s.range);
     const gx = tg ? tg.x : t.x + 14, gy = tg ? tg.y : t.y + 10, dx = gx - w.x, dy = gy - w.y, dist = Math.hypot(dx, dy);
     const stop = tg ? reach * 0.6 : 1;
     if (dist > stop) { const step = Math.min(dist - stop, WOLF.speed * (big ? WOLF.rageSpeed : 1) * dt); w.x += dx / dist * step; w.y += dy / dist * step; }
@@ -350,7 +355,8 @@ registerBehavior('thorns', {
     rearm(t);
     if (mult !== 0) {
       pathPos(g.path, Math.min(g.path.length - 1.001, tg.d / T + THORNS.ahead), spot);
-      g.zones.push({ type: 'thorns', owner: t, x: spot.x, y: spot.y, r: THORNS.radius, t: lasting(t, THORNS.life), life: lasting(t, THORNS.life), next: 0,
+      const life = lasting(t, THORNS.life) * (relicOf(t, 'naturist') || { times: 1 }).times;   /* Brambles: twice as long */
+      g.zones.push({ type: 'thorns', owner: t, x: spot.x, y: spot.y, r: THORNS.radius, t: life, life, next: 0,
         every: THORNS.every, scale: THORNS.scale * mult, spikeT: 0 });
       let mine = 0;
       for (let i = g.zones.length - 1; i >= 0; i--) { const z = g.zones[i]; if (z.type === 'thorns' && z.owner === t && ++mine > THORNS.max) z.t = 0; }

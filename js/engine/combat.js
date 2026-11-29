@@ -5,7 +5,6 @@ import { DAMAGE_TYPES, AILMENTS, RES_CAP, HOLY_RES_IGNORED } from '../content/co
 import { DAMAGE_ROLL } from '../content/data.js';
 import { applyEffect } from './effects.js';
 import { isShielded } from './enemy-abilities.js';
-import { overload, spreadRoots } from './legend-perks.js';
 import { damageBonus, afterHit, afterAilment, withered } from './procs.js';
 import { ringMult, passiveMult, ailmentMult, extraStacks } from './synergy.js';
 
@@ -40,7 +39,7 @@ export function critMult(w, hero, e, rate = 1, stats = null) {
   const s = stats || hero.s, mark = e.fx && e.fx.mark, chance = (s.critChance || 0) + (mark ? mark.chance : 0);
   if (!(chance > 0) || Math.min(w.rng.combat.next(), s.lucky > 0 ? w.rng.combat.next() : 1) >= Math.min(1, chance) * rate) return w.fxm ? w.fxm.noCrit : 1;   /* Precision: plain hits are weaker */
   w.ev.emit('crit', { hero, enemy: e });
-  return (s.critDamage || 1.5) + (mark ? mark.dmg : 0) + overload(w, hero, chance);
+  return (s.critDamage || 1.5) + (mark ? mark.dmg : 0);
 }
 
 /* scale: multiplies the whole hit (ultimates, beam ramp, chain falloff). rate: how much of a "full hit" this is for ailment
@@ -57,8 +56,8 @@ export function attack(w, hero, e, scale = 1, rate = 1, as = null, stats = null)
   if (s.fxOn) scale *= damageBonus(w, hero, e, s, rate === 1);
   e.struck = true;   /* it has been hit by an attack (the Opening Volley relic counts the first) */
   if (w.fxm) scale *= w.fxm.hit;
-  if (hero.def.bloodPrice) scale *= 1 + hero.def.bloodPrice * Math.max(0, (w.livesStart || 0) - w.lives);
-  if (e.fx || hero.buffs) scale *= passiveMult(hero, e);   /* the level-30 passive: more against enemies with a debuff (synergy.js) */
+  if (hero.def.bloodPrice) scale *= 1 + (hero.urelic && hero.urelic.form === 'heretic' ? hero.urelic.per : hero.def.bloodPrice) * Math.max(0, (w.livesStart || 0) - w.lives);   /* Martyr: more per life */
+  if (e.fx || hero.buffs || hero.urelic) scale *= passiveMult(hero, e);   /* the level-30 passive: more against enemies with a debuff (synergy.js) */
   for (const t of DAMAGE_TYPES) raw[t] = (s[t + 'Damage'] || 0) * scale;
   /* Damage between a min and a max: each hit rolls within spread of the damage stat (one roll, on the combat stream). */
   let base = s.damage * scale * (DAMAGE_ROLL.on && s.spread > 0 ? 1 + s.spread * (2 * w.rng.combat.next() - 1) : 1);
@@ -115,7 +114,7 @@ export function inflict(w, hero, e, id, hit) {
   }
   else if (a.kind === 'shock') applyEffect(e, id, { t: a.duration, mag: a.resDown, resDown: a.resDown }, hero);
   else if (a.kind === 'freeze') applyEffect(e, id, { t: Math.min(a.max, a.base + a.perLifeShare * hit / e.max) * k }, hero);
-  else if (a.kind === 'root') { applyEffect(e, id, { t: a.duration }, hero); spreadRoots(w, hero, e, a.duration); }
+  else if (a.kind === 'root') applyEffect(e, id, { t: a.duration }, hero);
   w.ev.emit('ailment', { hero, enemy: e, id });
   afterAilment(w, hero, e, id, hit, fresh, inflict);
 }

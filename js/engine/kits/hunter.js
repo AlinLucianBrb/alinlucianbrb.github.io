@@ -12,7 +12,7 @@ import { PROJECTILES } from '../projectiles.js';
 import { ZONES } from '../zones.js';
 import { lasting } from '../effects.js';
 import { upgradeOf } from '../upgrades.js';
-import { ricochet } from '../legend-perks.js';
+import { relicOf } from '../legend-perks.js';
 
 export const LINE = { speed: 620, past: 60, reach: 8 };   /* px/s; how far past the range it flies; hit width beside the enemy */
 export const RING = { seconds: 2.5, radius: 75, faster: 1.2, maxSpeed: 1800, rehit: 0.2, miss: 12 };   /* miss: how far (px) each pass runs from the centre: close enough to hit the target standing there */
@@ -38,7 +38,12 @@ registerBehavior('line', {
     if (ring) loose(g, t, ring.x, ring.y, mult);
     else {
       const n = targetCount(g, t), list = n > 1 ? [...pickTargets(g, t, t.s.range, n)] : [first];
-      for (const tg of list) loose(g, t, tg.x, tg.y, mult);
+      const split = relicOf(t, 'marksman'), fan = split && (t.shotN = (t.shotN || 0) + 1) % split.every === 0;   /* Split arrow */
+      for (const tg of list) {
+        if (!fan) { loose(g, t, tg.x, tg.y, mult); continue; }
+        const ang = Math.atan2(tg.y - t.y, tg.x - t.x);
+        for (let k = 0; k < split.arrows; k++) { const a = ang + (k - (split.arrows - 1) / 2) * split.spread; loose(g, t, t.x + Math.cos(a) * 100, t.y + Math.sin(a) * 100, mult); }
+      }
     }
     const aim = ring || first;
     g.fx?.shot?.(t, Math.atan2(aim.y - t.y, aim.x - t.x));
@@ -81,7 +86,6 @@ PROJECTILES.line = {
           if (p.hit.has(e)) continue;
           p.hit.add(e);
           g.attack(p.owner, e, p.scale);
-          ricochet(g, p, e);
           const u = upgradeOf(p.owner, 'marksman_attack');
           if (u) p.scale *= 1 + u.more;                  /* Gathering force */
         }

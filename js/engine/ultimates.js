@@ -8,7 +8,7 @@ import { T, COLS, ROWS } from '../content/data.js';
 import { pathPos } from './enemies.js';
 import { upgradeOf } from './upgrades.js';
 import { liveText } from '../content/live-text.js';
-import { keepsEnergy, spreadRoots } from './legend-perks.js';
+import { relicOf } from './legend-perks.js';
 export const ULTIMATES = {};
 export const registerUltimate = (id, def) => { ULTIMATES[id] = def; };
 
@@ -39,7 +39,7 @@ registerUltimate('blizzard', { time: true, name: 'Blizzard', desc: 'Freezes ever
 registerUltimate('storm', { name: 'Storm', desc: 'A storm around the Mage strikes and shocks every enemy inside for {t:3}.', damageMult: 1,
   onFire(w, h) {
     const u = upgradeOf(h, 'lightningmage_ult');
-    w.zones.push({ type: 'storm', owner: h, x: h.x, y: h.y, r: h.s.range * 1.3, t: lasting(h, u ? u.seconds : 3), next: 0, every: 0.5, scale: 0.5, ...(u ? { follow: u.speed } : {}) });
+    w.zones.push({ type: 'storm', owner: h, x: h.x, y: h.y, r: h.s.range * 1.3, t: lasting(h, u ? u.seconds : 3) * (relicOf(h, 'lightningmage') || { times: 1 }).times, next: 0, every: 0.5, scale: 0.5, ...(u ? { follow: u.speed } : {}) });
   } });
 
 /* Called by every behavior just before an attack, with the attack's target: returns the damage multiplier for this attack
@@ -51,7 +51,7 @@ export function attackMult(w, h, target) {
   const u = ULTIMATES[h.def.ultimate];
   if (!u || buffActive(h, u)) return basic;   /* a buff ultimate waits, bar full, until its buff on the caster runs out */
   const encore = h.s.encore > 0 && (h.ults + 1) % PROC.encoreEvery === 0;   /* Encore: every 3rd ultimate keeps the bar full, so it comes again at once */
-  if (!encore && !keepsEnergy(w, h) && !(h.s.thrift > 0 && w.rng.combat.next() < h.s.thrift)) h.energy = 0;   /* Second Wind: a chance to keep it */
+  if (!encore && !(h.s.thrift > 0 && w.rng.combat.next() < h.s.thrift)) h.energy = 0;   /* Second Wind: a chance to keep it */
   h.ults++; h.ultNow = true;
   if (u.onFire) u.onFire(w, h, target);
   w.ev.emit('ultimate', { hero: h, ultimate: u, target });
@@ -115,7 +115,9 @@ registerUltimate('traps', { name: 'Toxic traps', desc: 'Lays 3 traps under enemi
   onFire(w, h) {
     const taken = new Set(w.zones.filter(z => z.type === 'trap').map(z => z.cell));
     const u = upgradeOf(h, 'hunter_ult'), max = u ? u.max : TRAP.max;
-    for (const c of groundSpots(w, h, u ? u.count : TRAP.count, taken)) w.zones.push({ type: 'trap', owner: h, cell: c.i, x: c.x, y: c.y, r: TRAP.radius, t: lasting(h, TRAP.life), scale: TRAP.scale, ...(u ? { pool: { radius: u.radius, seconds: u.seconds } } : {}) });
+    const snare = relicOf(h, 'hunter');   /* Snare traps: twice the damage, and they root */
+    for (const c of groundSpots(w, h, u ? u.count : TRAP.count, taken)) w.zones.push({ type: 'trap', owner: h, cell: c.i, x: c.x, y: c.y, r: TRAP.radius, t: lasting(h, TRAP.life), scale: TRAP.scale * (snare ? snare.scale : 1),
+      ...(u ? { pool: { radius: u.radius, seconds: u.seconds } } : {}), ...(snare ? { root: snare.root } : {}) });
     const mine = w.zones.filter(z => z.type === 'trap' && z.owner === h);
     for (let k = 0; k < mine.length - max; k++) mine[k].t = 0;
   } });
@@ -123,7 +125,11 @@ registerUltimate('traps', { name: 'Toxic traps', desc: 'Lays 3 traps under enemi
 /* Berserker: Frenzy, +50% damage and attack speed for 5 seconds (more, so it multiplies everything else). */
 export const FRENZY = { seconds: 5, mods: [{ stat: 'damage', type: 'more', value: 0.5 }, { stat: 'speed', type: 'more', value: 0.5 }] };
 registerUltimate('frenzy', { buff: 'frenzy', name: 'Frenzy', desc: '+50% damage and attack speed for {t:5}.', damageMult: 1,
-  onFire(w, h) { h.frenzyMore = 0; w.addBuff(h, 'frenzy', 'Frenzy', FRENZY.mods, FRENZY.seconds); } });
+  onFire(w, h) {
+    h.frenzyMore = 0; w.addBuff(h, 'frenzy', 'Frenzy', FRENZY.mods, FRENZY.seconds);
+    const r = relicOf(h, 'berserker');   /* Rampage: the heroes around him attack faster while it lasts */
+    if (r) for (const o of w.heroes) if (o !== h && (o.x - h.x) ** 2 + (o.y - h.y) ** 2 <= r.radius ** 2) w.addBuff(o, 'rampage', r.name, [{ stat: 'speed', type: 'more', value: r.speed }], FRENZY.seconds, h);
+  } });
 
 /* Commander: Rally, doubles the energy every hero within 220 px (the Commander too) gets from attacks, for 5 seconds. */
 export const RALLY = { seconds: 5, radius: 220, mods: [{ stat: 'energyPerSecond', type: 'inc', value: 1 }] };
@@ -142,7 +148,7 @@ registerUltimate('barricade', { name: 'Barricade', desc: 'Blocks the path in fro
     const d = Math.min(target.d + BARRICADE.ahead, (w.path.length - 1.01) * T), i = d / T, k = Math.floor(i), f = i - k;
     const a = w.path[k], b = w.path[k + 1] || a, u = upgradeOf(h, 'sentinel_ult');
     w.zones.push({ type: 'barrier', owner: h, d, x: (a[0] + 0.5 + (b[0] - a[0]) * f) * T, y: (a[1] + 0.5 + (b[1] - a[1]) * f) * T,
-      r: T / 2, t: lasting(h, u ? u.seconds : BARRICADE.seconds), ...(u ? { burst: { radius: u.radius, scale: u.scale } } : {}) });
+      r: T / 2, t: lasting(h, u ? u.seconds : BARRICADE.seconds), ...(u ? { burst: { radius: u.radius, scale: u.scale } } : {}), ...(relicOf(h, 'sentinel') ? { hold: relicOf(h, 'sentinel').seconds } : {}) });   /* Bulwark */
   } });
 
 /* ---- Rogue ---- */
@@ -206,7 +212,7 @@ export function erupt(w, h) {
     if (z.type !== 'thorns' || z.owner !== h) continue;
     z.spikeT = SPIKES.show;
     const r2 = (z.r * SPIKES.reach) ** 2;
-    for (const e of w.enemies) if (!e.dead && !hit.has(e) && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) { hit.add(e); w.attack(h, e, SPIKES.scale); if (root && !e.dead) { applyEffect(e, 'root', { t: root.seconds }, h); spreadRoots(w, h, e, root.seconds); } }
+    for (const e of w.enemies) if (!e.dead && !hit.has(e) && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) { hit.add(e); w.attack(h, e, SPIKES.scale); if (root && !e.dead) { applyEffect(e, 'root', { t: root.seconds }, h); } }
   }
 }
 
@@ -218,7 +224,8 @@ registerUltimate('moonfall', { name: 'Moonfall', desc: 'A moon falls on the enem
   onFire(w, h, target) {
     if (!target) return;
     pathPos(w.path, Math.min(w.path.length - 1.001, (target.d + target.speed * MOON.fall) / T), landing);
-    w.zones.push({ type: 'moonfall', owner: h, x: landing.x, y: landing.y, r: MOON.radius, t: MOON.fall, fall: MOON.fall, scale: MOON.scale });
+    const full = relicOf(h, 'lunar');   /* Full moon: it freezes what it hits */
+    w.zones.push({ type: 'moonfall', owner: h, x: landing.x, y: landing.y, r: MOON.radius, t: MOON.fall, fall: MOON.fall, scale: MOON.scale, ...(full ? { freeze: full.freeze } : {}) });
     const u = upgradeOf(h, 'lunar_ult');   /* smaller moons after it, where the target will be by then */
     for (let k = 1; u && k <= u.moons; k++) {
       const fall = MOON.fall + k * u.gap;

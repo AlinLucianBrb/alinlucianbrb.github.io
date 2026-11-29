@@ -5,11 +5,9 @@ import { existsSync } from 'node:fs';
 import { STAT_LABELS } from '../js/content/data.js';
 import { EFFECT_STATS, GLOBAL_EFFECTS, PROC } from '../js/content/effect-stats.js';
 import { MATCH_RELICS, RELIC_PRICE, relicDef } from '../js/content/match-relics.js';
-import { LEGENDARIES } from '../js/content/legendaries.js';
 import { createWorld, recalc, step, STEP } from '../js/engine/world.js';
 import { apply } from '../js/engine/commands.js';
 import { giveRelic } from '../js/engine/relics.js';
-import { takeRelic } from '../js/engine/legendaries.js';
 import { applyEffect, tickEffects } from '../js/engine/effects.js';
 import { closestTo } from '../js/engine/procs.js';
 import { BEHAVIORS } from '../js/engine/behaviors.js';
@@ -73,9 +71,7 @@ test('Permafrost: the first hit on a frozen enemy deals double; Executioner: a h
   const a = hit(s.w, s.h, e), b = hit(s.w, s.h, e); assert.ok(near(a / b, 2, 1e-3));
   const x = setup('execute', 0.1), lo = x.at(); lo.hp = lo.max * 0.1 + 1; hit(x.w, x.h, lo); assert.ok(lo.dead, 'executed');
   const boss = x.at(30, 1e6, 'boss'); boss.hp = boss.max * 0.1 + 1; hit(x.w, x.h, boss); assert.ok(!boss.dead, 'not a boss');
-  const n = setup(null, 0), plain = n.at(); plain.hp = plain.max * 0.1 + 1; hit(n.w, n.h, plain); assert.ok(!plain.dead, 'without it');
-  assert.equal(LEGENDARIES.mark.share, 0.15, 'the Rogue\'s Death mark now kills under 15%');
-});
+  const n = setup(null, 0), plain = n.at(); plain.hp = plain.max * 0.1 + 1; hit(n.w, n.h, plain); assert.ok(!plain.dead, 'without it');});
 
 test('Ambush: +100% for the first 5 s of a boss wave', () => {
   const run = (v, t, boss = true) => { const s = setup('ambush', v); s.w.wave = boss ? s.w.stage.waves : 1; s.w.phase = 'wave'; s.w.waveT = t; return hit(s.w, s.h, s.at()); };
@@ -139,12 +135,6 @@ test('Hazard Pay: 50 gold per life lost; Reckless: +100% damage, but leaks cost 
   assert.equal(clear(0.5, 10) - clear(0, 10), Math.round(RELIC_PRICE.first * 0.5)); assert.equal(clear(0.5, 9), clear(0, 9), 'only every 10th wave');
 });
 
-test('the Collector legendary: a match relic that would count twice is twice as strong instead (never two copies)', () => {
-  const w = richWorld(), p = w.players[0]; p.legendary = 'collector';
-  for (const name of ['Fever', 'Hazard Pay', 'Bounty Board']) takeRelic(w, p, relicDef(name), 0);
-  assert.equal(p.relics.length, 3); assert.equal(p.relics[2].k, 2); recalc(w);
-  assert.equal(p.gs.bountyBoard, 1, 'Bounty Board at double strength');
-});
 
 test('the gamble gives 0.23 relics on average (19% one, 2% two) and never takes one', async () => {
   const { OUTCOMES } = await import('../js/content/shop.js');

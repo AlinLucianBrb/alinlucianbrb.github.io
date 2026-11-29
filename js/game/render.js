@@ -278,6 +278,7 @@ const ZONE_SPRITE = {
 };
 function fade(ctx, a, fn) { ctx.globalAlpha = Math.max(0, Math.min(1, a)); const ok = fn(); ctx.globalAlpha = 1; return ok; }
 const ZONE_DRAW = {
+  quake() {},   /* the Earthcaller's Quake: only a timer (the heave shows as Tectonic shift) */
   /* The Lightning Mage's storm: a flickering circle that fades as it ends. */
   storm(ctx, z) {
     const a = Math.min(1, z.t) * (0.75 + 0.25 * Math.sin(z.t * 40));

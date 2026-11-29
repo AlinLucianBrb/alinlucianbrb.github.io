@@ -12,7 +12,7 @@ import { DAMAGE_LABEL, AILMENTS } from '../content/combat.js';
 import { rateOf } from '../engine/behaviors.js';
 import { explain, affected, attributeDamage } from '../engine/stats.js';
 import { bindTip } from '../core/tooltip.js';
-import { spriteImg, spriteUrl, heroSprite, attackIcon, ultimateIcon, relicIcon, cardPicture, frameHero, heroFrame, heroAbilities } from './sprites.js';
+import { spriteImg, spriteUrl, heroSprite, attackIcon, ultimateIcon, relicIcon, ultRelicIcon, cardPicture, frameHero, heroFrame, heroAbilities } from './sprites.js';
 import { isBossWave } from '../engine/enemies.js';
 import { ITEMS, itemName, itemColor, itemBonusLines } from '../content/items.js';
 import { COOP } from '../content/rules.js';
@@ -224,15 +224,16 @@ export function renderHUD(g, v) {
 /* The ultimate relic (LEGENDARIES, js/content/legendaries.js), first in the list of relics. */
 function legendChip(g) {
   const l = LEGENDARIES[g.legendary], sp = el('span', 'relicchip');
-  sp.append(spriteImg(relicIcon(l.name), 'pix relicico')); sp.setAttribute('aria-label', l.name);
+  sp.append(spriteImg(ultRelicIcon(l), 'pix relicico')); sp.setAttribute('aria-label', l.name);
   sp.style.color = sp.style.borderColor = LEGENDARY.color; sp.tabIndex = 0;
   bindTip(sp, () => {
-    const p = g.me, more = l.id === 'souls' ? 'Kills so far: ' + (p.souls || 0) + ' of ' + l.max : l.id === 'collector' ? 'Relics until the next double: ' + (l.every - (p.taken || 0) % l.every) : '';
-    return { title: l.name, color: LEGENDARY.color, lines: [{ text: legendFor(l), color: '#ab9f8a' }, l.desc, ...(more ? [more] : [])] };
+    return { title: l.name, color: LEGENDARY.color, lines: [{ text: legendFor(l), color: '#ab9f8a' }, l.desc] };
   });
   return sp;
 }
-const legendFor = l => 'Ultimate relic · ' + (l.hero ? HEROES.find(h => h.id === l.hero).name : 'All your heroes');
+/* The form an ultimate relic is for: { hero, form } (the base hero and the form's choice). */
+const formOf = l => { for (const h of HEROES) for (const st of h.evolutions) for (const c of st.choices) if (c.id === l.form) return { hero: h, form: c }; return null; };
+const legendFor = l => { const f = formOf(l); return 'Ultimate relic · ' + (f ? f.form.name : l.form) + ' · ' + (l.slot === 'attack' ? 'basic attack' : 'ultimate'); };
 
 /* Shows only the heroes in this match's lineup, keyed 1..n in lineup order. */
 /* Co-op: the players' names and which one is here (null in solo). The bar at the top lists everyone. */
@@ -516,9 +517,9 @@ function indicator(g, r, m) {
 function legendCard(o, i) {
   const l = LEGENDARIES[o.id], card = el('div', 'card'), b = el('button', 'choose relicard'), tag = el('small', 'rar', 'Ultimate'), who = el('small', 'aff');
   b.style.setProperty?.('--rc', LEGENDARY.color);
-  const hero = l.hero && HEROES.find(h => h.id === l.hero);
-  if (hero) { const chip = el('span', 'chip'); chip.style.background = hero.color; who.append(chip, hero.name); } else who.textContent = 'All heroes';
-  b.append(el('small', 'pickkey', 'Key ' + (i + 1)), spriteImg(relicIcon(l.name), 'pix relicico top'), el('b', 'relicname', l.name), tag, el('small', '', l.desc), who);
+  const f = formOf(l);
+  if (f) { const chip = el('span', 'chip'); chip.style.background = f.form.color || f.hero.color; who.append(chip, f.form.name + (l.slot === 'attack' ? ' · basic attack' : ' · ultimate')); }
+  b.append(el('small', 'pickkey', 'Key ' + (i + 1)), spriteImg(ultRelicIcon(l), 'pix relicico top'), el('b', 'relicname', l.name), tag, el('small', '', l.desc), who);
   b.onclick = () => cb.onChoose(i);
   card.append(b);
   return card;

@@ -14,6 +14,7 @@ import { knockback, KNOCKBACK } from '../enemies.js';
 import { T } from '../../content/data.js';
 import { pulseZone } from './common.js';
 import { upgradeOf } from '../upgrades.js';
+import { relicOf } from '../legend-perks.js';
 
 /* ---- Paladin ---- */
 export const CONSECRATION = { seconds: 5, radius: 70, every: 0.5, scale: 0.6 };
@@ -42,7 +43,8 @@ registerUltimate('heresy', { buff: 'heresy', name: 'Heresy', desc: 'Every hero o
 export const VERDICT = { seconds: 5 };
 export function addVerdict(e, by = null) {
   const fx = (e.fx ||= {}), v = fx.verdict || (fx.verdict = { t: 0, n: 0 });
-  v.n = Math.min(EFFECTS.verdict.maxStacks, v.n + 1); v.t = VERDICT.seconds * (by && by.s && by.s.duration || 1);
+  const fin = relicOf(by, 'inquisitor');
+  v.n = Math.min(fin ? fin.max : EFFECTS.verdict.maxStacks, v.n + 1);   /* Final verdict: up to 15 */   /* Final verdict: up to 15 */ v.t = VERDICT.seconds * (by && by.s && by.s.duration || 1);
 }
 registerBehavior('verdict', {
   update(g, t, dt) {
@@ -56,6 +58,8 @@ registerBehavior('verdict', {
       for (const e of fork ? [tg, fork] : [tg]) {
         g.attack(t, e, mult);
         if (!e.dead) addVerdict(e, t);
+        const fin = !e.dead && relicOf(t, 'inquisitor');   /* Final verdict: at full stacks a weak enemy dies */
+        if (fin && e.fx.verdict.n >= fin.max) execute(g, t, e, fin.execute);
         g.fx?.beam(t.x, t.y - 6, e.x, e.y, 0.12, mult > 1 ? '#fff6c8' : 'rgba(200,200,190,.85)', mult > 1 ? 4 : 2);   /* the chain */
         g.fx?.slash(e.x, e.y, Math.atan2(e.y - t.y, e.x - t.x), Math.PI / 4, 18, 0.15, look(t, mult));
       }
@@ -141,12 +145,18 @@ registerUltimate('spear', { name: 'Spear throw', desc: 'Throws a spear into the 
     if (!tg) return;
     const d = Math.hypot(tg.x - h.x, tg.y - h.y) || 1;
     w.projs.push({ type: 'spear', owner: h, x: h.x, y: h.y, tx: tg.x, ty: tg.y, dx: (tg.x - h.x) / d, dy: (tg.y - h.y) / d, left: d });
+    const storm = relicOf(h, 'crusader');   /* Lance storm: more spears in a fan; they hit what they pass, the middle one pushes */
+    for (let k = 1; storm && k < storm.spears; k++) {
+      const a = Math.atan2(tg.y - h.y, tg.x - h.x) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * storm.spread;
+      w.projs.push({ type: 'spear', owner: h, x: h.x, y: h.y, tx: h.x + Math.cos(a) * d, ty: h.y + Math.sin(a) * d, dx: Math.cos(a), dy: Math.sin(a), left: d, side: true });
+    }
   } });
 PROJECTILES.spear = {
   update(g, p, dt) {
     const step = SPEAR.speed * dt;
     if (p.left > step) { p.left -= step; p.x += p.dx * step; p.y += p.dy * step; return true; }
     const h = p.owner, r2 = SPEAR.reach * SPEAR.reach, pinned = upgradeOf(h, 'crusader_ult');
+    if (p.side) { for (const e of onLine(g, h.x, h.y, p.dx, p.dy, SPEAR.reach, LUNGE.width)) g.attack(h, e, SPEAR.scale); return false; }
     for (const e of [...g.enemies]) if (!e.dead && (e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= r2) shove(g, h, e, pinned);
     g.fx?.slash(p.tx, p.ty, 0, Math.PI, 40, 0.3, 'rgba(255,233,160,.6)');
     return false;

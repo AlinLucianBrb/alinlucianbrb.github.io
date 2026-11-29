@@ -12,8 +12,8 @@ import { execute } from '../combat.js';
 import { LEAK_GUARDS, pathPos } from '../enemies.js';
 import { isShielded } from '../enemy-abilities.js';
 import { upgradeOf } from '../upgrades.js';
+import { relicOf } from '../legend-perks.js';
 import { REVELATION } from '../synergy.js';
-import { buffTime } from '../legend-perks.js';
 import { lasting } from '../effects.js';
 import { T } from '../../content/data.js';
 import '../aura.js';
@@ -31,7 +31,7 @@ registerUltimate('blessing', { buff: 'blessing', name: 'Blessing', desc: 'Heroes
 /* The aura's blessing (Hymn, +15% attack and cast speed) is set on the form in data.js; Crescendo is the ultimate. */
 export const CRESCENDO = { seconds: 5, radius: 2, damage: 3 };
 registerUltimate('crescendo', { active: h => !!(h.auraBoost && h.auraBoost.t > 0), name: 'Crescendo', desc: 'For {t:5} the aura is twice as wide and deals triple damage.', damageMult: 1,
-  onFire(w, h) { h.auraBoost = { t: lasting(h, CRESCENDO.seconds) * buffTime(w, h), radius: CRESCENDO.radius, damage: CRESCENDO.damage }; } });
+  onFire(w, h) { h.auraBoost = { t: lasting(h, CRESCENDO.seconds), radius: CRESCENDO.radius, damage: CRESCENDO.damage }; } });
 
 /* ---- Archangel ---- */
 /* A lance of light: flies straight out to the Archangel's range and a little beyond, hitting every enemy it passes once. */
@@ -46,10 +46,11 @@ registerBehavior('lance', {
     if (mult !== 0) {
       const twin = upgradeOf(t, 'archangel_attack');   /* Twin lances: one more, at another enemy */
       const list = twin ? [...pickTargets(g, t, t.s.range, twin.lances)] : [tg];
+      const heaven = relicOf(t, 'archangel'), big = heaven && (t.lanceN = (t.lanceN || 0) + 1) % heaven.every === 0;   /* Lance of heaven */
       for (const e of list) {
         const len = Math.hypot(e.x - t.x, e.y - t.y) || 1;
         g.projs.push({ type: 'lance', owner: t, x: t.x, y: t.y - 8, dx: (e.x - t.x) / len, dy: (e.y - t.y + 8) / len, dist: 0, max: t.s.range + 30,
-          hit: new Set(), scale: mult, color: look(t, mult) });
+          hit: new Set(), scale: mult * (big ? heaven.scale : 1), color: look(t, mult * (big ? heaven.scale : 1)), ...(big ? { wide: heaven.width, size: 2 } : {}) });
       }
     }
     charge(g, t);
@@ -96,9 +97,11 @@ registerBehavior('psalm', {
 /* Sanctuary: once per wave, the first enemy (not a boss) that would reach the gate is turned back to the entrance. */
 LEAK_GUARDS.push((g, e) => {
   if (e.def.boss) return false;
-  const h = g.heroes.find(x => x.def.sanctuary && x.sanctuaryWave !== g.wave);
+  const times = x => (relicOf(x, 'gospel') || { sanctuary: 1 }).sanctuary;   /* Miracle: twice a wave */
+  const h = g.heroes.find(x => x.def.sanctuary && (x.sanctuaryWave !== g.wave || (x.sanctuaryN || 0) < times(x)));
   if (!h) return false;
-  h.sanctuaryWave = g.wave; e.d = 0;
+  if (h.sanctuaryWave !== g.wave) { h.sanctuaryWave = g.wave; h.sanctuaryN = 0; }
+  h.sanctuaryN++; e.d = 0;
   g.ev.emit('sanctuary', { hero: h, enemy: e });
   return true;
 });
@@ -112,7 +115,7 @@ registerUltimate('conversion', { name: 'Conversion', desc: 'The toughest enemy i
       let tg = null;
       for (const e of w.enemies) if (!e.dead && !e.def.boss && !isShielded(e) && (e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= r2 && (!tg || e.hp > tg.hp)) tg = e;
       if (!tg) return;
-      w.projs.push({ type: 'spirit', owner: h, enemy: tg.type, d: tg.d, x: tg.x, y: tg.y, t: lasting(h, CONVERSION.seconds), next: 0 });
+      w.projs.push({ type: 'spirit', owner: h, enemy: tg.type, d: tg.d, x: tg.x, y: tg.y, t: lasting(h, CONVERSION.seconds) * (relicOf(h, 'gospel') || { times: 1 }).times, next: 0 });   /* Miracle: twice as long */
       w.hit(h, tg, tg.hp, 'holy');
     }
   } });

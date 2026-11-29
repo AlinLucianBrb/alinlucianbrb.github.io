@@ -1,5 +1,5 @@
 import { T } from '../content/data.js';
-import { tickEffects, tickHold } from './effects.js';
+import { tickEffects, tickHold, applyEffect } from './effects.js';
 
 /* Enemy types. hp and speed are multipliers on the wave's base values; bounty multiplies kill gold; leak is the lives lost if it reaches the gate;
    xp is what every hero on the field gains when it dies.
@@ -106,7 +106,7 @@ export function updateEnemies(g, dt) {
     tickHold(e, dt, CC);
     e.d += e.speed * tickEffects(g, e, dt) * dt;
     /* A barricade (zones.js) stops enemies that reach it; enemies already past it keep going. */
-    if (g.zones) for (const z of g.zones) if (z.type === 'barrier' && before <= z.d && e.d > z.d) e.d = z.d;
+    if (g.zones) for (const z of g.zones) if (z.type === 'barrier' && before <= z.d && e.d > z.d) { e.d = z.d; if (z.hold) applyEffect(e, 'bulwark', { t: z.hold }, z.owner); }   /* Bulwark: held enemies take more */
     const i = e.d / T;
     if (i >= end && LEAK_GUARDS.some(f => f(g, e))) { pathPos(g.path, e.d / T, e); continue; }   /* turned back (Sanctuary) */
     if (i >= end) { e.dead = true; e.escaped = true; g.ev.emit('escape', { enemy: e }); continue; }

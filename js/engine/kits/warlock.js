@@ -13,6 +13,7 @@ import { AILMENTS } from '../../content/combat.js';
 import { pathPos, knockback } from '../enemies.js';
 import { T } from '../../content/data.js';
 import { pulseZone, lob } from './common.js';
+import { relicOf } from '../legend-perks.js';
 import { upgradeOf } from '../upgrades.js';
 import { stacksOf } from '../synergy.js';
 import '../aura.js';
@@ -52,10 +53,11 @@ export const DOOM = { seconds: 4, blast: 50, share: 0.1 };
 registerUltimate('doom', { active: h => !!(h.auraCurse && h.auraCurse.t > 0), name: 'Doom', desc: 'For {t:4} Hexed enemies take +50% more damage; any that die explode in shadow, hitting enemies around them.', damageMult: 1,
   onFire(w, h) { h.auraCurse = { id: 'doom', t: lasting(h, DOOM.seconds) }; } });
 EFFECT_HOOKS.death.doom = (w, e, f) => {
-  const src = f.src || e.last, u = upgradeOf(src, 'occult_ult');
+  const src = f.src || e.last, u = upgradeOf(src, 'occult_ult'), hexes = relicOf(src, 'occult');
   for (const o of w.enemies) {
     if (o === e || o.dead || !near(o, e, DOOM.blast)) continue;
     if (u) applyEffect(o, 'doom', { t: u.seconds, src }, src);   /* Spreading doom: before the blast, so a death by it counts */
+    if (hexes) applyEffect(o, 'hex', { t: hexes.seconds, src }, src);   /* Spreading hex (ultimate relic) */
     w.dot(src, o, e.max * DOOM.share, 'shadow');
   }
   w.ev.emit('explode', { zone: { x: e.x, y: e.y } });
@@ -135,7 +137,7 @@ function updateDemon(g, t, dt, ms) {
   g.fx?.slash(d.x, d.y, Math.atan2(dy, dx), Math.PI / 2, DEMON.reach, 0.2, '#ff5a3a');
 }
 registerUltimate('demongate', { active: h => !!h.demon, name: 'Demon gate', desc: 'A Greater Demon steps out for {t:8} and cleaves the enemies around it.', damageMult: 1,
-  onFire(w, h, target) { h.demon = { x: target ? target.x : h.x, y: target ? target.y : h.y, t: lasting(h, DEMON.seconds), cd: 0.4, face: 1, cleave: 0 }; } });
+  onFire(w, h, target) { h.demon = { x: target ? target.x : h.x, y: target ? target.y : h.y, t: lasting(h, DEMON.seconds) * (relicOf(h, 'summoner') || { times: 1 }).times, cd: 0.4, face: 1, cleave: 0 }; } });
 
 /* ---- Infernalist ---- */
 /* Hellfire: a fireball lobbed where the target will be; it bursts (a hit to everything within 40 px) and leaves burning ground
@@ -183,19 +185,27 @@ EFFECT_HOOKS.death.burn = (w, e, f) => {
 export const INFERNAL = { fall: 0.6, radius: 60, scale: 6, knock: 1.5 * T };
 registerUltimate('infernal', { name: 'Infernal', desc: 'A meteor crashes into the biggest group of enemies for {6} and knocks them back 1.5 tiles.', damageMult: 1,
   onFire(w, h) {
-    let best = null, most = -1;
+    const groups = [];
     for (const e of w.enemies) {
       if (e.dead || !near(e, h, h.s.range)) continue;
       let n = 0; for (const o of w.enemies) if (!o.dead && near(o, e, INFERNAL.radius)) n++;
-      if (n > most) { most = n; best = e; }
+      groups.push({ e, n });
     }
-    if (best) w.zones.push({ type: 'meteor', owner: h, x: best.x, y: best.y, r: INFERNAL.radius, t: INFERNAL.fall, life: INFERNAL.fall });
+    if (!groups.length) return;
+    groups.sort((a, b) => b.n - a.n);   /* stable: ties keep the enemies' order */
+    const best = groups[0].e;
+    w.zones.push({ type: 'meteor', owner: h, x: best.x, y: best.y, r: INFERNAL.radius, t: INFERNAL.fall, life: INFERNAL.fall });
+    const shower = relicOf(h, 'infernalist');   /* Meteor shower: smaller ones on the next groups, no crater */
+    for (let k = 1; shower && k <= shower.meteors; k++) {
+      const e = groups[k % groups.length].e, fall = INFERNAL.fall + k * shower.gap;
+      w.zones.push({ type: 'meteor', owner: h, x: e.x, y: e.y, r: INFERNAL.radius * 0.7, t: fall, life: fall, scale: INFERNAL.scale * shower.scale, small: true });
+    }
   } });
 ZONES.meteor = {
   update(g, z, dt) {
     if ((z.t -= dt) > 0) return true;
-    for (const e of g.enemies) if (!e.dead && near(e, z, z.r)) { g.attack(z.owner, e, INFERNAL.scale); if (!e.dead) knockback(g, e, INFERNAL.knock); }
-    const u = upgradeOf(z.owner, 'infernalist_ult');   /* Molten crater */
+    for (const e of g.enemies) if (!e.dead && near(e, z, z.r)) { g.attack(z.owner, e, z.scale || INFERNAL.scale); if (!e.dead && !z.small) knockback(g, e, INFERNAL.knock); }
+    const u = !z.small && upgradeOf(z.owner, 'infernalist_ult');   /* Molten crater */
     if (u) g.zones.push(pulseZone(z.owner, z.x, z.y, { r: z.r, t: lasting(z.owner, u.seconds), every: u.every, scale: u.scale, look: 'hellfire' }));
     g.ev.emit('explode', { zone: z });
     return false;

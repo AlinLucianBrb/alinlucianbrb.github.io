@@ -5,6 +5,7 @@ import { inflict } from './combat.js';
 import { applyEffect, lasting } from './effects.js';
 import { OIL } from './ultimates.js';
 import { upgradeOf, around } from './upgrades.js';
+import { relicOf } from './legend-perks.js';
 export const ZONES = {
   /* Strikes every enemy inside the circle every `every` seconds, for `scale` of the owner's hit (which can shock). */
   storm: {
@@ -39,7 +40,7 @@ ZONES.trap = {
     for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= 14 * 14) { stepped = true; break; }
     if (!stepped) return true;
     const r2 = z.r * z.r;
-    for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) g.attack(z.owner, e, z.scale);
+    for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) { g.attack(z.owner, e, z.scale); if (z.root && !e.dead) applyEffect(e, 'root', { t: z.root }, z.owner); }   /* Snare traps */
     if (z.pool) g.zones.push({ type: 'poisonpool', owner: z.owner, x: z.x, y: z.y, r: z.pool.radius, t: lasting(z.owner, z.pool.seconds), next: 0, every: 1, small: true });
     g.ev.emit('trap', { zone: z });
     g.fx?.slash(z.x, z.y, 0, Math.PI, z.r, 0.3, '#7ad04b');
@@ -87,6 +88,14 @@ ZONES.oil = {
       applyEffect(e, 'oiled', { t: 0.2 }, z.owner);
       if (e.fx && e.fx.burn) boom = true;
     }
+    const unstable = relicOf(z.owner, 'alchemist');   /* Unstable oil: it also explodes every few seconds on its own, and stays */
+    if (!boom && unstable && (z.selfT = (z.selfT || 0) + dt) >= unstable.every) {
+      z.selfT = 0;
+      for (const e of around(g, z.x, z.y, OIL.blast)) g.attack(z.owner, e, OIL.scale * unstable.scale, 1, 'fire');
+      g.ev.emit('explode', { zone: z });
+      g.fx?.slash(z.x, z.y, 0, Math.PI, OIL.blast, 0.35, '#ff9f43');
+      return true;
+    }
     if (!boom) return true;
     const b2 = OIL.blast * OIL.blast;
     for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= b2) g.attack(z.owner, e, OIL.scale, 1, 'fire');
@@ -107,7 +116,8 @@ ZONES.thorns = {
     if (z.next <= 0 && z.t > 0) {
       z.next += z.every;
       const r2 = z.r * z.r;
-      const snare = upgradeOf(z.owner, 'naturist_attack');
+      const snare = upgradeOf(z.owner, 'naturist_attack'), bramble = !z.rooted && relicOf(z.owner, 'naturist');
+      if (bramble) { const e = around(g, z.x, z.y, z.r)[0]; if (e) { z.rooted = true; applyEffect(e, 'root', { t: bramble.root }, z.owner); } }   /* Brambles: the first one in is rooted */
       for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) { g.attack(z.owner, e, z.scale); if (snare) applyEffect(e, 'snared', { t: snare.seconds }, z.owner); }
     }
     return z.t > 0 || z.spikeT > 0;
@@ -119,7 +129,7 @@ ZONES.moonfall = {
   update(g, z, dt) {
     if ((z.t -= dt) > 0) return true;
     const r2 = z.r * z.r;
-    for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) g.attack(z.owner, e, z.scale);
+    for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) { g.attack(z.owner, e, z.scale); if (z.freeze && !e.dead) applyEffect(e, 'freeze', { t: z.freeze }, z.owner); }   /* Full moon */
     g.ev.emit('moonfall', { zone: z });
     return false;
   }
