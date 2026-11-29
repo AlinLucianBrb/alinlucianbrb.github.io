@@ -44,11 +44,11 @@ test('27 match relics: each says what it does, has an icon, and gives stats the 
   assert.equal(relicDef('Wildfire').match, true); assert.ok(relicDef('Keen edge') && !relicDef('Keen edge').match, 'the old ones are still known (gear)');
 });
 
-test('the price: 400, then 1.6 times the last, with no cap', () => {
+test('the price: 48, then 12 more for each one bought, with no cap', () => {
   const w = richWorld(), p = w.players[0];
   const prices = []; for (let i = 0; i < 4; i++) { prices.push(w.relicCost()); apply(w, { type: 'buyRelic' }); apply(w, { type: 'choose', index: 0 }); }
-  assert.deepEqual(prices, [400, 640, 1024, 1638]);
-  p.relicsBought = 12; assert.equal(w.relicCost(), Math.round(RELIC_PRICE.first * RELIC_PRICE.growth ** 12));
+  assert.deepEqual(prices, [48, 60, 72, 84]);
+  p.relicsBought = 12; assert.equal(w.relicCost(), RELIC_PRICE.first + RELIC_PRICE.more * 12);
   assert.ok(apply(w, { type: 'buyRelic' }).ok, 'still for sale');
 });
 
@@ -136,7 +136,7 @@ test('Hazard Pay: 50 gold per life lost; Reckless: +100% damage, but leaks cost 
   const rk = leak('reckless'), plain = leak(null); assert.equal(rk.lives, plain.lives * PROC.recklessLeak);
   assert.ok(relicDef('Reckless').mods(1).some(m => m.stat === 'damage' && m.type === 'more' && m.value === 1));
   const clear = (v, wave) => { const s = setup('bountyBoard', v); s.w.wave = wave; s.w.phase = 'wave'; s.w.spawnLeft = 0; s.w.enemies.length = 0; const g = s.w.gold; step(s.w); return s.w.gold - g; };
-  assert.equal(clear(0.5, 10) - clear(0, 10), Math.round(400 * 0.5)); assert.equal(clear(0.5, 9), clear(0, 9), 'only every 10th wave');
+  assert.equal(clear(0.5, 10) - clear(0, 10), Math.round(RELIC_PRICE.first * 0.5)); assert.equal(clear(0.5, 9), clear(0, 9), 'only every 10th wave');
 });
 
 test('the Collector legendary: a match relic that would count twice is twice as strong instead (never two copies)', () => {
@@ -146,8 +146,8 @@ test('the Collector legendary: a match relic that would count twice is twice as 
   assert.equal(p.gs.bountyBoard, 1, 'Bounty Board at double strength');
 });
 
-test('the gamble gives 0.15 relics on average (11% one, 2% two)', async () => {
+test('the gamble gives 0.23 relics on average (19% one, 2% two) and never takes one', async () => {
   const { OUTCOMES } = await import('../js/content/shop.js');
   const c = id => OUTCOMES.find(o => o.id === id).chance / 100;
-  assert.ok(near(c('relic') + 2 * c('two'), 0.15)); assert.equal(OUTCOMES.reduce((a, o) => a + o.chance, 0), 100);
+  assert.ok(near(c('relic') + 2 * c('two'), 0.23)); assert.ok(!OUTCOMES.some(o => o.id === 'lose')); assert.equal(OUTCOMES.reduce((a, o) => a + o.chance, 0), 100);
 });

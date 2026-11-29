@@ -5,8 +5,10 @@
 import { TILE_EFFECTS, TILES, GAMBLE, OUTCOMES, SUMMON_BOSS } from '../content/shop.js';
 import { tilesOf, tileCost, upgradeCost, gambleCost, gamblesLeft, bossWait, bossPay } from '../engine/shop.js';
 import { tileValue } from '../engine/tiles.js';
+import { RARITIES } from '../content/data.js';
+import { relicDef, LEGENDARY_RELIC } from '../content/match-relics.js';
 import { bindTip } from '../core/tooltip.js';
-import { spriteImg } from './sprites.js';
+import { spriteImg, relicIcon } from './sprites.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -20,8 +22,8 @@ export function resetShop() { key = bossKey = ''; shown = null; resultT = 0; $('
 /* What the last gamble did, in words. */
 export function gambleText(g) {
   if (!g) return '';
-  const names = g.got.map(r => r.name).join(' and ');   /* match relics have no rarity */
-  return { relic: names ? 'You won ' + names + '.' : 'Nothing: there are no relics left for your heroes.', two: names ? 'Two relics! ' + names + '.' : 'Nothing: there are no relics left for your heroes.', lose: 'You lost ' + names + '.', nothing: 'Nothing this time.',
+  const names = g.got.map(r => (relicDef(r.name) && relicDef(r.name).match ? 'Legendary ' : RARITIES[r.r].name + ' ') + r.name).join(' and ');
+  return { relic: names ? 'You won ' + names + '.' : 'Nothing: there are no relics left for your heroes.', two: names ? 'Two relics! ' + names + '.' : 'Nothing: there are no relics left for your heroes.', nothing: 'Nothing this time.',
     jackpot: 'Jackpot! ' + g.paid * 4 + ' gold.', curse: 'Cursed! The next wave is tougher, and pays double.' }[g.id];
 }
 const fmt = v => (v < 1 ? Math.round(v * 100) + '%' : '×' + v);
@@ -86,10 +88,25 @@ function updateBoss(w, p, busy) {
   if (!b._tip) { b._tip = true; bindTip(b, () => b._content()); }
   b._content = () => ({ title: 'Summon a boss: ' + k.name, color: '#ff9d8a', lines: [k.text, 'Pays ' + bossPay(w) + ' gold. Costs 5 lives if it gets through.', { text: 'Then ' + SUMMON_BOSS.cooldown + ' waves until the next', color: '#ab9f8a' }, ...(why ? [{ text: why, color: '#e5645a' }] : [])] });
 }
-/* The last gamble's result, under the top bar for RESULT_SECONDS. */
+/* The last gamble's result, under the top bar for RESULT_SECONDS: the gamble's icon, a big title, and the relics won (their
+   icons, in their rarity's colour) or what happened in words. */
+const GAMBLE_TITLE = { relic: 'A relic!', two: 'Two relics!', jackpot: 'Jackpot!', curse: 'Cursed!', nothing: 'Nothing' };
+function fillToast(t, g) {
+  t.textContent = ''; t.className = 'glass result ' + (g ? g.id : '');
+  if (!g) return;
+  t.setAttribute('aria-label', gambleText(g));   /* the result in words, for screen readers */
+  const words = el('div', 'gt'); words.append(el('b', '', 'Gamble · ' + (GAMBLE_TITLE[g.id] || g.id)));
+  if (g.got.length) for (const r of g.got) {
+    const def = relicDef(r.name), rar = def && def.match ? LEGENDARY_RELIC : RARITIES[r.r] || RARITIES[0], line = el('span');
+    line.append(spriteImg(relicIcon(r.name), 'pix'), el('span', '', rar.name + ' ' + r.name)); line.style.color = rar.color;
+    if (def) line.title = def.desc(def.match ? 1 : rar.mult);
+    words.append(line);
+  } else words.append(el('span', '', gambleText(g)));
+  t.append(spriteImg(SHOP_ICON.gamble, 'pix'), words);
+}
 function updateToast(p, dt) {
   const t = $('gambleToast');
-  if (p.lastGamble !== shown) { shown = p.lastGamble; resultT = shown ? RESULT_SECONDS : 0; t.textContent = gambleText(shown); t.className = 'glass result ' + (shown ? shown.id : ''); }
+  if (p.lastGamble !== shown) { shown = p.lastGamble; resultT = shown ? RESULT_SECONDS : 0; fillToast(t, shown); }
   if (resultT > 0) resultT = Math.max(0, resultT - dt);
   const show = resultT > 0;
   if (t.hidden === show) t.hidden = !show;

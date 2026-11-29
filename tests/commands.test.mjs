@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, recalc } from '../js/engine/world.js';
 import { apply } from '../js/engine/commands.js';
-import { MATCH_RELICS } from '../js/content/match-relics.js';
-import { RELICS, FORM_TUNING, START_GOLD, HERO_COST, EVOLVE_COST, PAY_FOR_HEROES, T } from '../js/content/data.js';
+import { MATCH_RELICS, STAT_RELICS, relicDef, tierOdds, relicTier, LEGENDARY_TIER } from '../js/content/match-relics.js';
+import { RARITIES, RELICS, FORM_TUNING, START_GOLD, HERO_COST, EVOLVE_COST, PAY_FOR_HEROES, T } from '../js/content/data.js';
 import { levelMods } from '../js/engine/levels.js';
 import { pathTo } from '../js/content/talents.js';
 import { richWorld, tilesNearPath, place, heroIndex } from './helpers.mjs';
@@ -106,13 +106,13 @@ test('wave and auto-start', () => {
   assert.equal(w2.phase, 'wave', 'auto-start begins the wave after 3 seconds');
 });
 
-test('relic shop: 400 gold, then 1.6 times the last; three different match relics, no rarity; choosing applies the relic', () => {
+test('relic shop: 48 gold, then 12 more each; three different relics, stat relics at a rarity or Legendary; choosing applies the relic', () => {
   const w = richWorld();
-  assert.equal(w.relicCost(), 400);
+  assert.equal(w.relicCost(), 48);
   assert.ok(apply(w, { type: 'buyRelic' }).ok);
-  assert.equal(w.relicCost(), 640, 'each relic costs 1.6 times the one before'); assert.equal(w.picking, true);
+  assert.equal(w.relicCost(), 60, 'each relic costs 12 more than the one before'); assert.equal(w.picking, true);
   assert.equal(new Set(w.pick.offers.map(o => o.relic.name)).size, 3);
-  assert.ok(w.pick.offers.every(o => o.ri === 0 && o.relic.match), 'only match relics, all without rarity');
+  assert.ok(w.pick.offers.every(o => (o.relic.match ? o.ri === 0 : o.ri >= 0 && o.ri < RARITIES.length)), 'a stat relic at a rarity, or a Legendary one (no rarity)');
   assert.equal(step(w), false, 'the game waits while a relic is being chosen');
   for (const c of ['place', 'move', 'evolve', 'buyRelic']) assert.equal(apply(w, { type: c, hero: 'ranger', id: 1, cx: 0, cy: 0 }).reason, 'busy');
   const name = w.pick.offers[1].relic.name;
@@ -144,18 +144,34 @@ test('rerolls: free from talents, then for gold (rising); banishes only from tal
   for (let i = 0; i < 40 && apply(w, { type: 'buyRelic' }).ok; i++) {
     const own = new Set(w.relics.map(r => r.name));
     assert.ok(!w.pick.offers.some(o => o.relic.name === gone)); apply(w, { type: 'reroll' }); assert.ok(!w.pick.offers.some(o => o.relic.name === gone));
-    assert.ok(!w.pick.offers.some(o => own.has(o.relic.name)), 'never one you have');
+    assert.ok(!w.pick.offers.some(o => o.relic.match && own.has(o.relic.name)), 'never a Legendary relic you have');
     apply(w, { type: 'choose', index: 0 });
   }
-  assert.equal(new Set(w.relics.map(r => r.name)).size, w.relics.length, 'no duplicates');
-  const g2 = w.gold; assert.equal(apply(w, { type: 'buyRelic' }).reason, 'no relics left', 'all taken: refused'); assert.equal(w.gold, g2, 'and not charged');
+  const legend = w.relics.filter(r => relicDef(r.name).match);
+  assert.equal(new Set(legend.map(r => r.name)).size, legend.length, 'no Legendary relic twice');
+  assert.ok(w.relics.length > new Set(w.relics.map(r => r.name)).size, 'stat relics stack');
+  for (const r of [...MATCH_RELICS, ...STAT_RELICS]) w.banned.add(r.name); w.pick = null; w.picking = false;
+  const g2 = w.gold; assert.equal(apply(w, { type: 'buyRelic' }).reason, 'no relics left', 'nothing left: refused'); assert.equal(w.gold, g2, 'and not charged');
+});
+
+test('relic luck: rarer relics and Legendary ones more often; a Legendary tier with none left gives an Epic stat relic', () => {
+  const [plain, lucky] = [0, 1].map(l => tierOdds(l));
+  assert.ok(lucky[0] < plain[0], 'fewer Commons'); for (let i = 2; i < plain.length; i++) assert.ok(lucky[i] > plain[i], 'tier ' + i);
+  assert.ok(plain[LEGENDARY_TIER] > 0.005 && plain[LEGENDARY_TIER] < 0.02, 'about 1 offer in 100 without luck');
+  assert.equal(relicTier(0.9999, 0), LEGENDARY_TIER); assert.equal(relicTier(0, 0), 0);
+  const w = richWorld(); w.gs.relicLuck = 1e6;   /* test only: every offer rolls Legendary */
+  apply(w, { type: 'buyRelic' }); assert.ok(w.pick.offers.every(o => o.relic.match));
+  apply(w, { type: 'choose', index: 0 });
+  for (const r of MATCH_RELICS) w.banned.add(r.name); w.gs.relicLuck = 1e6;   /* choosing recalculated it */
+  apply(w, { type: 'buyRelic' }); assert.ok(w.pick.offers.every(o => !o.relic.match && o.ri === RARITIES.length - 1), 'Epic stat relics');
+  assert.ok(RELICS.some(r => r.name === 'Four-leaf clover' && r.mods(1).some(m => m.stat === 'relicLuck')), 'Four-leaf clover gives relic luck');
 });
 
 test('banishing can empty the pool without breaking anything', () => {
   const w = richWorld(); w.banishes = 99; apply(w, { type: 'buyRelic' });
-  for (let i = 0; i < MATCH_RELICS.length + 5; i++) apply(w, { type: 'banish', index: 0 });
+  for (let i = 0; i < MATCH_RELICS.length + STAT_RELICS.length + 5; i++) apply(w, { type: 'banish', index: 0 });
   assert.ok(w.pick.offers.length <= 3);
-  assert.ok(w.banned.size <= MATCH_RELICS.length);
+  assert.ok(w.banned.size <= MATCH_RELICS.length + STAT_RELICS.length);
 });
 
 test('not enough gold is refused without side effects', () => {

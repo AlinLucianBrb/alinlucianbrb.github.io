@@ -38,7 +38,7 @@ test('each player places, moves and evolves only their own heroes, and pays with
   /* relics: each player's own gold, choice and relics */
   w.players[1].gold = 1000;   /* test only */
   assert.ok(apply(w, { type: 'buyRelic', p: 1 }).ok);
-  assert.equal(w.players[1].gold, 600); assert.equal(w.players[0].gold, START_GOLD - (PAY_FOR_HEROES.on ? HERO_COST : 0));
+  assert.equal(w.players[1].gold, 1000 - 48); assert.equal(w.players[0].gold, START_GOLD - (PAY_FOR_HEROES.on ? HERO_COST : 0));
   assert.equal(w.players[1].picking, true); assert.equal(w.players[0].picking, false);
   const before = w.tick; step(w); assert.equal(w.tick, before + 1, 'a co-op match never waits for one player\'s relic choice');
   assert.equal(apply(w, { type: 'move', id: ran.id, cx: t[3][0], cy: t[3][1], p: 1 }).reason, 'busy', 'that player finishes choosing first');

@@ -190,7 +190,7 @@ test('quality of life: Training, Merchant and Economy change the match; Rewards 
   assert.equal(tr.evolveLevel(h), 25, 'the upgrade too: 25 instead of 30');
   /* Merchant: relics cheaper (-3% x3, -10%, multiplied), rerolls cheaper (-5% x3, -20%), and Grand Bazaar: always 4 offers. */
   const m = createWorld({ seed: 3, talents: all('merchant') }); m.gold = 1e6;
-  assert.equal(m.relicCost(), Math.round(400 * 0.97 ** 3 * 0.9));
+  assert.equal(m.relicCost(), Math.round(48 * 0.97 ** 3 * 0.9));
   assert.ok(near(m.gs.rerollCost, 0.95 ** 3 * 0.8));
   const counts = new Set(); for (let i = 0; i < 10; i++) { apply(m, { type: 'buyRelic' }); counts.add(m.pick.offers.length); apply(m, { type: 'choose', index: 0 }); }
   assert.deepEqual([...counts], [4]);

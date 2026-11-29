@@ -1,18 +1,31 @@
-/* Match relics: the relics offered during a match (bought with gold, js/engine/commands.js). Each one changes how a build
-   plays rather than adding a few percent; there are no rarities and no duplicates. The plain stat relics (RELICS in data.js)
-   are no longer offered in a match: they live on as item bonuses (js/content/items.js).
+/* Legendary relics (Nov 30; they were the only match relics from v0.81 to v0.87): the rare relics of a match. Each one
+   changes how a build plays rather than adding a few percent; no rarity, never twice. A relic offer is one of the plain stat
+   relics (RELICS in data.js, at a rarity, copies stack) or, now and then, one of these: relic luck (Four-leaf clover) makes
+   them turn up more often, like the rarer rarities (relicTier).
    name, group (for the list in the README), icon (assets/<icon>.png), mods(k): what it gives, k = its strength (1, or more with
-   the Collector legendary, less with the Fine taste match effect), desc(k): what it does in one sentence.
+   the Collector ultimate relic, less with the Fine taste match effect), desc(k): what it does in one sentence.
    needs: hero tags the player's heroes must have between them (every one); forms: only for these forms; excludes: relics it
    cannot be taken with. Relics for some heroes only are offered when the player has them (relicFits, commands.js).
    What the effect stats do: js/engine/procs.js, world.js, ultimates.js, effects.js. */
 import { EFFECT_STATS, GLOBAL_EFFECTS } from './effect-stats.js';
-import { RELICS } from './data.js';
+import { RELICS, rarityWeights } from './data.js';
 
-/* The price of a player's next relic: first, then times growth for each one bought (Merchant talents make it cheaper). */
-export const RELIC_PRICE = { first: 400, growth: 1.6 };
-/* Match relics have no rarity: one colour for their cards and chips. */
-export const RELIC_COLOR = '#f2d08a';
+/* The price of a player's next relic: first, then `more` for each one bought (as before v0.81; Merchant talents make it cheaper). */
+export const RELIC_PRICE = { first: 48, more: 12 };
+/* Legendary relics: their colour, and their weight next to the rarities' (Common 55, Uncommon 28, Rare 13, Epic 4). Relic luck
+   multiplies it by (1 + luck) once per step above Common, as for the rarities: with no luck about 1 offer in 100. */
+export const LEGENDARY_RELIC = { name: 'Legendary', weight: 1, color: '#ff9a3c' };
+/* An offer's tier: 0-3 a rarity (RARITIES), 4 Legendary. r01: a random number in [0, 1) from the engine's generator. */
+export const LEGENDARY_TIER = 4;
+export const tierWeights = (luck = 0) => [...rarityWeights(luck), LEGENDARY_RELIC.weight * Math.pow(1 + Math.max(0, luck), LEGENDARY_TIER)];
+export function relicTier(r01, luck = 0) {
+  const w = tierWeights(luck);
+  let r = r01 * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < w.length; i++) { if ((r -= w[i]) < 0) return i; }
+  return 0;
+}
+/* The chance of each tier, 0 to 1, for the odds under the relic choice. */
+export const tierOdds = (luck = 0) => { const w = tierWeights(luck), sum = w.reduce((a, b) => a + b, 0); return w.map(x => x / sum); };
 
 const fx = (stat, value, scope = ['all']) => ({ stat, type: 'flat', value, scope });
 const g = (stat, value) => ({ stat, type: 'flat', value, scope: 'global' });
@@ -67,4 +80,7 @@ export const MATCH_RELICS = [
 ];
 const BY_NAME = new Map(MATCH_RELICS.map(r => [r.name, r]));
 /* A relic by name: a match relic, or one of the old ones (starting relics in old saved runs and the balance tools). */
+/* The stat relics offered in a match (and as item bonuses): RELICS, except the old versions of relics that are Legendary now
+   (Executioner, Momentum, Overflow...): the Legendary one replaces them. */
+export const STAT_RELICS = RELICS.filter(r => !BY_NAME.has(r.name));
 export const relicDef = name => BY_NAME.get(name) || RELICS.find(r => r.name === name) || null;

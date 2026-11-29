@@ -1,8 +1,9 @@
-/* Legendary relics. After wave LEGENDARY.wave each player chooses one, for free, once per match (not on a level's last wave):
+/* Ultimate relics (called legendary relics until Nov 30; the code keeps the old names: LEGENDARIES, p.legendary). After wave
+   LEGENDARY.wave each player chooses one, for free, once per match (not on a level's last wave):
    LEGENDARY.offers cards, one for each of its heroes on the map and the rest for everyone. They have no rarity, cannot be
    bought, rerolled or lost. hero: the class it is for (every form of it); none: for all the player's heroes.
    The numbers are used by js/engine/legendaries.js. */
-export const LEGENDARY = { wave: 25, offers: 4, color: '#ff9a3c' };
+export const LEGENDARY = { wave: 25, offers: 4, color: '#ff6f61' };
 const pc = x => +(x * 100).toFixed(2) + '%';
 const L = {
   /* for everyone */

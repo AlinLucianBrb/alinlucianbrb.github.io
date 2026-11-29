@@ -26,7 +26,7 @@ test('the checks notice a broken world: a number that is not a number, negative 
   const h = w.heroes[0], p = w.players[0];
   h.s.attackDamage = NaN; p.gold = -5; p.relics.push({ ...MATCH_RELICS[0] }, { ...MATCH_RELICS[0] });
   const bad = checkWorld(w).join(' | ');
-  assert.match(bad, /attackDamage is NaN/); assert.match(bad, /gold -5/); assert.match(bad, /owns a relic twice/);
+  assert.match(bad, /attackDamage is NaN/); assert.match(bad, /gold -5/); assert.match(bad, /owns a Legendary relic twice/);
 });
 
 test('the report lists what never came up, against every list in the game', () => {

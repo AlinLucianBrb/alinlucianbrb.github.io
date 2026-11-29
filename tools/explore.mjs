@@ -11,7 +11,7 @@
    Run: node tools/explore.mjs [matches=40] [seed=1] [--json]   (npm run explore). The tests run a short version. */
 import { HEROES, STAGES, ENDLESS, COLS, ROWS, nextStep, HERO_LEVELS } from '../js/content/data.js';
 import { TREES, TREE_ID, pathTo, pointsFor } from '../js/content/talents.js';
-import { MATCH_RELICS } from '../js/content/match-relics.js';
+import { MATCH_RELICS, relicDef } from '../js/content/match-relics.js';
 import { LEGENDARIES } from '../js/content/legendaries.js';
 import { MATCH_EFFECTS } from '../js/content/match-effects.js';
 import { MAP_EFFECTS } from '../js/content/map-effects.js';
@@ -103,8 +103,8 @@ export function checkWorld(w) {
   num(w.lives, 'lives'); if (w.lives < 0) bad.push('lives below 0');
   for (const p of w.players) {
     num(p.gold, 'player ' + p.i + ' gold'); if (p.gold < 0) bad.push('player ' + p.i + ' gold ' + p.gold);
-    const names = p.relics.map(r => r.name);
-    if (new Set(names).size !== names.length) bad.push('player ' + p.i + ' owns a relic twice: ' + names.join(', '));
+    const names = p.relics.map(r => r.name).filter(n => relicDef(n) && relicDef(n).match);   /* Legendary relics: never twice (stat relics stack) */
+    if (new Set(names).size !== names.length) bad.push('player ' + p.i + ' owns a Legendary relic twice: ' + names.join(', '));
     for (const k in p.gs) num(p.gs[k], 'player ' + p.i + ' ' + k);
   }
   for (const h of w.heroes) {

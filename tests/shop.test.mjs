@@ -109,19 +109,18 @@ test('the gamble: chances add up to 100, the price rises, 3 a wave', () => {
   p.gold = 1; assert.equal(apply(w, { type: 'gamble' }).reason, 'gold');
 });
 
-test('the gamble: relics are won and lost with exactly their modifiers; the jackpot; what cannot happen becomes something else', () => {
+test('the gamble: relics are won with exactly their modifiers, never lost; the jackpot; what cannot happen becomes something else', () => {
   const w = shopWorld(), p = w.players[0], t = trio(w); place(w, 'warrior', ...t[0]);
   const go = (id, ...r) => { p.gambleN = 0; force(w, id, ...r); const g = p.gold, c = gambleCost(p); assert.ok(apply(w, { type: 'gamble' }).ok, id); return p.gold - g + c; };
-  go('lose'); assert.equal(p.lastGamble.id, 'nothing', 'no relic to lose');
-  go('relic'); assert.equal(p.relics.length, 1); assert.equal(p.relics[0].r, 0, 'match relics have no rarity');
+  assert.ok(!OUTCOMES.some(o => o.id === 'lose'), 'the gamble never takes a relic');
+  go('relic'); assert.equal(p.relics.length, 1); assert.equal(p.relics[0].r, p.lastGamble.got[0].r, 'won at the rarity it was drawn at');
   p.relics.length = 0; p.mods.length = 0; recalc(w);
   go('two'); assert.equal(p.relics.length, 2);
   p.relics.length = 0; p.mods.length = 0; recalc(w); const clean = JSON.stringify(w.heroes[0].s);
   const give = (name, ri) => { const d = RELICS.find(r => r.name === name); for (const x of d.mods ? d.mods(RARITIES[ri].mult) : []) p.mods.push({ ...x, source: name, ri }); p.relics.push({ name, r: ri }); recalc(w); };
   give('Sharpened rounds', 1); give('Sharpened rounds', 2);
   assert.ok(!OUTCOMES.some(o => o.id === 'raise'), 'no more raising a rarity');
-  go('lose', 0); go('lose', 0); assert.equal(p.relics.length, 0); assert.equal(p.mods.length, 0); assert.equal(JSON.stringify(w.heroes[0].s), clean, 'stats are back exactly');
-  p.relics.push({ name: 'Reinforced gate', r: 0 }); go('lose'); assert.equal(p.lastGamble.id, 'nothing', 'a one-time relic cannot be lost'); assert.equal(p.relics.length, 1);
+  go('nothing'); assert.equal(p.relics.length, 2, 'nothing taken');
   const c = gambleCost(p); assert.equal(go('jackpot'), c * JACKPOT);
 });
 

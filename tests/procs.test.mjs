@@ -15,6 +15,7 @@ import { applyEffect, tickEffects } from '../js/engine/effects.js';
 import { updateAbilities } from '../js/engine/enemy-abilities.js';
 import { spawnEnemy } from '../js/engine/enemies.js';
 import { exportLog, replay } from '../js/engine/replay.js';
+import { MATCH_RELICS } from '../js/content/match-relics.js';
 import { hashWorld } from '../js/engine/hash.js';
 import { richWorld, place, enemyAt, withTemp } from './helpers.mjs';
 import { STAGES } from '../js/content/data.js';
@@ -48,13 +49,14 @@ test('a hero without any of them is untouched: no flag, no extra random rolls', 
   const n = () => { rolls = 0; w.attack(h, at()); return rolls; }, plain = n(); w.mods.push({ stat: 'vsBoss', type: 'flat', value: 1, scope: ['all'] }); recalc(w); assert.equal(h.s.fxOn, true); assert.equal(n(), plain, 'a situational one rolls nothing either');
 });
 
-test('relic offers are match relics only: no plain stat relics, no duplicates', () => {
-  const w = richWorld({ stage: 2 }), plain = new Set(RELICS.filter(r => !r.fresh).map(r => r.name));
-  for (let k = 0; k < 60 && apply(w, { type: 'buyRelic' }).ok; k++) {
-    assert.ok(w.pick.offers.every(o => o.relic.match && !plain.has(o.relic.name)), 'offer ' + k);
+test('relic offers: stat relics at a rarity (copies stack) or Legendary relics (never twice); the old versions of Legendary relics are not offered', () => {
+  const w = richWorld({ stage: 2 }), legend = new Set(MATCH_RELICS.map(r => r.name));
+  for (let k = 0; k < 120 && apply(w, { type: 'buyRelic' }).ok; k++) {
+    assert.ok(w.pick.offers.every(o => (o.relic.match ? legend.has(o.relic.name) && o.ri === 0 : !legend.has(o.relic.name) && RELICS.includes(o.relic))), 'offer ' + k);
     assert.equal(new Set(w.pick.offers.map(o => o.relic.name)).size, w.pick.offers.length); apply(w, { type: 'choose', index: 0 });
   }
-  assert.equal(new Set(w.relics.map(r => r.name)).size, w.relics.length);
+  const own = w.relics.filter(r => legend.has(r.name)).map(r => r.name);
+  assert.equal(new Set(own).size, own.length); assert.ok(w.relics.length > new Set(w.relics.map(r => r.name)).size, 'stat relics stack');
 });
 
 test('on an item it works for the wearer only', () => {

@@ -1,6 +1,6 @@
 /* All DOM work for the game screen. Values are only written when they change, to avoid needless page updates. */
 import { HEROES, RARITIES, RELICS, STAT_LABELS, HERO_LEVELS, ATTRIBUTES, ATTRIBUTE_EFFECTS, HERO_COST, nextStep, evolvedDef } from '../content/data.js';
-import { MATCH_RELICS, relicDef, RELIC_COLOR } from '../content/match-relics.js';
+import { MATCH_RELICS, relicDef, LEGENDARY_RELIC, tierOdds } from '../content/match-relics.js';
 /* Attribute short names and colours: strength red, dexterity green, intellect blue. */
 export const ATTR_SHORT = { strength: 'Str', dexterity: 'Dex', intellect: 'Int' };
 export const ATTR_COLOR = { strength: '#e5645a', dexterity: '#5fd46f', intellect: '#5aa9ff' };
@@ -115,9 +115,10 @@ export function initUI(callbacks) {
     wrap.append(up, b); $('tbtns').append(wrap); btns.push(b);
   });
   bindTip($('relic'), () => ({ title: 'Relic', color: '#dcc6ff', lines: [
-    'Spend gold to choose 1 of 3 relics that change how your heroes fight, for the rest of this match. Only relics for your heroes are offered, and never one you have.',
+    'Spend gold to choose 1 of 3 relics: bonuses for your heroes for the rest of this match. Rarer ones are stronger, and copies add up.',
+    { text: 'Now and then one is Legendary: a relic that changes how your heroes fight (never twice). Relic luck makes rarer and Legendary relics more likely.', color: LEGENDARY_RELIC.color },
     'You can reroll the offers for gold; Relic talents give free rerolls and banishes.',
-    { text: 'Each relic costs 1.6 times the one before. Key: Space (then 1, 2 or 3 to pick)', color: '#ab9f8a' }] }));
+    { text: 'Each relic costs a little more than the one before. Key: Space (then 1, 2 or 3 to pick)', color: '#ab9f8a' }] }));
   bindTip($('auto'), () => ({ title: 'Auto-start', lines: ['Starts the next wave by itself 3 seconds after a wave is cleared. When it is on, the button is green with a glowing, pulsing border; when it is off, it is red.', { text: 'Turned off again when you retry a level.', color: '#ab9f8a' }] }));
   bindTip($('spd'), () => ({ title: 'Game speed', lines: (cb.maxSpeed ? cb.maxSpeed() : 1) > 1 ? ['Switch between ' + (cb.maxSpeed() > 2 ? '1x, 2x and 3x' : 'normal (1x) and double (2x)') + ' speed.']
     : ['Normal speed (1x).', { text: '2x unlocks in Act ' + UNLOCKS.speed2.act + '.', color: '#ab9f8a' }] }));
@@ -200,18 +201,18 @@ export function renderHUD(g, v) {
     box.hidden = !g.relics.length && !g.legendary;   /* inside the left edge's card (index.html) */
     if (g.legendary) box.append(legendChip(g));
     if (g.relics.length) {
-      /* One chip per relic, whatever the rarities of its copies; the colour is the rarest copy's (match relics: one colour). */
+      /* One chip per relic, whatever the rarities of its copies; the colour is the rarest copy's (Legendary relics: their own). */
       const byName = new Map();
       g.relics.forEach(r => { const list = byName.get(r.name) || []; list.push(r); byName.set(r.name, list); });
       for (const [name, rs] of byName) {
-        const def = relicDef(name), top = def && def.match ? { name: 'Relic', color: RELIC_COLOR } : RARITIES[Math.max(...rs.map(r => r.r))], n = rs.length;
+        const def = relicDef(name), top = def && def.match ? LEGENDARY_RELIC : RARITIES[Math.max(...rs.map(r => r.r))], n = rs.length;
         const total = rs.reduce((a, r) => a + relicMult(r), 0);   /* relic effects scale with the multiplier, so copies add up */
         const sp = el('span', 'relicchip'); sp.append(spriteImg(relicIcon(name), 'pix relicico'));   /* an icon; the name is in the tooltip */
         if (n > 1) sp.append(el('span', 'relicn', String(n)));
         sp.setAttribute('aria-label', name + (n > 1 ? ' ×' + n : ''));
-        sp.style.color = top.color; sp.style.borderColor = top.color; sp.tabIndex = 0; if (!def.match) sp.setAttribute('data-rar', top.name[0]);   /* the rarity letter: match relics have none */
+        sp.style.color = top.color; sp.style.borderColor = top.color; sp.tabIndex = 0; sp.setAttribute('data-rar', top.name[0]);   /* the rarity letter (L: Legendary) */
         bindTip(sp, () => {
-          const parts = def.match ? [] : RARITIES.map((r, i) => [r, rs.filter(x => x.r === i).length]).filter(([, c]) => c).map(([r, c]) => (c > 1 ? c + '× ' : '') + r.name);
+          const parts = def.match ? [LEGENDARY_RELIC.name + (def.group ? ' · ' + def.group : '')] : RARITIES.map((r, i) => [r, rs.filter(x => x.r === i).length]).filter(([, c]) => c).map(([r, c]) => (c > 1 ? c + '× ' : '') + r.name);
           return { title: name + (n > 1 ? ' ×' + n : ''), color: top.color, lines: [...(parts.length ? [{ text: parts.join(' + '), color: '#ab9f8a' }] : []), (n > 1 ? 'Together: ' : '') + def.desc(total)] };
         });
         box.append(sp);
@@ -220,7 +221,7 @@ export function renderHUD(g, v) {
   }
 }
 
-/* The legendary relic, first in the list of relics. */
+/* The ultimate relic (LEGENDARIES, js/content/legendaries.js), first in the list of relics. */
 function legendChip(g) {
   const l = LEGENDARIES[g.legendary], sp = el('span', 'relicchip');
   sp.append(spriteImg(relicIcon(l.name), 'pix relicico')); sp.setAttribute('aria-label', l.name);
@@ -231,7 +232,7 @@ function legendChip(g) {
   });
   return sp;
 }
-const legendFor = l => 'Legendary · ' + (l.hero ? HEROES.find(h => h.id === l.hero).name : 'All your heroes');
+const legendFor = l => 'Ultimate relic · ' + (l.hero ? HEROES.find(h => h.id === l.hero).name : 'All your heroes');
 
 /* Shows only the heroes in this match's lineup, keyed 1..n in lineup order. */
 /* Co-op: the players' names and which one is here (null in solo). The bar at the top lists everyone. */
@@ -511,9 +512,9 @@ function indicator(g, r, m) {
   for (const [type] of a.types) { const chip = el('span', 'chip'); chip.style.background = HEROES[type].color; d.append(chip, HEROES[type].name + ' '); }
   return d;
 }
-/* A legendary relic's card: for a class, its colour shows on the line under the name. */
+/* An ultimate relic's card: for a class, its colour shows on the line under the name. */
 function legendCard(o, i) {
-  const l = LEGENDARIES[o.id], card = el('div', 'card'), b = el('button', 'choose relicard'), tag = el('small', 'rar', 'Legendary'), who = el('small', 'aff');
+  const l = LEGENDARIES[o.id], card = el('div', 'card'), b = el('button', 'choose relicard'), tag = el('small', 'rar', 'Ultimate'), who = el('small', 'aff');
   b.style.setProperty?.('--rc', LEGENDARY.color);
   const hero = l.hero && HEROES.find(h => h.id === l.hero);
   if (hero) { const chip = el('span', 'chip'); chip.style.background = hero.color; who.append(chip, hero.name); } else who.textContent = 'All heroes';
@@ -525,13 +526,14 @@ function legendCard(o, i) {
 /* Builds the relic choices from g.pick. Called again after a reroll or banish. */
 export function showPick(g) {
   const box = $('choices'), legendary = !!g.pick.legendary; box.textContent = ''; banishBtns = [];
-  setText($('pickTitle'), legendary ? 'Choose a legendary relic' : 'Choose a relic');
+  setText($('pickTitle'), legendary ? 'Choose an ultimate relic' : 'Choose a relic');
   $('pickBar').hidden = $('pickOdds').hidden = legendary;
   if (legendary) g.pick.offers.forEach((o, i) => box.append(legendCard(o, i)));
   else  g.pick.offers.forEach((o, i) => {
-    const card = el('div', 'card'), b = el('button', 'choose'), tag = el('small', 'rar', o.relic.group || ''), ban = el('button', 'linkbtn');
-    const k = (o.relic.match ? 1 : RARITIES[o.ri].mult) * g.fxm.relicPower;   /* match relics have no rarity */
-    tag.style.color = '#ab9f8a'; b.classList.add('relicard'); b.style.setProperty('--rc', RELIC_COLOR);
+    const rar = o.relic.match ? LEGENDARY_RELIC : RARITIES[o.ri], card = el('div', 'card'), b = el('button', 'choose'), ban = el('button', 'linkbtn');
+    const tag = el('small', 'rar', rar.name + (o.relic.match && o.relic.group ? ' · ' + o.relic.group : ''));
+    const k = (o.relic.match ? 1 : rar.mult) * g.fxm.relicPower;   /* Legendary relics have no rarity multiplier */
+    tag.style.color = rar.color; b.classList.add('relicard'); b.style.setProperty('--rc', rar.color);   /* the card in its rarity's colour */
     const nm = el('b', 'relicname', o.relic.name);
     b.append(el('small', 'pickkey', 'Key ' + (i + 1)), spriteImg(relicIcon(o.relic.name), 'pix relicico top'), nm, tag, el('small', '', o.relic.desc(k)), indicator(g, o.relic, k));
     b.onclick = () => cb.onChoose(i); ban.onclick = () => cb.onBanish(i);
@@ -548,7 +550,15 @@ export function showPick(g) {
 export function updatePick(g) {
   $('pick').classList.toggle('live', !!g.playOnPick || !!coop);   /* lighter backdrop, so the match shows through */
   if (g.pick && g.pick.legendary) return;
-  $('pickOdds').hidden = true;   /* match relics have no rarity: no odds to show */
+  /* The odds of each rarity and of a Legendary relic, with the player's relic luck. */
+  const luck = g.gs.relicLuck || 0, box = $('pickOdds');
+  if (box._luck !== luck) {
+    const odds = tierOdds(luck), tiers = [...RARITIES, LEGENDARY_RELIC];
+    box._luck = luck; box.textContent = ''; box.append('Odds: ');
+    tiers.forEach((r, i) => { const sp = el('span', '', r.name + ' ' + odd(odds[i])); sp.style.color = r.color; if (i) box.append(' · '); box.append(sp); });
+    if (luck > 0) box.append(' (luck +' + Math.round(luck * 100) + '%)');
+  }
+  box.hidden = false;
   /* Rerolls: free while talents give you some, then for gold (more for each gold reroll of the same choice). */
   const rc = g.rerolls > 0 ? 0 : g.rerollCost(), poorR = rc > g.gold;
   setText($('reroll'), g.rerolls > 0 ? 'Reroll all · ' + g.rerolls + ' free' : 'Reroll all · ' + rc + ' gold');
@@ -557,6 +567,7 @@ export function updatePick(g) {
   setText($('pickGold'), 'Gold ' + g.gold);
   banishBtns.forEach(b => { setText(b, 'Banish · ' + g.banishes + ' left'); b.disabled = !(g.banishes > 0); b.hidden = !(g.banishes > 0); });
 }
+const odd = x => (Math.round(x * 1000) / 10) + '%';   /* odds with one decimal */
 /* An ability icon: the picture, a dark sweep over it (--p: the part still to go, 0 to 1) and a countdown. */
 function abilityIcon(name) {
   const box = el('span', 'ab'), sweep = el('span', 'sw'), t = el('span', 'cdt');
@@ -650,7 +661,7 @@ export function renderSummary(g) {
   const facts = el('div', 'facts'), fact = (label, value) => { const s = el('span', '', label + ' '); s.append(el('b', '', String(value))); facts.append(s); };
   const secs = Math.round(g.tick / 60);
   fact('Kills', g.kills); fact('Bosses', g.bossKills); fact('Lives left', g.lives); fact('Relics', g.relics.length);
-  if (g.legendary) fact('Legendary', LEGENDARIES[g.legendary].name);
+  if (g.legendary) fact('Ultimate relic', LEGENDARIES[g.legendary].name);
   fact('Gold left', g.gold); fact('Time', Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'));
   box.append(facts);
 }

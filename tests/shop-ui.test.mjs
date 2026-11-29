@@ -46,7 +46,7 @@ test('the shop: always on screen at the left, icons with their price, the boss i
     btn(/^Greed level 1, upgrade for 400 gold$/)[0].onclick(); dom.frames(1); assert.equal(w.tiles[0].level, 2); assert.equal(btn(/^Greed level 2/).length, 1);
     for (let k = 0; k < 3; k++) btn(/^Gamble/)[0].onclick();
     dom.frames(1); assert.equal(w.gambles, 3); assert.equal(btn(/^Gamble/)[0].disabled, true);
-    assert.equal(byId.gambleToast.hidden, false); assert.equal(byId.gambleToast._text, gambleText(w.lastGamble));
+    assert.equal(byId.gambleToast.hidden, false); assert.equal(byId.gambleToast.getAttribute('aria-label'), gambleText(w.lastGamble));
     dom.frames(Math.ceil(RESULT_SECONDS * 60) + 5); assert.equal(byId.gambleToast.hidden, true, 'the result goes away');
     byId.go.onclick(); dom.frames(3);
     assert.equal(byId.bossBtn.disabled, false); byId.bossBtn.onclick(); dom.frames(2);
@@ -57,5 +57,5 @@ test('the shop: always on screen at the left, icons with their price, the boss i
 
 test('every gamble outcome has its words', () => {
   for (const o of OUTCOMES) assert.ok(gambleText({ id: o.id, got: [{ name: 'Brawn', r: 1 }, { name: 'Finesse', r: 0 }], paid: 150 }).length > 5, o.id);
-  assert.match(gambleText({ id: 'jackpot', got: [], paid: 150 }), /600 gold/); assert.match(gambleText({ id: 'two', got: [{ name: 'Brawn', r: 1 }, { name: 'Finesse', r: 0 }], paid: 1 }), /Brawn and Finesse/);
+  assert.match(gambleText({ id: 'jackpot', got: [], paid: 150 }), /600 gold/); assert.match(gambleText({ id: 'two', got: [{ name: 'Brawn', r: 1 }, { name: 'Finesse', r: 0 }], paid: 1 }), /Uncommon Brawn and Common Finesse/);
 });

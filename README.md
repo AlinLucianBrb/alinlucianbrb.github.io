@@ -18,14 +18,14 @@ js/content/                WHAT the game contains (plain data, no logic)
   effect-stats.js          stats that do something in a fight (relics, item bonuses, talent notables); the engine side is procs.js
   (core) prefs.js          the player's settings, kept on this browser; keys.js (game): the list of keys
   live-text.js             the numbers in ability texts, from a hero's real stats
-  legendaries.js           legendary relics; the engine side is legendaries.js and legend-perks.js (what attacks and ultimates ask)
+  legendaries.js           ultimate relics (called legendary relics before v0.88); the engine side is legendaries.js and legend-perks.js (what attacks and ultimates ask)
   match-effects.js, map-effects.js   the double-edged match effects (from act 4) and the act 5 maps' effects
   shop.js                  the match shop: ground effects, the gamble, summoned bosses
   crafting.js              materials, disenchanting and crafting (the server's copy is generated from it)
   upgrades.js              the level-30 upgrades: two per form, basic attack or ultimate
   unlocks.js               what each act unlocks (the server's copy is generated from it)
   data.js                  heroes (and archived ones for later), energy defaults, attributes, relics (now gear bonuses), rarities, levels
-  match-relics.js          the 27 relics offered in a match (no rarity) and their price
+  match-relics.js          the 27 Legendary relics (no rarity), the relic price, and the odds of rarities and Legendary relics
   previews.js              what each evolution path shows before level 15 (the form previews)
   items.js                 items that drop after matches (one slot per hero)
   talents.js               the talent tracks (20 of 5) and allocation rules
@@ -225,11 +225,11 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
   - Talent ids start with `t6_`; `supabase-update.sql` refunds points spent in any older tree.
 - **Timed buffs:** Frenzy and Rally are buffs on the hero (`h.buffs`, added with `w.addBuff`). They are modifiers that last a few seconds; getting the same buff again refreshes it instead of stacking. The hero panel lists them as "Buff", and a coloured ring shows around the hero while one is active.
 - Talents, items, evolutions and relics are all modifiers, so they stack, and the hero panel shows where each bonus comes from. Bonuses from the same source are shown as one line whatever their rarity (a Common and a Rare Sharpened rounds: "+15% · Sharpened rounds ×2"), and the relic strip shows one chip per relic with the copies added together. All talent nodes count as one source, so each stat has a single "Talents" line (for example "+16% · Talents ×3").
-- **Match relics** (`match-relics.js`, since v0.81): 27 relics that change how a build plays, with no rarity and never twice. Some are only offered when your heroes fit (fire, cold, toxic + shadow, fire + lightning, the Summoner). The plain stat relics in `data.js` (`RELICS`) are no longer offered in a match; they are item bonuses, and their rarities below are the ranks of those bonuses.
-- **Relic rarities** (gear bonuses) are whole multiples of the Common version: Uncommon 2×, Rare 3×, Epic 4×. Relics are written at Common strength in `data.js`.
+- **Match relics** (since v0.88): each offer is a stat relic from `data.js` (`RELICS`, the same ones that are item bonuses) at a rarity, and copies add up; or, about 1 offer in 100, a **Legendary relic** (`MATCH_RELICS` in `match-relics.js`): 27 relics that change how a build plays, with no rarity and never twice. Some are only offered when your heroes fit (fire, cold, toxic + shadow, fire + lightning, the Summoner). Eight old stat relics that have a Legendary version (Executioner, Momentum, Overflow, Chain reaction, Lone wolf, Brotherhood, Last stand, Fever) are not offered as stat relics (`STAT_RELICS`).
+- **Relic rarities** are whole multiples of the Common version: Uncommon 2×, Rare 3×, Epic 4×. Relics are written at Common strength in `data.js`. Odds: Common 55, Uncommon 28, Rare 13, Epic 4, Legendary 1 (weights, `relicTier`); relic luck raises the rarer ones.
 - **Relic strength:** relics are 15% of their earlier values (`RELIC_POWER` in `data.js`, one number to tune them all), for example Sharpened rounds +3.75% damage per Common. Exceptions: **Prospector** is a 25% chance (per Common) of +2 gold per kill; chances add up, and past 100% it rolls again (200% is a sure +4, 250% is +4 and a 50% chance of +2 more). **Compound interest** keeps its full strength (5% up to 60 gold per Common), **Tax collector** is half its old value (+25% wave gold), **Reinforced gate** gives whole lives (1, 2, 2, 3), and **Split bolt** is a 15% chance per Common of hitting one more target.
-- **Relic prices:** 400 gold, then 1.6 times the last for each one bought (400, 640, 1024, 1638, 2621...), with no cap (`RELIC_PRICE`). Merchant talents make them cheaper.
-- **Rerolls and banishes:** rerolls are free while the Relics talents give you some, then cost a quarter of the relic's price (a quarter more each time; Merchant talents make them cheaper). Banishes come only from the Relics talents; without any, the button is not shown. The relic picker shows each offer as a card with the relic's icon big above its name and its group under it.
+- **Relic prices:** 48 gold, then 12 more for each one bought (48, 60, 72...), with no cap (`RELIC_PRICE`). Merchant talents make them cheaper.
+- **Rerolls and banishes:** rerolls are free while the Relics talents give you some, then cost a quarter of the relic's price (a quarter more each time; Merchant talents make them cheaper). Banishes come only from the Relics talents; without any, the button is not shown. The relic picker shows each offer as a card in its rarity's colour, with the relic's icon big above its name, and the odds under the cards.
 
 ## Changes from the design notes (Nov 10)
 - **Hunter tree renamed:** the Ranger is now the **Hunter**, and its forms the **Ranger**, **Boomerang** and **Poacher** (the ids stay ranger, marksman, boomeranger and hunter, so saves, art and talents keep working).
@@ -243,6 +243,22 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## Relics as before, the 27 become Legendary, ultimate relics, a gamble that never takes (Nov 30, v0.88.0)
+From his two 5-5 replays: heroes reach level 30 around wave 24 of 55, relics at 400 × 1.6 stopped at about 9, and both
+matches ended with 18-22k gold unspent ("you mostly wait for gold to buy a new relic").
+- **Relics are back as they were before v0.81:** the stat relics (Sharpened rounds, Keen edge, Brawn...) at Common,
+  Uncommon, Rare or Epic, copies adding up, for **48 gold, then 12 more each** (48, 60, 72...).
+- **The 27 build-defining relics are now Legendary relics:** about 1 offer in 100 is one (orange card, never twice). The
+  eight old stat relics that have a Legendary version are no longer offered as stat relics.
+- **Four-leaf clover is back:** relic luck makes rarer relics and Legendary relics turn up more often. The odds of each
+  rarity and of a Legendary relic show under the relic choice.
+- **Ultimate relics:** the relics chosen after wave 25 (Plague, Iron gate, Bladestorm...) are now called ultimate relics,
+  with their own colour. Redoing them as one per evolved form comes next.
+- **The gamble never takes a relic:** its 15% went to "a random relic" (19%, was 11%) and the jackpot (17%, was 10%).
+  Relics won keep the rarity they were drawn at. The result shows as a bigger message under the top bar: the gamble's
+  icon, a title, and each relic won with its icon in its rarity's colour.
+- Rules changed: ENGINE_VERSION 46 (replays saved with v0.87 no longer play back). No SQL change.
 
 ## Save replay, and the bot next to the player (Nov 29, v0.87.0)
 - The end of a solo match has a **Save replay** button: it downloads the match as a small file (the game version and every
@@ -1264,7 +1280,7 @@ Used by the heroes' evolutions and by enemy defenses:
 - To try it, give a relic, talent node or item a modifier such as `{ stat: 'burnChance', type: 'flat', value: 0.25, scope: ['all'] }` together with `fireDamage`.
 
 ## Relic luck and interest
-- **Relic luck** (`relicLuck`, from the Four-leaf clover relic) makes rarer relics more likely: each rarity's weight is multiplied by 1 + luck once per step above Common. The relic picker and the Relic button's tooltip show the current odds.
+- **Relic luck** (`relicLuck`, from the Four-leaf clover relic, back in v0.88) makes rarer relics and Legendary relics more likely: each tier's weight is multiplied by 1 + luck once per step above Common (Legendary is step 4). The relic picker and the Relic button's tooltip show the current odds.
 - With Compound interest, the gold box shows what the next wave clear pays in interest and how much gold earns the full amount.
 
 ## Art

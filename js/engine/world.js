@@ -39,7 +39,7 @@ import { cleanPaths, pathChoice, pathDef, previewMods, syncPreview, updatePrevie
 
 export const STEP = 1 / 60;          /* seconds of game time per step */
 export const REROLL_GOLD = 0.25;
-export const ENGINE_VERSION = 45;     /* bump when a rule change would make old command logs play out differently */
+export const ENGINE_VERSION = 46;     /* bump when a rule change would make old command logs play out differently */
 
 /* Checks a lineup: up to LINEUP_SIZE different, playable heroes. Returns a clean copy, or the full roster if it is empty. */
 export function cleanLineup(lineup) {
@@ -123,7 +123,7 @@ export function createWorld({ seed = 1, stage = 1, talents = [], lineup = null, 
   /* The level a hero needs for its next evolution: the step's level, lowered by Training talents (never below 1). */
   w.evolveLevel = h => { const e = nextStep(h); return e ? Math.max(1, (e.level || 1) + w.ownerOf(h).gs.evolveLevel) : null; };
   /* Relics get steeply dearer: 400 gold, then 1.6 times the last for each one bought (640, 1024, 1638...), per player. No cap. */
-  w.relicCost = (p = ps[0]) => Math.max(1, Math.round(RELIC_PRICE.first * RELIC_PRICE.growth ** p.relicsBought * p.gs.relicCost));   /* Merchant talents make it cheaper */
+  w.relicCost = (p = ps[0]) => Math.max(1, Math.round((RELIC_PRICE.first + RELIC_PRICE.more * p.relicsBought) * p.gs.relicCost));   /* Merchant talents make it cheaper */
   /* Rerolling the relic offers: free while the player has rerolls (talents); after that it costs gold, a quarter of what the
      relic cost, one quarter more for every gold reroll of the same choice (400 gold relic: 100, 200, 300...); Merchant talents make it cheaper. */
   w.rerollCost = (p = ps[0]) => (!p.pick || p.pick.legendary || p.rerolls > 0 ? 0 : Math.max(1, Math.round(REROLL_GOLD * p.pick.paid * (1 + (p.pick.goldRerolls || 0)) * p.gs.rerollCost)));
@@ -222,7 +222,7 @@ export function recalc(w) {
     p.gs = {
       bounty: resolve(5, 'bounty', m), evolveCost: Math.max(0.25, resolve(1, 'evolveCost', m)),
       waveGold: resolve(1, 'waveGold', m), interest: resolve(0, 'interest', m), interestCap: resolve(0, 'interestCap', m),
-      bountyChance: resolve(0, 'bountyChance', m),
+      relicLuck: resolve(0, 'relicLuck', m), bountyChance: resolve(0, 'bountyChance', m),
       heroXp: Math.max(0, resolve(1, 'heroXp', m)),
       relicCost: Math.max(0.25, resolve(1, 'relicCost', m)), rerollCost: Math.max(0.1, resolve(1, 'rerollCost', m)),
       heroStartLevel: Math.max(0, Math.round(resolve(0, 'heroStartLevel', m))), evolveLevel: Math.min(0, Math.round(resolve(0, 'evolveLevel', m))),

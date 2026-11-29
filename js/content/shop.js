@@ -13,13 +13,13 @@ export const TILE_EFFECTS = {
 export const TILES = { max: 4, first: 300, more: 150, upgrade: [400, 800], levels: 3 };
 
 /* Gambling: `first` gold, `more` for each one before it this match, at most perWave times a wave. Chances are in %.
-   Relics with a one-time effect (onPick) are never lost. An outcome that cannot happen becomes `otherwise`. */
+   It never takes a relic (Nov 30: the old 15% "lose a relic" went to a relic and the jackpot). An outcome that cannot
+   happen becomes `otherwise`. */
 export const GAMBLE = { first: 150, more: 50, perWave: 3 };
 export const OUTCOMES = [
-  { id: 'relic',   chance: 11, text: 'A random relic' },
+  { id: 'relic',   chance: 19, text: 'A random relic' },
   { id: 'nothing', chance: 57, text: 'Nothing' },
-  { id: 'lose',    chance: 15, text: 'You lose a random relic', otherwise: 'nothing' },
-  { id: 'jackpot', chance: 10, text: 'Jackpot: 4 times what you paid' },
+  { id: 'jackpot', chance: 17, text: 'Jackpot: 4 times what you paid' },
   { id: 'two',     chance: 2,  text: 'Two random relics' },
   { id: 'curse',   chance: 5,  text: 'Cursed: the next wave has +30% life but pays double gold', otherwise: 'nothing' }
 ];

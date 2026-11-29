@@ -996,9 +996,15 @@ body.rarmarks .relicchip[data-rar]::before{content:attr(data-rar);font:12px/1 va
 #shopPanel button.shopico small{font:calc(12px * var(--ts))/1 var(--pixel);color:#ffe9a0}
 #shopPanel .owned button.shopico small{color:#cfe0d2;letter-spacing:-1px}
 #shopPanel .upmark{position:absolute;top:2px;right:2px;width:12px !important;height:12px !important}
-#gambleToast{position:absolute;left:50%;top:116px;transform:translateX(-50%);padding:6px 14px;max-width:min(520px,80vw)}
-#gambleToast.lose,#gambleToast.curse{color:#ffb4a8}
-#gambleToast.relic,#gambleToast.two,#gambleToast.raise,#gambleToast.jackpot{color:#8be28b}
+#gambleToast{position:absolute;left:50%;top:116px;transform:translateX(-50%);padding:10px 18px;max-width:min(560px,80vw);display:flex;align-items:center;gap:12px;font-size:calc(15px * var(--ts))}
+#gambleToast[hidden]{display:none}
+#gambleToast > img{width:48px;height:48px;image-rendering:pixelated;flex:none}
+#gambleToast .gt{display:flex;flex-direction:column;gap:3px}
+#gambleToast .gt b{font:calc(20px * var(--ts))/1 var(--pixel);letter-spacing:1px}
+#gambleToast .gt img{width:24px;height:24px;image-rendering:pixelated;vertical-align:middle;margin-right:4px}
+#gambleToast.curse b{color:#ffb4a8}
+#gambleToast.relic b,#gambleToast.two b,#gambleToast.jackpot b{color:#8be28b}
+#gambleToast.nothing b{color:#cfc4b0}
 /* the boss to summon: its own button at the end of the bottom bar */
 @media (max-width:1400px){#hudBottom{gap:6px;padding:6px}.goldbox{min-width:62px;padding:0 6px 0 2px}.actions{padding-left:6px}#hudBottom button.bossbtn{width:52px}}
 #hudBottom button.bossbtn{min-width:0;width:58px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}

@@ -2,7 +2,7 @@
    can only move or evolve its own heroes, and spends its own gold. Commands: place, move, evolve, wave, leave, auto, buyRelic, reroll, banish, choose. apply() checks it, changes the world and, if it worked, records it
    in world.log with the tick it happened on. A failed command changes nothing and is not recorded.
    To add an action, add an entry to COMMANDS. */
-import { HEROES, COLS, ROWS, T, evolvedDef, nextStep, HERO_LEVELS, HERO_COST, PAY_FOR_HEROES } from '../content/data.js';
+import { HEROES, RARITIES, COLS, ROWS, T, evolvedDef, nextStep, HERO_LEVELS, HERO_COST, PAY_FOR_HEROES } from '../content/data.js';
 import { pathChoice, pathDef, startPreview, endPreview } from './preview.js';
 import { affected } from './stats.js';
 import { levelMods } from './levels.js';
@@ -11,7 +11,7 @@ import { shopCommands } from './shop.js';
 import { applyConduits, hasConduit } from './tiles.js';
 import { takeRelic, takeLegendary, legendDue } from './legendaries.js';
 import { castVote, mapVoteOpen } from './match-effects.js';
-import { MATCH_RELICS } from '../content/match-relics.js';
+import { MATCH_RELICS, STAT_RELICS, relicTier, LEGENDARY_TIER } from '../content/match-relics.js';
 
 const OK = { ok: true };
 const fail = reason => ({ ok: false, reason });
@@ -54,17 +54,25 @@ export function relicFits(r, p, w = null) {
   return !!(a.global || a.types.size);
 }
 
-/* The match relics a player can still be offered: not owned (no duplicates), not banished, not shut out by one they own
+/* The Legendary relics a player can still be offered: not owned (no duplicates), not banished, not shut out by one they own
    (Swarm and Alpha), and for the heroes on the map. */
 export function relicPool(w, p, taken = []) {
   const own = new Set(p.relics.map(r => r.name));
   return MATCH_RELICS.filter(r => !own.has(r.name) && !p.banned.has(r.name) && !taken.includes(r.name)
     && !(r.excludes && r.excludes.some(x => own.has(x))) && relicFits(r, p, w));
 }
-/* Match relics have no rarity (ri 0). */
+/* The stat relics a player can be offered: any number of copies, not banished, for the heroes on the map. */
+export const statPool = (w, p, taken = []) => STAT_RELICS.filter(r => !p.banned.has(r.name) && !taken.includes(r.name) && relicFits(r, p, w));
+/* n offers, each a stat relic at a rarity or a Legendary relic (relicTier, with the player's relic luck). A Legendary tier with
+   none left gives an Epic stat relic; with no stat relic left, a Legendary one. Legendary offers have ri 0 (full strength). */
 function drawRelics(w, p, n, taken) {
-  const pool = relicPool(w, p, taken), out = [];
-  while (out.length < n && pool.length) out.push({ relic: pool.splice(w.rng.relic.int(pool.length), 1)[0], ri: 0 });
+  const stat = statPool(w, p, taken), legend = relicPool(w, p, taken), out = [];
+  const from = list => list.splice(w.rng.relic.int(list.length), 1)[0];
+  while (out.length < n && (stat.length || legend.length)) {
+    const t = relicTier(w.rng.relic.next(), p.gs.relicLuck);
+    if ((t === LEGENDARY_TIER || !stat.length) && legend.length) out.push({ relic: from(legend), ri: 0 });
+    else out.push({ relic: from(stat), ri: Math.min(t, RARITIES.length - 1) });
+  }
   return out;
 }
 
@@ -184,7 +192,7 @@ export const COMMANDS = {
     const b = blocked(w, p); if (b) return b;
     const cost = w.relicCost(p);
     if (p.gold < cost) return fail('gold');
-    if (!relicPool(w, p).length) return fail('no relics left');
+    if (!relicPool(w, p).length && !statPool(w, p).length) return fail('no relics left');
     p.gold -= cost; p.relicsBought++;
     p.pick = { offers: drawRelics(w, p, offerCount(w, p), []), paid: cost, uses: 0 };
     p.picking = true;

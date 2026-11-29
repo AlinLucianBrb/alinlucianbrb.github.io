@@ -112,7 +112,7 @@ test('relic luck shifts the odds toward rarer relics', async () => {
   assert.equal(count(0), 400); assert.ok(count(1) > 1500);
 });
 
-test('Four-leaf clover is gone: no relic gives relic luck any more', () => {
-  assert.ok(!RELICS.some(r => r.name === 'Four-leaf clover'));
-  assert.ok(!RELICS.some(r => r.mods && r.mods(1).some(m => m.stat === 'relicLuck')));
+test('Four-leaf clover is back (Nov 30): relic luck for rarer and Legendary relic offers, a match relic only (not on items)', () => {
+  const d = RELICS.find(r => r.name === 'Four-leaf clover');
+  assert.ok(d && d.mods(1).every(m => m.stat === 'relicLuck' && m.scope === 'global'));
 });
