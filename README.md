@@ -50,6 +50,7 @@ js/game/                   the browser shell around the engine
   ui.js                    HUD, damage meter, hero panel, relic picker
   kit-art.js               how the newer heroes' things look: auras, minions, totems, their projectiles and zones
   saved-run.js             keeps the run on this browser, so a refresh does not lose it
+  replay-file.js           Save replay: downloads a finished match as a file (for tools/replay.mjs)
 js/net/                    co-op
   lockstep.js              keeps every player's game in step (host and guests)
   channel.js               a lobby's live channel (Supabase Realtime: messages and who is here)
@@ -62,6 +63,7 @@ tests/                     run with: npm test
 tools/bot.mjs              a bot that plays through the same commands as a player
 tools/explore.mjs          the explorer: a tester bot that tries every command and choice and checks the world: npm run explore
 tools/bench.mjs            the bot benchmark: a fixed set of runs scored, compared with the last score: npm run bench
+tools/replay.mjs           plays a saved replay back next to the bot: node tools/replay.mjs <file> [--look]
 tools/balance-report.mjs   quick win-rate table: npm run balance
 tools/balance/             the full balance report (experiments, analysis, HTML report): npm run balance:report
                            and the difficulty check per level: npm run balance:tune
@@ -105,7 +107,8 @@ A solo run is kept on this browser every few seconds and when the page is hidden
 
 ## Tests and the balance bot
 - `npm test` runs everything (needs Node 22). Tests cover the random numbers, stat math, talents, every command, each hero's behavior, enemies and waves, winning and losing, replays, the browser shell on a fake page, and checks that the SQL files still match the game rules (wave counts, rewards, timings, talent trees). GitHub runs them on every push.
-- `npm run bench` runs the **bot benchmark** (`tools/bench.mjs`): 120 runs (10 levels from every act at the player level and gear a player usually has there, 6 teams, 2 seeds; the shop from act 3 and match effects from act 4) on every core, about 3 minutes. A run's score is how far it got (0 to 100) plus the lives kept when it won; the total is the average. It prints the score by level against the last run, and the runs that changed most. Change the bot, run it, keep the change only if the score goes up (a change that does nothing moves it by up to about 1). `--opt skill=average` scores another skill (`weak`, `average`, `strong`), `--opt look=false` tries the bot with other options, `--save name` / `--vs name` keep and compare named results, `--quick` plays half.
+- `npm run bench` runs the **bot benchmark** (`tools/bench.mjs`): 120 runs (10 levels from every act at the player level and gear a player usually has there, 6 teams, 2 seeds; the shop from act 3 and match effects from act 4) on every core, about 3 minutes. A run's score is how far it got (0 to 100) plus the lives kept when it won; the total is the average. It prints the score by level against the last run, and the runs that changed most. Change the bot, run it, keep the change only if the score goes up (a change that does nothing moves it by up to about 1). `--opt skill=average` scores another skill (`weak`, `average`, `strong`), `--opt look=false` tries the bot with other options, `--save name` / `--vs name` keep and compare named results, `--quick` plays a quarter (30 runs, under a minute).
+- **Replays** (`tools/replay.mjs`): the end of a solo match has a **Save replay** button that downloads the match as a small file (every command given, nothing personal; nothing is sent anywhere). `node tools/replay.mjs <file>` plays it back and prints, wave by wave, each placement, relic, evolution and shop step next to what the smart bot would have done at that moment (`--look`: also the strong bot's look ahead for relics and forms; `--from` / `--to` pick waves), then how often the bot agreed. A replay plays back only on the engine version it was made with.
 - `npm run explore` runs the **explorer** (`tools/explore.mjs`), a tester bot rather than a player: it plays 40 matches (`node tools/explore.mjs 200 5` plays 200 with seed 5) solo, in co-op with 2 to 4 players and in endless, with random talents and gear (with gems), and makes varied, legal choices through every command: placing, moving and swapping, every form and level-30 upgrade, relics with rerolls and banishes, legendaries, match effects and map votes, the shop's tiles, gambles and summoned bosses, Auto-start, leaving a co-op match, retiring. It mostly picks what it has seen least, so a run reaches everything. After every wave it checks the world (every number a real number, no negative gold or lives, no relic owned twice, energy within its bar, heroes on the map), and at the end it plays the match's log again (replay and resume) and checks it ends the same; it also copies the match (cloneWorld) at two random moments and checks each copy, played on with the same commands, ends exactly like the match. The report lists the problems (with level, seed and wave to repeat them), how much of each list came up (relics offered and taken, forms, upgrades, legendaries, effects, map effects, gamble outcomes, tiles, ultimates, commands) and what never did. `npm test` runs a short version.
 - `npm run balance` plays every level with four bot strategies and prints win rates. Options: `--runs 8 --stages 1,2,3 --strategies trio,ranger --level 10 --form lightningmage,hunter` (`--level` is the player level, so talents are included; `--form` picks each hero's evolution, for example `berserker,lightningmage,hunter`). The bot is not clever, so treat results as a yardstick for comparing changes, not as how hard a level feels to a person.
 - `npm run balance:report` runs the full balance experiments (about 3,000 games: some 25 minutes on two cores, a few minutes on eight; it uses every core) and writes `tools/balance/out/balance-report.html`: open it in a browser. Options: `--quick` (one seed, fewer settings, a sample of the teams: a few minutes), `--seeds 5` (steadier, slower), `--comp-seeds 2` (every team twice), `--only comps,relics` (rerun some experiments, keep the rest), `--workers N`. Each run keeps the previous results, and the report shows what changed since then in colour, so run it before and after a balance change. Its last experiment is the **difficulty curve** (below).
@@ -240,6 +243,17 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## Save replay, and the bot next to the player (Nov 29, v0.87.0)
+- The end of a solo match has a **Save replay** button: it downloads the match as a small file (the game version and every
+  command given; nothing personal, nothing sent to the server).
+- `node tools/replay.mjs <file>` plays a replay back and prints, wave by wave, lives and gold, each placement (path tiles it
+  covers, and the bot's best tile), each relic and legendary choice (every offer with the bot's value, the player's pick
+  and the bot's), each evolution, shop step and vote. `--look` adds the strong bot's look ahead for relics and forms. At the
+  end: how often the bot agreed. This is how the bot learns from how Alin plays.
+- `logSetup` (js/engine/replay.js): the match setup of a log, shared by the replay and the tool.
+- Tests: the tool plays a match back to the same end as the replay; a bot match agrees with itself; a replay from another
+  engine version is refused; the file name. No rule or SQL changes.
 
 ## Bot placement: no tiles it cannot build on, moves tried ahead; plans to follow (Nov 29, v0.86.1)
 - Alin beat level 5-5 with no gear (Lunar Druid, Cold Mage, Occult); the bot won it once in 84 games. The biggest gap was

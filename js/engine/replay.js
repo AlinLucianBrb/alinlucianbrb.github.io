@@ -5,12 +5,14 @@ import { apply } from './commands.js';
 
 /* What a log says about the match's effects (an older kind of log says nothing). */
 const setup = log => ({ matchEffects: log.matchEffects, ...('mapEffect' in log ? { mapEffect: log.mapEffect } : {}) });
+/* Everything createWorld needs to start a log's match again (tools/replay.mjs plays one back step by step). */
+export const logSetup = log => ({ seed: log.seed, stage: log.stage, talents: log.talents, lineup: log.lineup, items: log.items, paths: log.paths, relics: log.relics, shop: log.shop, ...setup(log), players: log.players, record: false });
 
 export const exportLog = w => ({ ...w.log, commands: w.log.commands.map(c => ({ ...c })), ticks: w.tick, result: summary(w) });
 
 export function replay(log, { maxTicks = 10000000 } = {}) {
   if (log.ver !== ENGINE_VERSION) throw new Error('Log was recorded with engine version ' + log.ver + ' but this is version ' + ENGINE_VERSION);
-  const w = createWorld({ seed: log.seed, stage: log.stage, talents: log.talents, lineup: log.lineup, items: log.items, paths: log.paths, relics: log.relics, shop: log.shop, ...setup(log), players: log.players, record: false });
+  const w = createWorld(logSetup(log));
   const cmds = log.commands; let i = 0;
   for (;;) {
     while (i < cmds.length && cmds[i].t <= w.tick) {

@@ -5,6 +5,7 @@ import { firstTime } from '../core/seen.js';
 import { createWorld, step, STEP, playerView } from '../engine/world.js';
 import { apply } from '../engine/commands.js';
 import { exportLog, resume } from '../engine/replay.js';
+import { replayFile } from './replay-file.js';
 import { heroStats } from '../engine/stats.js';
 import { draw, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, addImpact, boltImpacts } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
@@ -114,7 +115,10 @@ async function finish(done, won) {
     won ? 'You beat all ' + world.maxWave + ' waves.' : world.lives > 0 && world.wave >= world.maxWave && !world.stage.endless ? 'The final boss got through.' : 'You reached wave ' + world.wave + (world.stage.endless ? '.' : ' of ' + world.maxWave + '.'), 'Saving your run…', won && stageN < STAGES.length && !hooks.coop);
   ui.renderSummary(w);
   let msg = '';
-  try { msg = await hooks.onRunEnd({ waves: world.wave, kills: world.kills, bosses: world.bossKills, stage: stageN, won, log: exportLog(world) }); } catch (e) { msg = 'Could not save your run.'; }
+  const log = exportLog(world);
+  /* Save replay (solo only): the match as a file, for the balance bot (tools/replay.mjs) */
+  const rb = $('overReplay'); rb.hidden = !!hooks.coop; rb.onclick = () => replayFile(log, world);
+  try { msg = await hooks.onRunEnd({ waves: world.wave, kills: world.kills, bosses: world.bossKills, stage: stageN, won, log }); } catch (e) { msg = 'Could not save your run.'; }
   if (done === currentWorld()) ui.setOverMsg(msg || '');
 }
 const currentWorld = () => world;

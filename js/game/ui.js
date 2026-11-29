@@ -589,7 +589,7 @@ export function showOver(title, text, msg, canNext) {
   { const fm = $('formMoment'); if (fm) fm.hidden = true; }   /* the evolution moment never shows through the result */
   $('overSummary').textContent = '';
   setText($('overTitle'), title); setText($('overText'), text); setOverMsg(msg);
-  $('overNext').hidden = !canNext; $('over').hidden = false;
+  $('overNext').hidden = !canNext; $('overReplay').hidden = true; $('over').hidden = false;
 }
 /* The line under the summary: a text, or { text, node } with something to show under it (the items the match dropped). */
 export function setOverMsg(msg) {
