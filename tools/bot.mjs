@@ -10,7 +10,7 @@ import { createWorld, step, summary } from '../js/engine/world.js';
 import { apply } from '../js/engine/commands.js';
 import { exportLog } from '../js/engine/replay.js';
 import { affected, heroStats } from '../js/engine/stats.js';
-import { spotsFor, offerValue, bestForm, betterSpot, supportKind, legendaryValue, effectValue, noteStart, livesLost, dps, lookAhead, asPercents, longTerm, LOOKAHEAD } from './balance/smart.mjs';
+import { spotsFor, movePays, offerValue, bestForm, betterSpot, supportKind, legendaryValue, effectValue, noteStart, livesLost, dps, lookAhead, asPercents, longTerm, LOOKAHEAD } from './balance/smart.mjs';
 import { tileCost } from '../js/engine/shop.js';
 import { TILES } from '../js/content/shop.js';
 import { gearFor, playedDef } from './balance/gear.mjs';
@@ -37,12 +37,12 @@ export const STRATEGIES = {
    quality-of-life tracks that help in a match (Training, Head Start, Merchant, Relics, Economy, Bounty), then the rest.
    paths: { hero: form } so a hero taken as a form counts that form's types too. */
 const MATCH_QOL = ['training', 'headstart', 'merchant', 'relics', 'economy', 'bounty'];
-export function talentsFor(level, strategy = 'trio', paths = {}) {
+export function talentsFor(level, strategy = 'trio', paths = {}, first = []) {
   const points = pointsFor(level), picked = new Set(), team = Array.isArray(strategy) ? strategy : STRATEGIES[strategy];
   const tags = team.map(id => new Set(playedDef(id, paths[id]).tags.concat(...HEROES.find(h => h.id === id).evolutions[0].choices.filter(c => c.id === paths[id]).map(c => c.tags || []))));
   const count = key => tags.filter(t => t.has(key)).length;
   const combat = COMBAT_CLUSTERS.filter(k => k !== 'energy' && count(k) > 0).sort((a, b) => count(b) - count(a));
-  const order = [...new Set([...combat, 'energy', ...MATCH_QOL, ...QOL_CLUSTERS, ...COMBAT_CLUSTERS])];
+  const order = [...new Set([...first, ...combat, 'energy', ...MATCH_QOL, ...QOL_CLUSTERS, ...COMBAT_CLUSTERS])];
   const clusters = TREES[TREE_ID].clusters;
   for (const key of order) {
     const cl = clusters.find(c => c.key === key); if (!cl) continue;
@@ -82,9 +82,12 @@ const SKILL_ALIAS = { smart: 'strong', simple: 'weak' };
    shows it pays).
    look: the smart bot tries its relic, legendary and match effect choices ahead in copies of the match (default true;
    false: by the values in smart.mjs alone). lookSeconds: how long each try plays (60).
+   prefer / avoid: relic names the smart bot always takes when offered / never takes (a plan, like a player's).
+   talentsFirst: talent tracks (cluster keys) taken before the others. carryTile: the ground effect bought first, under the
+   hero that deals the most ('greed' or 'conduit'); the others get Greed.
    collect: true also returns the measurements of tools/balance/collect.mjs. */
 export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null, level = 1, relics = true, startRelics = [], items = null, gear = 'none',
-  form = '', paths = false, legendary = null, skill = 'strong', collect = false, effects = false, shop = false, look = true, lookSeconds = LOOKAHEAD.seconds, maxTicks = 4000000 } = {}) {
+  form = '', paths = false, legendary = null, skill = 'strong', collect = false, effects = false, shop = false, look = true, lookSeconds = LOOKAHEAD.seconds, maxTicks = 4000000, prefer = [], avoid = [], talentsFirst = [], carryTile = 'greed' } = {}) {
   const sk = SKILL_ALIAS[skill] || skill;
   if (!SKILLS[sk]) throw new Error('playRun: no skill ' + skill + ' (' + Object.keys(SKILLS).join(', ') + ')');
   const smart = SKILLS[sk].smart; look = look && SKILLS[sk].look;
@@ -92,7 +95,7 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
   const team = lineup || STRATEGIES[strategy];
   const way = {};
   if (paths) for (const id of team) { const c = HEROES.find(h => h.id === id).evolutions[0].choices.find(x => wanted.includes(x.id)); if (c) way[id] = c.id; }
-  const w = createWorld({ seed, stage, talents: talentsFor(level, team, way), lineup: team, items: items || gearFor(team, gear, way), paths: way, relics: startRelics, shop, matchEffects: effects });
+  const w = createWorld({ seed, stage, talents: talentsFor(level, team, way, talentsFirst), lineup: team, items: items || gearFor(team, gear, way), paths: way, relics: startRelics, shop, matchEffects: effects });
   noteStart(w);
   const rec = collect ? attach(w) : null;
   const rangeOf = id => heroStats(playedDef(id, way[id]), w.mods).range;
@@ -123,7 +126,7 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
       if (apply(g, { type: 'evolve', id: h.id, choice: i }).ok && g === w) {
         if (rec) rec.spend('evolve', gold - g.gold);
         const to = smart && betterSpot(g, h);
-        if (to) apply(g, { type: 'move', id: h.id, cx: to.cx, cy: to.cy });
+        if (to && (!look || movePays(g, h, to, spendSimple))) apply(g, { type: 'move', id: h.id, cx: to.cx, cy: to.cy });
         /* the others moved or changed: supports find their best spot again */
         if (smart) for (const o of g.heroes) if (o !== h && o.tier > 0 && supportKind(o.def)) { const t = betterSpot(g, o); if (t) apply(g, { type: 'move', id: o.id, cx: t.cx, cy: t.cy }); }
       }
@@ -144,7 +147,8 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
   /* The smart bot's relic choice: banish what does nothing for the team (while there are banishes), reroll a poor offer
      (while rerolls are free, or cost little of the gold beyond what an evolution needs), then take the best. */
   function pickRelic(g, reserve) {
-    const values = () => g.pick.offers.map(o => offerValue(g, o));
+    const plan = (o, x) => (o.relic && prefer.includes(o.relic.name) ? x + 1e6 : o.relic && avoid.includes(o.relic.name) ? x - 1e6 : x);
+    const values = () => g.pick.offers.map(o => plan(o, offerValue(g, o)));
     for (let k = 0; k < 4 && g.pick; k++) {
       const v = values(), worst = v.indexOf(Math.min(...v));
       if (g.banishes > 0 && v[worst] <= 0.5) { if (!apply(g, { type: 'banish', index: worst }).ok) break; continue; }
@@ -155,8 +159,9 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
     let v = values();
     if (look && g === w && v.length > 1) {   /* try each ahead: what it does now, plus the long-term part of gold and growing relics */
       const ahead = asPercents(lookAhead(g, g.pick.offers.map((_, i) => c => apply(c, { type: 'choose', index: i }).ok), spendSimple, { seconds: lookSeconds, toBoss: false }));
-      v = g.pick.offers.map((o, i) => ahead[i] + (o.relic && o.relic.match ? longTerm(g, o.relic) : 0));
+      v = g.pick.offers.map((o, i) => plan(o, ahead[i] + (o.relic && o.relic.match ? longTerm(g, o.relic) : 0)));
     }
+    v = g.pick.offers.map((o, i) => plan(o, v[i]));
     apply(g, { type: 'choose', index: v.indexOf(Math.max(...v)) });
   }
   /* The shop: a Greed tile under the hero that deals the most (more gold from its kills), upgraded when there is gold to
@@ -168,7 +173,7 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
     const mine = g.heroes.filter(h => !h.echoOf).sort((a, b) => dps(g, b) - dps(g, a));
     const tiles = g.tiles.filter(t => t.owner === 0);
     const bare = mine.find(h => !tiles.some(t => t.cx === h.cx && t.cy === h.cy));
-    if (bare && tiles.length < Math.min(TILES.max, mine.length) && g.gold >= tileCost(g, g.players[0]) + reserve) apply(g, { type: 'buyTile', effect: 'greed', cx: bare.cx, cy: bare.cy });
+    if (bare && tiles.length < Math.min(TILES.max, mine.length) && g.gold >= tileCost(g, g.players[0]) + reserve) apply(g, { type: 'buyTile', effect: tiles.length ? 'greed' : carryTile, cx: bare.cx, cy: bare.cy });
     const low = tiles.filter(t => t.level < TILES.levels).sort((a, b) => a.level - b.level)[0];
     if (low && g.gold >= TILES.upgrade[low.level - 1] + reserve)   /* after the relics: only gold a relic could not use */ apply(g, { type: 'upgradeTile', cx: low.cx, cy: low.cy });
     /* a summoned boss: tried ahead (LOOKAHEAD.summonSeconds), summoned only when the copy that did ends better; never without look */

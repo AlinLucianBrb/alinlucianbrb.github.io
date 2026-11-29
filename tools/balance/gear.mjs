@@ -33,9 +33,13 @@ export function playedDef(heroId, form) {
   return c ? pathDef(base, c) : base;
 }
 
-/* { heroId: [{ type, rarity, bonuses, ranks }] } for a lineup. paths: { heroId: formId } (their tags decide what fits). */
+/* { heroId: [{ type, rarity, bonuses, ranks }] } for a lineup. paths: { heroId: formId } (their tags decide what fits).
+   tier: 'none', 'common' (Common items), 'rare' (Uncommon) or 'epic' (Rare); no item level (counts as ILVL.old). */
 export function gearFor(lineup, tier = 'none', paths = {}) {
-  const r = GEAR_TIERS.indexOf(tier) - 1;
+  return gearOf(lineup, GEAR_TIERS.indexOf(tier) - 1, null, paths);
+}
+/* The same by rarity index (0 Common to 3 Epic; below 0: no items) and item level (null: none, counts as ILVL.old). */
+export function gearOf(lineup, r, ilvl = null, paths = {}) {
   if (r < 0) return {};
   const out = {};
   for (const id of lineup) {
@@ -48,7 +52,7 @@ export function gearFor(lineup, tier = 'none', paths = {}) {
       /* each slot takes the best bonuses, shifted a little so the five items are not all the same */
       const pick = [];
       for (let j = 0; pick.length < n && j < ranked.length * 2; j++) { const b = ranked[(j + k) % ranked.length]; if (b && !pick.includes(b.name)) pick.push(b.name); }
-      return { type, rarity: r, bonuses: pick, ranks: pick.map(() => r + 1) };
+      return { type, rarity: r, bonuses: pick, ranks: pick.map(() => r + 1), ...(ilvl ? { ilvl } : {}) };
     });
   }
   return out;

@@ -2,7 +2,10 @@
    - where to stand: free tiles ranked by how much path the hero covers from there with its real range; path the heroes
      already placed cover counts less (each extra hero on a stretch adds less), so the team spreads along the path and
      no hero is left where the others have already killed everything (heroes that may stand on the path, the Archangel
-     and the Crusader, can take path tiles too);
+     and the Crusader, can take path tiles too); never a tile the map does not allow building on (w.noBuild). Grouping
+     every hero where it covers the most helped on level 5-5 but lost on other levels (benchmark 99.0 against 101.1), and
+     trying the spread, grouped and in-between tiles ahead in copies lost too (90.5 against 93.7 on the quick benchmark):
+     a short look ahead cannot tell which placement pays off late in the match;
    - which relic: a match relic by what it does for this team (matchRelicValue: an element's relic by the share of the damage
      of that element, a placement relic by where the heroes stand, gold relics by how much of the run is left); an old stat
      relic (starting relics) by how much it raises the team's damage per second (power()); a poor offer is rerolled while
@@ -15,7 +18,9 @@
      into one form and plays on through the next boss wave (if one comes within LOOKAHEAD.bossWithin waves) or for
      LOOKAHEAD.seconds; the copy that lost the fewest lives, killed its boss and dealt the most damage (damage to bosses
      counting LOOKAHEAD.bossWeight times) wins, so a form that clears crowds but cannot kill bosses is not picked;
-   - after an evolution changes a hero's range, it moves to a better tile if one is clearly better;
+   - after an evolution changes a hero's range, it moves to a better tile if one is clearly better and, with look ahead,
+     a copy that moves does better than one that stays (movePays, with tougher enemies: LOOKAHEAD.placeStress times the
+     health, so the damage dealt shows how long the heroes reach them; quick benchmark 93.7 to 94.3);
    - supports stand where they help the others, not where they cover the most path: a curse aura (Occult) and the
      Inquisitor (whose Verdict stacks pay off only when the others hit the same enemies) where the other heroes' ranges
      overlap the path inside theirs, a blessing aura (Incantation) and the forms that help the heroes
@@ -28,7 +33,7 @@ import { apply } from '../../js/engine/commands.js';
 import { affected } from '../../js/engine/stats.js';
 import { isBossWave } from '../../js/engine/enemies.js';
 
-export const LOOKAHEAD = { seconds: 60, bossWithin: 5, bossWeight: 3, maxSeconds: 420, summonSeconds: 120 };
+export const LOOKAHEAD = { seconds: 60, bossWithin: 5, bossWeight: 3, maxSeconds: 420, summonSeconds: 120, moveSeconds: 90, placeStress: 3 };
 
 /* Free tiles for a hero, best first: { cx, cy, score }. def decides whether path tiles are allowed. */
 export function spotsFor(w, range, def = null) {
@@ -39,7 +44,7 @@ export function spotsFor(w, range, def = null) {
   const taken = new Set(w.heroes.map(h => h.cx + ',' + h.cy).concat(w.zones.filter(z => z.blocks).map(z => z.cx + ',' + z.cy)));
   for (let cx = 0; cx < COLS; cx++) for (let cy = 0; cy < ROWS; cy++) {
     const key = cx + ',' + cy;
-    if (taken.has(key) || (w.pathSet.has(key) && !onPath)) continue;
+    if (taken.has(key) || (w.noBuild && w.noBuild.has(key)) || (w.pathSet.has(key) && !onPath)) continue;   /* no building on decorations */
     const px = (cx + 0.5) * T, py = (cy + 0.5) * T;
     let score = 0;
     for (const [x, y, wt] of cells) if ((x - px) ** 2 + (y - py) ** 2 <= range * range) score += wt;
@@ -177,11 +182,14 @@ export function offerValue(w, o, p = w.players[0]) {
    (copy) => true when the try could be made. Each copy plays on (spend(copy) between waves) through the next boss wave if
    one comes within LOOKAHEAD.bossWithin waves (toBoss), else for `seconds`. The score: damage dealt (to bosses counting
    LOOKAHEAD.bossWeight times), minus 2000 a life lost, plus a killed boss, minus a boss that got through, minus a lost run.
+   stress: enemies that spawn in the copies have that many times the health (movePays: so the damage dealt shows how long
+   the heroes reach them, not how fast an easy wave dies).
    Returns { scores, dealt } (dealt: each copy's plain damage, for turning scores into percents). */
-export function lookAhead(w, tries, spend, { seconds = LOOKAHEAD.seconds, toBoss = true } = {}) {
+export function lookAhead(w, tries, spend, { seconds = LOOKAHEAD.seconds, toBoss = true, stress = 1 } = {}) {
   const scores = [], dealtBy = [];
   for (const tryIt of tries) {
     const c = cloneWorld(w);
+    if (stress !== 1) c.hpMult = (c.hpMult || 1) * stress;
     if (!tryIt(c)) { scores.push(-Infinity); dealtBy.push(0); continue; }
     if (c.phase === 'build' && !c.vote && !c.pick) apply(c, { type: 'wave' });
     let boss = 0, bossKilled = 0, bossLost = 0;
@@ -209,6 +217,12 @@ export function asPercents({ scores, dealt }) {
   const ok = dealt.filter((d, i) => scores[i] > -Infinity), base = ok.reduce((a, d) => a + d, 0) / Math.max(1, ok.length);
   const mean = scores.filter(x => x > -Infinity).reduce((a, x) => a + x, 0) / Math.max(1, ok.length);
   return scores.map(x => (x === -Infinity ? -Infinity : base > 0 ? 100 * (x - mean) / base : 0));
+}
+
+/* Whether a move pays, by look ahead: a copy that stays and one that moves, with tougher enemies. */
+export function movePays(w, h, to, spend) {
+  const { scores } = lookAhead(w, [() => true, c => apply(c, { type: 'move', id: h.id, cx: to.cx, cy: to.cy }).ok], spend, { seconds: LOOKAHEAD.moveSeconds, toBoss: false, stress: LOOKAHEAD.placeStress });
+  return scores[1] > scores[0];
 }
 
 /* The form (or level-30 upgrade) to evolve into, by look ahead. Returns the choice index. */
@@ -263,7 +277,7 @@ function betterSupportSpot(w, h) {
   let best = null;
   for (let cx = 0; cx < COLS; cx++) for (let cy = 0; cy < ROWS; cy++) {
     const key = cx + ',' + cy;
-    if (taken.has(key) || (w.pathSet.has(key) && !onPath)) continue;
+    if (taken.has(key) || (w.noBuild && w.noBuild.has(key)) || (w.pathSet.has(key) && !onPath)) continue;   /* no building on decorations */
     const sc = supportScore(w, h, (cx + 0.5) * T, (cy + 0.5) * T);
     if (!best || sc > best.score) best = { cx, cy, score: sc };
   }

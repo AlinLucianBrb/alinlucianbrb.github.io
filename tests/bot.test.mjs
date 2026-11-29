@@ -4,7 +4,7 @@ import { playRun, talentsFor, STRATEGIES } from '../tools/bot.mjs';
 import { pointsFor, NODES, canAllocate } from '../js/content/talents.js';
 import { STAGES, PAY_FOR_HEROES } from '../js/content/data.js';
 import { MATCH_RELICS } from '../js/content/match-relics.js';
-import { matchRelicValue, legendaryValue, effectValue } from '../tools/balance/smart.mjs';
+import { matchRelicValue, legendaryValue, effectValue, spotsFor } from '../tools/balance/smart.mjs';
 import { createWorld } from '../js/engine/world.js';
 import { replay, exportLog } from '../js/engine/replay.js';
 import { hashWorld } from '../js/engine/hash.js';
@@ -105,4 +105,21 @@ test('the smart bot tries its relic choices ahead (look) and plays a run with it
   const a = playRun({ seed: 6, stage: 3, lineup: ['warrior', 'ranger', 'mage'], level: 8, gear: 'common' });
   const b = playRun({ seed: 6, stage: 3, lineup: ['warrior', 'ranger', 'mage'], level: 8, gear: 'common', look: false });
   for (const r of [a, b]) { assert.ok(r.world.relics.length > 0); assert.equal(hashWorld(replay(r.log)), hashWorld(r.world)); }
+});
+
+test('the smart bot never ranks a tile the map does not allow building on', () => {
+  const w = createWorld({ seed: 1, stage: 25, lineup: ['mage'], talents: [] });
+  assert.ok(w.noBuild.size > 0);
+  const spots = spotsFor(w, 200);
+  assert.ok(spots.length > 0 && spots.every(s => !w.noBuild.has(s.cx + ',' + s.cy)));
+});
+
+test('a plan for the bot: relics it always or never takes, talent tracks first, the tile under its carry', () => {
+  assert.ok(talentsFor(10, 'trio', {}, ['economy']).slice(0, 5).every(id => /^t6_economy_/.test(id)));
+  const base = { seed: 3, stage: 13, lineup: ['warrior', 'ranger', 'mage'], level: 20, gear: 'rare', look: false, shop: true, maxTicks: 60 * 60 * 12 };
+  const no = playRun({ ...base, avoid: ['Reckless', 'Executioner', 'Momentum'] });
+  assert.ok(no.world.relics.length > 0 && !no.world.relics.some(r => ['Reckless', 'Executioner', 'Momentum'].includes(r.name)));
+  const c = playRun({ ...base, carryTile: 'conduit' });
+  assert.ok(c.world.tiles.length > 0 && c.world.tiles[0].effect === 'conduit');
+  assert.equal(hashWorld(replay(c.log)), hashWorld(c.world));
 });

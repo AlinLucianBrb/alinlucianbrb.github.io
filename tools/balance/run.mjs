@@ -5,7 +5,7 @@
    npm run balance:report -- --comp-seeds 2  every team twice
    npm run balance:report -- --seeds 5       steadier numbers, slower
    npm run balance:report -- --only forms    one suite (forms, comps, difficulty, relics, gear, skill, curve); the others keep last time's results
-   The curve suite runs last: every level at its point on the progression curve, with the weakest and strongest tenth of
+   After the skill suite, the enemy health search (skill.mjs) plays some levels again at other health. The curve suite runs last: every level at its point on the progression curve, with the weakest and strongest tenth of
    teams as ranked by this run's comps (or the kept ones), against the targets (TARGET in suites.mjs).
    --workers N                               threads (default: one per CPU core)
 
@@ -18,6 +18,7 @@ import { buildReport } from './report.mjs';
 import { ENGINE_VERSION } from '../../js/engine/world.js';
 import { rankTeams, tuneJobs } from './tune.mjs';
 import { suites, PROGRESSION } from './suites.mjs';
+import { searchHealth } from './skill.mjs';
 import { STAGES } from '../../js/content/data.js';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true]] : a), []));
@@ -61,6 +62,11 @@ async function main() {
       runs.push(...await runJobs(cj, workers));
     }
   }
+  /* the skill suite's health search: needs the skill runs at the levels' own health */
+  if (runs.some(r => r.suite === 'skill')) {
+    const found = await searchHealth(runs.filter(r => r.suite === 'skill' && !r.error), jobs => runJobs(jobs, workers), { quick, onRound: (k, n) => console.log(`  Enemy health search, round ${k}: ${n} games…`) });
+    runs.push(...found);
+  }
   const bad = runs.filter(r => r.error);
   if (bad.length) console.log('  ' + bad.length + ' games failed, e.g.: ' + bad[0].error.split('\n')[0]);
   /* Keep last time's results for the suites not run now, and for the comparison. */
@@ -69,7 +75,7 @@ async function main() {
   if (existsSync(file)) {
     const old = JSON.parse(readFileSync(file, 'utf8'));
     copyFileSync(file, prevFile);
-    if (only) keep = old.runs.filter(r => !only.includes(r.suite) && !(wantCurve && r.suite === 'curve'));
+    if (only) keep = old.runs.filter(r => !only.includes(r.suite) && !(wantCurve && r.suite === 'curve') && !(only.includes('skill') && r.suite === 'skillscale'));
   }
   const data = { at: new Date().toISOString(), engine: ENGINE_VERSION, seeds: quick ? 1 : seeds, quick, runs: [...keep, ...runs.filter(r => !r.error)] };
   writeFileSync(file, JSON.stringify(data));

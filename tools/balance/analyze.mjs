@@ -14,7 +14,8 @@
    Synergy of a pair: how much better (or worse) the teams with both do than their two team values add up to. */
 import { HEROES, STAGES } from '../../js/content/data.js';
 import { MATCH_RELICS } from '../../js/content/match-relics.js';
-import { RELIC_SETUP, FORM_SETUP, COMP_SETUP, GEAR_STAGE, PROGRESSION, TARGET, BENCH_LEVELS, SKILL_NAMES } from './suites.mjs';
+import { RELIC_SETUP, FORM_SETUP, COMP_SETUP, GEAR_STAGE, PROGRESSION, TARGET } from './suites.mjs';
+import { SKILL_NAMES, SKILL_TARGET, SKILL_RARITY, SKILL_LEVELS, playerLevelAt, itemLevelAt, fitScale, pointsFor, paperTeams } from './skill.mjs';
 import { roleOf, SOLO_WEIGHT } from './roles.mjs';
 const SOLO = FORM_SETUP.solo;
 /* team value points that map to the 0 and 100 ends of the team half of power */
@@ -157,13 +158,24 @@ export function analyze(data) {
       worst: pct(g('worst').map(r => r.won)), best: pct(g('best').map(r => r.won)), n: g('weak').length + g('strong').length,
       wave: r1(mean(g('weak').map(r => r.cleared ?? r.waves))) }; }).filter(c => c.weak !== null);
 
-  /* ---- skill: the benchmark's levels played by the weak, average and strong bot ---- */
-  const SK = by('skill');
-  out.skills = SKILL_NAMES;
-  out.skill = BENCH_LEVELS.map(L => ({ stage: L.stage, name: STAGES[L.stage - 1].name, level: L.level, gear: L.gear,
-    cells: SKILL_NAMES.map(k => { const rs = SK.filter(r => r.stage === L.stage && r.skill === k);
-      return { skill: k, n: rs.length, win: pct(rs.map(r => r.won)), progress: r1((mean(rs.map(progress)) ?? 0) * 100), wave: r1(mean(rs.map(r => r.cleared ?? r.waves))) }; }) }))
-    .filter(x => x.cells.some(c => c.n));
+  /* ---- skill: every level by every paper team at three skills, against the targets; the suggested enemy health ---- */
+  const SK = by('skill'), SS = by('skillscale');
+  out.skills = SKILL_NAMES; out.skillTarget = SKILL_TARGET; out.skillRarity = SKILL_RARITY;
+  out.skill = SKILL_LEVELS.map(n => {
+    const st = STAGES[n - 1], rs = SK.filter(r => r.stage === n);
+    if (!rs.length) return null;
+    const cells = SKILL_NAMES.map(k => { const a = rs.filter(r => r.skill === k);
+      return { skill: k, n: a.length, win: pct(a.map(r => r.won)), wave: r1(mean(a.map(r => r.cleared ?? r.waves))), target: SKILL_TARGET[k] }; });
+    /* the suggestion: from the teams the search played (their runs at this level's own health and at the other factors) */
+    const played = new Set(SS.filter(r => r.stage === n).map(r => r.team)), sample = paperTeams().filter(t => played.has(t.forms.join(',')));
+    const points = sample.length ? pointsFor([...rs, ...SS], n, sample) : [];
+    const fit = points.length > 1 ? fitScale(points) : null;
+    return { stage: n, code: st.code, name: st.name, waves: st.waves, playerLevel: playerLevelAt(n), itemLevel: itemLevelAt(n), hpMult: st.hpMult, cells,
+      teams: new Set(rs.map(r => r.team)).size,
+      suggest: fit && { scale: Math.round(fit.scale * 100) / 100, hpMult: +(st.hpMult * fit.scale).toFixed(2), predicted: Object.fromEntries(SKILL_NAMES.map(k => [k, Math.round(fit.predicted[k])])),
+        tried: points.map(p => ({ scale: p.scale, win: Object.fromEntries(SKILL_NAMES.map(k => [k, Math.round(p.win[k])])) })).sort((a, b) => a.scale - b.scale) } };
+  }).filter(Boolean);
+  out.paperTeams = paperTeams().map(t => t.forms.map(formName).join(' + '));
 
   out.flags = flags(out);
   return out;

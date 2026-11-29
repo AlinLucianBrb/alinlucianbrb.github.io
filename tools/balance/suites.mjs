@@ -12,15 +12,16 @@
                  the bot shopping as usual, against the same teams and seeds with no relic given, on level 5 (where runs
                  fail, so every relic shows in how far they get); the smart bot's picks in the other suites give pick rates;
    - gear:       player level x gear tier on level 4: how much talents and items each add;
-   - skill:      the bot benchmark's runs (BENCH_*: levels from every act at the player level and gear a player usually has
-                 there, six teams) played by the weak, average and strong bot (SKILLS in tools/bot.mjs): how a level plays
-                 for players of each skill.
+   - skill:      every level (1 to 25) played by every team of three heroes (forms chosen on paper) by the weak, average
+                 and strong bot, each with its own gear from the previous zone, against a target win rate per skill; then
+                 the enemy health that would bring each level closest to the targets (see skill.mjs).
    seeds: how many runs per setting (more is steadier, slower); compSeeds: the same for the comps (one is already 2268
    games). quick: one seed and fewer settings (a sample of the teams). */
 import { HEROES, STAGES, stageDef } from '../../js/content/data.js';
 import { MATCH_RELICS } from '../../js/content/match-relics.js';
 import { playedDef } from './gear.mjs';
 import { affected } from '../../js/engine/stats.js';
+import { skillJobs } from './skill.mjs';
 
 export const LINEUPS = {
   classic: ['warrior', 'ranger', 'mage'],
@@ -73,7 +74,7 @@ function shuffled(list, seed = 7) {
 export function relicTeams(rel, n = RELIC_SETUP.comps) { return shuffled(formTeams()).filter(t => relicApplies(rel, t)).slice(0, n); }
 export const GEAR_STAGE = 4;
 
-/* The bot benchmark's runs (tools/bench.mjs) and the skill suite's: levels with the player level and gear a player usually
+/* The bot benchmark's runs (tools/bench.mjs): levels with the player level and gear a player usually
    has there (the progression carried on), the shop from act 3 and match effects from act 4, as in the game. */
 export const BENCH_LEVELS = [
   { stage: 3, level: 8, gear: 'common' }, { stage: 5, level: 12, gear: 'common' },
@@ -87,7 +88,6 @@ export const BENCH_TEAMS = [
   ['warrior', 'mage', 'priest'], ['ranger', 'warlock', 'shaman'], ['rogue', 'druid', 'paladin']
 ];
 export const BENCH_SEEDS = [11, 12];
-export const SKILL_NAMES = ['weak', 'average', 'strong'];
 
 export function benchJobs({ quick = false, seeds = BENCH_SEEDS, opt = {} } = {}) {
   const jobs = [];
@@ -130,7 +130,7 @@ export function suites({ seeds = 3, quick = false, compSeeds = 1 } = {}) {
   /* gear x talents */
   for (const level of quick ? [1, 30] : [1, 10, 20, 30]) for (const gear of quick ? ['none', 'epic'] : ['none', 'common', 'rare', 'epic']) for (const seed of S)
     jobs.push({ suite: 'gear', level, gear, seed, opts: { seed, stage: GEAR_STAGE, lineup: LINEUPS.classic, level, gear } });
-  /* skill: the benchmark at each skill (quick: one seed, half the runs) */
-  for (const skill of SKILL_NAMES) for (const j of benchJobs({ quick, opt: { skill } })) jobs.push({ ...j, suite: 'skill', skill });
+  /* skill: every level x paper team x skill (skill.mjs); quick: every 6th team */
+  jobs.push(...skillJobs({ quick }));
   return jobs;
 }

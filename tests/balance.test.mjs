@@ -38,7 +38,8 @@ test('the experiments cover every suite, and the quick set is smaller', () => {
   const full = suites({ seeds: 2 }), quick = suites({ quick: true });
   for (const s of ['forms', 'comps', 'difficulty', 'relics', 'gear', 'skill']) assert.ok(quick.some(j => j.suite === s), s);
   const sk = full.filter(j => j.suite === 'skill');
-  assert.deepEqual([...new Set(sk.map(j => j.opts.skill))], ['weak', 'average', 'strong'], 'the benchmark runs at each skill');
+  assert.deepEqual([...new Set(sk.map(j => j.opts.skill))], ['weak', 'average', 'strong'], 'every level at each skill');
+  assert.equal(sk.length, 25 * 84 * 3, 'every level, every team of three heroes, three skills');
   assert.ok(quick.length < full.length);
   assert.ok(full.filter(j => j.suite === 'relics').every(j => j.opts.stage === RELIC_SETUP.stage));
 });
@@ -85,7 +86,7 @@ test('analysis and report work on synthetic results', () => {
   assert.match(html, /Teams of heroes/);
   const lv3 = o.skill.find(x => x.stage === 3);
   assert.deepEqual(lv3.cells.map(c => c.win), [0, null, 100]);
-  assert.match(html, /Player skill/); assert.match(html, /Strong player/);
+  assert.match(html, /Player skill/); assert.match(html, /Suggested enemy health/);
 });
 
 test('supports are judged as partners: their power does not depend on playing alone', async () => {
@@ -103,4 +104,36 @@ test('supports are judged as partners: their power does not depend on playing al
   const o = analyze(data), occ = o.forms.find(f => f.form === 'occult');
   assert.equal(occ.role, 'support');
   assert.ok(occ.partner > 0 && occ.carry < 0, `partner ${occ.partner}, carry ${occ.carry}`);
+});
+
+test('player skill: gear by skill at the item level of the previous zone, player level from the XP rules, teams on paper', async () => {
+  const { skillJobs, itemLevelAt, playerLevelAt, paperTeams, paperScore, SKILL_RARITY } = await import('../tools/balance/skill.mjs');
+  assert.equal(itemLevelAt(1), 3); assert.equal(itemLevelAt(5), 3, 'the first zone: the items of level 1-1');
+  assert.equal(itemLevelAt(6), 15); assert.equal(itemLevelAt(25), 60, '3 x the last level of the previous zone');
+  assert.equal(playerLevelAt(1), 1);
+  for (let n = 2; n <= 25; n++) assert.ok(playerLevelAt(n) >= playerLevelAt(n - 1));
+  const t = paperTeams();
+  assert.equal(t.length, 84);
+  assert.equal(new Set(t.map(x => x.ids.join())).size, 84, 'every team of three different heroes once');
+  assert.ok(new Set(t.flatMap(x => x.forms)).size >= 24, 'ties spread the forms');
+  /* a debuff that opens enemies to a teammate's damage counts: Druid's roots open them to the Shaman's lightning */
+  const base = [{ hero: 'warrior', form: 'berserker' }, { hero: 'ranger', form: 'marksman' }];
+  assert.ok(paperScore([{ hero: 'druid', form: 'naturist' }, { hero: 'shaman', form: 'earthcaller' }, base[0]]) > paperScore([...base, { hero: 'mage', form: 'coldmage' }]) - 2);
+  const jobs = skillJobs({ teams: t.slice(0, 1), stages: [12] });
+  for (const j of jobs) {
+    const items = Object.values(j.opts.items).flat();
+    assert.ok(items.length === 15 && items.every(i => i.rarity === SKILL_RARITY[j.skill] && i.ilvl === 30), j.skill);
+    assert.equal(j.opts.level, playerLevelAt(12)); assert.equal(j.opts.shop, true); assert.equal(j.opts.effects, false);
+  }
+  const scaled = skillJobs({ teams: t.slice(0, 1), stages: [12], scale: 0.5 });
+  assert.ok(scaled.every(j => j.suite === 'skillscale' && j.overrides.stages[12].hpMult > 0));
+});
+
+test('the suggested enemy health: the factor whose win rates come closest to the targets', async () => {
+  const { fitScale } = await import('../tools/balance/skill.mjs');
+  /* easier at lower health: at x0.5 every skill wins, at x1 none does; the targets 40/60/80 sit in between */
+  const f = fitScale([{ scale: 0.5, win: { weak: 70, average: 90, strong: 100 } }, { scale: 1, win: { weak: 10, average: 30, strong: 60 } }]);
+  assert.ok(f.scale > 0.5 && f.scale < 1);
+  assert.ok(Math.abs(f.predicted.average - 60) < 8 && f.predicted.weak < f.predicted.strong);
+  assert.equal(fitScale([{ scale: 1, win: { weak: 40, average: 60, strong: 80 } }]).scale, 1);
 });
