@@ -150,7 +150,7 @@ test('control forms: Bulwark, Long winter, Snare traps, Impale and Quake hold en
   const traps = id => ult('hunter', id).w.zones.filter(z => z.type === 'trap');
   assert.ok(traps('hunter').every(z => z.root === 3)); assert.ok(traps(null).every(z => !z.root)); assert.equal(traps('hunter')[0].scale, traps(null)[0].scale);
   const shoved = id => { const s = setup('crusader', id), e = enemyAt(s.w, 0, 0, s.w.path.length * 32 * 0.5); shove(s.w, s.h, e, null); return e.fx || {}; };
-  assert.ok(shoved('crusader').chill); assert.ok(!shoved(null).chill);
+  assert.ok(shoved('crusader').slow && !shoved('crusader').chill, 'a plain slow, not a cold chill'); assert.ok(!shoved(null).slow);
   const quake = id => ult('earthcaller', id).e.fx || {};
   assert.ok(quake('earthcaller').stun); assert.ok(!quake(null).stun);
 });

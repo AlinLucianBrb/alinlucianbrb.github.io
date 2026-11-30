@@ -10,7 +10,7 @@ import { registerBehavior, ready, rearm, strike, charge, look, pickTarget } from
 import { registerUltimate } from '../ultimates.js';
 import { PROJECTILES } from '../projectiles.js';
 import { ZONES } from '../zones.js';
-import { inflict } from '../combat.js';
+import { inflict, chillFreeze } from '../combat.js';
 import { applyEffect, EFFECT_HOOKS, lasting } from '../effects.js';
 import { knockback, pathPos } from '../enemies.js';
 import { T, COLS, ROWS } from '../../content/data.js';
@@ -148,7 +148,7 @@ ZONES.totem = {
     const h = z.owner, ms = h.ms || h.s, rate = ms.castSpeed || 1, k = TOTEM[z.kind], bk = h.basicK ?? 1;   /* basic-attack relics (Rhythm, Steady aim, Battery) */
     z.cd = k.every / rate / (z.fast > 0 ? 1 + (upgradeOf(h, 'totemist_ult') || { faster: 0 }).faster : 1);
     if (z.kind === 'frost') {
-      for (const e of g.enemies) if (!e.dead && near(e, z, k.radius)) { applyEffect(e, 'chill', { t: 0.6 }, h); g.attack(h, e, k.scale * bk, 1, 'cold', ms); }
+      for (const e of g.enemies) if (!e.dead && near(e, z, k.radius)) { applyEffect(e, 'chill', { t: 0.6 }, h); g.attack(h, e, k.scale * bk, 1, 'cold', ms); chillFreeze(g, h, e, ms.damage * k.scale * bk); }
       return true;
     }
     const list = g.enemies.filter(e => !e.dead && near(e, z, TOTEM.reach)).sort((a, b) => ((a.x - z.x) ** 2 + (a.y - z.y) ** 2) - ((b.x - z.x) ** 2 + (b.y - z.y) ** 2) || b.d - a.d);
@@ -228,7 +228,7 @@ function heave(w, h) {
   for (const e of [...w.enemies]) {
     if (e.dead) continue;
     w.attack(h, e, TECTONIC.scale); knockback(w, e, TECTONIC.knock);
-    if (slow && !e.dead) applyEffect(e, 'chill', { t: slow.seconds }, h);
+    if (slow && !e.dead) applyEffect(e, 'slow', { t: slow.seconds }, h);   /* a slow, not a chill: not cold */
     if (quake && !e.dead) applyEffect(e, 'stun', { t: quake.stun }, h);
   }
   w.ev.emit('tectonic', { hero: h });

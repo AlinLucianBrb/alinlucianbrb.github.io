@@ -139,7 +139,7 @@ export function shove(g, h, e, pinned) {
   knockback(g, e, (wall ? room : want) / boss);
   const impale = relicOf(h, 'crusader');   /* Impale: longer stuns, and the pushed ones are slowed */
   if (wall && f < 1) applyEffect(e, 'stun', { t: SPEAR.stun * (1 - f) * (impale ? impale.stun : 1) }, h);
-  if (impale && !e.dead) applyEffect(e, 'chill', { t: impale.slow }, h);
+  if (impale && !e.dead) applyEffect(e, 'slow', { t: impale.slow }, h);   /* a slow, not a chill: the spear is not cold */
   if (wall) g.ev.emit('slam', { hero: h, enemy: e });
 }
 registerUltimate('spear', { name: 'Spear throw', desc: 'Throws a spear into the enemies, pushing every one within 4 tiles back 2.5 tiles for up to {4}. One that slams into a corner of the path is stunned instead: the sooner it hits, the longer the stun (up to {t:1.5}) and the less damage.', damageMult: 1,

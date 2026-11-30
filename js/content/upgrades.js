@@ -23,7 +23,7 @@ export const PASSIVES = {
   assassin: { name: 'Prey on the cursed', short: 'Hits deal +100% to Hexed, Doomed, Marked enemies or ones under Verdict.', vs: CURSES, more: 1 },
   toxicologist: { name: 'Septic', short: 'Her poison adds 3 stacks at once on bleeding enemies.', extraStack: { ailment: 'poison', vs: ['bleed'], n: 2 } },
   alchemist: { name: 'Cracked ice', short: 'Hits deal +100% to frozen enemies.', vs: ['freeze'], more: 1 },
-  animalic: { name: 'Easy prey', short: 'Hits deal +100% to slowed or frozen enemies.', vs: ['chill', 'freeze'], more: 1 },
+  animalic: { name: 'Easy prey', short: 'Hits deal +100% to slowed or frozen enemies.', vs: ['chill', 'freeze', 'slow'], more: 1 },
   naturist: { name: 'Venom thorns', short: 'Hits deal +100% to poisoned enemies.', vs: ['poison'], more: 1 },
   lunar: { name: 'Charged moonlight', short: 'Hits deal +100% to shocked enemies.', vs: ['shock'], more: 1 },
   incantation: { name: 'Purifying hymn', short: 'Hits deal +5% for every Corruption stack on the enemy (up to +100%).', per: ['corruption'], perStack: 0.05, max: 1 },
@@ -35,8 +35,8 @@ export const PASSIVES = {
   heretic: { name: 'Kindred dark', short: 'Hits deal +100% to Corrupted enemies.', vs: ['corruption'], more: 1 },
   inquisitor: { name: 'Weight of sin', short: 'Hits deal +25% for every different debuff on the enemy.', distinct: 0.25 },
   crusader: { name: 'Pin the fallen', short: 'Hits deal +100% to rooted or frozen enemies.', vs: ['root', 'freeze'], more: 1 },
-  witchdoctor: { name: 'Venom bearer', short: 'His poison deals double damage on slowed, rooted or frozen enemies.', boost: { ailment: 'poison', vs: ['chill', 'root', 'freeze'], mult: 2 } },
-  totemist: { name: 'Elemental attunement', short: 'He and his totems deal +50% to burning, frozen, slowed or shocked enemies.', vs: ['burn', 'freeze', 'chill', 'shock'], more: 0.5 },
+  witchdoctor: { name: 'Venom bearer', short: 'His poison deals double damage on slowed, rooted or frozen enemies.', boost: { ailment: 'poison', vs: ['chill', 'root', 'freeze', 'slow'], mult: 2 } },
+  totemist: { name: 'Elemental attunement', short: 'He and his totems deal +50% to burning, frozen, slowed or shocked enemies.', vs: ['burn', 'freeze', 'chill', 'shock', 'slow'], more: 0.5 },
   earthcaller: { name: 'Fault line', short: 'Hits deal +100% to rooted or frozen enemies.', vs: ['root', 'freeze'], more: 1 },
 };
 

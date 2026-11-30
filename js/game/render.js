@@ -1020,7 +1020,7 @@ function drawWolf(ctx, t, size = 1) {
 }
 
 /* Small icons over an enemy for each ailment it has (bleeding, burning, poisoned, slowed, frozen, shocked, rooted); two slows show one icon. */
-const AIL_ICON = { bleed: 'ail_bleed', burn: 'ail_burn', poison: 'ail_poison', chill: 'ail_slow', oiled: 'ail_slow', snared: 'ail_slow', frostbite: 'ail_freeze', wildfire: 'ail_burn', freeze: 'ail_freeze', shock: 'ail_shock', root: 'ail_root', ...KIT_AIL_ICON };
+const AIL_ICON = { bleed: 'ail_bleed', burn: 'ail_burn', poison: 'ail_poison', chill: 'ail_slow', slow: 'ail_slow', oiled: 'ail_slow', snared: 'ail_slow', frostbite: 'ail_freeze', wildfire: 'ail_burn', freeze: 'ail_freeze', shock: 'ail_shock', root: 'ail_root', ...KIT_AIL_ICON };
 function ailmentIcons(ctx, e, x, y) {
   if (!e.fx) return;
   let i = 0, shown = '';

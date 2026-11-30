@@ -4,7 +4,10 @@
 import { AILMENTS } from '../content/combat.js';
 
 const EXTRA = {
-  chill: { name: 'Chill', kind: 'slow', speedMult: 0.5, tint: '#8fb4e8' },
+  chill: { name: 'Chill', kind: 'slow', speedMult: 0.5, tint: '#8fb4e8' },   /* cold only: cold hits (the Cold Mage, Lunar Druid, frost totems, Long winter) */
+  /* A slow that is not cold (the Crusader's Impale, the Earthcaller's Tectonic upgrade): as strong as chill, but Permafrost
+     and the cold rules (Hoarfrost, shatter) do not count it. Things that ask for "slowed" enemies count both. */
+  slow: { name: 'Slowed', kind: 'slow', speedMult: 0.5, tint: '#b8a88a' },
   /* Rogue's Mark: hits against the enemy get +chance crit chance and +dmg crit damage (see critMult in combat.js). */
   mark: { name: 'Marked', kind: 'mark', tint: '#c77dff' },
   /* Standing in the Alchemist's flammable puddle: half speed. */
@@ -24,7 +27,7 @@ const EXTRA = {
 };
 export const EFFECTS = { ...AILMENTS, ...EXTRA };
 /* Which tint shows when an enemy has several effects. */
-const TINT_ORDER = ['freeze', 'stun', 'root', 'doom', 'shock', 'burn', 'poison', 'corruption', 'bleed', 'hex', 'mark', 'oiled', 'chill'];
+const TINT_ORDER = ['freeze', 'stun', 'root', 'doom', 'shock', 'burn', 'poison', 'corruption', 'bleed', 'hex', 'mark', 'oiled', 'chill', 'slow'];
 /* How much more damage an enemy takes from its curses: 1 + their `taken` (Verdict: per stack), halved for bosses. */
 export function damageTaken(e) {
   const fx = e.fx; if (!fx) return 1;
@@ -66,7 +69,6 @@ export const lasting = (h, seconds) => seconds * (h && h.s && h.s.duration > 0 ?
 export function applyEffect(e, id, eff, by = null) {
   if (typeof eff === 'number') eff = { t: eff };          /* old style: just a duration */
   if (by && by.s && by.s.duration > 0 && by.s.duration !== 1) eff = { ...eff, t: eff.t * by.s.duration };
-  if (id === 'freeze' && by && by.s && by.s.permafrost > 0) eff = { ...eff, t: eff.t * (1 + by.s.permafrost) };   /* Permafrost */
   if (!(eff.t > 0)) return;
   const def = EFFECTS[id];
   if (holds(def) && resistsHold(e)) return;

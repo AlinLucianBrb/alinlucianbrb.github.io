@@ -72,7 +72,7 @@ test('kits count groups and the path: a hero with no path counts as every form i
     assert.ok(!fits(name, ['shaman'], { shaman: 'earthcaller' }), name + ': not an Earthcaller');
   }
   /* the element relics follow what the forms do */
-  assert.ok(!fits('Permafrost', ['druid'], { druid: 'lunar' }) && fits('Permafrost', ['mage'], { mage: 'coldmage' }), 'Permafrost: freezes only');
+  assert.ok(fits('Permafrost', ['druid'], { druid: 'lunar' }) && fits('Permafrost', ['shaman'], { shaman: 'totemist' }) && !fits('Permafrost', ['mage'], { mage: 'firemage' }), 'Permafrost: chilling heroes');
   assert.ok(!fits('Split bolt', ['druid'], { druid: 'lunar' }) && fits('Split bolt', ['druid']), 'Split bolt: bolts only');
   assert.ok(fits('Spreading flames', ['shaman'], { shaman: 'totemist' }), 'the flame totem burns');
   assert.ok(!fits('Rot', ['rogue'], { rogue: 'toxicologist' }) && fits('Rot', ['rogue', 'warlock'], { rogue: 'toxicologist', warlock: 'summoner' }), 'Rot: poison and corruption');
@@ -81,7 +81,7 @@ test('kits count groups and the path: a hero with no path counts as every form i
 
 test('the relic book lists only the heroes a relic with needs helps', () => {
   const book = bookEntries(), heroes = name => book.find(e => e.name === name).heroes;
-  assert.deepEqual(heroes('Permafrost'), ['mage']);
+  assert.deepEqual(heroes('Permafrost'), ['mage', 'druid', 'shaman']);
   assert.ok(!heroes('Pestilence').includes('priest') && heroes('Pestilence').includes('warrior'));
   assert.ok(!heroes('Cruel Streak').includes('ranger'));
   assert.ok(book.find(e => e.name === 'Embers').offered.includes('damage over time'));
@@ -100,4 +100,11 @@ test('Cruel Streak counts bleed', () => {
   const w = createWorld({ seed: 1, stage: 1 }), h = { s: {} }, e = { hp: 50, max: 100, fx: { bleed: { t: 2, dps: 1 } } };
   assert.equal(damageBonus(w, h, e, { cruel: 0.04 }, false), 1.04);
   assert.ok(RELICS.length);
+});
+
+test('chill is cold only: other slows are a plain slow that Permafrost does not count, but "slowed" checks do', async () => {
+  const { EFFECTS } = await import('../js/engine/effects.js');
+  const { hasAny } = await import('../js/engine/synergy.js');
+  assert.equal(EFFECTS.slow.kind, 'slow'); assert.equal(EFFECTS.slow.speedMult, EFFECTS.chill.speedMult);
+  assert.ok(hasAny({ fx: { slow: { t: 1 } } }, ['chill', 'freeze', 'slow']));
 });

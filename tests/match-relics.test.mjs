@@ -65,9 +65,17 @@ test('Hex Mark: the first hero to hit an enemy marks it (-12% for him), the othe
   assert.ok(near(other / own, 1.12 / 0.88, 1e-3), 'the others: +12% on the marked one');
 });
 
-test('Permafrost: your heroes freezes last 50% longer; Chain reaction: crits hit another enemy for 25%', () => {
-  const freeze = v => { const s = setup('permafrost', v), e = s.at(); applyEffect(e, 'freeze', { t: 2 }, s.h); return e.fx.freeze.t; };
-  assert.ok(near(freeze(0.5) / freeze(0), 1.5));
+test('Permafrost: chilling hits have a chance to freeze; Chain reaction: crits hit another enemy for 25%', () => {
+  const frozen = (v, mage = true) => {   /* rolls are fixed at 0.5: a chance of 1 always freezes, 0.15 never here */
+    const s = setup('permafrost', v, { hero: mage ? 'mage' : 'warrior' });
+    if (mage) { s.h.level = 15; assert.ok(apply(s.w, { type: 'evolve', id: s.h.id, choice: 1 }).ok); s.w.rng.combat.next = () => 0.5; }   /* Cold Mage */
+    const e = s.at(); hit(s.w, s.h, e); return { chill: !!e.fx?.chill, freeze: !!e.fx?.freeze };
+  };
+  assert.deepEqual(frozen(1), { chill: true, freeze: true });
+  assert.deepEqual(frozen(0), { chill: true, freeze: false });
+  assert.deepEqual(frozen(0.15), { chill: true, freeze: false });
+  assert.equal(frozen(1, false).freeze, false, 'a hit that does not chill never freezes');
+  assert.ok(relicDef('Permafrost').desc(1).includes('15% chance to freeze'));
   const s = setup('chainHit', 0.25); s.w.mods.push({ stat: 'critChance', type: 'flat', value: 1, scope: ['all'] }); recalc(s.w);
   const e = s.at(), o = s.at(60), p = s.at(100), d = hit(s.w, s.h, e);
   assert.ok(near(dealt(o), d * 0.25, 1e-3)); assert.equal(dealt(p), 0, 'one more, not a chain');

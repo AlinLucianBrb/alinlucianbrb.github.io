@@ -92,8 +92,17 @@ export function attack(w, hero, e, scale = 1, rate = 1, as = null, stats = null)
   if (scorch && total > 0 && w.rng.combat.next() < scorch.scorch * rate) inflict(w, hero, e, 'burn', total / rate);
   /* Older on-hit effects from hero data (the archived Frost Mage's slow). */
   const ap = hero.def.applies;
-  if (ap) for (const id in ap) applyEffect(e, id, { t: s[ap[id]] }, hero);
+  if (ap) for (const id in ap) { applyEffect(e, id, { t: s[ap[id]] }, hero); if (id === 'chill') chillFreeze(w, hero, e, total / rate, rate); }
   return total;
+}
+
+/* Permafrost: a hit that chills (cold only: the Cold Mage's bolts, the Lunar Druid's beams, frost totems; not the plain
+   'slow' of other damage) has the hero's permafrost chance to freeze the enemy as well, for a normal freeze of that hit (inflict).
+   rate < 1: a beam's sliver, its chance per second. Call it right after the chill. */
+export function chillFreeze(w, hero, e, hit, rate = 1) {
+  const s = hero && hero.s;
+  if (!s || !(s.permafrost > 0) || e.dead) return;
+  if (w.rng.combat.next() < Math.min(1, s.permafrost) * rate) inflict(w, hero, e, 'freeze', hit);
 }
 
 /* Kills an enemy that is not a boss and has less than `share` of its life left (Archangel, Inquisitor). The rest of its

@@ -21,7 +21,7 @@ export const EFFECT_STATS = {
   /* match relics (js/content/match-relics.js) */
   wildfire:   { label: 'Burn spread on death', pct: false, text: v => 'A burning enemy that dies sets ' + Math.round(v) + ' enemies close by on fire' },
   conductor:  { label: 'Fire blast on shocked enemies', pct: true, text: v => 'Fire hits on shocked enemies explode for ' + p(v) + ' of the hit around them' },
-  permafrost: { label: 'Longer freezes', pct: true, text: v => "Your heroes' freezes last " + p(v) + ' longer' },
+  permafrost: { label: 'Chilling hits freeze', pct: true, text: v => 'Chilling hits have a ' + p(v) + ' chance to freeze the enemy' },
   rot:        { label: 'Endless poison on corrupted enemies', pct: false, text: () => 'Your poison never runs out on a corrupted enemy' },
   cruel:      { label: 'Damage per ailment', pct: true, text: v => '+' + p(v) + ' damage for each different ailment on the enemy (bleed, burn, chill, shock, poison, corruption)' },
   hexMark:    { label: 'Hex mark', pct: true, text: v => 'The first of your heroes to hit an enemy marks it and deals ' + p(v) + ' less to it; your other heroes deal ' + p(v) + ' more' },

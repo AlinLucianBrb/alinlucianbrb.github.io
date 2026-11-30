@@ -13,7 +13,7 @@ export const PROJECTILES = {
       const dx = e.x - p.x, dy = e.y - p.y, len = Math.hypot(dx, dy), step = (p.speed || BOLT_SPEED) * dt;
       if (len) { p.dx = dx / len; p.dy = dy / len; }
       if (len <= step + 6) {
-        p.slowed = !!(e.fx && e.fx.chill);   /* before this hit, which may slow it too */
+        p.slowed = !!(e.fx && (e.fx.chill || e.fx.slow));   /* before this hit, which may slow it too */
         g.attack(p.owner, e, p.scale, 1, p.as || null);
         boltHit(g, p, e);
         return false;

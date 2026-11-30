@@ -44,7 +44,7 @@ export const MATCH_RELICS = [
   /* Damage types: for teams built around one element or ailment. */
   R('Spreading flames', 'Damage types', 'icon_talent_fire', [fx('wildfire', 2)], { needs: ['burn'] }),
   R('Conductor', 'Damage types', 'icon_talent_lightning', [fx('conductor', 0.3)], { needs: ['fire', 'shock'] }),
-  R('Permafrost', 'Damage types', 'icon_talent_cold', [fx('permafrost', 0.5)], { needs: ['freeze'] }),
+  R('Permafrost', 'Damage types', 'icon_talent_cold', [fx('permafrost', 0.15)], { needs: ['chill'] }),
   R('Rot', 'Damage types', 'icon_talent_toxins', [fx('rot', 1, ['toxic'])], { needs: ['poison', 'corruption'] }),
   R('Thunderhead', 'Damage types', legacy('Thunderhead'), [fx('thunder', 0.25)], { needs: ['shock'] }),
   /* Debuffs. */
