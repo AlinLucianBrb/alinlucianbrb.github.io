@@ -193,7 +193,7 @@ registerBehavior('chain', {
     if (!ready(t, dt)) return;
     let cur = pickTarget(g, t, t.s.range);
     if (!cur) return;
-    const seen = new Set(), jr2 = (t.s.range * 0.8) ** 2, jumps = Math.round(t.s.jumps), mult = strike(g, t);
+    const seen = new Set(), jr2 = (t.s.range * 0.8) ** 2, jumps = Math.round(t.s.jumps), mult = strike(g, t, cur);
     g.fx?.shot?.(t, Math.atan2(cur.y - t.y, cur.x - t.x));   /* the screen plays the hero's attack */
     let px = t.x, py = t.y, d = mult, from = t;   /* d scales the hit: 15% weaker each jump */
     for (let j = 0; j <= jumps && cur; j++) {

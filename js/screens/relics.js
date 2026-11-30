@@ -42,9 +42,9 @@ function card(e) {
   else if (e.all) foot.append(el('small', 'rbwho', e.kind === 'boon' ? 'Everyone in the match' : 'Your whole team'));
   else if (e.heroes.length === HEROES.length) foot.append(el('small', 'rbwho', 'Every hero'));
   else for (const id of e.heroes) { const f = spriteImg(heroPortrait(id), 'pix rbhero'); bindTip(f, () => ({ title: heroName(id), lines: ['Helps the ' + heroName(id) + ' and its forms'] })); foot.append(f); }
-  for (const t of e.types) { const i = spriteImg('icon_dmg_' + t, 'pix rbtype'); bindTip(i, () => ({ title: DAMAGE_LABEL[t] + ' damage', lines: [e.kind === 'legendary' ? 'Offered when a hero deals ' + DAMAGE_LABEL[t] + ' damage' : 'About ' + DAMAGE_LABEL[t] + ' damage'] })); foot.append(i); }
+  for (const t of e.types) { const i = spriteImg('icon_dmg_' + t, 'pix rbtype'); bindTip(i, () => ({ title: DAMAGE_LABEL[t] + ' damage', lines: ['About ' + DAMAGE_LABEL[t] + ' damage'] })); foot.append(i); }
   c.append(foot);
-  bindTip(c, () => ({ title: e.name, color: k.color, lines: [{ text: k.label, color: k.color }, e.desc, ...(e.bad ? [{ text: e.bad, color: '#ff9d8a' }] : []),
+  bindTip(c, () => ({ title: e.name, color: k.color, lines: [{ text: k.label, color: k.color }, e.desc, ...(e.bad ? [{ text: e.bad, color: '#ff9d8a' }] : []), ...(e.offered ? [{ text: e.offered + '.', color: '#e8d9b0' }] : []),
     ...(e.kind === 'relic' ? [{ text: 'Shown at Common. ' + RARITIES.slice(1).map(r => r.name + ' ×' + r.mult).join(', ') + '.', color: '#ab9f8a' }] : []),
     { text: k.about, color: '#ab9f8a' }] }));
   return c;

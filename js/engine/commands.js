@@ -5,6 +5,7 @@
 import { HEROES, RARITIES, COLS, ROWS, T, evolvedDef, nextStep, HERO_LEVELS, HERO_COST, PAY_FOR_HEROES } from '../content/data.js';
 import { pathChoice, pathDef, startPreview, endPreview } from './preview.js';
 import { affected } from './stats.js';
+import { kitOf } from '../content/hero-kits.js';
 import { levelMods } from './levels.js';
 import { recalc, startWave, statsFor, endRun } from './world.js';
 import { shopCommands } from './shop.js';
@@ -32,8 +33,8 @@ const playerOf = (w, c) => w.players[c.p | 0];
 /* Does a relic do anything for this player's heroes? Economy and gate relics always do. A hero relic must touch one of the
    heroes ON THE MAP (with none placed yet: the lineup), as it plays: a form takes priority, so an evolved hero, or one with
    a path chosen, counts only as that form; a basic hero with no path counts as itself and every form it could become.
-   Relics limited to some heroes (r.lineup) also need one of them there; r.needs: hero tags the heroes must have between
-   them (every one; Conductor: fire and lightning); r.forms: one of these forms (Swarm, Alpha: the Summoner). */
+   Relics limited to some heroes (r.lineup) also need one of them there; r.needs: what the heroes must have between
+   them (every one): tags or kit words, js/content/hero-kits.js (Conductor: fire and shock; Pestilence: dot); r.forms: one of these forms (Swarm, Alpha: the Summoner). */
 export function relicFits(r, p, w = null) {
   const mine = w ? w.heroes.filter(h => (h.owner || 0) === p.i) : [];
   const heroes = mine.length ? mine.map(h => ({ id: h.base.id, h })) : p.lineup.map(id => ({ id, h: null }));
@@ -48,7 +49,7 @@ export function relicFits(r, p, w = null) {
     if (!path) defs.push(base);
     for (const c of forms) defs.push(evolvedDef(base, c));
   }
-  if (r.needs && !r.needs.every(t => defs.some(d => (d.tags || []).includes(t)))) return false;
+  if (r.needs && !r.needs.every(t => defs.some(d => kitOf(d).has(t)))) return false;   /* tags and kit: js/content/hero-kits.js */
   if (r.forms && !defs.some(d => r.forms.includes(d.form))) return false;
   const a = affected(r, 1, defs.map((def, k) => ({ type: k, def })));
   return !!(a.global || a.types.size);

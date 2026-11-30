@@ -25,6 +25,7 @@ js/content/                WHAT the game contains (plain data, no logic)
   upgrades.js              the level-30 upgrades: two per form, basic attack or ultimate
   unlocks.js               what each act unlocks (the server's copy is generated from it)
   data.js                  heroes (and archived ones for later), energy defaults, attributes, relics (now gear bonuses), rarities, levels
+  hero-kits.js             what each hero and form does with its own kit (burns, bleeds, freezes, fires bolts...): relics with `needs` follow it
   match-relics.js          the 30 Legendary relics (no rarity), the relic price, and the odds of rarities and Legendary relics
   previews.js              what each evolution path shows before level 15 (the form previews)
   items.js                 items that drop after matches (one slot per hero)
@@ -226,7 +227,7 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
   - Talent ids start with `t6_`; `supabase-update.sql` refunds points spent in any older tree.
 - **Timed buffs:** Frenzy and Rally are buffs on the hero (`h.buffs`, added with `w.addBuff`). They are modifiers that last a few seconds; getting the same buff again refreshes it instead of stacking. The hero panel lists them as "Buff", and a coloured ring shows around the hero while one is active.
 - Talents, items, evolutions and relics are all modifiers, so they stack, and the hero panel shows where each bonus comes from. Bonuses from the same source are shown as one line whatever their rarity (a Common and a Rare Sharpened rounds: "+15% · Sharpened rounds ×2"), and the relic strip shows one chip per relic with the copies added together. All talent nodes count as one source, so each stat has a single "Talents" line (for example "+16% · Talents ×3").
-- **Match relics** (since v0.88): each offer is a stat relic from `data.js` (`RELICS`, the same ones that are item bonuses) at a rarity, and copies add up; or, about 1 offer in 100, a **Legendary relic** (`MATCH_RELICS` in `match-relics.js`): 27 rules for the player's own heroes, with no rarity and never twice. Some are only offered when your heroes fit (fire, cold, lightning, toxic + shadow, fire + lightning). Stat relics are plain numbers only (Split bolt is the one exception): the old rule relics (`gearOnly`: Executioner, Momentum, Thunderhead...) are only item bonuses, and the retired ones (`RETIRED` in `data.js`: First blood, Giant slayer, Shatter, Trophy hunter, Tempo, Dark pact, Blasphemy, Holy water) are never offered and never rolled on new items, but keep working on the items that have them (`ITEM_BONUSES` in `items.js`).
+- **Match relics** (since v0.88): each offer is a stat relic from `data.js` (`RELICS`, the same ones that are item bonuses) at a rarity, and copies add up; or, about 1 offer in 100, a **Legendary relic** (`MATCH_RELICS` in `match-relics.js`): 27 rules for the player's own heroes, with no rarity and never twice. Some are only offered when your heroes fit (`needs`: what their kits do, `hero-kits.js`: burn, freeze, shock, poison + corruption, fire + shock, ailments, damage over time). Stat relics are plain numbers only (Split bolt is the one exception): the old rule relics (`gearOnly`: Executioner, Momentum, Thunderhead...) are only item bonuses, and the retired ones (`RETIRED` in `data.js`: First blood, Giant slayer, Shatter, Trophy hunter, Tempo, Dark pact, Blasphemy, Holy water) are never offered and never rolled on new items, but keep working on the items that have them (`ITEM_BONUSES` in `items.js`).
 - **Relic rarities** are whole multiples of the Common version: Uncommon 2×, Rare 3×, Epic 4×. Relics are written at Common strength in `data.js`. Odds: Common 55, Uncommon 28, Rare 13, Epic 4, Legendary 1 (weights, `relicTier`); relic luck raises the rarer ones.
 - **Relic strength:** relics are 15% of their earlier values (`RELIC_POWER` in `data.js`, one number to tune them all), for example Sharpened rounds +3.75% damage per Common. Exceptions: **Prospector** is a 25% chance (per Common) of +2 gold per kill; chances add up, and past 100% it rolls again (200% is a sure +4, 250% is +4 and a 50% chance of +2 more). **Compound interest** keeps its full strength (5% up to 60 gold per Common), **Tax collector** is half its old value (+25% wave gold), **Reinforced gate** gives whole lives (1, 2, 2, 3), and **Split bolt** is a 15% chance per Common of hitting one more target.
 - **Relic prices:** 48 gold, then 12 more for each one bought (48, 60, 72...), with no cap (`RELIC_PRICE`). Merchant talents make them cheaper.
@@ -245,6 +246,26 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## Relics go to the heroes they help (Nov 30, v0.94.0)
+- Checked every relic by playing each hero and form with and without it. Fixes:
+  - **Rhythm** now builds up for the **Shaman**: his chain lightning now passes on which enemy it hits first.
+  - The **Summoner's imps** and the **Totemist's totems** take the basic-attack relics: they hit with the bonus of the
+    basic attack that made them (Rhythm, Steady aim, and Battery's minus). `basicK` on the hero, set in `basicAttack`.
+  - **Cruel Streak** counts **bleed** too.
+- New `js/content/hero-kits.js`: what each hero and form does with its own kit (the effects it puts on enemies, and
+  `multishot` for the attacks that use the targets stat). A relic's `needs` now reads tags and kit words, so it is offered
+  only when the heroes on the map (an evolved hero or one with a path counts only as that form; a basic hero with no path as
+  every form it could become) have them:
+  - Cruel Streak: heroes that cause ailments; Pestilence and Embers: damage over time;
+  - Spreading flames: burn; Permafrost: freeze (no longer the Lunar Druid); Thunderhead: shock; Conductor: fire damage and
+    shock; Rot: poison and corruption; Split bolt: the attacks that can hit more targets (Mage forms, the base Druid, Priest
+    and Warlock, the Gospel). Spreading flames and Conductor now work for any hero that burns or deals fire damage (the
+    Totemist's flame totem).
+  - The minion relics already followed the path (a Totemist gets them, an Earthcaller does not); now tested.
+- The relic book lists only those heroes and says what a relic needs in its tooltip ("Offered when your heroes ...").
+- Tests: `tests/hero-kits.test.mjs` plays every form and checks its kit against what it really does.
+- Rules changed: ENGINE_VERSION 50. SQL unchanged.
 
 ## Relic book (Nov 30, v0.93.0)
 - New screen, **Relic book** (menu dock, between Talents and Achievements): every relic a player can get in a match and the

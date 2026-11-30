@@ -4,7 +4,8 @@
    them turn up more often, like the rarer rarities (relicTier).
    name, group (for the list in the README), icon (assets/<icon>.png), mods(k): what it gives, k = its strength (1, or less with
    the Fine taste match effect), desc(k): what it does in one sentence.
-   needs: hero tags the player's heroes must have between them (every one); forms: only for these forms; excludes: relics it
+   needs: what the player's heroes must have between them (every one): their tags or kit words (js/content/hero-kits.js:
+   burn, shock, ailment, dot...); forms: only for these forms; excludes: relics it
    cannot be taken with. Relics for some heroes only are offered when the player has them (relicFits, commands.js).
    What the effect stats do: js/engine/procs.js, world.js, ultimates.js, effects.js. */
 import { EFFECT_STATS, GLOBAL_EFFECTS } from './effect-stats.js';
@@ -41,16 +42,16 @@ const legacy = name => 'relic_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_')
 
 export const MATCH_RELICS = [
   /* Damage types: for teams built around one element or ailment. */
-  R('Spreading flames', 'Damage types', 'icon_talent_fire', [fx('wildfire', 2, ['fire'])], { needs: ['fire'] }),
-  R('Conductor', 'Damage types', 'icon_talent_lightning', [fx('conductor', 0.3, ['fire'])], { needs: ['fire', 'lightning'] }),
-  R('Permafrost', 'Damage types', 'icon_talent_cold', [fx('permafrost', 0.5)], { needs: ['cold'] }),
-  R('Rot', 'Damage types', 'icon_talent_toxins', [fx('rot', 1, ['toxic'])], { needs: ['toxic', 'shadow'] }),
-  R('Thunderhead', 'Damage types', legacy('Thunderhead'), [fx('thunder', 0.25)], { needs: ['lightning'] }),
+  R('Spreading flames', 'Damage types', 'icon_talent_fire', [fx('wildfire', 2)], { needs: ['burn'] }),
+  R('Conductor', 'Damage types', 'icon_talent_lightning', [fx('conductor', 0.3)], { needs: ['fire', 'shock'] }),
+  R('Permafrost', 'Damage types', 'icon_talent_cold', [fx('permafrost', 0.5)], { needs: ['freeze'] }),
+  R('Rot', 'Damage types', 'icon_talent_toxins', [fx('rot', 1, ['toxic'])], { needs: ['poison', 'corruption'] }),
+  R('Thunderhead', 'Damage types', legacy('Thunderhead'), [fx('thunder', 0.25)], { needs: ['shock'] }),
   /* Debuffs. */
-  R('Cruel Streak', 'Debuffs', 'icon_dmg_shadow', [fx('cruel', 0.04)]),
+  R('Cruel Streak', 'Debuffs', 'icon_dmg_shadow', [fx('cruel', 0.04)], { needs: ['ailment'] }),
   R('Hex Mark', 'Debuffs', 'icon_dmg_holy', [fx('hexMark', 0.12)]),
-  R('Pestilence', 'Debuffs', legacy('Plague'), [fx('pestilence', 2)]),
-  R('Embers', 'Debuffs', 'icon_dmg_fire', [fx('embers', 1)]),
+  R('Pestilence', 'Debuffs', legacy('Plague'), [fx('pestilence', 2)], { needs: ['dot'] }),
+  R('Embers', 'Debuffs', 'icon_dmg_fire', [fx('embers', 1)], { needs: ['dot'] }),
   /* Crits and hits. */
   R('Chain reaction', 'Crits and hits', legacy('Chain reaction'), [fx('chainHit', 0.25)]),
   R('Momentum', 'Crits and hits', legacy('Momentum'), [fx('momentum', 0.01)]),

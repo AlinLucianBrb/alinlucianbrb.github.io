@@ -21,6 +21,7 @@ import { HEROES, STAGES, stageDef } from '../../js/content/data.js';
 import { MATCH_RELICS } from '../../js/content/match-relics.js';
 import { playedDef } from './gear.mjs';
 import { affected } from '../../js/engine/stats.js';
+import { kitOf } from '../../js/content/hero-kits.js';
 import { skillJobs } from './skill.mjs';
 
 export const LINEUPS = {
@@ -59,7 +60,7 @@ export function formTeams() {
 export function relicApplies(rel, team) {
   if (rel.lineup && !rel.lineup.some(id => team.heroes.includes(id))) return false;
   const defs = team.heroes.map((id, k) => playedDef(id, team.forms[k]));
-  if (rel.needs && !rel.needs.every(t => defs.some(d => d.tags.includes(t)))) return false;
+  if (rel.needs && !rel.needs.every(t => defs.some(d => kitOf(d).has(t)))) return false;   /* as relicFits (commands.js) */
   if (rel.forms && !rel.forms.some(f => team.forms.includes(f))) return false;
   const a = affected(rel, 1, defs.map((def, k) => ({ type: k, def })));
   return a.global || a.types.size > 0;

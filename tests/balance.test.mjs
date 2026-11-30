@@ -58,9 +58,9 @@ test('every match relic is tested on teams it does something for, each with a no
     assert.ok(mine.length > 0, rel.name);
     for (const j of mine) assert.ok(jobs.some(b => !b.relic && b.team === j.team && b.seed === j.seed), rel.name + ' twin');
   }
-  /* the offers' rules hold: Conductor goes to fire and lightning teams, Thunderhead to lightning teams */
+  /* the offers' rules hold: Conductor goes to teams with fire damage and shock, Thunderhead to teams that shock */
   const cond = MATCH_RELICS.find(r => r.name === 'Conductor'), thunder = MATCH_RELICS.find(r => r.name === 'Thunderhead');
-  assert.ok(relicTeams(cond).every(t => relicApplies(cond, t) && t.forms.some(f => /fire|alchemist|infernalist|heretic/.test(f))));
+  assert.ok(relicTeams(cond).every(t => relicApplies(cond, t) && t.forms.some(f => /fire|alchemist|infernalist|heretic|totemist/.test(f))));
   assert.ok(relicTeams(thunder).length && relicTeams(thunder).every(t => relicApplies(thunder, t)));
   assert.ok(jobs.every(j => !j.relic || j.opts.startRelics.length === 1), 'one copy: a match relic has no duplicates');
 });

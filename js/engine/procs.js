@@ -3,6 +3,7 @@
    (a chain, a splash...) never cause more of them. */
 import { PROC, EFFECT_KEYS } from '../content/effect-stats.js';
 import { T } from '../content/data.js';
+import { KIT_GROUPS } from '../content/hero-kits.js';
 import { EFFECTS, applyEffect } from './effects.js';
 import { gainEnergy } from './ultimates.js';
 import { nearest, around } from './upgrades.js';
@@ -14,7 +15,7 @@ export function extra(f) { busy = true; try { f(); } finally { busy = false; } }
 
 /* Your other heroes within `reach` tiles (Lone wolf: 3). */
 const within = (w, h, reach) => { let n = 0; for (const o of w.heroes) if (o !== h && o.id !== h.id && !o.echoOf && (o.owner || 0) === (h.owner || 0) && Math.max(Math.abs(o.cx - h.cx), Math.abs(o.cy - h.cy)) <= reach) n++; return n; };
-const AILMENT_IDS = ['burn', 'chill', 'shock', 'poison', 'corruption'];
+const AILMENT_IDS = KIT_GROUPS.ailment;   /* Cruel Streak: bleed, burn, chill, shock, poison, corruption */
 const beside = (w, h) => { let n = 0; for (const o of w.heroes) if (o !== h && o.id !== h.id && (o.owner || 0) === (h.owner || 0) && Math.max(Math.abs(o.cx - h.cx), Math.abs(o.cy - h.cy)) === 1) n++; return n; };
 const held = e => { if (!e.fx) return false; for (const id in e.fx) { const d = EFFECTS[id]; if (d.kind === 'slow' || d.kind === 'freeze' || d.speedMult) return true; } return false; };
 

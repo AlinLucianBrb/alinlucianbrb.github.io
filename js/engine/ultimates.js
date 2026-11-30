@@ -75,6 +75,7 @@ function basicAttack(w, h, target) {
   }
   if (s.steady > 0) k *= 1 + s.steady * Math.min(PROC.steadyMost, root.still || 0);   /* Steady aim: waves without moving */
   w.basicNow = h; h.projMark = w.projs.length;
+  root.basicK = k;   /* what minions made by basic attacks hit with (the Summoner's imps, the Totemist's totems) */
   return k;
 }
 /* After an attack (behaviors.js charge): the projectiles it fired are the basic attack's. */
