@@ -106,11 +106,11 @@ test('wave and auto-start', () => {
   assert.equal(w2.phase, 'wave', 'auto-start begins the wave after 3 seconds');
 });
 
-test('relic shop: 48 gold, then 12 more each; three different relics, stat relics at a rarity or Legendary; choosing applies the relic', () => {
+test('relic shop: 48 gold, then dearer each time; three different relics, stat relics at a rarity or Legendary; choosing applies the relic', () => {
   const w = richWorld();
   assert.equal(w.relicCost(), 48);
   assert.ok(apply(w, { type: 'buyRelic' }).ok);
-  assert.equal(w.relicCost(), 60, 'each relic costs 12 more than the one before'); assert.equal(w.picking, true);
+  assert.equal(w.relicCost(), 62, 'the second: (48 + 12) x 1.04'); assert.equal(w.picking, true);
   assert.equal(new Set(w.pick.offers.map(o => o.relic.name)).size, 3);
   assert.ok(w.pick.offers.every(o => (o.relic.match ? o.ri === 0 : o.ri >= 0 && o.ri < RARITIES.length)), 'a stat relic at a rarity, or a Legendary one (no rarity)');
   assert.equal(step(w), false, 'the game waits while a relic is being chosen');

@@ -247,6 +247,18 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Relics get much dearer; gold relics stop paying for themselves late (Nov 30, v0.97.0)
+- Two played matches (2-1 and 5-5, all talents) ended with 135+ relics and 47k / 211k gold unspent; in 2-1 about 78% of all
+  gold came from gold relics (Compound interest, Prospector, Tax collector). Stacking them was the safest plan.
+- A relic now costs **4% more** than the last one on top of the old +12: 48, 62, 78, 94... about 630 for the 20th, 1300 for
+  the 30th, 4600 for the 50th (before: 288, 408, 648). `RELIC_PRICE.growth` and `relicPrice` in
+  `js/content/match-relics.js`. Merchant talents, Hoarder, rerolls and Bounty Board follow the price as before.
+- Gold relics pay a fixed amount, so early copies still pay back in a few waves, but late ones never do: a Compound interest
+  bought as the 40th relic (about 2500 gold) needs 40+ waves to repay its 60 a wave.
+- Bot check on 5-5 (Hunter, Shaman, Warlock, average bot, 3 seeds): about half as many relics (36-44 instead of 64-111);
+  always taking gold relics now does worst (dies at waves 38-39) where before it did best.
+- Rules changed: ENGINE_VERSION 53. SQL unchanged.
+
 ## Every element causes its ailment (Nov 30, v0.96.0)
 - New rule: every hit that carries an element can cause its ailment, **5%** of the time, **25% on a critical hit**: fire
   burns, cold chills, lightning shocks, toxic poisons, shadow corrupts. Only the part of the hit of that element counts (a

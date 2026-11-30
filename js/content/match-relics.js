@@ -12,8 +12,11 @@ import { EFFECT_STATS, GLOBAL_EFFECTS } from './effect-stats.js';
 import { RELICS, rarityWeights } from './data.js';
 import { SOURCES } from './sources.js';
 
-/* The price of a player's next relic: first, then `more` for each one bought (as before v0.81; Merchant talents make it cheaper). */
-export const RELIC_PRICE = { first: 48, more: 12 };
+/* The price of a player's next relic: (first + more x bought) x (1 + growth)^bought (Merchant talents make it cheaper).
+   Since Nov 30 (v0.97) it grows by 4% a relic on top of the 12, so late relics cost far more (relic 30 about 1300, 50 about
+   4600, 70 about 13800) and gold relics, which pay a fixed amount, stop paying for themselves as the match goes on. */
+export const RELIC_PRICE = { first: 48, more: 12, growth: 0.04 };
+export const relicPrice = n => (RELIC_PRICE.first + RELIC_PRICE.more * n) * Math.pow(1 + RELIC_PRICE.growth, n);
 /* Legendary relics: their colour, and their weight next to the rarities' (Common 55, Uncommon 28, Rare 13, Epic 4). Relic luck
    multiplies it by (1 + luck) once per step above Common, as for the rarities: with no luck about 1 offer in 100. */
 export const LEGENDARY_RELIC = { name: 'Legendary', weight: 1, color: SOURCES.legendary.color };

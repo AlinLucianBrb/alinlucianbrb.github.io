@@ -41,11 +41,12 @@ test('27 Legendary relics: each says what it does, has an icon, and gives stats 
   assert.equal(relicDef('Spreading flames').match, true); assert.ok(relicDef('Keen edge') && !relicDef('Keen edge').match, 'the old ones are still known (gear)');
 });
 
-test('the price: 48, then 12 more for each one bought, with no cap', () => {
+test('the price: 48, then 12 more and 4% more for each one bought, with no cap', () => {
   const w = richWorld(), p = w.players[0];
   const prices = []; for (let i = 0; i < 4; i++) { prices.push(w.relicCost()); apply(w, { type: 'buyRelic' }); apply(w, { type: 'choose', index: 0 }); }
-  assert.deepEqual(prices, [48, 60, 72, 84]);
-  p.relicsBought = 12; assert.equal(w.relicCost(), RELIC_PRICE.first + RELIC_PRICE.more * 12);
+  assert.deepEqual(prices, [48, 62, 78, 94]);
+  p.relicsBought = 12; assert.equal(w.relicCost(), Math.round((RELIC_PRICE.first + RELIC_PRICE.more * 12) * 1.04 ** 12));
+  p.relicsBought = 50; assert.ok(w.relicCost() > 4000, 'late relics cost thousands');
   assert.ok(apply(w, { type: 'buyRelic' }).ok, 'still for sale');
 });
 
