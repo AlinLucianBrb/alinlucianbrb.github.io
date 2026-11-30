@@ -1,6 +1,7 @@
 import { POISON_POOL } from './ultimates.js';
 import { lasting } from './effects.js';
 import { upgradeOf, boltHit } from './upgrades.js';
+import { relicOf } from './legend-perks.js';
 /* Projectile types. A projectile has update(g, p, dt) -> false when finished, and optional onEnd(g, p). How it looks is decided by the renderer. */
 export const BOLT_SPEED = 380;   /* pixels per second */
 export const PROJECTILES = {
@@ -29,7 +30,7 @@ export const PROJECTILES = {
       for (const e of g.enemies) {
         if (e.dead || p.hit.has(e)) continue;
         const ex = e.x - p.x, ey = e.y - p.y;
-        if (ex * ex + ey * ey <= (e.def.radius + 10 * (p.wide || 1)) ** 2) { p.hit.add(e); g.attack(p.owner, e, p.scale); }   /* wide: Lance of heaven */
+        if (ex * ex + ey * ey <= (e.def.radius + 10) ** 2) { p.hit.add(e); g.attack(p.owner, e, p.scale); }
       }
       if (p.dist < p.max) return true;
       if (p.back || !upgradeOf(p.owner, 'commander_attack')) return false;
@@ -66,7 +67,7 @@ export const PROJECTILES = {
       for (const e of g.enemies) {
         if (e.dead || p.hitT.has(e)) continue;
         const ex = e.x - p.x, ey = e.y - p.y;
-        if (ex * ex + ey * ey <= 256) { p.hitT.set(e, 0.4); g.attack(o, e, p.scale); }
+        if (ex * ex + ey * ey <= 256) { p.hitT.set(e, p.rehit || 0.4); g.attack(o, e, p.scale); }
       }
       return true;
     }
@@ -105,8 +106,9 @@ PROJECTILES.flask = {
     return false;
   }
 };
+const brewOf = owner => relicOf(owner, 'toxicologist');   /* Potent brew: a bigger puddle, stronger poison */
 const newZone = (type, owner, x, y) => (type === 'poisonpool'
-  ? { type, owner, x, y, r: POISON_POOL.radius, t: lasting(owner, POISON_POOL.seconds), next: 0, every: POISON_POOL.every }
+  ? { type, owner, x, y, r: POISON_POOL.radius * (brewOf(owner) ? brewOf(owner).wider : 1), t: lasting(owner, POISON_POOL.seconds), next: 0, every: POISON_POOL.every, ...(brewOf(owner) ? { brew: brewOf(owner).poison } : {}) }
   : { type, owner, x, y, r: 30, t: 5 });
 
 export function updateProjectiles(g, dt) {

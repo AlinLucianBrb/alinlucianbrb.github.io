@@ -106,7 +106,7 @@ export function updateEnemies(g, dt) {
     tickHold(e, dt, CC);
     e.d += e.speed * tickEffects(g, e, dt) * dt;
     /* A barricade (zones.js) stops enemies that reach it; enemies already past it keep going. */
-    if (g.zones) for (const z of g.zones) if (z.type === 'barrier' && before <= z.d && e.d > z.d) { e.d = z.d; if (z.hold) applyEffect(e, 'bulwark', { t: z.hold }, z.owner); }   /* Bulwark: held enemies take more */
+    if (g.zones) for (const z of g.zones) if (z.type === 'barrier' && before <= z.d && e.d > z.d) { e.d = z.d; if (z.stun && !(z.held ||= []).includes(e)) z.held.push(e); }   /* Bulwark: remembers who it held */
     const i = e.d / T;
     if (i >= end && LEAK_GUARDS.some(f => f(g, e))) { pathPos(g.path, e.d / T, e); continue; }   /* turned back (Sanctuary) */
     if (i >= end) { e.dead = true; e.escaped = true; g.ev.emit('escape', { enemy: e }); continue; }

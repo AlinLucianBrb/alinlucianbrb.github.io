@@ -14,6 +14,7 @@ import { upgradeOf, around } from './upgrades.js';
 import { relicOf } from './legend-perks.js';
 
 export const AURA = { added: 0.5, bless: 0.6, curse: 1, ripple: 0.35 };
+const CHOIR_MODS = c => [{ stat: 'speed', type: 'inc', value: c.speed }, { stat: 'castSpeed', type: 'inc', value: c.speed }];
 
 /* The hero's stats for a pulse: its own, with flat added damage at AURA.added. Cached until its stats change. */
 export function auraStats(t) {
@@ -24,7 +25,7 @@ export function auraStats(t) {
   }
   return t._aura;
 }
-export const auraRadius = t => t.s.range * (t.auraBoost && t.auraBoost.t > 0 ? t.auraBoost.radius : 1) * (1 + (t.choir || 0));   /* choir: Choir's widening */
+export const auraRadius = t => t.s.range * (t.auraBoost && t.auraBoost.t > 0 ? t.auraBoost.radius : 1) * (1 + (t.widen || 0));   /* widen: Choir, Dark covenant (ultimate relics) */
 
 registerBehavior('aura', {
   update(g, t, dt) {
@@ -38,21 +39,20 @@ registerBehavior('aura', {
     if (t.pulse > 0) t.pulse = Math.max(0, t.pulse - dt);
     if (!ready(t, dt)) return;
     rearm(t);
-    const choir = relicOf(t, 'incantation');   /* Choir: wider for each other hero inside, and it slows */
-    if (choir) { const r0 = t.s.range * (t.auraBoost && t.auraBoost.t > 0 ? t.auraBoost.radius : 1); t.choir = choir.wider * g.heroes.filter(o => o !== t && (o.x - t.x) ** 2 + (o.y - t.y) ** 2 <= r0 * r0).length; }
+    const choir = relicOf(t, 'incantation'), cov = relicOf(t, 'occult');   /* Choir: wider, faster; Dark covenant: wider, a stronger Hex */
+    t.widen = (choir || cov || { wider: 0 }).wider;
     const a = t.def.aura || {}, r = auraRadius(t), r2 = r * r, hymn = upgradeOf(t, 'incantation_attack'), wither = upgradeOf(t, 'occult_attack');
-    if (a.bless) for (const o of g.heroes) if ((o.x - t.x) ** 2 + (o.y - t.y) ** 2 <= r2) { g.addBuff(o, a.bless.id, a.bless.name, a.bless.mods, AURA.bless, t); if (hymn) g.addBuff(o, 'hymn2', hymn.name, hymn.mods, AURA.bless, t); }
+    if (a.bless) for (const o of g.heroes) if ((o.x - t.x) ** 2 + (o.y - t.y) ** 2 <= r2) { g.addBuff(o, a.bless.id, a.bless.name, a.bless.mods, AURA.bless, t); if (hymn) g.addBuff(o, 'hymn2', hymn.name, hymn.mods, AURA.bless, t); if (choir) g.addBuff(o, 'choir', choir.name, CHOIR_MODS(choir), AURA.bless, t); }
     let first = null;
     for (const e of g.enemies) if (!e.dead && (e.x - t.x) ** 2 + (e.y - t.y) ** 2 <= r2) { first = e; break; }
     t.pulse = AURA.ripple;
     if (!first) return;
     const mult = strike(g, t, first), k = (mult || 1) * (t.auraBoost ? t.auraBoost.damage : 1), s = auraStats(t);
-    const more = 0, r3 = auraRadius(t) ** 2;   /* the ultimate may have just widened it */
+    const more = cov ? cov.hex : 0, r3 = auraRadius(t) ** 2;   /* the ultimate may have just widened it */
     for (const e of g.enemies) {
       if (e.dead || (e.x - t.x) ** 2 + (e.y - t.y) ** 2 > r3) continue;
       if (a.curse) applyEffect(e, a.curse, { t: AURA.curse, src: t, ...(more ? { more } : {}), ...(wither ? { resDown: wither.resDown } : {}) }, t);
       if (t.auraCurse) applyEffect(e, t.auraCurse.id, { t: AURA.curse, src: t }, t);
-      if (choir) applyEffect(e, 'hushed', { t: AURA.curse }, t);
       if (s.damage > 0 && !a.harmless) g.attack(t, e, k, 1, null, s);   /* the Occult's aura only curses */
     }
     charge(g, t);

@@ -46,11 +46,10 @@ registerBehavior('lance', {
     if (mult !== 0) {
       const twin = upgradeOf(t, 'archangel_attack');   /* Twin lances: one more, at another enemy */
       const list = twin ? [...pickTargets(g, t, t.s.range, twin.lances)] : [tg];
-      const heaven = relicOf(t, 'archangel'), big = heaven && (t.lanceN = (t.lanceN || 0) + 1) % heaven.every === 0;   /* Lance of heaven */
       for (const e of list) {
         const len = Math.hypot(e.x - t.x, e.y - t.y) || 1;
         g.projs.push({ type: 'lance', owner: t, x: t.x, y: t.y - 8, dx: (e.x - t.x) / len, dy: (e.y - t.y + 8) / len, dist: 0, max: t.s.range + 30,
-          hit: new Set(), scale: mult * (big ? heaven.scale : 1), color: look(t, mult * (big ? heaven.scale : 1)), ...(big ? { wide: heaven.width, size: 2 } : {}) });
+          hit: new Set(), scale: mult, color: look(t, mult) });
       }
     }
     charge(g, t);
@@ -60,13 +59,13 @@ registerBehavior('lance', {
 export const JUDGEMENT = { scale: 8, execute: 0.25, show: 0.5 };
 registerUltimate('judgement', { name: 'Judgement', desc: 'A giant blade falls on the toughest enemy in range for {8}. A non-boss left under 25% life dies.', damageMult: 1,
   onFire(w, h) {
-    const u = upgradeOf(h, 'archangel_ult');   /* Last judgement: falls again after a kill */
+    const u = upgradeOf(h, 'archangel_ult'), wrath = relicOf(h, 'archangel');   /* Last judgement: falls again after a kill; Wrath of heaven: harder */
     for (let k = 0; k <= (u ? u.again : 0); k++) {
       const tg = pickStrongest(w, h, h.s.range);
       if (!tg) return;
       w.zones.push({ type: 'judgement', owner: h, x: tg.x, y: tg.y, r: 26, t: JUDGEMENT.show, life: JUDGEMENT.show });
-      w.attack(h, tg, JUDGEMENT.scale);
-      execute(w, h, tg, JUDGEMENT.execute);
+      w.attack(h, tg, JUDGEMENT.scale * (wrath ? wrath.scale : 1));
+      execute(w, h, tg, wrath ? wrath.execute : JUDGEMENT.execute);
       if (!tg.dead) return;
     }
   } });
@@ -85,9 +84,10 @@ registerBehavior('psalm', {
     rearm(t);
     if (mult !== 0) for (const tg of list) g.projs.push({ type: 'bolt', owner: t, target: tg, x: t.x, y: t.y, scale: mult, color: look(t, mult),
       size: mult > 1 ? 8 : 5, look: t.def.projLook || 'orb', speed: t.def.projSpeed || 0, dx: 1, dy: 0 });
-    const r2 = PSALM.radius * PSALM.radius, lift = upgradeOf(t, 'gospel_attack'), rev = upgradeOf(t, 'gospel_passive');
+    const sermon = relicOf(t, 'gospel'), r = PSALM.radius * (sermon ? sermon.wider : 1);   /* Sermon: more energy, further */
+    const r2 = r * r, lift = upgradeOf(t, 'gospel_attack'), rev = upgradeOf(t, 'gospel_passive');
     for (const o of g.heroes) if (o !== t && (o.x - t.x) ** 2 + (o.y - t.y) ** 2 <= r2) {
-      gainEnergy(o, PSALM.energy);
+      gainEnergy(o, PSALM.energy * (sermon ? sermon.energy : 1));
       if (lift) g.addBuff(o, 'psalm', lift.name, lift.mods, lift.seconds, t);
       if (rev) { g.addBuff(o, REVELATION, rev.name, [], rev.seconds, t); o.buffs.find(b => b.id === REVELATION).more = rev.revelation; }   /* Revelation: synergy.js */
     }
@@ -97,8 +97,7 @@ registerBehavior('psalm', {
 /* Sanctuary: once per wave, the first enemy (not a boss) that would reach the gate is turned back to the entrance. */
 LEAK_GUARDS.push((g, e) => {
   if (e.def.boss) return false;
-  const times = x => (relicOf(x, 'gospel') || { sanctuary: 1 }).sanctuary;   /* Miracle: twice a wave */
-  const h = g.heroes.find(x => x.def.sanctuary && (x.sanctuaryWave !== g.wave || (x.sanctuaryN || 0) < times(x)));
+  const h = g.heroes.find(x => x.def.sanctuary && (x.sanctuaryWave !== g.wave || (x.sanctuaryN || 0) < 1));
   if (!h) return false;
   if (h.sanctuaryWave !== g.wave) { h.sanctuaryWave = g.wave; h.sanctuaryN = 0; }
   h.sanctuaryN++; e.d = 0;
@@ -115,7 +114,7 @@ registerUltimate('conversion', { name: 'Conversion', desc: 'The toughest enemy i
       let tg = null;
       for (const e of w.enemies) if (!e.dead && !e.def.boss && !isShielded(e) && (e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= r2 && (!tg || e.hp > tg.hp)) tg = e;
       if (!tg) return;
-      w.projs.push({ type: 'spirit', owner: h, enemy: tg.type, d: tg.d, x: tg.x, y: tg.y, t: lasting(h, CONVERSION.seconds) * (relicOf(h, 'gospel') || { times: 1 }).times, next: 0 });   /* Miracle: twice as long */
+      w.projs.push({ type: 'spirit', owner: h, enemy: tg.type, d: tg.d, x: tg.x, y: tg.y, t: lasting(h, CONVERSION.seconds), next: 0 });
       w.hit(h, tg, tg.hp, 'holy');
     }
   } });

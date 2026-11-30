@@ -112,13 +112,9 @@ registerBehavior('launch', {
     if (!tg) return;
     const mult = strike(g, t, tg);
     if (mult === 0) { rearm(t); charge(g, t); return; }
-    const ang = Math.atan2(tg.y - t.y, tg.x - t.x), rain = relicOf(t, 'commander');   /* Sword rain: every few throws, a fan of swords */
-    const fan = rain && (t.throwN = (t.throwN || 0) + 1) % rain.every === 0 ? rain.swords : 1;
-    for (let k = 0; k < fan; k++) {
-      const a = ang + (k - (fan - 1) / 2) * (rain ? rain.spread : 0);
-      g.projs.push({ type: 'sword', owner: t, x: t.x, y: t.y, dx: Math.cos(a), dy: Math.sin(a), dist: 0, max: t.s.range + 20,
-        hit: new Set(), scale: mult, color: look(t, mult) });
-    }
+    const a = Math.atan2(tg.y - t.y, tg.x - t.x);
+    g.projs.push({ type: 'sword', owner: t, x: t.x, y: t.y, dx: Math.cos(a), dy: Math.sin(a), dist: 0, max: t.s.range + 20,
+      hit: new Set(), scale: mult, color: look(t, mult) });
     rearm(t); charge(g, t);
   }
 });
@@ -293,7 +289,7 @@ registerBehavior('wolf', {
     const w = (t.wolf ||= { x: t.x + 14, y: t.y + 10, face: 1, bite: 0 });
     if (t.rage > 0) t.rage = Math.max(0, t.rage - dt);
     if (w.bite > 0) w.bite = Math.max(0, w.bite - dt);
-    const big = t.rage > 0, reach = WOLF.reach * (big || relicOf(t, 'animalic') ? 2 : 1), tg = pickTarget(g, t, t.s.range);
+    const big = t.rage > 0, reach = WOLF.reach * (big ? 2 : 1), tg = pickTarget(g, t, t.s.range);
     const gx = tg ? tg.x : t.x + 14, gy = tg ? tg.y : t.y + 10, dx = gx - w.x, dy = gy - w.y, dist = Math.hypot(dx, dy);
     const stop = tg ? reach * 0.6 : 1;
     if (dist > stop) { const step = Math.min(dist - stop, WOLF.speed * (big ? WOLF.rageSpeed : 1) * dt); w.x += dx / dist * step; w.y += dy / dist * step; }
@@ -304,7 +300,7 @@ registerBehavior('wolf', {
     const mult = strike(g, t, tg), ms = t.ms || t.s;
     t.cd = t.s.cooldown / (rateOf(t) * (t.s.minionSpeed || 1));
     if (mult === 0) { charge(g, t); return; }
-    const ang = Math.atan2(tg.y - w.y, tg.x - w.x), half = WOLF.arc * Math.PI / 360, r2 = (reach + 6) ** 2, dmg = mult * (big ? 2 : 1), scent = upgradeOf(t, 'animalic_attack');
+    const ang = Math.atan2(tg.y - w.y, tg.x - w.x), half = WOLF.arc * Math.PI / 360, r2 = (reach + 6) ** 2, dmg = mult * (big ? (relicOf(t, 'animalic') || { bite: 2 }).bite : 1), scent = upgradeOf(t, 'animalic_attack');
     for (const e of g.enemies) {
       if (e.dead) continue;
       const ex = e.x - w.x, ey = e.y - w.y;

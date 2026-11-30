@@ -229,7 +229,7 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Relic rarities** are whole multiples of the Common version: Uncommon 2×, Rare 3×, Epic 4×. Relics are written at Common strength in `data.js`. Odds: Common 55, Uncommon 28, Rare 13, Epic 4, Legendary 1 (weights, `relicTier`); relic luck raises the rarer ones.
 - **Relic strength:** relics are 15% of their earlier values (`RELIC_POWER` in `data.js`, one number to tune them all), for example Sharpened rounds +3.75% damage per Common. Exceptions: **Prospector** is a 25% chance (per Common) of +2 gold per kill; chances add up, and past 100% it rolls again (200% is a sure +4, 250% is +4 and a 50% chance of +2 more). **Compound interest** keeps its full strength (5% up to 60 gold per Common), **Tax collector** is half its old value (+25% wave gold), **Reinforced gate** gives whole lives (1, 2, 2, 3), and **Split bolt** is a 15% chance per Common of hitting one more target.
 - **Relic prices:** 48 gold, then 12 more for each one bought (48, 60, 72...), with no cap (`RELIC_PRICE`). Merchant talents make them cheaper.
-- **Ultimate relics** (`js/content/legendaries.js`, since v0.89): after the first boss wave that is not the last (wave 28 of a 55-wave level; in endless, the first boss once a hero has evolved) each player picks one, free and once per match, from one card per evolved form it has on the map. The id is the form's id (`p.legendary`); `statsFor` puts it on that player's hero of that form (`h.urelic`), and the attack or ultimate asks `relicOf(hero, form)` where its effect happens. Kindling, Frostbreak and Ambush use the passives' shapes (`vs`/`more`, `full`, in `synergy.js`), Venom blades and Toxic darts `extraStack`, Serrated edge plain stats (`mods`).
+- **Ultimate relics** (`js/content/legendaries.js`, since v0.89): after the first boss wave that is not the last (wave 28 of a 55-wave level; in endless, the first boss once a hero has evolved) each player picks one, free and once per match, from one card per evolved form it has on the map. The id is the form's id (`p.legendary`); `statsFor` puts it on that player's hero of that form (`h.urelic`), and the attack or ultimate asks `relicOf(hero, form)` where its effect happens. Since v0.92 each one pushes its form's role (`role`: damage, support or control); none uses the passives' shapes any more.
 - **Rerolls and banishes:** rerolls are free while the Relics talents give you some, then cost a quarter of the relic's price (a quarter more each time; Merchant talents make them cheaper). Banishes come only from the Relics talents; without any, the button is not shown. The relic picker shows each offer as a card in its rarity's colour, with the relic's icon big above its name, and the odds under the cards.
 
 ## Changes from the design notes (Nov 10)
@@ -244,6 +244,26 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## Ultimate relics push each form's role (Nov 30, v0.92.0)
+- The 27 ultimate relics are redone from the spec ("Ultimate relics spec.docx"): each makes its evolved form better at its
+  role. Damage forms hit much harder, support forms buff more and further, control forms hold enemies longer.
+- **Damage (16):** Rampage (Frenzy +100% damage, 2 s longer), Killing ring (arrows in the Ricochet ring deal double), Razor
+  wind (Spinning blade hits twice as often, +50%), Ignition (Inferno also hits each enemy for 3 bolts), Overcharge (the storm
+  strikes twice as often), Thousand cuts (4 clone strikes), Potent brew (puddle twice as big, double poison), Unstable oil
+  (unchanged), Alpha wolf (Enrage twice as long, triple bites), Full moon (Moonfall double damage, 50% wider), Wrath of heaven
+  (Judgement double damage, kills under 40%), Demon pact (twice as long, cleaves 50% harder), Meteor shower (unchanged),
+  Zealotry (Heresy +100%, or +150% paid), Final verdict (unchanged), Black swarm (locusts poison three times as hard, twice
+  as wide).
+- **Support (5):** Battle standard (Rally twice as far, +20% attack speed), Choir (aura 50% wider, +30% attack and cast speed
+  inside), Sermon (Psalms give 6 energy, twice as far), Dark covenant (Hex +40% damage taken, aura 30% wider), Spirit totems
+  (heroes within 2 tiles of a totem get +15% damage and attack speed).
+- **Control (6):** Bulwark (enemies held by the Barricade stay stunned 1.5 s after), Snare traps (root 3 s, no extra damage),
+  Long winter (Blizzard freezes 2.5 s, slowed 3 s after), Brambles (root 2 s), Impale (Spear throw stuns twice as long, pushed
+  enemies slowed 50% for 3 s), Quake (Tectonic shift stuns 1.5 s). The usual limit on how long one enemy can be held applies.
+- Gone with the old effects: the Choir slow and the Bulwark curse (effects.js), the Quake zone, the Lance of heaven width,
+  and the ultimate relic parts of `passiveMult`/`extraStacks` and the Heretic's flail.
+- Rules changed: ENGINE_VERSION 49 (replays from v0.91 no longer play back). SQL unchanged.
 
 ## Each source has its own colour and label (Nov 30, v0.91.0)
 - New `js/content/sources.js`: one label and colour for each kind of reward. Stat relics keep their rarity colours and are

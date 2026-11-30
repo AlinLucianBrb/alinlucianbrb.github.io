@@ -53,11 +53,10 @@ export const DOOM = { seconds: 4, blast: 50, share: 0.1 };
 registerUltimate('doom', { active: h => !!(h.auraCurse && h.auraCurse.t > 0), name: 'Doom', desc: 'For {t:4} Hexed enemies take +50% more damage; any that die explode in shadow, hitting enemies around them.', damageMult: 1,
   onFire(w, h) { h.auraCurse = { id: 'doom', t: lasting(h, DOOM.seconds) }; } });
 EFFECT_HOOKS.death.doom = (w, e, f) => {
-  const src = f.src || e.last, u = upgradeOf(src, 'occult_ult'), hexes = relicOf(src, 'occult');
+  const src = f.src || e.last, u = upgradeOf(src, 'occult_ult');
   for (const o of w.enemies) {
     if (o === e || o.dead || !near(o, e, DOOM.blast)) continue;
     if (u) applyEffect(o, 'doom', { t: u.seconds, src }, src);   /* Spreading doom: before the blast, so a death by it counts */
-    if (hexes) applyEffect(o, 'hex', { t: hexes.seconds, src }, src);   /* Spreading hex (ultimate relic) */
     w.dot(src, o, e.max * DOOM.share, 'shadow');
   }
   w.ev.emit('explode', { zone: { x: e.x, y: e.y } });
@@ -133,7 +132,8 @@ function updateDemon(g, t, dt, ms) {
   if (Math.abs(dx) > 2) d.face = dx < 0 ? -1 : 1;
   if ((d.cd -= dt) > 0 || !tg || dist > DEMON.reach) return;
   d.cd = DEMON.every / (ms.castSpeed || 1); d.cleave = 0.2;
-  for (const e of g.enemies) if (!e.dead && near(e, d, DEMON.reach)) g.attack(t, e, DEMON.scale, 1, null, ms);
+  const pact = relicOf(t, 'summoner');   /* Demon pact: cleaves harder */
+  for (const e of g.enemies) if (!e.dead && near(e, d, DEMON.reach)) g.attack(t, e, DEMON.scale * (pact ? pact.cleave : 1), 1, null, ms);
   g.fx?.slash(d.x, d.y, Math.atan2(dy, dx), Math.PI / 2, DEMON.reach, 0.2, '#ff5a3a');
 }
 registerUltimate('demongate', { active: h => !!h.demon, name: 'Demon gate', desc: 'A Greater Demon steps out for {t:8} and cleaves the enemies around it.', damageMult: 1,

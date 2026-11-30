@@ -8,12 +8,13 @@ import { ultRelicIcon } from '../js/game/sprites.js';
 import { createWorld, step, recalc, startWave } from '../js/engine/world.js';
 import { apply } from '../js/engine/commands.js';
 import { applyEffect } from '../js/engine/effects.js';
-import { passiveMult, extraStacks } from '../js/engine/synergy.js';
+import { ZONES } from '../js/engine/zones.js';
+import { shove } from '../js/engine/kits/paladin.js';
 import { openLegendaries } from '../js/engine/legendaries.js';
 import { openVote } from '../js/engine/match-effects.js';
 import { exportLog, resume } from '../js/engine/replay.js';
 import { hashWorld } from '../js/engine/hash.js';
-import { richWorld, place, enemyAt, withTemp } from './helpers.mjs';
+import { richWorld, place, enemyAt, withTemp, nearestPathD } from './helpers.mjs';
 
 const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
 const FORMS = HEROES.flatMap(h => h.evolutions[0].choices.map(c => ({ hero: h.id, form: c.id })));
@@ -90,27 +91,68 @@ test('another form, or another player\'s hero of that form, plays without it', (
   for (const h of w.heroes) evolveTo(w, h, 'firemage'); w.players[0].legendary = 'firemage'; recalc(w); assert.ok(w.heroes[0].urelic && !w.heroes[1].urelic);
 });
 
-test('Kindling, Frostbreak, Ambush: more damage against burning, frozen or untouched enemies', () => {
-  const ratio = (form, prep) => { const s = setup(form), n = setup(form, null), a = s.at(), b = n.at(); prep(a); prep(b); return passiveMult(s.h, a) / passiveMult(n.h, b); };
-  assert.ok(near(ratio('firemage', e => applyEffect(e, 'burn', { t: 4, dps: 1 })), 1.5)); assert.ok(near(ratio('firemage', () => {}), 1));
-  assert.ok(near(ratio('coldmage', e => applyEffect(e, 'freeze', { t: 4 })), 3)); assert.ok(near(ratio('coldmage', () => {}), 1));
-  assert.ok(near(ratio('assassin', () => {}), 2)); assert.ok(near(ratio('assassin', e => { e.hp = e.max * 0.9; }), 1));
+/* Fires the hero's ultimate at an enemy `dx` px away (no spread on hits). */
+function ult(form, id, dx = 30) {
+  const s = setup(form, id); s.h.s = { ...s.h.s, spread: 0 }; const e = s.at(dx);
+  s.h.energy = s.h.s.energyMax; s.w.attackMult(s.h, e); return { ...s, e };
+}
+const buff = (h, id) => (h.buffs || []).find(b => b.id === id);
+/* An enemy standing still on the path at the point closest to the hero (stepping the world keeps it there). */
+const onPath = s => { const p = nearestPathD(s.w, s.h.x, s.h.y); const e = enemyAt(s.w, 0, 0, p.d); s.h.s = { ...s.h.s, range: Math.max(s.h.s.range, p.dist + 40) }; return e; };
+const steps = (w, n, until) => { for (let k = 0; k < n && !(until && until()); k++) step(w); };
+
+test('damage forms: Rampage, Overcharge, Alpha wolf, Full moon, Razor wind, Demon pact hit harder or more often', () => {
+  const fr = id => buff(ult('berserker', id).h, 'frenzy');
+  assert.equal(fr('berserker').mods[0].value, 1); assert.ok(near(fr('berserker').t - fr(null).t, 2)); assert.equal(fr(null).mods[0].value, 0.5);
+  const storm = id => ult('lightningmage', id).w.zones.find(z => z.type === 'storm');
+  assert.ok(near(storm(null).every / storm('lightningmage').every, 2)); assert.ok(near(storm('lightningmage').t, storm(null).t));
+  assert.ok(near(ult('animalic', 'animalic').h.rage / ult('animalic', null).h.rage, 2));
+  const moon = id => ult('lunar', id).w.zones.find(z => z.type === 'moonfall');
+  assert.ok(near(moon('lunar').scale / moon(null).scale, 2)); assert.ok(near(moon('lunar').r / moon(null).r, 1.5));
+  const orbit = id => ult('boomeranger', id).w.projs.find(p => p.type === 'orbit');
+  assert.ok(near(orbit('boomeranger').scale / orbit(null).scale, 1.5)); assert.ok(near(orbit(null).rehit / orbit('boomeranger').rehit, 2));
+  assert.ok(near(ult('summoner', 'summoner').h.demon.t / ult('summoner', null).h.demon.t, 2));
 });
 
-test('Venom blades, Toxic darts: every poison adds one more stack; Serrated edge: boomerangs always bleed', () => {
-  for (const form of ['toxicologist', 'witchdoctor']) { const s = setup(form), n = setup(form, null); assert.equal(extraStacks(s.h, s.at(), 'poison') - extraStacks(n.h, n.at(), 'poison'), 1, form); }
-  assert.ok(setup('boomeranger').h.s.bleedChance >= 1); assert.ok(setup('boomeranger', null).h.s.bleedChance < 1);
+test('damage forms: Thousand cuts, Wrath of heaven, Ignition deal more; Zealotry makes Heresy stronger; Potent brew', () => {
+  const dealt = (form, id) => { const s = ult(form, id); return s.e.max - s.e.hp; };
+  assert.ok(near(dealt('assassin', 'assassin') / dealt('assassin', null), 2, 1e-3));
+  assert.ok(near(dealt('archangel', 'archangel') / dealt('archangel', null), 2, 1e-3));
+  assert.ok(dealt('firemage', 'firemage') > 0); assert.equal(dealt('firemage', null), 0);
+  const heresy = id => buff(ult('heretic', id).h, 'heresy').mods[0].value;   /* it pays a life: the paid value */
+  assert.equal(heresy('heretic'), 1.5); assert.equal(heresy(null), 1);
+  const pool = id => { const s = ult('toxicologist', id); steps(s.w, 300, () => s.w.zones.some(z => z.type === 'poisonpool')); return s.w.zones.find(z => z.type === 'poisonpool'); };
+  const a = pool('toxicologist'), b = pool(null); assert.ok(near(a.r / b.r, 2)); assert.equal(a.brew, 2); assert.equal(b.brew, undefined);
 });
 
-test('Martyr: the flail grows 6% per life lost instead of 3%', () => {
-  const hit = id => { const s = setup('heretic', id); s.h.s = { ...s.h.s, spread: 0 }; s.w.livesStart = 20; s.w.lives = 10; const e = s.at(), b = e.hp; s.w.attack(s.h, e); return b - e.hp; };
-  assert.ok(near(hit('heretic') / hit(null), 1.6 / 1.3, 1e-3));
+test('support forms: Battle standard reaches further and adds speed; Choir and Dark covenant widen the aura; Dark covenant hexes harder', () => {
+  const rally = id => { const s = setup('commander', id), o = s.at(300); s.w.heroes.push({ ...s.h, id: 999, x: s.h.x + 300, y: s.h.y, buffs: [] }); const far = s.w.heroes.at(-1);
+    s.h.energy = s.h.s.energyMax; s.w.attackMult(s.h, o); return { me: buff(s.h, 'rally'), far: buff(far, 'rally') }; };
+  const r = rally('commander'), n = rally(null);
+  assert.ok(r.far && !n.far); assert.ok(r.me.mods.some(m => m.stat === 'speed') && !n.me.mods.some(m => m.stat === 'speed'));
+  for (const [form, wider] of [['incantation', 0.5], ['occult', 0.3]]) { const s = setup(form); s.at(20); steps(s.w, 120, () => s.h.widen > 0); assert.ok(near(s.h.widen, wider), form); }
+  const hex = id => { const s = setup('occult', id), e = onPath(s); steps(s.w, 120, () => e.fx && e.fx.hex); return e.fx.hex.more || 0; };
+  assert.ok(near(hex('occult'), 0.15)); assert.equal(hex(null), 0);
+  const choir = id => { const s = setup('incantation', id); s.at(20); steps(s.w, 120, () => buff(s.h, 'hymn')); return buff(s.h, 'choir'); };
+  assert.ok(choir('incantation') && !choir(null));
 });
 
-test('Overcharge and Demon pact: the storm and the Greater Demon last twice as long', () => {
-  const ult = (form, id) => { const s = setup(form, id), e = s.at(30); s.h.energy = s.h.s.energyMax; s.w.attackMult(s.h, e); return s; };
-  const storm = id => ult('lightningmage', id).w.zones.find(z => z.type === 'storm').t; assert.ok(near(storm('lightningmage') / storm(null), 2));
-  const demon = id => ult('summoner', id).h.demon.t; assert.ok(near(demon('summoner') / demon(null), 2));
+test('support forms: Spirit totems bless the heroes near them', () => {
+  const spirit = id => { const s = setup('totemist', id); onPath(s); steps(s.w, 900, () => buff(s.h, 'spirit')); return buff(s.h, 'spirit'); };
+  const b = spirit('totemist'); assert.ok(b && b.mods.some(m => m.stat === 'damage') && b.mods.some(m => m.stat === 'speed')); assert.equal(spirit(null), undefined);
+});
+
+test('control forms: Bulwark, Long winter, Snare traps, Impale and Quake hold enemies longer', () => {
+  const s = setup('sentinel'), e = s.at(20), z = { type: 'barrier', owner: s.h, x: e.x, y: e.y, t: 0.01, stun: LEGENDARIES.sentinel.stun, held: [e] };
+  ZONES.barrier.update(s.w, z, 0.1); assert.ok(e.fx && e.fx.stun && near(e.fx.stun.t, 1.5));
+  const cold = id => ult('coldmage', id).e.fx;
+  assert.ok(near(cold('coldmage').freeze.t, 2.5)); assert.ok(near(cold('coldmage').chill.t, 5.5)); assert.ok(near(cold(null).freeze.t, 1)); assert.ok(!cold(null).chill);
+  const traps = id => ult('hunter', id).w.zones.filter(z => z.type === 'trap');
+  assert.ok(traps('hunter').every(z => z.root === 3)); assert.ok(traps(null).every(z => !z.root)); assert.equal(traps('hunter')[0].scale, traps(null)[0].scale);
+  const shoved = id => { const s = setup('crusader', id), e = enemyAt(s.w, 0, 0, s.w.path.length * 32 * 0.5); shove(s.w, s.h, e, null); return e.fx || {}; };
+  assert.ok(shoved('crusader').chill); assert.ok(!shoved(null).chill);
+  const quake = id => ult('earthcaller', id).e.fx || {};
+  assert.ok(quake('earthcaller').stun); assert.ok(!quake(null).stun);
 });
 
 test('matches with each ultimate relic replay exactly, and a match can be resumed while choosing', () => {

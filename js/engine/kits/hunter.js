@@ -38,12 +38,7 @@ registerBehavior('line', {
     if (ring) loose(g, t, ring.x, ring.y, mult);
     else {
       const n = targetCount(g, t), list = n > 1 ? [...pickTargets(g, t, t.s.range, n)] : [first];
-      const split = relicOf(t, 'marksman'), fan = split && (t.shotN = (t.shotN || 0) + 1) % split.every === 0;   /* Split arrow */
-      for (const tg of list) {
-        if (!fan) { loose(g, t, tg.x, tg.y, mult); continue; }
-        const ang = Math.atan2(tg.y - t.y, tg.x - t.x);
-        for (let k = 0; k < split.arrows; k++) { const a = ang + (k - (split.arrows - 1) / 2) * split.spread; loose(g, t, t.x + Math.cos(a) * 100, t.y + Math.sin(a) * 100, mult); }
-      }
+      for (const tg of list) loose(g, t, tg.x, tg.y, mult);
     }
     const aim = ring || first;
     g.fx?.shot?.(t, Math.atan2(aim.y - t.y, aim.x - t.x));
@@ -81,7 +76,7 @@ PROJECTILES.line = {
           const last = p.hitT.get(e);
           if (last !== undefined && p.age - last < RING.rehit) continue;
           p.hitT.set(e, p.age);
-          g.attack(p.owner, e, p.scale);
+          g.attack(p.owner, e, p.scale * (relicOf(p.owner, 'marksman') || { scale: 1 }).scale);   /* Killing ring */
         } else {
           if (p.hit.has(e)) continue;
           p.hit.add(e);

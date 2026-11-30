@@ -51,6 +51,7 @@ ZONES.trap = {
 /* Sentinel's barricade: blocks the path at progress d (see updateEnemies in enemies.js) until it runs out. */
 ZONES.barrier = { update(g, z, dt) {
   if ((z.t -= dt) > 0) return true;
+  if (z.stun) for (const e of z.held || []) if (!e.dead) applyEffect(e, 'stun', { t: z.stun }, z.owner);   /* Bulwark */
   if (z.burst) {   /* Shattering wall */
     for (const e of around(g, z.x, z.y, z.burst.radius)) g.attack(z.owner, e, z.burst.scale);
     g.ev.emit('explode', { zone: z });
@@ -70,7 +71,7 @@ ZONES.poisonpool = {
     if (z.next <= 0) {
       z.next += z.every;
       const r2 = z.r * z.r;
-      for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) inflict(g, z.owner, e, 'poison', z.owner.s.damage);
+      for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) inflict(g, z.owner, e, 'poison', z.owner.s.damage * (z.brew || 1));
     }
     return z.t > 0;
   }
@@ -129,7 +130,7 @@ ZONES.moonfall = {
   update(g, z, dt) {
     if ((z.t -= dt) > 0) return true;
     const r2 = z.r * z.r;
-    for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) { g.attack(z.owner, e, z.scale); if (z.freeze && !e.dead) applyEffect(e, 'freeze', { t: z.freeze }, z.owner); }   /* Full moon */
+    for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) g.attack(z.owner, e, z.scale);
     g.ev.emit('moonfall', { zone: z });
     return false;
   }

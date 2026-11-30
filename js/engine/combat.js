@@ -57,8 +57,8 @@ export function attack(w, hero, e, scale = 1, rate = 1, as = null, stats = null)
   if (s.fxOn) scale *= damageBonus(w, hero, e, s, rate === 1);
   const basic = rate === 1 && w.basicNow === hero;   /* a basic attack's hit (ultimates.js basicAttack) */
   e.struck = true;   /* it has been hit by an attack (the Opening Volley relic counts the first) */
-  if (hero.def.bloodPrice) scale *= 1 + (hero.urelic && hero.urelic.form === 'heretic' ? hero.urelic.per : hero.def.bloodPrice) * Math.max(0, (w.livesStart || 0) - w.lives);   /* Martyr: more per life */
-  if (e.fx || hero.buffs || hero.urelic) scale *= passiveMult(hero, e);   /* the level-30 passive: more against enemies with a debuff (synergy.js) */
+  if (hero.def.bloodPrice) scale *= 1 + hero.def.bloodPrice * Math.max(0, (w.livesStart || 0) - w.lives);
+  if (e.fx || hero.buffs) scale *= passiveMult(hero, e);   /* the level-30 passive: more against enemies with a debuff (synergy.js) */
   for (const t of DAMAGE_TYPES) raw[t] = (s[t + 'Damage'] || 0) * scale;
   /* Damage between a min and a max: each hit rolls within spread of the damage stat (one roll, on the combat stream). */
   let base = s.damage * scale * (DAMAGE_ROLL.on && s.spread > 0 ? 1 + s.spread * (2 * w.rng.combat.next() - 1) : 1);

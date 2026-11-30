@@ -81,7 +81,8 @@ PROJECTILES.swarm = {
     pathPos(g.path, p.d / T, p);
     if ((p.next -= dt) <= 0) {
       p.next = LOCUSTS.every;
-      for (const e of g.enemies) if (!e.dead && near(e, p, LOCUSTS.reach)) inflict(g, p.owner, e, 'poison', p.owner.s.damage * LOCUSTS.scale);
+      const black = relicOf(p.owner, 'witchdoctor');   /* Black swarm: wider, and harder */
+      for (const e of g.enemies) if (!e.dead && near(e, p, LOCUSTS.reach * (black ? black.wider : 1))) inflict(g, p.owner, e, 'poison', p.owner.s.damage * LOCUSTS.scale * (black ? black.poison : 1));
     }
     return true;
   }
@@ -122,7 +123,7 @@ registerBehavior('totems', {
         const turn = Array.from({ length: n }, (_, i) => TOTEM.kinds[(from + i) % n]);
         const kind = turn.find(k => !mine.some(z => z.kind === k)) || turn[0];
         t.lastTotem = TOTEM.kinds.indexOf(kind);
-        g.zones.push({ type: 'totem', owner: t, kind, cx: spot.cx, cy: spot.cy, x: (spot.cx + 0.5) * T, y: (spot.cy + 0.5) * T, t: lasting(t, TOTEM.life) * (relicOf(t, 'totemist') || { times: 1 }).times, cd: 0.2, blocks: true, flash: 0 });   /* Ancient totems: twice as long */
+        g.zones.push({ type: 'totem', owner: t, kind, cx: spot.cx, cy: spot.cy, x: (spot.cx + 0.5) * T, y: (spot.cy + 0.5) * T, t: lasting(t, TOTEM.life), cd: 0.2, blocks: true, flash: 0 });
       }
     }
     charge(g, t);
@@ -138,6 +139,11 @@ ZONES.totem = {
     }
     if (z.flash > 0) z.flash = Math.max(0, z.flash - dt);
     if (z.surge > 0 && (z.surgeT -= dt) <= 0) surgePulse(g, z);
+    const spirit = relicOf(z.owner, 'totemist');   /* Spirit totems: the heroes around a totem get its blessing */
+    if (spirit && (z.blessT = (z.blessT || 0) - dt) <= 0) {
+      z.blessT = SPIRIT.every;
+      for (const o of g.heroes) if (near(o, z, spirit.radius * T)) g.addBuff(o, 'spirit', spirit.name, spirit.bless, SPIRIT.seconds, z.owner);
+    }
     if ((z.cd -= dt) > 0) return true;
     const h = z.owner, ms = h.ms || h.s, rate = ms.castSpeed || 1, k = TOTEM[z.kind];
     z.cd = k.every / rate / (z.fast > 0 ? 1 + (upgradeOf(h, 'totemist_ult') || { faster: 0 }).faster : 1);
@@ -168,12 +174,12 @@ function surgePulse(g, z) {
   z.surge--; z.surgeT = SURGE.gap; z.flash = 0.3;
   g.fx?.slash(z.x, z.y, 0, Math.PI, SURGE.radius, 0.3, 'rgba(122,208,224,.35)');
 }
+const SPIRIT = { every: 0.25, seconds: 0.6 };   /* Spirit totems: refreshed while a hero stays near */
 registerUltimate('surge', { name: 'Totem surge', desc: 'Every totem stands its full time again and pulses 3 times around itself, {4} each.', damageMult: 1,
   onFire(w, h) {
     for (const z of w.zones) {
       if (z.type !== 'totem' || z.owner !== h || z.t <= 0) continue;
-      const old = relicOf(h, 'totemist');   /* Ancient totems */
-      z.t = lasting(h, TOTEM.life) * (old ? old.times : 1); z.surge = old ? old.pulses : SURGE.pulses;
+      z.t = lasting(h, TOTEM.life); z.surge = SURGE.pulses;
       const u = upgradeOf(h, 'totemist_ult'); if (u) z.fast = lasting(h, u.seconds);   /* Overcharge */
       surgePulse(w, z);
     }
@@ -216,12 +222,14 @@ export const TECTONIC = { scale: 2, knock: 2.25 * T };   /* knockbacks 50% stron
 registerUltimate('tectonic', { name: 'Tectonic shift', desc: 'The ground heaves: every enemy on the map takes {2} and is pushed back 2.25 tiles.', damageMult: 1,
   onFire(w, h) {
     heave(w, h);
-    const quake = relicOf(h, 'earthcaller');   /* Quake: a second heave a moment later */
-    if (quake) w.zones.push({ type: 'quake', owner: h, x: h.x, y: h.y, r: 0, t: quake.delay });
   } });
 function heave(w, h) {
-  const slow = upgradeOf(h, 'earthcaller_ult');
-  for (const e of [...w.enemies]) { if (e.dead) continue; w.attack(h, e, TECTONIC.scale); knockback(w, e, TECTONIC.knock); if (slow && !e.dead) applyEffect(e, 'chill', { t: slow.seconds }, h); }
+  const slow = upgradeOf(h, 'earthcaller_ult'), quake = relicOf(h, 'earthcaller');   /* Quake: it also stuns */
+  for (const e of [...w.enemies]) {
+    if (e.dead) continue;
+    w.attack(h, e, TECTONIC.scale); knockback(w, e, TECTONIC.knock);
+    if (slow && !e.dead) applyEffect(e, 'chill', { t: slow.seconds }, h);
+    if (quake && !e.dead) applyEffect(e, 'stun', { t: quake.stun }, h);
+  }
   w.ev.emit('tectonic', { hero: h });
 }
-ZONES.quake = { update(g, z, dt) { if ((z.t -= dt) > 0) return true; heave(g, z.owner); return false; } };

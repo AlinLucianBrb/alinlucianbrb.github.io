@@ -33,11 +33,6 @@ export function passiveMult(hero, e) {
     if (p.per) { let n = 0; for (const id of p.per) n += stacksOf(e, id); if (n) k *= 1 + Math.min(p.max || Infinity, p.perStack * n); }
     if (p.distinct) { const n = distinctDebuffs(e); if (n) k *= 1 + p.distinct * n; }
   }
-  const u = hero.urelic;   /* an ultimate relic with the same shapes (js/content/legendaries.js): Kindling, Frostbreak, Ambush */
-  if (u) {
-    if (u.vs && e.fx && hasAny(e, u.vs)) k *= 1 + u.more;
-    if (u.full && e.hp >= e.max) k *= 1 + u.full;
-  }
   if (hero.buffs && e.fx) {
     const r = hero.buffs.find(b => b.id === REVELATION && b.t > 0);
     if (r && distinctDebuffs(e) > 0) k *= 1 + r.more;
@@ -49,6 +44,6 @@ export function ailmentMult(hero, e, id) {
   return b && b.ailment === id && hasAny(e, b.vs) ? b.mult : 1;
 }
 export function extraStacks(hero, e, id) {
-  const x = passiveOf(hero)?.extraStack, r = hero && hero.urelic && hero.urelic.extraStack;   /* Venom blades, Toxic darts: always */
-  return (x && x.ailment === id && hasAny(e, x.vs) ? x.n || 1 : 0) + (r && r.ailment === id && (!r.vs || hasAny(e, r.vs)) ? 1 : 0);
+  const x = passiveOf(hero)?.extraStack;
+  return x && x.ailment === id && hasAny(e, x.vs) ? x.n || 1 : 0;
 }

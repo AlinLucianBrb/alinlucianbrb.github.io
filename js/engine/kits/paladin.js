@@ -30,9 +30,10 @@ registerUltimate('heresy', { buff: 'heresy', name: 'Heresy', desc: 'Every hero o
   onFire(w, h) {
     const pay = w.lives > HERESY.minLives && (h.heresyPaid || 0) < HERESY.maxPaid;
     if (pay) { w.lives -= 1; h.heresyPaid = (h.heresyPaid || 0) + 1; }
-    const creed = upgradeOf(h, 'heretic_ult');
+    const creed = upgradeOf(h, 'heretic_ult'), zeal = relicOf(h, 'heretic');   /* Zealotry: a stronger Heresy */
+    const mods = zeal ? [{ stat: 'damage', type: 'more', value: pay ? zeal.paid : zeal.more }] : pay ? HERESY.paid : HERESY.mods;
     for (const o of w.heroes) {
-      w.addBuff(o, 'heresy', pay ? 'Heresy (paid)' : 'Heresy', pay ? HERESY.paid : HERESY.mods, HERESY.seconds, h);
+      w.addBuff(o, 'heresy', pay ? 'Heresy (paid)' : 'Heresy', mods, HERESY.seconds, h);
       if (creed) o.buffs.find(b => b.id === 'heresy').scorch = creed.chance;   /* Burning creed: any hit can burn (combat.js) */
     }
     w.ev.emit('heresy', { hero: h, paid: pay });
@@ -136,7 +137,9 @@ export function shove(g, h, e, pinned) {
   g.attack(h, e, SPEAR.scale * Math.max(SPEAR.floor, f) * (wall && pinned ? pinned.times : 1));
   if (e.dead) return;
   knockback(g, e, (wall ? room : want) / boss);
-  if (wall && f < 1) applyEffect(e, 'stun', { t: SPEAR.stun * (1 - f) }, h);
+  const impale = relicOf(h, 'crusader');   /* Impale: longer stuns, and the pushed ones are slowed */
+  if (wall && f < 1) applyEffect(e, 'stun', { t: SPEAR.stun * (1 - f) * (impale ? impale.stun : 1) }, h);
+  if (impale && !e.dead) applyEffect(e, 'chill', { t: impale.slow }, h);
   if (wall) g.ev.emit('slam', { hero: h, enemy: e });
 }
 registerUltimate('spear', { name: 'Spear throw', desc: 'Throws a spear into the enemies, pushing every one within 4 tiles back 2.5 tiles for up to {4}. One that slams into a corner of the path is stunned instead: the sooner it hits, the longer the stun (up to {t:1.5}) and the less damage.', damageMult: 1,
@@ -145,11 +148,6 @@ registerUltimate('spear', { name: 'Spear throw', desc: 'Throws a spear into the 
     if (!tg) return;
     const d = Math.hypot(tg.x - h.x, tg.y - h.y) || 1;
     w.projs.push({ type: 'spear', owner: h, x: h.x, y: h.y, tx: tg.x, ty: tg.y, dx: (tg.x - h.x) / d, dy: (tg.y - h.y) / d, left: d });
-    const storm = relicOf(h, 'crusader');   /* Lance storm: more spears in a fan; they hit what they pass, the middle one pushes */
-    for (let k = 1; storm && k < storm.spears; k++) {
-      const a = Math.atan2(tg.y - h.y, tg.x - h.x) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * storm.spread;
-      w.projs.push({ type: 'spear', owner: h, x: h.x, y: h.y, tx: h.x + Math.cos(a) * d, ty: h.y + Math.sin(a) * d, dx: Math.cos(a), dy: Math.sin(a), left: d, side: true });
-    }
   } });
 PROJECTILES.spear = {
   update(g, p, dt) {

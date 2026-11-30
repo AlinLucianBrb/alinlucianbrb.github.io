@@ -17,10 +17,11 @@ registerUltimate('empowered', { name: 'Empowered strike', desc: 'The next attack
 /* Fire Mage: sets every enemy on the map on fire, as if each had been hit by the Mage. */
 registerUltimate('inferno', { name: 'Inferno', desc: 'Sets every enemy on the map on fire.', damageMult: 1,
   onFire(w, h) {
-    const u = upgradeOf(h, 'firemage_ult');
-    for (const e of w.enemies) {
+    const u = upgradeOf(h, 'firemage_ult'), ign = relicOf(h, 'firemage');   /* Ignition: it also hits each one */
+    for (const e of [...w.enemies]) {
       if (e.dead) continue;
       inflict(w, h, e, 'burn', h.s.damage * (u ? u.burn : 1));
+      if (ign) { w.attack(h, e, ign.scale); if (e.dead) continue; }
       if (u) applyEffect(e, 'wildfire', { t: u.seconds, src: h }, h);
     }
   } });
@@ -30,8 +31,12 @@ registerUltimate('inferno', { name: 'Inferno', desc: 'Sets every enemy on the ma
 export const BLIZZARD_FREEZE = 1;
 registerUltimate('blizzard', { time: true, name: 'Blizzard', desc: 'Freezes every enemy on the map for {t:' + BLIZZARD_FREEZE + '}.', damageMult: 1,
   onFire(w, h) {
-    const u = upgradeOf(h, 'coldmage_ult');
-    for (const e of w.enemies) if (!e.dead) { applyEffect(e, 'freeze', { t: BLIZZARD_FREEZE }, h); if (u) applyEffect(e, 'frostbite', { t: u.seconds }, h); }
+    const u = upgradeOf(h, 'coldmage_ult'), long = relicOf(h, 'coldmage');   /* Long winter: longer, and slowed after */
+    for (const e of w.enemies) if (!e.dead) {
+      applyEffect(e, 'freeze', { t: long ? long.freeze : BLIZZARD_FREEZE }, h);
+      if (long) applyEffect(e, 'chill', { t: long.freeze + long.slow }, h);
+      if (u) applyEffect(e, 'frostbite', { t: u.seconds }, h);
+    }
   } });
 
 /* Lightning Mage: a storm over the Mage for 3 seconds, striking everything inside every half second for half a hit
@@ -39,7 +44,7 @@ registerUltimate('blizzard', { time: true, name: 'Blizzard', desc: 'Freezes ever
 registerUltimate('storm', { name: 'Storm', desc: 'A storm around the Mage strikes and shocks every enemy inside for {t:3}.', damageMult: 1,
   onFire(w, h) {
     const u = upgradeOf(h, 'lightningmage_ult');
-    w.zones.push({ type: 'storm', owner: h, x: h.x, y: h.y, r: h.s.range * 1.3, t: lasting(h, u ? u.seconds : 3) * (relicOf(h, 'lightningmage') || { times: 1 }).times, next: 0, every: 0.5, scale: 0.5, ...(u ? { follow: u.speed } : {}) });
+    w.zones.push({ type: 'storm', owner: h, x: h.x, y: h.y, r: h.s.range * 1.3, t: lasting(h, u ? u.seconds : 3), next: 0, every: 0.5 / (relicOf(h, 'lightningmage') || { often: 1 }).often, scale: 0.5, ...(u ? { follow: u.speed } : {}) });
   } });
 
 /* Called by every behavior just before an attack, with the attack's target: returns the damage multiplier for this attack
@@ -108,11 +113,12 @@ registerUltimate('piercing', { name: 'Piercing shot', desc: 'Charges a powerful 
 
 /* Boomerang Ranger: a boomerang spins around the Ranger for 6 seconds, hitting every enemy it touches for 3x (each one at
    most every 0.4 s). Several at once are spread evenly around the circle (see the orbit projectile). */
-export const ORBIT_SCALE = 3;   /* each touch hits for 3x */
+export const ORBIT_SCALE = 3, ORBIT_REHIT = 0.4;   /* each touch hits for 3x, each enemy at most every 0.4 s */
 registerUltimate('orbit', { name: 'Spinning blade', desc: 'A boomerang spins around the hero for {t:6}, hitting everything it touches for {3} each time.', damageMult: 1,
   onFire(w, h) {
     const n = (upgradeOf(h, 'boomeranger_ult') || { blades: 1 }).blades;
-    for (let k = 0; k < n; k++) w.projs.push({ type: 'orbit', owner: h, x: h.x, y: h.y, t: lasting(h, 6), rot: 0, hitT: new Map(), scale: ORBIT_SCALE });
+    const razor = relicOf(h, 'boomeranger');   /* Razor wind: hits more often, and harder */
+    for (let k = 0; k < n; k++) w.projs.push({ type: 'orbit', owner: h, x: h.x, y: h.y, t: lasting(h, 6), rot: 0, hitT: new Map(), scale: ORBIT_SCALE * (razor ? 1 + razor.more : 1), rehit: ORBIT_REHIT / (razor ? razor.often : 1) });
   } });
 
 /* Where ground effects go (Hunter's traps, Alchemist's puddles): path tiles within the hero's range, first under the
@@ -136,8 +142,8 @@ registerUltimate('traps', { name: 'Toxic traps', desc: 'Lays 3 traps under enemi
   onFire(w, h) {
     const taken = new Set(w.zones.filter(z => z.type === 'trap').map(z => z.cell));
     const u = upgradeOf(h, 'hunter_ult'), max = u ? u.max : TRAP.max;
-    const snare = relicOf(h, 'hunter');   /* Snare traps: twice the damage, and they root */
-    for (const c of groundSpots(w, h, u ? u.count : TRAP.count, taken)) w.zones.push({ type: 'trap', owner: h, cell: c.i, x: c.x, y: c.y, r: TRAP.radius, t: lasting(h, TRAP.life), scale: TRAP.scale * (snare ? snare.scale : 1),
+    const snare = relicOf(h, 'hunter');   /* Snare traps: they root */
+    for (const c of groundSpots(w, h, u ? u.count : TRAP.count, taken)) w.zones.push({ type: 'trap', owner: h, cell: c.i, x: c.x, y: c.y, r: TRAP.radius, t: lasting(h, TRAP.life), scale: TRAP.scale,
       ...(u ? { pool: { radius: u.radius, seconds: u.seconds } } : {}), ...(snare ? { root: snare.root } : {}) });
     const mine = w.zones.filter(z => z.type === 'trap' && z.owner === h);
     for (let k = 0; k < mine.length - max; k++) mine[k].t = 0;
@@ -147,17 +153,19 @@ registerUltimate('traps', { name: 'Toxic traps', desc: 'Lays 3 traps under enemi
 export const FRENZY = { seconds: 5, mods: [{ stat: 'damage', type: 'more', value: 0.5 }, { stat: 'speed', type: 'more', value: 0.5 }] };
 registerUltimate('frenzy', { buff: 'frenzy', name: 'Frenzy', desc: '+50% damage and attack speed for {t:5}.', damageMult: 1,
   onFire(w, h) {
-    h.frenzyMore = 0; w.addBuff(h, 'frenzy', 'Frenzy', FRENZY.mods, FRENZY.seconds);
-    const r = relicOf(h, 'berserker');   /* Rampage: the heroes around him attack faster while it lasts */
-    if (r) for (const o of w.heroes) if (o !== h && (o.x - h.x) ** 2 + (o.y - h.y) ** 2 <= r.radius ** 2) w.addBuff(o, 'rampage', r.name, [{ stat: 'speed', type: 'more', value: r.speed }], FRENZY.seconds, h);
+    const r = relicOf(h, 'berserker');   /* Rampage: more damage, and longer */
+    h.frenzyMore = 0;
+    w.addBuff(h, 'frenzy', 'Frenzy', r ? [{ stat: 'damage', type: 'more', value: r.more }, FRENZY.mods[1]] : FRENZY.mods, FRENZY.seconds + (r ? r.longer : 0));
   } });
 
 /* Commander: Rally, doubles the energy every hero within 220 px (the Commander too) gets from attacks, for 5 seconds. */
 export const RALLY = { seconds: 5, radius: 220, mods: [{ stat: 'energyPerSecond', type: 'inc', value: 1 }] };
 registerUltimate('rally', { buff: 'rally', name: 'Rally', desc: 'Doubles energy gain for nearby heroes, the Commander included, for {t:5}.', damageMult: 1,
   onFire(w, h) {
-    for (const o of w.heroes) if ((o.x - h.x) ** 2 + (o.y - h.y) ** 2 <= RALLY.radius ** 2) w.addBuff(o, 'rally', 'Rally', [...RALLY.mods, ...(upgradeOf(h, 'commander_ult') || { mods: [] }).mods], RALLY.seconds, h);
-    w.fx?.slash(h.x, h.y, 0, Math.PI, RALLY.radius, 0.5, 'rgba(127,179,255,.3)');   /* a soft flash: it covers a big area */
+    const flag = relicOf(h, 'commander'), radius = RALLY.radius * (flag ? flag.wider : 1);   /* Battle standard: further, and faster */
+    const mods = [...RALLY.mods, ...(upgradeOf(h, 'commander_ult') || { mods: [] }).mods, ...(flag ? [{ stat: 'speed', type: 'more', value: flag.speed }] : [])];
+    for (const o of w.heroes) if ((o.x - h.x) ** 2 + (o.y - h.y) ** 2 <= radius ** 2) w.addBuff(o, 'rally', 'Rally', mods, RALLY.seconds, h);
+    w.fx?.slash(h.x, h.y, 0, Math.PI, radius, 0.5, 'rgba(127,179,255,.3)');   /* a soft flash: it covers a big area */
   } });
 
 /* Sentinel: Barricade, blocks the path for 1 second right in front of the enemy the Sentinel is attacking, so that enemy
@@ -169,7 +177,7 @@ registerUltimate('barricade', { name: 'Barricade', desc: 'Blocks the path in fro
     const d = Math.min(target.d + BARRICADE.ahead, (w.path.length - 1.01) * T), i = d / T, k = Math.floor(i), f = i - k;
     const a = w.path[k], b = w.path[k + 1] || a, u = upgradeOf(h, 'sentinel_ult');
     w.zones.push({ type: 'barrier', owner: h, d, x: (a[0] + 0.5 + (b[0] - a[0]) * f) * T, y: (a[1] + 0.5 + (b[1] - a[1]) * f) * T,
-      r: T / 2, t: lasting(h, u ? u.seconds : BARRICADE.seconds), ...(u ? { burst: { radius: u.radius, scale: u.scale } } : {}), ...(relicOf(h, 'sentinel') ? { hold: relicOf(h, 'sentinel').seconds } : {}) });   /* Bulwark */
+      r: T / 2, t: lasting(h, u ? u.seconds : BARRICADE.seconds), ...(u ? { burst: { radius: u.radius, scale: u.scale } } : {}), ...(relicOf(h, 'sentinel') ? { stun: relicOf(h, 'sentinel').stun } : {}) });   /* Bulwark: the held ones stay stunned after */
   } });
 
 /* ---- Rogue ---- */
@@ -181,10 +189,11 @@ registerUltimate('mark', { name: 'Mark', desc: 'Marks every enemy on the map for
 /* Assassin: clones appear behind every enemy on the map and strike each one twice. It replaces the normal strike. */
 registerUltimate('clones', { name: 'Shadow clones', desc: 'Clones appear behind every enemy on the map and strike each one twice.', replaces: true,
   onFire(w, h) {
+    const strikes = (relicOf(h, 'assassin') || { strikes: 2 }).strikes;   /* Thousand cuts: more strikes each */
     for (const e of [...w.enemies]) {
       if (e.dead) continue;
       w.fx?.slash(e.x, e.y, Math.atan2(e.y - h.y, e.x - h.x) + Math.PI, Math.PI / 3, 24, 0.3, '#c9a6ff');
-      w.attack(h, e, 1); if (!e.dead) w.attack(h, e, 1);
+      for (let k = 0; k < strikes && !e.dead; k++) w.attack(h, e, 1);
       const u = upgradeOf(h, 'assassin_ult'); if (u) execute(w, h, e, u.execute);
     }
   } });
@@ -220,7 +229,7 @@ registerUltimate('grasp', { buff: 'grasp', name: "Nature's grasp", desc: 'For {t
 /* Animalic Druid: Enrage, the wolf grows bigger and stronger for 6 seconds: twice the reach and twice the damage. */
 export const ENRAGE = { seconds: 6 };
 registerUltimate('enrage', { active: h => h.rage > 0, name: 'Enrage', desc: 'The wolf grows bigger and stronger for {t:6}: twice the reach and twice the damage.', damageMult: 1,
-  onFire(w, h) { h.rage = lasting(h, ENRAGE.seconds); } });
+  onFire(w, h) { h.rage = lasting(h, ENRAGE.seconds) * (relicOf(h, 'animalic') || { times: 1 }).times; } });   /* Alpha wolf: longer */
 
 /* Naturist Druid: Bramble spikes, every thorn patch of the Druid erupts: each enemy standing in one (or close to it) takes
    4x a hit, once, however many patches it stands in. */
@@ -245,8 +254,8 @@ registerUltimate('moonfall', { name: 'Moonfall', desc: 'A moon falls on the enem
   onFire(w, h, target) {
     if (!target) return;
     pathPos(w.path, Math.min(w.path.length - 1.001, (target.d + target.speed * MOON.fall) / T), landing);
-    const full = relicOf(h, 'lunar');   /* Full moon: it freezes what it hits */
-    w.zones.push({ type: 'moonfall', owner: h, x: landing.x, y: landing.y, r: MOON.radius, t: MOON.fall, fall: MOON.fall, scale: MOON.scale, ...(full ? { freeze: full.freeze } : {}) });
+    const full = relicOf(h, 'lunar');   /* Full moon: harder, and wider */
+    w.zones.push({ type: 'moonfall', owner: h, x: landing.x, y: landing.y, r: MOON.radius * (full ? full.wider : 1), t: MOON.fall, fall: MOON.fall, scale: MOON.scale * (full ? full.scale : 1) });
     const u = upgradeOf(h, 'lunar_ult');   /* smaller moons after it, where the target will be by then */
     for (let k = 1; u && k <= u.moons; k++) {
       const fall = MOON.fall + k * u.gap;

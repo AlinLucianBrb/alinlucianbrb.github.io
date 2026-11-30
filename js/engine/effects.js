@@ -11,9 +11,7 @@ const EXTRA = {
   oiled: { name: 'Oiled', kind: 'slow', speedMult: 0.5, tint: '#8a6d3b' },
   /* Upgrades: the Naturist's thorns slow, Blizzard's Frostbite (more damage taken), Inferno's Wildfire (explodes on death). */
   snared: { name: 'Snared', kind: 'slow', speedMult: 0.7, tint: '#6b8f3a' },
-  hushed: { name: 'Choir', kind: 'slow', speedMult: 0.8, tint: '#fff0a8' },   /* the Incantation's ultimate relic: slowed in the aura */
   frostbite: { name: 'Frostbite', kind: 'curse', taken: 0.3, tint: '#8fd3ff' },
-  bulwark: { name: 'Bulwark', kind: 'curse', taken: 0.5, tint: '#d9c27a' },   /* the Sentinel's ultimate relic: held by the Barricade */
   wildfire: { name: 'Wildfire', kind: 'curse', tint: '#ff8a3d' },
   /* Curses (put there by abilities, not by damage types or chance rolls). taken: extra damage the enemy takes from everything
      (they add up; bosses take half, see damageTaken). One of each kind; a stronger one replaces a weaker one. */
@@ -34,7 +32,6 @@ export function damageTaken(e) {
   if (fx.hex) k += EFFECTS.hex.taken + (fx.hex.more || 0);   /* more: the Warlock's Soul harvest */
   if (fx.doom) k += EFFECTS.doom.taken;
   if (fx.frostbite) k += EFFECTS.frostbite.taken;
-  if (fx.bulwark) k += EFFECTS.bulwark.taken;
   if (fx.verdict) k += EFFECTS.verdict.perStack * fx.verdict.n;
   return 1 + (e.def && e.def.boss ? k / 2 : k);
 }
