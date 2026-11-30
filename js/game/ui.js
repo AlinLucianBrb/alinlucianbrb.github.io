@@ -430,7 +430,7 @@ export function renderInspector(g, v) {
    by their type. A stat without one shows a short abbreviation. */
 const STAT_ICON = { damage: 'damage', range: 'range', speed: 'speed', castSpeed: 'castspeed', critChance: 'crit', critDamage: 'critdmg',
   energyPerSecond: 'energy', armorPen: 'armorpen', resPen: 'respen', targets: 'targets', duration: 'duration',
-  chillTime: 'chill', jumps: 'jumps', firePen: 'respen', coldPen: 'respen', lightningPen: 'respen' };
+  chillTime: 'chill', jumps: 'jumps', firePen: 'respen', coldPen: 'respen', lightningPen: 'respen', toxicPen: 'respen', shadowPen: 'respen' };
 /* An effect stat shows its relic's icon, or its talent cluster's. */
 const EFFECT_TALENT = { splash: 'might', stagger: 'fire', wither: 'sunder', venom: 'toxins', lucky: 'precision', vsFrozen: 'cold', arcing: 'lightning', recast: 'sorcery', perTile: 'marksman', fifth: 'martial' };
 const effectIcon = key => {
@@ -449,7 +449,7 @@ function statIcon(key) {
 export const whole = x => Math.ceil(x - 1e-9);
 /* Short names for the stats in the hero window, so each fits beside its value; the full name is in the tooltip. */
 const SHORT_LABEL = { range: 'Range', speed: 'Attacks/s', castSpeed: 'Casts/s', critChance: 'Crit', critDamage: 'Crit dmg', energyPerSecond: 'Energy/s',
-  targets: 'Targets', duration: 'Duration', armorPen: 'Armor pen', resPen: 'Res pen', jumps: 'Jumps', chillTime: 'Chill', firePen: 'Fire pen', coldPen: 'Cold pen',
+  targets: 'Targets', duration: 'Duration', armorPen: 'Armor pen', resPen: 'Res pen', jumps: 'Jumps', chillTime: 'Chill', firePen: 'Fire pen', coldPen: 'Cold pen', toxicPen: 'Toxic pen', shadowPen: 'Shadow pen',
   lightningPen: 'Light. pen', minionDamage: 'Minion dmg', minionSpeed: 'Minion spd', rampRate: 'Ramp' };
 const abbr = label => label.split(/[\s(]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 /* A stat's exact value, for its tooltip. */

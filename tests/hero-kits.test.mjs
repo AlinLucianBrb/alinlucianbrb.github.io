@@ -83,7 +83,7 @@ test('the relic book lists only the heroes a relic with needs helps', () => {
   const book = bookEntries(), heroes = name => book.find(e => e.name === name).heroes;
   assert.deepEqual(heroes('Permafrost'), ['mage', 'druid', 'shaman']);
   assert.ok(!heroes('Pestilence').includes('priest') && heroes('Pestilence').includes('warrior'));
-  assert.ok(!heroes('Cruel Streak').includes('ranger'));
+  assert.ok(!heroes('Cruel Streak').includes('priest'));
   assert.ok(book.find(e => e.name === 'Embers').offered.includes('damage over time'));
   assert.ok(!heroes('Split bolt').includes('shaman'));
 });

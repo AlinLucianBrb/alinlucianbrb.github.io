@@ -599,23 +599,19 @@ insert into public.gem_kinds (gem_type, stat, family) values
   ('arcane', 'critChance', 'elemental'),
   ('arcane', 'critDamage', 'elemental'),
   ('fire', 'fireDamage', 'elemental'),
-  ('fire', 'burnChance', 'elemental'),
   ('fire', 'firePen', 'elemental'),
   ('cold', 'coldDamage', 'elemental'),
-  ('cold', 'freezeChance', 'elemental'),
   ('cold', 'coldPen', 'elemental'),
   ('lightning', 'lightningDamage', 'elemental'),
-  ('lightning', 'shockChance', 'elemental'),
   ('lightning', 'lightningPen', 'elemental'),
   ('physical', 'physicalDamage', 'primal'),
-  ('physical', 'bleedChance', 'primal'),
   ('physical', 'armorPen', 'primal'),
   ('toxic', 'toxicDamage', 'primal'),
-  ('toxic', 'poisonChance', 'primal'),
+  ('toxic', 'toxicPen', 'primal'),
   ('holy', 'holyDamage', 'primal'),
   ('holy', 'energyPerSecond', 'primal'),
   ('shadow', 'shadowDamage', 'primal'),
-  ('shadow', 'corruptionChance', 'primal');
+  ('shadow', 'shadowPen', 'primal');
 -- Achievements: the goals and their rewards (js/content/achievements.js).
 delete from public.achievement_defs;
 insert into public.achievement_defs (id, grp, act, hero, kind, target, gold, materials, title) values
@@ -1503,6 +1499,13 @@ begin
   return jsonb_build_object('gems', res || jsonb_build_array(public.gem_json(g)));
 end;
 $$;
+
+-- Nov 30: gems no longer roll ailment chances (every elemental hit can cause its ailment). Old chance gems become their type's
+-- penetration, same value: Ruby fire, Sapphire cold, Topaz lightning, Hematite armor, Emerald toxic, Obsidian shadow.
+update public.player_gems set stat = case stat
+    when 'burnChance' then 'firePen' when 'freezeChance' then 'coldPen' when 'shockChance' then 'lightningPen'
+    when 'bleedChance' then 'armorPen' when 'poisonChance' then 'toxicPen' when 'corruptionChance' then 'shadowPen' end
+ where stat in ('burnChance', 'freezeChance', 'shockChance', 'bleedChance', 'poisonChance', 'corruptionChance');
 
 -- ===== Achievements (js/content/achievements.js): progress from finished matches, claiming rewards, wearing a title =====
 -- Counts what a finished match adds (finish_run calls it): a win on a level, the bosses killed there, and a win for every

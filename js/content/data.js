@@ -441,7 +441,7 @@ export const RELICS = [
   /* Holy and Shadow heroes (Priest, Paladin; Warlock, Heretic). */
   /* Corruption comes only from shadow damage, so the shadow relics go only to the shadow heroes. */
   { name: 'Dark pact',         desc: m => '+' + f(P(30) * m) + '% damage to shadow heroes',     lineup: ['warlock'], mods: m => [hero('damage', 'inc', P(0.3) * m, ['shadow'])] },
-  { name: 'Blasphemy',         desc: m => '+' + f(P(20) * m) + '% corruption chance (shadow heroes)', lineup: ['warlock'], mods: m => [hero('corruptionChance', 'flat', P(0.2) * m, ['shadow'])] },
+  { name: 'Blasphemy',         desc: m => '+' + f(P(20) * m) + '% shadow penetration (shadow heroes)', lineup: ['warlock'], mods: m => [hero('shadowPen', 'flat', P(0.2) * m, ['shadow'])] },   /* was corruption chance (Nov 30) */
   { name: 'Holy water',        desc: m => '+' + f(P(30) * m) + '% damage to holy heroes',       lineup: ['priest', 'paladin'], mods: m => [hero('damage', 'inc', P(0.3) * m, ['holy'])] },
   /* Minion counterparts of the damage relics (their own numbers since Nov 30, not RELIC_POWER's) (the Druid's wolf, the Warlock's imps and demon, the Shaman's totems).
      lineup: only offered when one of these heroes is in the match. */

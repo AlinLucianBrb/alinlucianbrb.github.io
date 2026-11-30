@@ -1,7 +1,7 @@
 /* How a hero's attack turns into damage: split the hit by damage type, reduce it by the enemy's armor and resistances,
    apply it, then roll for ailments. Every attack in the game goes through attack(); damage over time goes through dotDamage().
    The rolls use the world's seeded 'combat' random stream, so replays stay exact. */
-import { DAMAGE_TYPES, AILMENTS, RES_CAP, HOLY_RES_IGNORED } from '../content/combat.js';
+import { DAMAGE_TYPES, AILMENTS, RES_CAP, HOLY_RES_IGNORED, ELEMENT_AILMENTS, ELEMENT_CHANCE } from '../content/combat.js';
 import { DAMAGE_ROLL } from '../content/data.js';
 import { applyEffect } from './effects.js';
 import { isShielded } from './enemy-abilities.js';
@@ -30,7 +30,8 @@ export function mitigate(e, type, amount, isHit = true, s = null) {
   return amount * (1 - r);
 }
 
-const raw = Object.fromEntries(DAMAGE_TYPES.map(t => [t, 0]));   /* reused for every hit: no garbage */
+const raw = Object.fromEntries(DAMAGE_TYPES.map(t => [t, 0]));
+const ELEMENT_OF = Object.fromEntries(Object.entries(ELEMENT_AILMENTS).map(([t, id]) => [id, t]));   /* burn: fire... */   /* reused for every hit: no garbage */
 
 /* Critical hits: the hero's critChance, plus a Rogue's Mark on the enemy (more chance and more crit damage against it).
    Rolled once per hit on the seeded combat stream, and only when there is a chance, so heroes without crits use no rolls.
@@ -74,16 +75,20 @@ export function attack(w, hero, e, scale = 1, rate = 1, as = null, stats = null)
     w.hit(hero, e, got, t);
     if (e.dead) { if ((s.fxOn || basic) && rate === 1) afterHit(w, hero, e, total, s, { scale: base0, as, stats, own, crit: crit > 1, shocked, basic }); if (w.afterHit) w.afterHit(hero, e, crit > 1, rate === 1, stats); return; }
   }
-  /* Ailments: only if the hero has a chance and the hit carried a damage type that can cause it. */
+  /* Ailments: the hero's own chance (kit, talents) on hits that carry a damage type that can cause it, plus the element rule:
+     5% (25% on a crit) for the part of the hit of that element (ELEMENT_AILMENTS, js/content/combat.js). */
+  const elem = crit > 1 ? ELEMENT_CHANCE.crit : ELEMENT_CHANCE.hit;
   for (const id in AILMENTS) {
-    const chance = s[id + 'Chance'];
-    if (!(chance > 0)) continue;
-    const a = AILMENTS[id];
+    const a = AILMENTS[id], el = ELEMENT_OF[id];
     let part = 0;
     for (const t of a.from) part += raw[t];
-    if (part <= 0) continue;
+    const chance = (s[id + 'Chance'] || 0) + (el && raw[el] > 0 ? elem : 0);
+    if (!(chance > 0) || part <= 0) continue;
     if (w.rng.combat.next() >= Math.min(1, chance) * rate) continue;
     inflict(w, hero, e, id, part / rate);
+  }
+  if (raw.cold > 0 && !e.dead && w.rng.combat.next() < elem * rate) {   /* cold hits chill */
+    applyEffect(e, 'chill', { t: ELEMENT_CHANCE.chill }, hero); chillFreeze(w, hero, e, raw.cold / rate, rate);
   }
   if ((s.fxOn || basic) && rate === 1) afterHit(w, hero, e, total, s, { scale: base0, as, stats, own, crit: crit > 1, shocked, basic });
   if (w.afterHit) w.afterHit(hero, e, crit > 1, rate === 1, stats);

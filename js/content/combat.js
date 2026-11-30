@@ -20,6 +20,12 @@ export const RES_CAP = 0.99;          /* resistances never block more than 99% (
    - freeze: the enemy stops; a bigger hit (relative to its max life) freezes it for longer.
    - root: the enemy is held in place for `duration` seconds; any damage type can root (the Druid's thorny bolts).
    - corruption (shadow): stacks like poison, and every stack makes each stack's damage `ramp` stronger (10 stacks: x2). */
+/* Every hit of an element can cause its ailment (Nov 30): ELEMENT_AILMENTS[type] with `hit` chance, or `crit` on a critical
+   hit, added to the hero's own chance of that ailment (its kit, talents) and capped at 100%. Only the part of the hit of that
+   type counts (a Paladin's holy never burns). Chill is not in AILMENTS (it is a slow, js/engine/effects.js): a chill from this
+   rule lasts `chill` seconds. Physical (bleed), freeze and root come only from heroes' own chances. */
+export const ELEMENT_AILMENTS = { fire: 'burn', cold: 'chill', lightning: 'shock', toxic: 'poison', shadow: 'corruption' };
+export const ELEMENT_CHANCE = { hit: 0.05, crit: 0.25, chill: 1.5 };
 export const AILMENTS = {
   bleed:  { name: 'Bleed',  kind: 'dot', from: ['physical'], type: 'physical', dpsOfHit: 0.7, duration: 4, stacks: false, tint: '#9c2a2a' },
   poison: { name: 'Poison', kind: 'dot', from: ['physical', 'toxic'], type: 'toxic', dpsOfHit: 0.3, duration: 2, stacks: true, maxStacks: 20, tint: '#7ad04b' },
@@ -33,8 +39,8 @@ export const AILMENTS = {
 /* Combat stats every hero has, all 0 to start, so talents, relics and items can raise them:
    added damage per hit of each type, and the chance to inflict each ailment. */
 /* Penetration (hits only, not damage over time): armorPen ignores that share of the enemy's armor; firePen, coldPen and
-   lightningPen take that many points off the enemy's resistance (after the cap, like shock). */
-export const PEN_TYPES = ['fire', 'cold', 'lightning'];
+   lightningPen (toxicPen, shadowPen since Nov 30: the gems) take that many points off the enemy's resistance (after the cap, like shock). */
+export const PEN_TYPES = ['fire', 'cold', 'lightning', 'toxic', 'shadow'];
 export const COMBAT_STATS = {
   armorPen: 0, ...Object.fromEntries(PEN_TYPES.map(t => [t + 'Pen', 0])),
   ...Object.fromEntries(DAMAGE_TYPES.map(t => [t + 'Damage', 0])),

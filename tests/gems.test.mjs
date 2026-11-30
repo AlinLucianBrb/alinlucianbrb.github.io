@@ -29,11 +29,11 @@ test('every gem stat is a real hero stat', () => {
 });
 
 test('a gem gives its value x (rarity + 1) x its item level multiplier', () => {
-  const g = { gem_type: 'fire', stat: 'burnChance', rarity: 0, ilvl: 10 };
+  const g = { gem_type: 'fire', stat: 'firePen', rarity: 0, ilvl: 10 };
   assert.equal(gemValue(g), 0.03);
   assert.ok(Math.abs(gemValue({ ...g, rarity: 3, ilvl: 30 }) - 0.03 * 4 * ilvlMult(30)) < 1e-12);
   assert.equal(gemName({ ...g, rarity: 2 }), 'Rare Ruby');
-  assert.equal(gemLine(g), '+3% burn chance');
+  assert.equal(gemLine(g), '+3% fire penetration');
   assert.equal(gemLine({ gem_type: 'fire', stat: 'fireDamage', rarity: 1, ilvl: 10 }), '+4 added fire damage');
   assert.equal(gemValue({ gem_type: 'fire', stat: 'coldPen', rarity: 0 }), 0, 'a stat the type cannot have does nothing');
   assert.equal(asGem({ gem_type: 'cold', stat: 'coldPen', rarity: 9 }).rarity, 3, 'rarity is kept in range');

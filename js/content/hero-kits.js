@@ -10,13 +10,13 @@
 
 export const KITS = {
   warrior: [], berserker: ['bleed'], commander: [], sentinel: [],
-  ranger: [], marksman: [], boomeranger: [], hunter: [],
+  ranger: [], marksman: [], boomeranger: [], hunter: ['poison'],
   mage: ['multishot'], firemage: ['burn', 'multishot'], coldmage: ['chill', 'freeze', 'multishot'], lightningmage: ['shock', 'multishot'],
   rogue: [], assassin: [], toxicologist: ['poison'], alchemist: ['burn', 'poison'],
   druid: ['root', 'multishot'], animalic: ['bleed', 'root'], naturist: ['root'], lunar: ['chill', 'root'],
   priest: ['multishot'], incantation: [], archangel: [], gospel: ['multishot'],
   warlock: ['corruption', 'multishot'], occult: [], summoner: ['corruption'], infernalist: ['burn', 'corruption'],
-  paladin: [], heretic: ['burn'], inquisitor: [], crusader: ['stun'],
+  paladin: [], heretic: ['burn', 'corruption'], inquisitor: [], crusader: ['stun'],
   shaman: ['shock'], witchdoctor: ['poison'], totemist: ['burn', 'chill', 'shock', 'fire'], earthcaller: ['stun']
 };
 /* The effects the test checks (the others a kit makes, like the Rogue's Mark or the Occult's Hex, no relic asks about). */

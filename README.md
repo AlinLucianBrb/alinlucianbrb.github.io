@@ -247,6 +247,21 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Every element causes its ailment (Nov 30, v0.96.0)
+- New rule: every hit that carries an element can cause its ailment, **5%** of the time, **25% on a critical hit**: fire
+  burns, cold chills, lightning shocks, toxic poisons, shadow corrupts. Only the part of the hit of that element counts (a
+  Paladin's holy never burns; added fire damage from gear lets any hero burn). It is added to the hero's own chance (kits keep
+  theirs: the Fire Mage still always burns, the Warlock corrupts half the time; talents keep their chances), capped at 100%.
+  A chill from it lasts 1.5 s and counts for Permafrost. Bleed, freeze and root still come only from heroes' own chances.
+  `ELEMENT_AILMENTS` and `ELEMENT_CHANCE` in `js/content/combat.js`, rolled in `attack` (`js/engine/combat.js`).
+- **Gems** no longer roll ailment chances: every gem is added damage of its type plus its penetration (Ruby fire, Sapphire
+  cold, Topaz lightning, Hematite armor; new: Emerald **toxic penetration**, Obsidian **shadow penetration**). Gems players
+  already own with a chance are turned into their type's penetration at the same value (`sql/56-gems.sql`).
+- The retired **Blasphemy** item bonus (old items only) gives shadow penetration instead of corruption chance.
+- Hero kits (`hero-kits.js`) follow: the Poacher now poisons (toxic hits) and the Heretic corrupts (shadow hits), so
+  Cruel Streak, Pestilence, Embers and Rot can be offered for them.
+- Rules changed: ENGINE_VERSION 52. **SQL changed** (gem kinds and the gem update): run `supabase-update.sql`.
+
 ## Permafrost: chilling hits can freeze; chill is cold only (Nov 30, v0.95.0)
 - **Permafrost** (Legendary relic) is now: chilling hits have a **15% chance to freeze** the enemy (it was: your heroes'
   freezes last 50% longer). Any hit that chills counts: the Cold Mage's bolts, the Lunar Druid's beams, the Totemist's frost

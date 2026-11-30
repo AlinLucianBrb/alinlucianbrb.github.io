@@ -30,17 +30,17 @@ export const FAMILY_IDS = Object.keys(GEM_FAMILIES);
 const S = (stat, value, label, type = 'flat') => ({ stat, value, label, type });
 const added = t => S(t + 'Damage', 2, 'added ' + DAMAGE_LABEL[t].toLowerCase() + ' damage');
 const pct = (stat, value, label, type) => ({ ...S(stat, value, label, type), pct: true });
-/* Each type's stats. An ailment chance only works on hits that carry its damage type (burn needs fire damage), so a gem's
-   added damage and its ailment go well together. */
+/* Each type's stats: added damage of its type, and its penetration (no ailment chances since Nov 30: every elemental hit can
+   cause its ailment, js/content/combat.js ELEMENT_AILMENTS; old chance gems became penetration, sql/56-gems.sql). */
 export const GEM_TYPES = {
   arcane:    { name: 'Amethyst', stats: [added('arcane'), pct('critChance', 0.02, 'crit chance'), pct('critDamage', 0.1, 'crit damage')] },
-  fire:      { name: 'Ruby',     stats: [added('fire'), pct('burnChance', 0.03, 'burn chance'), pct('firePen', 0.03, 'fire penetration')] },
-  cold:      { name: 'Sapphire', stats: [added('cold'), pct('freezeChance', 0.03, 'freeze chance'), pct('coldPen', 0.03, 'cold penetration')] },
-  lightning: { name: 'Topaz',    stats: [added('lightning'), pct('shockChance', 0.03, 'shock chance'), pct('lightningPen', 0.03, 'lightning penetration')] },
-  physical:  { name: 'Hematite',   stats: [added('physical'), pct('bleedChance', 0.03, 'bleed chance'), pct('armorPen', 0.03, 'armor penetration')] },
-  toxic:     { name: 'Emerald',  stats: [added('toxic'), pct('poisonChance', 0.03, 'poison chance')] },
+  fire:      { name: 'Ruby',     stats: [added('fire'), pct('firePen', 0.03, 'fire penetration')] },
+  cold:      { name: 'Sapphire', stats: [added('cold'), pct('coldPen', 0.03, 'cold penetration')] },
+  lightning: { name: 'Topaz',    stats: [added('lightning'), pct('lightningPen', 0.03, 'lightning penetration')] },
+  physical:  { name: 'Hematite', stats: [added('physical'), pct('armorPen', 0.03, 'armor penetration')] },
+  toxic:     { name: 'Emerald',  stats: [added('toxic'), pct('toxicPen', 0.03, 'toxic penetration')] },
   holy:      { name: 'Pearl',    stats: [added('holy'), pct('energyPerSecond', 0.05, 'energy gain', 'inc')] },
-  shadow:    { name: 'Obsidian', stats: [added('shadow'), pct('corruptionChance', 0.03, 'corruption chance')] }
+  shadow:    { name: 'Obsidian', stats: [added('shadow'), pct('shadowPen', 0.03, 'shadow penetration')] }
 };
 export const GEM_TYPE_IDS = Object.keys(GEM_TYPES);
 export const familyOf = type => FAMILY_IDS.find(f => GEM_FAMILIES[f].types.includes(type)) || null;

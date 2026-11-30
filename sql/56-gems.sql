@@ -81,3 +81,10 @@ begin
   return jsonb_build_object('gems', res || jsonb_build_array(public.gem_json(g)));
 end;
 $$;
+
+-- Nov 30: gems no longer roll ailment chances (every elemental hit can cause its ailment). Old chance gems become their type's
+-- penetration, same value: Ruby fire, Sapphire cold, Topaz lightning, Hematite armor, Emerald toxic, Obsidian shadow.
+update public.player_gems set stat = case stat
+    when 'burnChance' then 'firePen' when 'freezeChance' then 'coldPen' when 'shockChance' then 'lightningPen'
+    when 'bleedChance' then 'armorPen' when 'poisonChance' then 'toxicPen' when 'corruptionChance' then 'shadowPen' end
+ where stat in ('burnChance', 'freezeChance', 'shockChance', 'bleedChance', 'poisonChance', 'corruptionChance');
