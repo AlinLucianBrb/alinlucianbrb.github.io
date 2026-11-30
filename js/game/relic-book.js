@@ -1,0 +1,69 @@
+/* The relic book (js/screens/relics.js): every relic a player can get in a match, as entries the screen can filter and sort.
+   No page here, so the tests can check it. Each entry says what kind it is (the sources in js/content/sources.js), what it
+   does, which heroes it helps and which damage types it is about:
+   - stat relics (bought in the match): the heroes whose stats or tags its modifiers touch, or every hero when it works on the
+     whole match (gold, lives, relic luck); `lineup` limits it to the heroes it is offered for;
+   - Legendary relics: every hero, or with `needs`, the heroes that can deal one of those damage types (any form);
+   - ultimate relics: the one hero whose evolved form it is for;
+   - boons: the whole match, every hero. */
+import { HEROES, evolvedDef } from '../content/data.js';
+import { STAT_RELICS, MATCH_RELICS } from '../content/match-relics.js';
+import { LEGENDARIES } from '../content/legendaries.js';
+import { MATCH_EFFECTS } from '../content/match-effects.js';
+import { DAMAGE_TYPES, AILMENTS } from '../content/combat.js';
+import { touches } from '../engine/stats.js';
+
+/* The kinds, in the order the book shows them. */
+export const KINDS = ['relic', 'legendary', 'ultimate', 'boon'];
+
+/* A base hero and its first evolution's forms, as hero definitions. */
+const forms = h => h.evolutions[0].choices;
+const defsOf = h => [h, ...forms(h).map(c => evolvedDef(h, c))];
+/* The damage types a hero can deal: its own and its forms'. */
+const typesOf = h => new Set([h.damageType, ...forms(h).map(c => c.damageType || h.damageType)]);
+
+/* The damage types a modifier is about: a damage type in its scope, "<type>Damage", or the chance of an ailment of that type. */
+function modTypes(m) {
+  const out = new Set();
+  if (Array.isArray(m.scope)) for (const s of m.scope) if (DAMAGE_TYPES.includes(s)) out.add(s);
+  for (const t of DAMAGE_TYPES) if (m.stat === t + 'Damage') out.add(t);
+  const a = /Chance$/.test(m.stat) && AILMENTS[m.stat.replace(/Chance$/, '')];
+  if (a) for (const t of a.from) out.add(t);
+  return out;
+}
+
+function statEntry(r) {
+  const mods = r.mods ? r.mods(1) : r.itemMods ? r.itemMods(1) : [];
+  const local = mods.filter(m => m.scope !== 'global');
+  const heroes = HEROES.filter(h => (!r.lineup || r.lineup.includes(h.id)) && (!local.length || local.some(m => defsOf(h).some(d => touches(d, m))))).map(h => h.id);
+  const types = new Set(); for (const m of local) for (const t of modTypes(m)) types.add(t);
+  return { kind: 'relic', name: r.name, desc: r.desc(1), group: r.label || 'Stats', heroes, types: [...types], all: !local.length, icon: { relic: r.name } };
+}
+function legendaryEntry(r) {
+  const heroes = HEROES.filter(h => !r.needs || r.needs.some(t => typesOf(h).has(t))).map(h => h.id);
+  return { kind: 'legendary', name: r.name, desc: r.desc(1), group: r.group, heroes, types: [...(r.needs || [])], all: !r.needs, icon: { sprite: r.icon }, needs: r.needs || null };
+}
+function ultimateEntry(l) {
+  const h = HEROES.find(x => forms(x).some(c => c.id === l.form)), c = forms(h).find(x => x.id === l.form);
+  return { kind: 'ultimate', name: l.name, desc: l.desc, group: (l.role || '')[0].toUpperCase() + (l.role || '').slice(1), heroes: [h.id], types: [c.damageType || h.damageType],
+    all: false, icon: { ultimate: l.id }, form: c.name, slot: l.slot };
+}
+function boonEntry(id, b) {
+  return { kind: 'boon', name: b.name, desc: '+ ' + b.good, bad: '− ' + b.bad, group: 'Whole match', heroes: HEROES.map(h => h.id), types: [], all: true, icon: { sprite: 'icon_level' } };
+}
+
+/* Every entry, in book order: stat relics, Legendary relics, ultimate relics (by hero), boons. */
+export function bookEntries() {
+  return [...STAT_RELICS.map(statEntry), ...MATCH_RELICS.map(legendaryEntry), ...Object.values(LEGENDARIES).map(ultimateEntry),
+    ...Object.entries(MATCH_EFFECTS).map(([id, b]) => boonEntry(id, b))];
+}
+
+/* The entries that pass the filters: kind ('all' or one of KINDS), hero (an id or null: those that help it), type (a damage
+   type or null: those about it). sort: 'kind' (book order), 'name', or 'group'. */
+export function filterBook(list, { kind = 'all', hero = null, type = null, sort = 'kind' } = {}) {
+  const out = list.filter(e => (kind === 'all' || e.kind === kind) && (!hero || e.heroes.includes(hero)) && (!type || e.types.includes(type)));
+  if (sort === 'name') out.sort((a, b) => a.name.localeCompare(b.name));
+  if (sort === 'group') out.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.group.localeCompare(b.group) || a.name.localeCompare(b.name));
+  return out;
+}
+

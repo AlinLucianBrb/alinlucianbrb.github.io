@@ -10,7 +10,7 @@ js/main.js                 boot: registers screens, picks the first one
 js/config.js               your Supabase URL and key (and optional CAPTCHA site key)
 js/core/                   bus.js (events), screens.js, tooltip.js, state.js, rules.js, version.js (the version in the menu corner)
 js/services/api.js         the only file that talks to Supabase
-js/screens/                login, menu, levels (level, then heroes), lobby (co-op), heroes, inventory, talents, achievements, leaderboard, settings, play;
+js/screens/                login, menu, levels (level, then heroes), lobby (co-op), heroes, inventory, talents, achievements, relics (the relic book), leaderboard, settings, play;
                            loadout.js holds what they share (items, equipment, saving the lineup)
 
 js/content/                WHAT the game contains (plain data, no logic)
@@ -51,6 +51,7 @@ js/game/                   the browser shell around the engine
   kit-art.js               how the newer heroes' things look: auras, minions, totems, their projectiles and zones
   saved-run.js             keeps the run on this browser, so a refresh does not lose it
   replay-file.js           Save replay: downloads a finished match as a file (for tools/replay.mjs)
+  relic-book.js            the relic book's entries: every relic and boon, the heroes it helps and its damage types, and the filters
 js/net/                    co-op
   lockstep.js              keeps every player's game in step (host and guests)
   channel.js               a lobby's live channel (Supabase Realtime: messages and who is here)
@@ -244,6 +245,18 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## Relic book (Nov 30, v0.93.0)
+- New screen, **Relic book** (menu dock, between Talents and Achievements): every relic a player can get in a match and the
+  boons, 86 in all, so players can see what to build toward and hunt for.
+- Tabs by kind (All, Relics, Legendary, Ultimate, Boons, each in its source colour). Filters: a hero (what helps it or any of
+  its forms) and a damage type (what is about it); click again to clear. Order: book order, by group, or by name.
+- Each card: icon, name, kind and group, what it does (stat relics at Common; the tooltip gives the other rarities), and who
+  it helps (hero faces, "Every hero" or "Your whole team") with its damage types. Ultimate relics name their form and slot.
+- The cards fill the window a page at a time (as many as fit, Prev / Next): no scroll bar.
+- The tags come from the relics themselves (`js/game/relic-book.js`): stat relics by the heroes their modifiers touch (and
+  `lineup`), Legendary relics by `needs`, ultimate relics by their form. Tests: `tests/relic-book.test.mjs`.
+- Display only: rules, ENGINE_VERSION and SQL unchanged.
 
 ## Ultimate relics push each form's role (Nov 30, v0.92.0)
 - The 27 ultimate relics are redone from the spec ("Ultimate relics spec.docx"): each makes its evolved form better at its
