@@ -60,18 +60,19 @@ test('the ring: a hit deals 25% more of a damage type to an enemy with its debuf
 
 test('passives: more against a debuff, per stack, per different debuff', () => {
   const plain = hitWith('ranger', null, 'boomeranger');
-  assert.ok(Math.abs(hitWith('ranger', { bleed: { t: 5, dps: 0 } }, 'boomeranger') / plain - 1.4) < 1e-9, 'Open wounds: +40% to bleeding');
+  assert.ok(Math.abs(hitWith('ranger', { bleed: { t: 5, dps: 0 } }, 'boomeranger') / plain - 2) < 1e-9, 'Open wounds: +100% to bleeding');
   const poison = n => ({ poison: { stacks: Array.from({ length: n }, () => ({ t: 5, dps: 0 })) } });
   const h = { def: { upgrade: UPGRADES.hunter[1] } };
   assert.ok(Math.abs(passiveMult(h, { fx: poison(5) }) - 1.2) < 1e-9, 'Blood in the water: 5 stacks');
-  assert.ok(Math.abs(passiveMult(h, { fx: poison(20) }) - 1.6) < 1e-9, 'capped at +60%');
+  assert.ok(Math.abs(passiveMult(h, { fx: poison(20) }) - 1.8) < 1e-9, '20 stacks'); assert.ok(Math.abs(passiveMult(h, { fx: poison(40) }) - 2) < 1e-9, 'capped at +100%');
   const fx = { burn: { t: 1, dps: 1 }, shock: { t: 1 }, hex: { t: 1 } };
   assert.equal(distinctDebuffs({ fx }), 3);
-  assert.ok(Math.abs(passiveMult({ def: { upgrade: UPGRADES.marksman[1] } }, { fx }) - 1.45) < 1e-9, 'Read the wounds: 3 debuffs');
+  assert.ok(Math.abs(passiveMult({ def: { upgrade: UPGRADES.marksman[1] } }, { fx }) - 1.75) < 1e-9, 'Read the wounds: 3 debuffs');
+  assert.ok(Math.abs(passiveMult({ def: { upgrade: UPGRADES.inquisitor[1] } }, { fx }) - 1.75) < 1e-9, 'Weight of sin: +25% each too');
   assert.equal(passiveMult({ def: { upgrade: UPGRADES.marksman[0] } }, { fx }), 1, 'the attack upgrade is no passive');
 });
 
-test('passives that change ailments: Flashpoint burns twice as hard, Thermal shock freezes twice as long, Septic stacks twice', () => {
+test('passives that change ailments: Flashpoint burns twice as hard, Thermal shock freezes twice as long, Septic adds 3 stacks, Venom bearer poisons twice as hard', () => {
   const { w, h, e } = setup('mage');
   const burnOn = (passive, fx) => { e.fx = fx; h.def = { ...h.def, upgrade: UPGRADES[passive][1] }; inflict(w, h, e, 'burn', 100); return e.fx.burn.dps; };
   const plainBurn = burnOn('coldmage', { poison: { stacks: [{ t: 5, dps: 0 }] } });
@@ -82,7 +83,11 @@ test('passives that change ailments: Flashpoint burns twice as hard, Thermal sho
   e.fx = { shock: { t: 5 } }; inflict(w, h, e, 'freeze', 1);
   assert.ok(Math.abs(long / e.fx.freeze.t - 2) < 1e-9);
   e.fx = { bleed: { t: 5, dps: 1 } }; h.def = { ...h.def, upgrade: UPGRADES.toxicologist[1] }; inflict(w, h, e, 'poison', 10);
-  assert.equal(e.fx.poison.stacks.length, 2);
+  assert.equal(e.fx.poison.stacks.length, 3);
+  const poisonOn = fx => { e.fx = fx; h.def = { ...h.def, upgrade: UPGRADES.witchdoctor[1] }; inflict(w, h, e, 'poison', 100); return e.fx.poison.stacks.at(-1).dps; };
+  const plainPoison = poisonOn({});
+  for (const held of ['chill', 'root', 'freeze']) assert.equal(poisonOn({ [held]: { t: 5 } }), plainPoison * 2, held);
+  assert.equal(poisonOn({ burn: { t: 5, dps: 1 } }), plainPoison, 'not on a burning one');
 });
 
 test('Festering hex: a Hexed enemy that dies passes its damage over time to the nearest enemy', () => {

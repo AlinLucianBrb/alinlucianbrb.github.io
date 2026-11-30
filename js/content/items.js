@@ -70,10 +70,12 @@ export const ilvlMult = ilvl => ILVL.base + ILVL.per * (ilvl || ILVL.old);
 /* A rank as words and colour (the rarity colours: rank 1 white, 2 green, 3 blue, 4 purple). */
 export const rankColor = r => RARITIES[Math.max(1, Math.min(RANKS, r)) - 1].color;
 
-/* Relics that can be item bonuses: those whose modifiers all work on heroes. Gold, XP, lives and relic luck stay off gear. */
+/* Relics that work as item bonuses: those whose modifiers all work on heroes. Gold, XP, lives and relic luck stay off gear.
+   ITEM_BONUSES: the ones new items can roll (the server's item_bonuses); retired stat relics (RETIRED in data.js) still work on
+   the items that have them, but new items never get them. */
 const bonusMods = (relic, m) => (relic.mods ? relic.mods(m) : null);
-export const ITEM_BONUSES = RELICS.filter(r => { const ms = bonusMods(r, 1); return ms && ms.length && ms.every(m => m.scope !== 'global'); }).map(r => r.name);
-const onGear = new Set(ITEM_BONUSES);
+const onGear = new Set(RELICS.filter(r => { const ms = bonusMods(r, 1); return ms && ms.length && ms.every(m => m.scope !== 'global'); }).map(r => r.name));
+export const ITEM_BONUSES = [...onGear].filter(name => !RELICS.find(r => r.name === name).retired);
 const relicByName = name => RELICS.find(r => r.name === name);
 
 /* Older items (from before rarities) come as a plain type id: they count as Common with no bonuses. */

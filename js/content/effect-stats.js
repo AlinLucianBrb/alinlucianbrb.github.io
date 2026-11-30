@@ -14,27 +14,31 @@ export const EFFECT_STATS = {
   overflow:   { label: 'Energy to other heroes per ultimate', pct: false, text: v => 'Ultimates give your other heroes ' + +v.toFixed(2) + ' energy' },
   lone:       { label: 'Damage while alone', pct: true, text: v => '+' + p(v) + ' damage with no other hero within 3 tiles' },
   brother:    { label: 'Damage per hero beside', pct: true, text: v => '+' + p(v) + ' damage for each of your heroes on the 8 tiles around' },
-  lastStand:  { label: 'Damage per life below 10', pct: true, text: v => '+' + p(v) + ' damage for each life below 10' },
+  lastStand:  { label: 'Damage per life lost', pct: true, text: v => '+' + p(v) + ' damage per life lost' },
   trophy:     { label: 'Damage per 50 kills', pct: true, text: v => '+' + p(v) + ' damage per 50 kills in the match (up to ' + p(v * 50) + ')' },
   fever:      { label: 'Damage per 200 gold', pct: true, text: v => '+' + p(v) + ' damage per 200 gold you hold' },
   tempo:      { label: 'Damage of every 10th hit', pct: true, text: v => 'Every 10th hit deals +' + p(v) },
   /* match relics (js/content/match-relics.js) */
   wildfire:   { label: 'Burn spread on death', pct: false, text: v => 'A burning enemy that dies sets ' + Math.round(v) + ' enemies close by on fire' },
   conductor:  { label: 'Fire blast on shocked enemies', pct: true, text: v => 'Fire hits on shocked enemies explode for ' + p(v) + ' of the hit around them' },
-  frozenFirst: { label: 'First hit on a frozen enemy', pct: true, text: v => 'The first hit on each frozen enemy deals +' + p(v) },
+  permafrost: { label: 'Longer freezes', pct: true, text: v => "Your heroes' freezes last " + p(v) + ' longer' },
   rot:        { label: 'Endless poison on corrupted enemies', pct: false, text: () => 'Your poison never runs out on a corrupted enemy' },
   cruel:      { label: 'Damage per ailment', pct: true, text: v => '+' + p(v) + ' damage for each different ailment on the enemy (burn, chill, shock, poison, corruption)' },
   hexMark:    { label: 'Hex mark', pct: true, text: v => 'The first of your heroes to hit an enemy marks it and deals ' + p(v) + ' less to it; your other heroes deal ' + p(v) + ' more' },
   opening:    { label: 'Damage of the first hit', pct: true, text: v => 'The first hit on each enemy deals +' + p(v) },
-  execute:    { label: 'Kills enemies under this life', pct: true, text: v => 'Hits kill enemies under ' + p(v) + ' life (not bosses)' },
-  ambush:     { label: 'Damage at the start of a boss wave', pct: true, text: v => 'For the first 5 s of a boss wave, your heroes deal +' + p(v) },
-  vanguard:   { label: 'Damage of the hero at the entrance', pct: true, text: v => 'Your hero closest to where enemies come in deals +' + p(v) },
-  rearguard:  { label: 'Speed of the hero at the gate', pct: true, text: v => 'Your hero closest to the gate attacks and casts ' + p(v) + ' faster' },
+  crowd:      { label: 'Attack speed per enemy in range', pct: true, text: v => 'Heroes attack ' + p(v) + ' faster for each enemy in their range, up to +' + p(v * 10) },
+  charged:    { label: 'Ultimate bar per basic attack', pct: true, text: v => 'Each basic attack also fills ' + p(v) + " of the hero's ultimate bar" },
+  farSight:   { label: 'Damage at the edge of the range', pct: true, text: v => 'Hits on enemies in the outer third of the range deal +' + p(v) },
+  pestilence: { label: 'Damage over time passed on at death', pct: false, text: v => 'An enemy that dies passes its damage over time on to the enemies around it, and explodes for ' + +v.toFixed(2) + ' times what was left' },
+  embers:     { label: 'Damage over time can crit', pct: false, text: () => 'Damage over time can crit (rolled when it is put on)' },
+  chainHit:   { label: 'Crits hit another enemy', pct: true, text: v => 'Crits hit another enemy for ' + p(v) },
+  overload:   { label: 'Crit damage per crit chance above 100%', pct: false, text: v => 'Each 1% of crit chance above 100% gives +' + +v.toFixed(2) + '% crit damage' },
   afterglow:  { label: 'Damage after an ultimate', pct: true, text: v => 'After an ultimate, the hero deals +' + p(v) + ' damage for 4 s' },
   battery:    { label: 'Less damage from normal attacks', pct: true, text: v => 'Normal attacks deal ' + p(v) + ' less' },
   encore:     { label: 'Every 3rd ultimate twice', pct: false, text: () => 'Every 3rd ultimate is cast twice' },
-  swarm:      { label: 'Twice the imps', pct: false, text: () => 'Twice as many imps, but they last half as long' },
-  alpha:      { label: 'One strong imp', pct: false, text: v => 'Only one imp, but it deals ' + +(1 + v).toFixed(2) + ' times the damage' },
+  rhythm:     { label: 'Basic attack damage per hit on the same enemy', pct: true, text: v => 'Each basic attack on the same enemy deals +' + p(v) + ' more, up to +' + p(v * 10) + '; a new target starts again' },
+  steady:     { label: 'Basic attack damage per wave in place', pct: true, text: v => 'Basic attacks deal +' + p(v) + ' for each wave the hero has stayed in place, up to +' + p(v * 10) + '; moving starts again' },
+  ricochet:   { label: 'Basic attacks bounce', pct: true, text: v => 'Basic attacks bounce to one more enemy for ' + p(v) },
   /* talent notables */
   splash:     { label: 'Splash damage', pct: true, text: v => 'Hits splash ' + p(v) + ' of their damage to enemies close by' },
   stagger:    { label: 'Burn stagger (s)', pct: false, text: v => 'Setting an enemy on fire staggers it for ' + +v.toFixed(2) + ' s' },
@@ -65,11 +69,9 @@ export const GLOBAL_EFFECTS = {
   lootReroll: () => 'Once per match, reroll one item you found',
   lifeRefund: () => 'The first life lost each match is given back',
   /* match relics */
-  hazardPay: v => 'Each life lost gives ' + Math.round(v) + ' gold',
-  reckless: () => 'Every enemy that gets through costs 5 times the lives',
   bountyBoard: v => 'Every 10 waves, gain ' + p(v) + ' of the price of your next relic'
 };
 export const EFFECT_KEYS = Object.keys(EFFECT_STATS);
 export const EFFECT_BASE = Object.fromEntries(EFFECT_KEYS.map(k => [k, 0]));
 /* Ceilings and distances the engine uses. */
-export const PROC = { loneReach: 3, recklessLeak: 5, ambushSeconds: 5, afterglowSeconds: 4, encoreEvery: 3, bountyEvery: 10, focusMost: 10, chillHits: 5, splash: 40, chain: 90, jump: 60, momentum: { seconds: 4, stacks: 10, most: 0.05 }, overflowMost: 25, trophyMost: 50, tempo: 10, fifth: 5, low: 0.3, full: 0.8 };
+export const PROC = { loneReach: 3, afterglowSeconds: 4, crowdMost: 10, pestilenceRadius: 60, encoreEvery: 3, bountyEvery: 10, focusMost: 10, chillHits: 5, splash: 40, chain: 90, jump: 60, momentum: { seconds: 4, stacks: 10, most: 0.05 }, overflowMost: 25, trophyMost: 50, tempo: 10, fifth: 5, rhythmMost: 10, steadyMost: 10, low: 0.3, full: 0.8 };

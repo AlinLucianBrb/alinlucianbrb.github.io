@@ -7,12 +7,12 @@ import { RELICS } from '../js/content/data.js';
 import { MATCH_RELICS, relicDef } from '../js/content/match-relics.js';
 import { richWorld, place } from './helpers.mjs';
 
-/* Every relic offered over many picks, for a lineup and its paths. */
+/* Every relic offered over many picks, for a lineup and its paths (with a lot of relic luck, so most offers are Legendary). */
 function offered(lineup, paths = {}) {
   const w = richWorld({ seed: 9, lineup, paths }), seen = new Set();
   let t; for (let cx = 4; !t && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) t = [cx, cy];
   place(w, lineup[0], ...t);
-  for (let i = 0; i < 25 && apply(w, { type: 'buyRelic' }).ok; i++) { for (const o of w.pick.offers) seen.add(o.relic.name); apply(w, { type: 'choose', index: 0 }); }
+  for (let i = 0; i < 25 && (w.players[0].gs.relicLuck = 5) && apply(w, { type: 'buyRelic' }).ok; i++) { for (const o of w.pick.offers) seen.add(o.relic.name); apply(w, { type: 'choose', index: 0 }); }
   return seen;
 }
 
@@ -27,11 +27,11 @@ test('a Berserker-path Warrior is offered no element or minion relics, but still
   assert.ok([...seen].every(n => relicFits(relicDef(n), { lineup: ['warrior'], paths: { warrior: 'berserker' } })));
 });
 
-test('relics for some heroes: every tag they need (Conductor: fire and lightning), or the form (Swarm, Alpha: the Summoner)', () => {
+test('relics for some heroes: every tag they need (Conductor: fire and lightning; Thunderhead: lightning)', () => {
   const fits = (name, lineup, paths = {}) => relicFits(relicDef(name), { lineup, paths });
-  assert.ok(fits('Wildfire', ['mage'], { mage: 'firemage' })); assert.ok(!fits('Wildfire', ['mage'], { mage: 'lightningmage' }));
+  assert.ok(fits('Spreading flames', ['mage'], { mage: 'firemage' })); assert.ok(!fits('Spreading flames', ['mage'], { mage: 'lightningmage' }));
   assert.ok(fits('Conductor', ['mage']), 'a Mage with no path could be either'); assert.ok(!fits('Conductor', ['mage'], { mage: 'firemage' }), 'fire alone is not enough');
-  assert.ok(fits('Swarm', ['warlock'])); assert.ok(!fits('Swarm', ['druid']));
+  assert.ok(fits('Thunderhead', ['mage'], { mage: 'lightningmage' })); assert.ok(!fits('Thunderhead', ['warrior']));
   assert.equal(MATCH_RELICS.length, 27); assert.equal(new Set(MATCH_RELICS.map(r => r.name)).size, 27);
 });
 

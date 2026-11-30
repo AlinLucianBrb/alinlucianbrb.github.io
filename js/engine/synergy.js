@@ -50,5 +50,5 @@ export function ailmentMult(hero, e, id) {
 }
 export function extraStacks(hero, e, id) {
   const x = passiveOf(hero)?.extraStack, r = hero && hero.urelic && hero.urelic.extraStack;   /* Venom blades, Toxic darts: always */
-  return (x && x.ailment === id && hasAny(e, x.vs) ? 1 : 0) + (r && r.ailment === id && (!r.vs || hasAny(e, r.vs)) ? 1 : 0);
+  return (x && x.ailment === id && hasAny(e, x.vs) ? x.n || 1 : 0) + (r && r.ailment === id && (!r.vs || hasAny(e, r.vs)) ? 1 : 0);
 }

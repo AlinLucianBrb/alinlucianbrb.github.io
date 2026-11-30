@@ -161,7 +161,7 @@ test('a match with the Druid in each form replays exactly, and every form uses i
   }
 });
 
-test('minion stats: the wolf fights with the Druid\'s stats plus minion damage, attack speed and crits; minion relics come only with a Druid', async () => {
+test('minion stats: the wolf fights with the Druid stats plus minion damage, attack speed and crits', async () => {
   const { minionStats } = await import('../js/engine/stats.js');
   const { RELICS } = await import('../js/content/data.js');
   const s = minionStats({ damage: 10, fireDamage: 2, speed: 1, castSpeed: 1, critChance: 0.1, critDamage: 1.5, minionDamage: 1.5, minionSpeed: 1.2, minionCritChance: 0.2, minionCritDamage: 0.5 });
@@ -183,16 +183,4 @@ test('minion stats: the wolf fights with the Druid\'s stats plus minion damage, 
   assert.equal(plain.h.ms.damage, plain.h.s.damage, 'with no minion modifiers the wolf hits like the Druid');
   const mage = hero('mage');
   assert.equal(mage.h.ms, null, 'heroes without a minion have no minion stats');
-  /* relic offers: the minion relics (Swarm, Alpha) are for the Summoner's imps only */
-  const minion = new Set(['Swarm', 'Alpha']);
-  const offered = lineup => {
-    const w = richWorld({ seed: 9, lineup }), seen = new Set();
-    let t; for (let cx = 4; !t && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) t = [cx, cy];
-    place(w, lineup[0], ...t);
-    for (let i = 0; i < 60 && apply(w, { type: 'buyRelic' }).ok; i++) { for (const o of w.pick.offers) seen.add(o.relic.name); apply(w, { type: 'choose', index: 0 }); }
-    return [...seen].filter(n => minion.has(n)).length;
-  };
-  assert.equal(offered(['mage']), 0, 'no minion relics without a Summoner');
-  assert.equal(offered(['druid']), 0, 'nor for the Druid\'s wolf');
-  assert.ok(offered(['warlock']) > 0, 'a Warlock (who can become the Summoner) can be offered them');
 });

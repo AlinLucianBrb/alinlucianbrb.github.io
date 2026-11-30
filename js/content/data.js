@@ -429,10 +429,11 @@ export const RELICS = [
   /* Attributes: a named one helps any hero (its side effect, see ATTRIBUTE_EFFECTS, and damage if it is the hero's own);
      Prowess raises whichever is the hero's own, and follows a form that changes attribute. */
   { name: 'Duration',          desc: m => '+' + f(P(50) * m) + '% duration of everything your heroes make that lasts: buffs, debuffs, damage over time, ground effects, summons',   mods: m => [hero('duration', 'inc', P(0.5) * m, ['all'])] },
-  /* Relics that do something in a fight (js/content/effect-stats.js); also item bonuses. Every offer has at least one (fresh). */
+  /* Relics that do something in a fight (js/content/effect-stats.js), from before the Legendary relics. Since Nov 30 none is
+     offered in a match (rules belong to the Legendary relics); they stay item bonuses, except the retired ones (RETIRED). */
   ...[['Executioner', 'vsLow', 0.08], ['First blood', 'vsFull', 0.08], ['Giant slayer', 'vsBoss', 0.1], ['Shatter', 'vsHeld', 0.08], ['Chain reaction', 'chainCrit', 0.1], ['Thunderhead', 'thunder', 0.05],
     ['Momentum', 'momentum', 0.01], ['Overflow', 'overflow', 2], ['Lone wolf', 'lone', 0.06], ['Brotherhood', 'brother', 0.03], ['Last stand', 'lastStand', 0.03], ['Trophy hunter', 'trophy', 0.01], ['Fever', 'fever', 0.01], ['Tempo', 'tempo', 0.6]]
-    .map(([name, stat, v]) => ({ name, fresh: true, desc: m => EFFECT_STATS[stat].text(v * m), mods: m => [hero(stat, 'flat', v * m, ['all'])] })),
+    .map(([name, stat, v]) => ({ name, fresh: true, gearOnly: true, desc: m => EFFECT_STATS[stat].text(v * m), mods: m => [hero(stat, 'flat', v * m, ['all'])] })),
   { name: 'Brawn',             desc: m => '+' + 3 * m + ' strength',                             mods: m => [hero('strength', 'flat', 3 * m, ['all'])] },
   { name: 'Finesse',           desc: m => '+' + 3 * m + ' dexterity',                            mods: m => [hero('dexterity', 'flat', 3 * m, ['all'])] },
   { name: 'Insight',           desc: m => '+' + 3 * m + ' intellect',                            mods: m => [hero('intellect', 'flat', 3 * m, ['all'])] },
@@ -442,13 +443,16 @@ export const RELICS = [
   { name: 'Dark pact',         desc: m => '+' + f(P(30) * m) + '% damage to shadow heroes',     lineup: ['warlock'], mods: m => [hero('damage', 'inc', P(0.3) * m, ['shadow'])] },
   { name: 'Blasphemy',         desc: m => '+' + f(P(20) * m) + '% corruption chance (shadow heroes)', lineup: ['warlock'], mods: m => [hero('corruptionChance', 'flat', P(0.2) * m, ['shadow'])] },
   { name: 'Holy water',        desc: m => '+' + f(P(30) * m) + '% damage to holy heroes',       lineup: ['priest', 'paladin'], mods: m => [hero('damage', 'inc', P(0.3) * m, ['holy'])] },
-  /* Minion counterparts of the damage relics (the Druid's wolf, the Warlock's imps and demon, the Shaman's totems).
+  /* Minion counterparts of the damage relics (their own numbers since Nov 30, not RELIC_POWER's) (the Druid's wolf, the Warlock's imps and demon, the Shaman's totems).
      lineup: only offered when one of these heroes is in the match. */
-  { name: 'Pack leader',       desc: m => '+' + f(P(30) * m) + '% minion damage',      lineup: MINION_HEROES, mods: m => [hero('minionDamage', 'inc', P(0.3) * m, ['minion'])] },
-  { name: 'Feral haste',       desc: m => '+' + f(P(20) * m) + '% minion attack speed', lineup: MINION_HEROES, mods: m => [hero('minionSpeed', 'inc', P(0.2) * m, ['minion'])] },
-  { name: 'Hunting instinct',  desc: m => '+' + f(P(20) * m) + '% minion crit chance',  lineup: MINION_HEROES, mods: m => [hero('minionCritChance', 'flat', P(0.2) * m, ['minion'])] },
-  { name: 'Savage bite',       desc: m => '+' + f(P(50) * m) + '% minion crit damage',  lineup: MINION_HEROES, mods: m => [hero('minionCritDamage', 'flat', P(0.5) * m, ['minion'])] }
+  { name: 'Pack leader',       desc: m => '+' + f(8 * m) + '% minion damage',      lineup: MINION_HEROES, mods: m => [hero('minionDamage', 'inc', 0.08 * m, ['minion'])] },
+  { name: 'Feral haste',       desc: m => '+' + f(5 * m) + '% minion attack speed', lineup: MINION_HEROES, mods: m => [hero('minionSpeed', 'inc', 0.05 * m, ['minion'])] },
+  { name: 'Hunting instinct',  desc: m => '+' + f(6 * m) + '% minion crit chance',  lineup: MINION_HEROES, mods: m => [hero('minionCritChance', 'flat', 0.06 * m, ['minion'])] },
+  { name: 'Savage bite',       desc: m => '+' + f(10 * m) + '% minion crit damage',  lineup: MINION_HEROES, mods: m => [hero('minionCritDamage', 'flat', 0.1 * m, ['minion'])] }
 ];
+/* Stat relics taken out (Nov 30): never offered and never rolled on new items; items that have them keep them (items.js). */
+export const RETIRED = ['First blood', 'Giant slayer', 'Shatter', 'Trophy hunter', 'Tempo', 'Dark pact', 'Blasphemy', 'Holy water'];
+for (const r of RELICS) if (RETIRED.includes(r.name)) r.retired = true;
 /* Kept for later: relics for the archived heroes and the Frost Mage's slow. Not offered while those heroes are not playable. */
 export const RELIC_ARCHIVE = [
   { name: 'Deep freeze',       desc: m => 'Chill lasts ' + f(m) + 's longer',        mods: m => [hero('chillTime', 'flat', m, ['cold'])] },

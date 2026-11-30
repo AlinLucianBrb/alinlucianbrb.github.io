@@ -25,7 +25,7 @@ const canStand = (w, h, cx, cy) => inBounds(cx, cy) && !w.noBuild.has(cx + ',' +
   && !w.zones.some(z => z.blocks && z.cx === cx && z.cy === cy);
 /* A hero moved to a tile: it waits 1 second before attacking again (settle: the screen shows it resting meanwhile). */
 const regroup = w => { if (w.mapEffect === 'ley') for (const h of w.heroes) statsFor(w, h); if (hasConduit(w)) applyConduits(w); };   /* heroes stand elsewhere: Ley lines, and the Conduits' neighbours */
-const settle = (h, cx, cy) => { h.cx = cx; h.cy = cy; h.x = (cx + 0.5) * T; h.y = (cy + 0.5) * T; h.cd = 1; h.lock = null; h.settle = 1; };
+const settle = (h, cx, cy) => { h.cx = cx; h.cy = cy; h.x = (cx + 0.5) * T; h.y = (cy + 0.5) * T; h.cd = 1; h.lock = null; h.settle = 1; h.still = 0; };
 const blocked = (w, p) => w.phase === 'over' ? fail('over') : p.picking ? fail('busy') : mapVoteOpen(w) ? fail('vote') : null;
 const playerOf = (w, c) => w.players[c.p | 0];
 
@@ -71,14 +71,14 @@ function drawRelics(w, p, n, taken) {
   while (out.length < n && (stat.length || legend.length)) {
     const t = relicTier(w.rng.relic.next(), p.gs.relicLuck);
     if ((t === LEGENDARY_TIER || !stat.length) && legend.length) out.push({ relic: from(legend), ri: 0 });
-    else out.push({ relic: from(stat), ri: Math.min(t, RARITIES.length - 1) });
+    else out.push({ relic: from(stat), ri: w.fxm.allEpic ? RARITIES.length - 1 : Math.min(t, RARITIES.length - 1) });   /* Fine taste: all Epic */
   }
   return out;
 }
 
-/* How many relics to offer: 3, one more with the Grand Bazaar notable (Merchant) and with the Fine taste match effect. */
-export const MAX_OFFERS = 5;
-const offerCount = (w, p) => Math.min(MAX_OFFERS, 3 + (p.gs.betterOffer > 0 ? 1 : 0) + (w.fxm.extraOffer ? 1 : 0));
+/* How many relics to offer: 3, one more with the Grand Bazaar notable (Merchant). */
+export const MAX_OFFERS = 4;
+const offerCount = (w, p) => Math.min(MAX_OFFERS, 3 + (p.gs.betterOffer > 0 ? 1 : 0));
 
 export const COMMANDS = {
   /* Placing a hero costs HERO_COST gold, one of each, and only those in the match lineup. */

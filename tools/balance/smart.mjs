@@ -86,39 +86,37 @@ export function share(w, p, tags) {
 const heroShare = (w, p, h) => { const all = mineOf(w, p).reduce((a, x) => a + dps(w, x), 0) || 1; return h ? dps(w, h) / all : 0; };
 const AILMENT_TAGS = ['fire', 'cold', 'lightning', 'toxic', 'shadow'];
 const tileDist = (a, b) => Math.max(Math.abs(a.cx - b.cx), Math.abs(a.cy - b.cy));
-function nearestTo(w, p, [cx, cy]) { let best = null, d = Infinity; for (const h of mineOf(w, p)) { const k = (h.cx - cx) ** 2 + (h.cy - cy) ** 2; if (k < d) { d = k; best = h; } } return best; }
 const avgCrit = (w, p) => { const hs = mineOf(w, p); return hs.length ? hs.reduce((a, h) => a + Math.min(1, h.s.critChance || 0), 0) / hs.length : 0; };
-const runLeft = w => Math.max(0, 1 - w.wave / w.maxWave);
 
 export function matchRelicValue(w, r, p = w.players[0]) {
-  const hs = mineOf(w, p), n = Math.max(1, hs.length), L = runLeft(w);
+  const hs = mineOf(w, p), n = Math.max(1, hs.length);
   switch (r.name) {
-    case 'Wildfire': return 25 * share(w, p, ['fire']);
+    case 'Spreading flames': return 25 * share(w, p, ['fire']);
+    case 'Thunderhead': return 35 * share(w, p, ['lightning']);
+    case 'Pestilence': return 20 * share(w, p, ['fire', 'toxic', 'shadow']);
+    case 'Embers': { const c = avgCrit(w, p); return 100 * c * 0.5 * share(w, p, ['fire', 'toxic', 'shadow']); }
+    case 'Precision': { const c = avgCrit(w, p), cd = 1.5, cc = Math.min(1, c + 0.25); return 100 * ((cc * cd + 1 - cc) / (c * cd + 1 - c) - 1); }
+    case 'Far sight': return 14;
+    case 'Thick of battle': return 15;
+    case 'Charged strikes': return 8;
     case 'Conductor': return 60 * Math.min(share(w, p, ['fire']), share(w, p, ['lightning']));
-    case 'Permafrost': return 18 * share(w, p, ['cold']);
+    case 'Permafrost': return 15 * share(w, p, ['cold']);
     case 'Rot': return 30 * share(w, p, ['toxic']) * (share(w, p, ['shadow']) > 0 ? 1 : 0);
     case 'Cruel Streak': return 4 * 0.7 * AILMENT_TAGS.filter(t => share(w, p, [t]) > 0).length;
     case 'Hex Mark': return 12 * (n - 1) / n * 0.8;
-    case 'Chain reaction': return 50 * avgCrit(w, p);
+    case 'Chain reaction': return 25 * avgCrit(w, p);
     case 'Momentum': return 7;
     case 'Opening Volley': return 8;
-    case 'Executioner': return 11;
-    case 'Ambush': return 6;
-    case 'Lone wolf': return 6 * hs.filter(h => !hs.some(o => o !== h && tileDist(o, h) <= 3)).reduce((a, h) => a + heroShare(w, p, h), 0);
+    case 'Rhythm': return 12;
+    case 'Steady aim': return Math.min(14, 2 + (w.maxWave - w.wave) / 3);
+    case 'Ricochet shot': return 14;
+    case 'Lone wolf': return 100 * hs.filter(h => !hs.some(o => o !== h && tileDist(o, h) <= 3)).reduce((a, h) => a + heroShare(w, p, h), 0);
     case 'Brotherhood': return 25 * hs.reduce((a, h) => a + heroShare(w, p, h) * hs.filter(o => o !== h && tileDist(o, h) <= 1).length, 0);
-    case 'Vanguard': return 20 * heroShare(w, p, nearestTo(w, p, w.path[0]));
-    case 'Rear Guard': return 20 * heroShare(w, p, nearestTo(w, p, w.path[w.path.length - 1]));
     case 'Overflow': return 4 * (n - 1);
     case 'Afterglow': return 8;
     case 'Battery': return 5;
     case 'Encore': return 8;
-    case 'Swarm': return 15 * share(w, p, ['minion']);
-    case 'Alpha': return 12 * share(w, p, ['minion']);
-    case 'Last stand': return 2 + 3 * Math.max(0, 10 - w.lives);
-    case 'Hazard Pay': return 3 * L + Math.min(6, livesLost(w));
-    case 'Reckless': return livesLost(w) === 0 && w.lives >= 15 && !w.effects.includes('glass') ? 30 * L : -50;   /* only while nothing gets through */
-    case 'Fever': return 1 + Math.min(10, p.gold / 200);
-    case 'Body Count': return 20 * L;
+    case 'Last stand': return 2 + 5 * livesLost(w);
     case 'Bounty Board': return 5 * (w.maxWave - w.wave) / 10;
     default: return 3;
   }
@@ -130,17 +128,14 @@ export function legendaryValue(w, id, p = w.players[0]) {
 }
 /* A match effect (js/content/match-effects.js); below 0 the bot votes for none. */
 export function effectValue(w, id, p = w.players[0]) {
-  const c = avgCrit(w, p), cd = 1.5, n = p.relics.length, dot = Math.min(0.6, 0.1 + 0.4 * share(w, p, ['fire', 'toxic', 'shadow']));
+  const n = p.relics.length;
   switch (id) {
-    case 'glass': return livesLost(w) <= 2 && !p.relics.some(r => r.name === 'Reckless') ? 25 : -10;
+    case 'glass': return livesLost(w) <= 2 ? 25 : -10;
     case 'adrenaline': return 8;
     case 'giants': return 2;
     case 'bloodmoney': return -2;
-    case 'overcharge': return 4;
-    case 'longshot': return 2;
-    case 'precision': { const before = c * cd + (1 - c), cc = Math.min(1, c + 0.25), after = cc * cd + (1 - cc) * 0.8; return 100 * (after / before - 1); }
-    case 'slowburn': return 100 * (1.6 * dot + 0.85 * (1 - dot) - 1);
-    case 'finetaste': return -6;
+    case 'finetaste': return 2;
+    case 'hoarder': return Math.min(8, 2 * (w.maxWave - w.wave) / 10) - 2;
     case 'meltingpot': return 6 * n - 12;
     default: return 0;
   }
@@ -226,11 +221,10 @@ export function bestForm(w, h, spend) {
 }
 
 /* Relics whose worth is mostly later than a look ahead can see (gold, growing damage, risk): their long-term part, added to
-   what the look ahead measured. Reckless is never taken while anything gets through. */
+   what the look ahead measured. */
 export function longTerm(w, r, p = w.players[0]) {
   switch (r.name) {
-    case 'Bounty Board': case 'Body Count': case 'Hazard Pay': return matchRelicValue(w, r, p);
-    case 'Reckless': return matchRelicValue(w, r, p) < 0 ? -1e3 : 0;
+    case 'Bounty Board': return matchRelicValue(w, r, p);
     default: return 0;
   }
 }

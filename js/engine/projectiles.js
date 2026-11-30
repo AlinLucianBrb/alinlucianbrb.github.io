@@ -113,7 +113,9 @@ export function updateProjectiles(g, dt) {
   const list = g.projs; let j = 0;
   for (let i = 0; i < list.length; i++) {
     const p = list[i], type = PROJECTILES[p.type];
+    g.basicNow = p.basic ? p.owner : null;   /* a basic attack's projectile: its hits are the basic attack's (ultimates.js) */
     if (type.update(g, p, dt)) list[j++] = p; else if (type.onEnd) type.onEnd(g, p);
   }
+  g.basicNow = null;
   list.length = j;
 }

@@ -53,7 +53,7 @@ const K = {
     ['Shatter Will', flat('wither', 0.01, ['shadow'])]),
   holy: C('holy', 'Holy', '#fff0a8', 'icon_dmg_holy', ['Radiance', 'Holy Touch', 'Sanctity'],
     [inc('damage', 0.04, ['holy']), flat('holyDamage', 1.5, ['holy'])], [inc('damage', 0.08, ['holy']), flat('holyDamage', 3, ['holy'])],
-    ['Judgement', flat('overkill', 1, ALL)]),
+    ['Divine overflow', flat('overkill', 1, ALL)]),
   energy: C('energy', 'Energy', '#5aa9ff', 'icon_talent_energy', ['Focus', 'Linger', 'Overflow'],
     [inc('energyPerSecond', 0.05, ALL), inc('duration', 0.05, ALL)], [inc('energyPerSecond', 0.1, ALL), inc('duration', 0.08, ALL)],
     ['Second Wind', flat('thrift', 0.2, ALL)]),

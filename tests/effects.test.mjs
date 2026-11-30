@@ -25,7 +25,7 @@ const start = (w, id) => startEffect(w, id, recalc);
 const vote = (w, wave = 15) => { w.wave = wave; w.phase = 'build'; openVote(w); return w.vote; };
 
 test('the vote: after waves 15, 30 and 45, from act 4, three different effects not had yet; solo it waits; none is a choice', () => {
-  assert.equal(UNLOCKS.effects.act, 4); assert.deepEqual(MATCH_PICKS.waves, [15, 30, 45]); assert.equal(Object.keys(MATCH_EFFECTS).length, 10);
+  assert.equal(UNLOCKS.effects.act, 4); assert.deepEqual(MATCH_PICKS.waves, [15, 30, 45]); assert.deepEqual(Object.keys(MATCH_EFFECTS), ['finetaste', 'meltingpot', 'glass', 'adrenaline', 'giants', 'bloodmoney', 'hoarder']);
   const off = richWorld({ stage: 2 }); vote(off); assert.equal(off.vote, null, 'not unlocked');
   const w = fxWorld(); for (const x of [14, 16, 60]) assert.equal(vote(w, x), null);
   const v = vote(w); assert.equal(new Set(v.offers).size, 3);
@@ -52,21 +52,17 @@ test('co-op: everyone votes, the most win, the match goes on; a tie is drawn by 
   { const w = coop(2), o = [...vote(w).offers]; apply(w, { type: 'vote', index: 1, p: 0 }); apply(w, { type: 'leave', p: 1 }); step(w); assert.deepEqual(w.effects, [o[1]]); }
 });
 
-test('hero modifiers: Glass cannon, Adrenaline, Overcharge, Long shot, Precision', () => {
+test('hero modifiers: Glass cannon, Adrenaline', () => {
   const ratio = (id, k) => { const w = fxWorld(), h = place(w, k === 'castSpeed' ? 'mage' : 'ranger', ...tilesNearPath(w, 1)[0]), b = h.s[k]; start(w, id); return k === 'critChance' ? h.s[k] - b : h.s[k] / b; };
-  for (const [id, k, want] of [['glass', 'damage', 1.4], ['adrenaline', 'speed', 1.25], ['adrenaline', 'castSpeed', 1.25], ['overcharge', 'energyPerSecond', 1.5], ['longshot', 'range', 1.3], ['longshot', 'speed', 0.85], ['precision', 'critChance', 0.25]])
+  for (const [id, k, want] of [['glass', 'damage', 1.4], ['adrenaline', 'speed', 1.25], ['adrenaline', 'castSpeed', 1.25]])
     assert.ok(near(ratio(id, k), want), id + ' ' + k);
 });
 
-test('the bad sides: lives, enemy speed, wave gold, plain hits, direct hits, basic attacks', () => {
+test('the bad sides: lives, enemy speed, wave gold', () => {
   { const w = fxWorld(), leak = () => { const l = w.lives, e = enemyAt(w, 0, 0, (w.path.length - 1.01) * T, 10); e.speed = 50; updateEnemies(w, 0.1); w.enemies.length = 0; return l - w.lives; }; assert.equal(leak(), 1); start(w, 'glass'); assert.equal(leak(), 2); }
   { const w = fxWorld(); w.wave = 5; const a = spawnEnemy(w, 'grunt').speed; start(w, 'adrenaline'); assert.ok(near(spawnEnemy(w, 'grunt').speed / a, 1.2)); }
   { const w = fxWorld(); const kill = () => { const g = w.gold; w.hit(null, enemyAt(w, 0, 0, 0, 1, 'boss'), 9); return w.gold - g; }, a = kill(); start(w, 'bloodmoney'); assert.ok(near(kill() / a, 1.6, 0.02));
     w.mods.push({ stat: 'interest', type: 'flat', value: 1, scope: 'global' }, { stat: 'interestCap', type: 'flat', value: 50, scope: 'global' }); recalc(w); w.wave = 3; startWave(w); w.spawnLeft = 0; const g = w.gold; step(w); assert.equal(w.gold, g, 'no wave gold, no interest'); }
-  const hit = (w, h, roll = 0.99) => { w.rng.combat.next = () => roll; const e = enemyAt(w, h.x + 10, h.y); w.attack(h, e); w.enemies.length = 0; return e.max - e.hp; };
-  { const w = fxWorld(), h = place(w, 'warrior', ...tilesNearPath(w, 1)[0]), a = hit(w, h); start(w, 'precision'); assert.ok(near(hit(w, h) / a, 0.8)); assert.ok(hit(w, h, 0) > a, 'a crit is whole'); }
-  { const w = fxWorld(), h = place(w, 'warrior', ...tilesNearPath(w, 1)[0]), a = hit(w, h), dot = () => { const e = enemyAt(w, 0, 0); w.dot(h, e, 10, 'fire'); return e.max - e.hp; }, b = dot(); start(w, 'slowburn'); assert.ok(near(hit(w, h) / a, 0.85)); assert.ok(near(dot() / b, 1.6)); }
-  { const w = fxWorld(), h = place(w, 'warrior', ...tilesNearPath(w, 1)[0]); assert.equal(w.attackMult(h), 1); start(w, 'overcharge'); assert.equal(w.attackMult(h), 0.8); h.energy = h.s.energyMax; assert.ok(w.attackMult(h) >= 1, 'not the ultimate'); }
 });
 
 test('Giants: half as many with 2.3x life, twice the gold and XP, and the wave takes as long (the server\'s minimum run time still holds)', () => {
@@ -78,21 +74,28 @@ test('Giants: half as many with 2.3x life, twice the gold and XP, and the wave t
   const h = place(w, 'warrior', ...tilesNearPath(w, 1)[0]), x0 = h.xp, lv = h.level; w.hit(null, enemyAt(w, 0, 0, 0, 1), 9); assert.ok(h.xp - x0 === 2 || h.level > lv);
 });
 
-test('Fine taste: one more relic to choose from, 35% weaker from now on; what was there stays', () => {
+test('Fine taste: every stat relic offered is Epic, 35% weaker from now on; what was there stays', () => {
   const w = fxWorld(), p = w.players[0], h = place(w, 'warrior', ...tilesNearPath(w, 1)[0]);
-  apply(w, { type: 'buyRelic' }); assert.equal(w.pick.offers.length, 3); apply(w, { type: 'choose', index: 0 }); const old = { ...p.relics[0] }, before = JSON.stringify(h.s);
+  apply(w, { type: 'buyRelic' }); apply(w, { type: 'choose', index: 0 }); const old = { ...p.relics[0] }, before = JSON.stringify(h.s);
   start(w, 'finetaste'); assert.deepEqual(p.relics[0], old); assert.equal(JSON.stringify(h.s), before);
-  apply(w, { type: 'buyRelic' }); assert.equal(w.pick.offers.length, 4); apply(w, { type: 'reroll' }); assert.equal(w.pick.offers.length, 4);
-  apply(w, { type: 'choose', index: 0 }); const r = p.relics[1]; assert.equal(r.k, 0.65); assert.ok(near(relicMult(r), 0.65));
+  for (let k = 0; k < 6; k++) { apply(w, { type: 'buyRelic' }); assert.ok(w.pick.offers.every(o => o.relic.match || o.ri === RARITIES.length - 1), 'all Epic'); apply(w, { type: 'choose', index: 0 }); }
+  const r = p.relics[1]; assert.equal(r.k, 0.65);
+});
+
+test('Hoarder: relics cost 20% more, and every 3rd relic taken from then on counts twice (a Legendary one twice as strong)', () => {
+  const w = fxWorld(), p = w.players[0]; place(w, 'warrior', ...tilesNearPath(w, 1)[0]);
+  const price = w.relicCost(); start(w, 'hoarder'); assert.equal(w.relicCost(), Math.round(price * 1.2));
+  const got = []; for (let k = 0; k < 6; k++) { const n = p.relics.length; w.gold = 1e6; apply(w, { type: 'buyRelic' }); apply(w, { type: 'choose', index: 0 }); const r = p.relics[p.relics.length - 1]; got.push(p.relics.length - n + (r.k === 2 ? 1 : 0)); }
+  assert.deepEqual(got, [1, 1, 2, 1, 1, 2]);
 });
 
 test('Melting pot: +6% damage for every relic you have, then one of them is lost (with exactly its modifiers)', () => {
   const w = fxWorld(), p = w.players[0], h = place(w, 'warrior', ...tilesNearPath(w, 1)[0]), base = h.s.damage;
-  for (const name of ['Hazard Pay', 'Bounty Board', 'Fever', 'Lone wolf']) giveRelic(w, p, relicDef(name), 0);
+  for (const name of ['Encore', 'Bounty Board', 'Momentum', 'Lone wolf']) giveRelic(w, p, relicDef(name), 0);
   recalc(w);
   start(w, 'meltingpot');
   assert.equal(p.relics.length, 3, 'one lost');
-  const left = new Set(p.relics.map(r => r.name)), lost = ['Hazard Pay', 'Bounty Board', 'Fever', 'Lone wolf'].find(n => !left.has(n));
+  const left = new Set(p.relics.map(r => r.name)), lost = ['Encore', 'Bounty Board', 'Momentum', 'Lone wolf'].find(n => !left.has(n));
   assert.equal(p.mods.filter(m => m.source === lost).length, 0, 'its modifiers are gone');
   assert.ok(near(h.s.damage / base, 1 + 0.06 * 4), 'all four counted');
 });

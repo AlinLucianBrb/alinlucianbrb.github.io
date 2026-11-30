@@ -58,10 +58,10 @@ test('every match relic is tested on teams it does something for, each with a no
     assert.ok(mine.length > 0, rel.name);
     for (const j of mine) assert.ok(jobs.some(b => !b.relic && b.team === j.team && b.seed === j.seed), rel.name + ' twin');
   }
-  /* the offers' rules hold: Conductor goes to fire and lightning teams, Swarm to Summoner teams */
-  const cond = MATCH_RELICS.find(r => r.name === 'Conductor'), swarm = MATCH_RELICS.find(r => r.name === 'Swarm');
+  /* the offers' rules hold: Conductor goes to fire and lightning teams, Thunderhead to lightning teams */
+  const cond = MATCH_RELICS.find(r => r.name === 'Conductor'), thunder = MATCH_RELICS.find(r => r.name === 'Thunderhead');
   assert.ok(relicTeams(cond).every(t => relicApplies(cond, t) && t.forms.some(f => /fire|alchemist|infernalist|heretic/.test(f))));
-  assert.ok(relicTeams(swarm).every(t => t.forms.includes('summoner')));
+  assert.ok(relicTeams(thunder).length && relicTeams(thunder).every(t => relicApplies(thunder, t)));
   assert.ok(jobs.every(j => !j.relic || j.opts.startRelics.length === 1), 'one copy: a match relic has no duplicates');
 });
 
@@ -73,11 +73,11 @@ test('analysis and report work on synthetic results', () => {
     run({ suite: 'comps', ids: ['warrior', 'mage', 'warlock'], forms: ['berserker', 'firemage', 'occult'], stage: 4, cleared: 29.5 }),
     run({ suite: 'comps', ids: ['warrior', 'mage', 'warlock'], forms: ['berserker', 'firemage', 'summoner'], stage: 4, cleared: 28 }),
     run({ suite: 'relics', relic: null, team: 'a,b,c', forms: ['berserker', 'firemage', 'occult'] }),
-    run({ suite: 'relics', relic: 'Executioner', cleared: 12, team: 'a,b,c', forms: ['berserker', 'firemage', 'occult'] }),
+    run({ suite: 'relics', relic: 'Lone wolf', cleared: 12, team: 'a,b,c', forms: ['berserker', 'firemage', 'occult'] }),
     run({ suite: 'gear', level: 1, gear: 'none' }),
     run({ suite: 'skill', skill: 'weak', stage: 3 }), run({ suite: 'skill', skill: 'strong', stage: 3, won: true, waves: 20, lives: 15 })] };
   const o = analyze(data);
-  assert.ok(o.forms.some(f => f.form === 'berserker') && o.relics.find(r => r.name === 'Executioner').effect > 0);
+  assert.ok(o.forms.some(f => f.form === 'berserker') && o.relics.find(r => r.name === 'Lone wolf').effect > 0);
   assert.ok(progress({ stage: 1, won: true, waves: 15, lives: 20 }) > 1);
   const html = buildReport(data, null);
   assert.match(html, /<!DOCTYPE html>/i);

@@ -139,7 +139,7 @@ ZONES.totem = {
     if (z.flash > 0) z.flash = Math.max(0, z.flash - dt);
     if (z.surge > 0 && (z.surgeT -= dt) <= 0) surgePulse(g, z);
     if ((z.cd -= dt) > 0) return true;
-    const h = z.owner, ms = h.ms || h.s, rate = ms.castSpeed || 1, k = { ...TOTEM[z.kind], scale: TOTEM[z.kind].scale * (g.fxm ? g.fxm.basic : 1) };
+    const h = z.owner, ms = h.ms || h.s, rate = ms.castSpeed || 1, k = TOTEM[z.kind];
     z.cd = k.every / rate / (z.fast > 0 ? 1 + (upgradeOf(h, 'totemist_ult') || { faster: 0 }).faster : 1);
     if (z.kind === 'frost') {
       for (const e of g.enemies) if (!e.dead && near(e, z, k.radius)) { applyEffect(e, 'chill', { t: 0.6 }, h); g.attack(h, e, k.scale, 1, 'cold', ms); }

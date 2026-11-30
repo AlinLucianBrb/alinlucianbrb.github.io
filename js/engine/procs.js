@@ -3,30 +3,17 @@
    (a chain, a splash...) never cause more of them. */
 import { PROC, EFFECT_KEYS } from '../content/effect-stats.js';
 import { T } from '../content/data.js';
-import { isBossWave } from '../content/rules.js';
 import { EFFECTS, applyEffect } from './effects.js';
 import { gainEnergy } from './ultimates.js';
-import { nearest } from './upgrades.js';
-import { execute } from './combat.js';
+import { nearest, around } from './upgrades.js';
 
 export const hasEffects = s => EFFECT_KEYS.some(k => s[k] > 0);
 let busy = false;        /* inside an extra hit */
 export const isExtra = () => busy;
 export function extra(f) { busy = true; try { f(); } finally { busy = false; } }
 
-/* Your other heroes within `reach` tiles (Lone wolf: 3; Brotherhood: the 8 tiles around). */
+/* Your other heroes within `reach` tiles (Lone wolf: 3). */
 const within = (w, h, reach) => { let n = 0; for (const o of w.heroes) if (o !== h && o.id !== h.id && !o.echoOf && (o.owner || 0) === (h.owner || 0) && Math.max(Math.abs(o.cx - h.cx), Math.abs(o.cy - h.cy)) <= reach) n++; return n; };
-/* Is h its player's hero closest to the path's start (Vanguard) or end (Rear Guard)? Ties go to the one placed first. */
-export function closestTo(w, h, end) {
-  const root = h.echoOf || h, path = w.path, [tx, ty] = end ? path[path.length - 1] : path[0];
-  let best = null, bd = Infinity;
-  for (const o of w.heroes) {
-    if (o.echoOf || (o.owner || 0) !== (root.owner || 0)) continue;
-    const d = (o.cx - tx) ** 2 + (o.cy - ty) ** 2;
-    if (d < bd) { bd = d; best = o; }
-  }
-  return best === root;
-}
 const AILMENT_IDS = ['burn', 'chill', 'shock', 'poison', 'corruption'];
 const beside = (w, h) => { let n = 0; for (const o of w.heroes) if (o !== h && o.id !== h.id && (o.owner || 0) === (h.owner || 0) && Math.max(Math.abs(o.cx - h.cx), Math.abs(o.cy - h.cy)) === 1) n++; return n; };
 const held = e => { if (!e.fx) return false; for (const id in e.fx) { const d = EFFECTS[id]; if (d.kind === 'slow' || d.kind === 'freeze' || d.speedMult) return true; } return false; };
@@ -42,22 +29,19 @@ export function damageBonus(w, h, e, s, full) {
   if (s.vsFrozen > 0 && e.fx && e.fx.freeze) k += s.vsFrozen;
   if (s.lone > 0 && !within(w, h.echoOf || h, PROC.loneReach)) k += s.lone;
   if (s.brother > 0) k += s.brother * beside(w, h.echoOf || h);
-  if (s.lastStand > 0) k += s.lastStand * Math.max(0, 10 - w.lives);
+  if (s.lastStand > 0) k += s.lastStand * Math.max(0, (w.livesStart || 0) - w.lives);   /* Last stand: per life lost */
+  if (s.farSight > 0) { const r = (h.echoOf || h).s.range; if (r > 0 && (e.x - h.x) ** 2 + (e.y - h.y) ** 2 >= (r * 2 / 3) ** 2) k += s.farSight; }   /* Far sight: the outer third */
   if (s.trophy > 0) k += s.trophy * Math.min(PROC.trophyMost, Math.floor(w.kills / 50));
   if (s.fever > 0) { const p = w.players && w.players[h.owner || 0]; if (p) k += s.fever * Math.floor(p.gold / 200); }
   if (s.perTile > 0) k += s.perTile * Math.hypot(e.x - h.x, e.y - h.y) / T;
   if (s.focus > 0) { const root = h.echoOf || h, t = root.near && root.near.get(e); if (t) k += s.focus * Math.min(PROC.focusMost, t); }   /* Relentless */
   if (s.cruel > 0 && e.fx) { let n = 0; for (const id of AILMENT_IDS) if (e.fx[id]) n++; k += s.cruel * n; }
   if (s.opening > 0 && !e.struck) k += s.opening;                                         /* Opening Volley */
-  if (s.frozenFirst > 0 && e.fx && e.fx.freeze && !e.fx.freeze.struck) k += s.frozenFirst; /* Permafrost */
-  if (s.ambush > 0 && w.stage && isBossWave(w.wave, w.stage) && w.phase === 'wave' && (w.waveT || 0) < PROC.ambushSeconds) k += s.ambush;
-  if (s.vanguard > 0 && w.path && closestTo(w, h, false)) k += s.vanguard;
   if (s.hexMark > 0) {   /* Hex Mark: the first of the player's heroes to hit the enemy marks it */
     const root = h.echoOf || h, own = root.owner || 0, by = (e.hexBy ||= {});
     if (by[own] === undefined && full && !busy) by[own] = root.id;
     if (by[own] !== undefined) k += by[own] === root.id ? -s.hexMark : s.hexMark;
   }
-  if (full && !busy && e.fx && e.fx.freeze && s.frozenFirst > 0) e.fx.freeze.struck = true;
   if (full && !busy) {
     const root = h.echoOf || h;
     root.hitN = (root.hitN || 0) + 1;
@@ -70,7 +54,11 @@ export function afterHit(w, h, e, total, s, o) {
   if (busy || !(total > 0)) return;
   const roll = c => c > 0 && w.rng.combat.next() < Math.min(1, c), root = h.echoOf || h;
   if (s.splash > 0) extra(() => { for (const t of [...w.enemies]) if (!t.dead && t !== e && (t.x - e.x) ** 2 + (t.y - e.y) ** 2 <= PROC.splash ** 2) w.hit(h, t, total * s.splash, o.own, true); });
+  if (o.crit && s.chainHit > 0) { const t = nearest(w, e.x, e.y, PROC.chain, new Set([e])); if (t) { w.fx?.beam(e.x, e.y, t.x, t.y, 0.12, '#ffd84a', 2); extra(() => w.attack(h, t, o.scale * s.chainHit, 1, o.as, o.stats)); } }   /* Chain reaction */
   if (o.crit && roll(s.chainCrit)) { const t = nearest(w, e.x, e.y, PROC.chain, new Set([e])); if (t) { w.fx?.beam(e.x, e.y, t.x, t.y, 0.12, '#ffd84a', 2); extra(() => w.attack(h, t, o.scale * 0.5, 1, o.as, o.stats)); } }
+  if (o.basic) {   /* a basic attack's hit (ultimates.js basicAttack) */
+    if (s.ricochet > 0) { const t = nearest(w, e.x, e.y, PROC.chain, new Set([e])); if (t) { w.fx?.beam(e.x, e.y, t.x, t.y, 0.1, '#e8e0c8', 2); extra(() => w.attack(h, t, o.scale * s.ricochet, 1, o.as, o.stats)); } }   /* Ricochet shot */
+  }
   if (o.shocked && !e.dead && roll(s.thunder)) extra(() => { w.fx?.strike?.(e.x, e.y); w.attack(h, e, o.scale, 1, 'lightning', o.stats); });
   if (!e.dead && roll(s.recast)) extra(() => w.attack(h, e, o.scale, 1, o.as, o.stats));
   if (s.fifth > 0 && !e.dead && (root.hitN || 0) % PROC.fifth === 0) extra(() => w.attack(h, e, o.scale, 1, o.as, o.stats));
@@ -83,8 +71,6 @@ export function afterHit(w, h, e, total, s, o) {
     const t = nearest(w, e.x, e.y, PROC.chain, new Set([e]));
     if (t) { w.fx?.beam(e.x, e.y, t.x, t.y, 0.12, '#fff0a8', 2); extra(() => w.hit(h, t, e.overkill * s.overkill, 'holy', true)); }
   }
-  /* Executioner: a hit that leaves an enemy (not a boss) under this much life kills it. */
-  if (s.execute > 0 && !e.dead) execute(w, h, e, s.execute);
   /* Conductor: a fire hit on an enemy that was shocked explodes around it. */
   if (s.conductor > 0 && o.own === 'fire' && o.shocked) extra(() => {
     w.fx?.explode?.(e.x, e.y);
@@ -113,6 +99,7 @@ export function attachProcs(w) {
   w.ev.on('kill', ({ hero, enemy }) => {
     const h = hero && (hero.echoOf || hero);
     if (h && h.s && h.s.momentum > 0) momentum(w, h);
+    if (enemy && enemy.fx) pestilence(w, enemy);
     /* Wildfire: a burning enemy that dies passes its burn on, if the hero who set it has the relic. */
     const b = enemy && enemy.fx && enemy.fx.burn, src = b && b.src;
     if (src && src.s && src.s.wildfire > 0) {
@@ -129,6 +116,29 @@ export function attachProcs(w) {
     if (!(h.s.overflow > 0)) return;
     for (const o of w.heroes) if (o !== h && (o.owner || 0) === (h.owner || 0)) gainEnergy(o, Math.min(PROC.overflowMost, h.s.overflow));
   });
+}
+/* Pestilence: each damage over time the enemy died with, from a hero that has the relic: the enemies around take `pestilence`
+   times what was left of it at once, and the ones that live through that catch it. */
+function pestilence(w, e) {
+  const left = [];
+  for (const id in e.fx) {
+    const def = EFFECTS[id], f = e.fx[id];
+    if (!def || (def.kind !== 'dot' && !def.stacks)) continue;
+    for (const st of new Set(def.stacks ? f.stacks : [f])) if (st.t > 0 && st.dps > 0 && st.src && st.src.s && st.src.s.pestilence > 0) left.push({ id, st: { ...st }, type: def.type });
+  }
+  if (!left.length) return;
+  const near = around(w, e.x, e.y, PROC.pestilenceRadius, e);
+  if (near.length) w.ev.emit('explode', { zone: { x: e.x, y: e.y } });
+  for (const o of near) {
+    for (const x of left) { if (o.dead) break; w.dot(x.st.src, o, x.st.dps * x.st.t * x.st.src.s.pestilence, x.type); }
+    if (!o.dead) for (const x of left) applyEffect(o, x.id, { ...x.st });
+  }
+}
+/* Thick of battle (world.js, every step): how much sooner the hero's next attack comes, from the enemies in its range. */
+export function crowdHaste(w, h) {
+  const r2 = h.s.range * h.s.range; let n = 0;
+  for (const e of w.enemies) if (!e.dead && (e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= r2 && ++n >= PROC.crowdMost) break;
+  return h.s.crowd * n;
 }
 /* Ailments just put on an enemy (inflict, combat.js): Pyromancy's stagger and Thunderstruck's jump. fresh: it was not there before. */
 export function afterAilment(w, h, e, id, hit, fresh, inflict) {

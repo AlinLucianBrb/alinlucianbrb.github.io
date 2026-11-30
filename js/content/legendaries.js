@@ -1,11 +1,11 @@
 /* Ultimate relics (Nov 30, v0.89; until v0.88 they were general and class "legendary" relics, and the code keeps the old
    names: LEGENDARIES, p.legendary, w.pick.legendary). One for each evolved form, powering up that form's basic attack
-   (slot 'attack') or its ultimate (slot 'ultimate'). After wave LEGENDARY.wave each player chooses one, for free, once per
-   match (not on a level's last wave), from one card for each of its evolved heroes on the map. They cannot be bought,
+   (slot 'attack') or its ultimate (slot 'ultimate'). After the first boss wave (wave 28 of a 55-wave level, or the first boss
+   once a hero has evolved: js/engine/legendaries.js) each player chooses one, for free, once per match, from one card for each of its evolved heroes on the map. They cannot be bought,
    rerolled or lost. The id is the form's id; the numbers are used where the form's attack or ultimate happens (relicOf,
    js/engine/legend-perks.js), next to its level-30 upgrade, and never repeat what an upgrade does.
    vs/more, full, extraStack: shapes the passives also use (js/engine/synergy.js). mods: stats for that hero only. */
-export const LEGENDARY = { wave: 25, offers: 3, color: '#ff6f61' };
+export const LEGENDARY = { offers: 3, color: '#ff6f61' };
 const pc = x => +(x * 100).toFixed(2) + '%';
 const L = {
   /* Warrior */

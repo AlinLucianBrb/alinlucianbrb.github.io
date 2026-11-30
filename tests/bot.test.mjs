@@ -54,14 +54,13 @@ test('bot talents follow the team: its combat tracks first (the most heroes of a
 test('the smart bot values match relics, legendaries and effects by the team', () => {
   const fireRun = playRun({ seed: 2, stage: 1, lineup: ['mage'], form: 'firemage', paths: true, level: 10, maxTicks: 60 * 60 }).world;
   const iceRun = playRun({ seed: 2, stage: 1, lineup: ['mage'], form: 'coldmage', paths: true, level: 10, maxTicks: 60 * 60 }).world;
-  const wild = MATCH_RELICS.find(r => r.name === 'Wildfire'), perma = MATCH_RELICS.find(r => r.name === 'Permafrost');
+  const wild = MATCH_RELICS.find(r => r.name === 'Spreading flames'), perma = MATCH_RELICS.find(r => r.name === 'Permafrost');
   assert.ok(matchRelicValue(fireRun, wild) > 5 && matchRelicValue(iceRun, wild) === 0);
   assert.ok(matchRelicValue(iceRun, perma) > 5 && matchRelicValue(fireRun, perma) === 0);
   assert.equal(legendaryValue(fireRun, 'firemage'), 0, 'not before it evolves');
   const mage = fireRun.heroes[0], def = mage.def; mage.def = evolvedDef(def, def.evolutions[0].choices.find(c => c.id === 'firemage'));
   assert.ok(legendaryValue(fireRun, 'firemage') > 5 && legendaryValue(fireRun, 'coldmage') === 0, 'only the ultimate relic of a form on the map'); mage.def = def;
-  assert.ok(effectValue(fireRun, 'slowburn') > effectValue(iceRun, 'slowburn'), 'damage over time for a burning team');
-  assert.ok(effectValue(fireRun, 'finetaste') < 0);
+  assert.ok(effectValue(fireRun, 'glass') > 0 && effectValue(fireRun, 'bloodmoney') < 0);
 });
 
 test('a smart run with match effects and the shop uses them, and plays back the same', () => {
@@ -74,9 +73,9 @@ test('a smart run with match effects and the shop uses them, and plays back the 
 });
 
 test('a match relic can be a starting relic (the balance relic test), once', () => {
-  const w = createWorld({ seed: 1, stage: 5, lineup: ['warrior'], relics: [{ name: 'Executioner', ri: 2 }, { name: 'Executioner', ri: 2 }, { name: 'Nope', ri: 0 }] });
-  assert.deepEqual(w.relics.map(r => [r.name, r.r]), [['Executioner', 0]]);
-  assert.ok(w.mods.some(m => m.source === 'Executioner' && m.stat === 'execute'));
+  const w = createWorld({ seed: 1, stage: 5, lineup: ['warrior'], relics: [{ name: 'Lone wolf', ri: 2 }, { name: 'Lone wolf', ri: 2 }, { name: 'Nope', ri: 0 }] });
+  assert.deepEqual(w.relics.map(r => [r.name, r.r]), [['Lone wolf', 0]]);
+  assert.ok(w.mods.some(m => m.source === 'Lone wolf' && m.stat === 'lone' && m.value === 1));
   assert.equal(hashWorld(replay(exportLog(w))), hashWorld(w));
 });
 

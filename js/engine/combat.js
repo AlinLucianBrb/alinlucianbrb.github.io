@@ -34,12 +34,13 @@ const raw = Object.fromEntries(DAMAGE_TYPES.map(t => [t, 0]));   /* reused for e
 
 /* Critical hits: the hero's critChance, plus a Rogue's Mark on the enemy (more chance and more crit damage against it).
    Rolled once per hit on the seeded combat stream, and only when there is a chance, so heroes without crits use no rolls.
-   rate < 1 (a beam's sliver per frame) scales the chance, like ailments. Returns the multiplier for this hit (1 or the crit's). */
+   rate < 1 (a beam's sliver per frame) scales the chance, like ailments. Returns the multiplier for this hit (1 or the crit's).
+   Precision (s.overload): each 1% of crit chance above 100% adds overload% crit damage. */
 export function critMult(w, hero, e, rate = 1, stats = null) {
   const s = stats || hero.s, mark = e.fx && e.fx.mark, chance = (s.critChance || 0) + (mark ? mark.chance : 0);
-  if (!(chance > 0) || Math.min(w.rng.combat.next(), s.lucky > 0 ? w.rng.combat.next() : 1) >= Math.min(1, chance) * rate) return w.fxm ? w.fxm.noCrit : 1;   /* Precision: plain hits are weaker */
+  if (!(chance > 0) || Math.min(w.rng.combat.next(), s.lucky > 0 ? w.rng.combat.next() : 1) >= Math.min(1, chance) * rate) return 1;
   w.ev.emit('crit', { hero, enemy: e });
-  return (s.critDamage || 1.5) + (mark ? mark.dmg : 0);
+  return (s.critDamage || 1.5) + (mark ? mark.dmg : 0) + (s.overload > 0 && chance > 1 ? (chance - 1) * s.overload : 0);
 }
 
 /* scale: multiplies the whole hit (ultimates, beam ramp, chain falloff). rate: how much of a "full hit" this is for ailment
@@ -54,8 +55,8 @@ export function attack(w, hero, e, scale = 1, rate = 1, as = null, stats = null)
   const shocked = !!(e.fx && e.fx.shock), base0 = scale, crit = critMult(w, hero, e, rate, s);
   scale *= crit;
   if (s.fxOn) scale *= damageBonus(w, hero, e, s, rate === 1);
+  const basic = rate === 1 && w.basicNow === hero;   /* a basic attack's hit (ultimates.js basicAttack) */
   e.struck = true;   /* it has been hit by an attack (the Opening Volley relic counts the first) */
-  if (w.fxm) scale *= w.fxm.hit;
   if (hero.def.bloodPrice) scale *= 1 + (hero.urelic && hero.urelic.form === 'heretic' ? hero.urelic.per : hero.def.bloodPrice) * Math.max(0, (w.livesStart || 0) - w.lives);   /* Martyr: more per life */
   if (e.fx || hero.buffs || hero.urelic) scale *= passiveMult(hero, e);   /* the level-30 passive: more against enemies with a debuff (synergy.js) */
   for (const t of DAMAGE_TYPES) raw[t] = (s[t + 'Damage'] || 0) * scale;
@@ -71,7 +72,7 @@ export function attack(w, hero, e, scale = 1, rate = 1, as = null, stats = null)
     const got = mitigate(e, t, raw[t], true, s);
     raw[t] = got; total += got;
     w.hit(hero, e, got, t);
-    if (e.dead) { if (s.fxOn && rate === 1) afterHit(w, hero, e, total, s, { scale: base0, as, stats, own, crit: crit > 1, shocked }); if (w.afterHit) w.afterHit(hero, e, crit > 1, rate === 1, stats); return; }
+    if (e.dead) { if ((s.fxOn || basic) && rate === 1) afterHit(w, hero, e, total, s, { scale: base0, as, stats, own, crit: crit > 1, shocked, basic }); if (w.afterHit) w.afterHit(hero, e, crit > 1, rate === 1, stats); return; }
   }
   /* Ailments: only if the hero has a chance and the hit carried a damage type that can cause it. */
   for (const id in AILMENTS) {
@@ -84,7 +85,7 @@ export function attack(w, hero, e, scale = 1, rate = 1, as = null, stats = null)
     if (w.rng.combat.next() >= Math.min(1, chance) * rate) continue;
     inflict(w, hero, e, id, part / rate);
   }
-  if (s.fxOn && rate === 1) afterHit(w, hero, e, total, s, { scale: base0, as, stats, own, crit: crit > 1, shocked });
+  if ((s.fxOn || basic) && rate === 1) afterHit(w, hero, e, total, s, { scale: base0, as, stats, own, crit: crit > 1, shocked, basic });
   if (w.afterHit) w.afterHit(hero, e, crit > 1, rate === 1, stats);
   /* Burning creed (the Heretic's Heresy): while it lasts, any hit can burn, whatever its damage type. */
   const scorch = hero.buffs && hero.buffs.find(b => b.scorch);
@@ -108,9 +109,11 @@ export function execute(w, hero, e, share) {
 export function inflict(w, hero, e, id, hit) {
   const a = AILMENTS[id], fresh = !(e.fx && e.fx[id]), k = ailmentMult(hero, e, id);   /* a passive: stronger on a debuffed enemy */
   if (a.kind === 'dot') {
-    const eff = { t: a.duration, dps: a.dpsOfHit * hit * k * (id === 'poison' && hero && hero.s && hero.s.venom > 0 ? 1 + hero.s.venom : 1), src: hero };
+    let dps = a.dpsOfHit * hit * k * (id === 'poison' && hero && hero.s && hero.s.venom > 0 ? 1 + hero.s.venom : 1);
+    if (hero && hero.s && hero.s.embers > 0 && hero.s.critChance > 0 && w.rng.combat.next() < Math.min(1, hero.s.critChance)) dps *= hero.s.critDamage || 1.5;   /* Embers: it can crit */
+    const eff = { t: a.duration, dps, src: hero };
     applyEffect(e, id, eff, hero);
-    if (a.stacks && extraStacks(hero, e, id)) applyEffect(e, id, eff, hero);
+    if (a.stacks) for (let n = extraStacks(hero, e, id); n > 0; n--) applyEffect(e, id, eff, hero);   /* passives: more stacks at once */
   }
   else if (a.kind === 'shock') applyEffect(e, id, { t: a.duration, mag: a.resDown, resDown: a.resDown }, hero);
   else if (a.kind === 'freeze') applyEffect(e, id, { t: Math.min(a.max, a.base + a.perLifeShare * hit / e.max) * k }, hero);
@@ -122,5 +125,5 @@ export function inflict(w, hero, e, id, hit) {
 /* Damage over time: resisted (but not stopped by armor), boosted by shock, credited to the hero that caused it. */
 export function dotDamage(w, src, e, amount, type) {
   if (e.dead || amount <= 0) return;
-  w.hit(src, e, mitigate(e, type, amount * (w.fxm ? w.fxm.dot : 1), false), type);
+  w.hit(src, e, mitigate(e, type, amount, false), type);
 }

@@ -10,7 +10,7 @@
    more, on an enemy that already carries something. A passive can be { vs, more } (+more against an enemy with any of vs),
    { per, perStack, max } (+perStack for every stack of the ailments in per), { distinct } (+distinct for every different
    debuff on it), { boost: { ailment, vs, mult } } (that ailment is mult times as strong on an enemy with any of vs) or
-   { extraStack: { ailment, vs } } (that stacking ailment adds two stacks on such an enemy). */
+   { extraStack: { ailment, vs, n } } (that stacking ailment adds n more stacks, 1 if not given, on such an enemy). */
 import { HEROES } from './data.js';
 import { DAMAGE_LABEL } from './combat.js';
 

@@ -1,4 +1,4 @@
-/* Ultimate relics: the choice after wave 25 (one card per evolved form on the map, solo and co-op) and what they do. */
+/* Ultimate relics: the choice after the first boss (one card per evolved form on the map, solo and co-op) and what they do. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -37,11 +37,11 @@ test('27 ultimate relics, one for each evolved form, each with a text and an ico
   }
 });
 
-test('after wave 25: one card per evolved form on the map; none without one; solo, the match waits', () => {
+test('after the middle boss: one card per evolved form on the map; none without one; solo, the match waits', () => {
   for (const forms of [[], ['berserker'], ['berserker', 'coldmage'], ['berserker', 'coldmage', 'gospel']]) {
     const w = createWorld({ seed: 5, stage: 4, lineup: ['warrior', 'mage', 'priest'] }); w.gold = 1e6;
     const free = freeTiles(w); w.lineup.forEach((id, k) => { const h = place(w, id, ...free[k]); if (forms[k]) evolveTo(w, h, forms[k]); });
-    w.wave = 24; startWave(w); w.spawnLeft = 0; step(w);
+    w.wave = Math.round(w.stage.waves / 2) - 1; startWave(w); w.spawnLeft = 0; w.enemies.length = 0; step(w);
     assert.equal(w.phase, 'build');
     if (!forms.length) { assert.equal(w.pick, null, 'no evolved hero, no card'); continue; }
     assert.ok(w.pick.legendary); const ids = w.pick.offers.map(o => o.id); assert.deepEqual(ids, forms);
@@ -53,17 +53,23 @@ test('after wave 25: one card per evolved form on the map; none without one; sol
   }
 });
 
-test('only after wave 25, and not on a level\'s last wave', () => {
-  const at = (wave, waves) => withTemp(STAGES[1], { waves }, () => {
-    const w = createWorld({ seed: 1, stage: 2 }); evolveTo(w, place(w, w.lineup[0], ...freeTiles(w)[0]), HEROES.find(h => h.id === w.lineup[0]).evolutions[0].choices[0].id);
-    w.wave = wave - 1; startWave(w); w.spawnLeft = 0; step(w); return w;
-  });
-  assert.equal(at(24, 40).pick, null); assert.equal(at(26, 40).pick, null); assert.ok(at(25, 40).pick); assert.equal(at(25, 25).pick, null);
+test('only after a boss wave that is not the last: wave 28 of a 55-wave level, none on a level with no middle boss; endless asks again', () => {
+  const at = (stage, wave) => {
+    const w = createWorld({ seed: 1, stage }); w.gold = 1e6; w.vote = null; evolveTo(w, place(w, w.lineup[0], ...freeTiles(w)[0]), HEROES.find(h => h.id === w.lineup[0]).evolutions[0].choices[0].id);
+    w.wave = wave - 1; startWave(w); w.spawnLeft = 0; w.enemies.length = 0; step(w); return w;
+  };
+  assert.equal(STAGES[4].waves, 55); assert.ok(at(5, 28).pick); assert.equal(at(5, 27).pick, null); assert.equal(at(5, 29).pick, null); assert.equal(at(5, 25).pick, null);
+  assert.ok(at(3, Math.round(STAGES[2].waves / 2)).pick, 'level 3 has its middle boss earlier');
+  for (const wave of [12, 13, 25]) assert.equal(at(2, wave).pick, null, 'level 2: its only boss is the last wave');
+  const end = STAGES.length + 1, e = at(end, 10); assert.ok(e.pick, 'endless: the first boss');
+  const none = createWorld({ seed: 1, stage: end }); none.vote = null; none.gold = 1e6; none.wave = 10; openLegendaries(none); assert.equal(none.pick, null, 'no evolved hero yet');
+  evolveTo(none, place(none, none.lineup[0], ...freeTiles(none)[0]), HEROES.find(h => h.id === none.lineup[0]).evolutions[0].choices[0].id);
+  none.wave = 15; openLegendaries(none); assert.equal(none.pick, null); none.wave = 20; openLegendaries(none); assert.ok(none.pick, 'the next boss');
 });
 
 test('a player still choosing a relic gets the ultimate relic right after; one that opens with a vote waits its turn too', () => {
   const w = richWorld({ stage: 4, matchEffects: true }), h = place(w, 'warrior', ...freeTiles(w)[0]); evolveTo(w, h, 'sentinel'); apply(w, { type: 'buyRelic' }); const first = w.pick;
-  w.wave = 25; openLegendaries(w); assert.equal(w.pick, first); apply(w, { type: 'choose', index: 0 }); assert.ok(w.pick.legendary); assert.equal(w.picking, true);
+  w.wave = Math.round(w.stage.waves / 2); openLegendaries(w); assert.equal(w.pick, first); apply(w, { type: 'choose', index: 0 }); assert.ok(w.pick.legendary); assert.equal(w.picking, true);
   openVote(w); assert.ok(apply(w, { type: 'choose', index: 0 }).ok); assert.equal(w.pick, null); assert.equal(w.legendary, 'sentinel');
 });
 
@@ -71,7 +77,7 @@ test('co-op: each player gets the cards of its own evolved heroes, and the match
   const w = createWorld({ seed: 3, stage: 4, players: [{ lineup: ['warrior'] }, { lineup: ['mage', 'priest'] }, { lineup: ['rogue'] }] }), free = freeTiles(w); for (const p of w.players) p.gold = 1e4;
   for (const [k, [p, hero]] of [[0, 'warrior'], [1, 'mage'], [1, 'priest'], [2, 'rogue']].entries()) assert.ok(apply(w, { type: 'place', hero, cx: free[k][0], cy: free[k][1], p }).ok);
   for (const [h, form] of w.heroes.map((h, k) => [h, ['commander', 'firemage', 'archangel', 'assassin'][k]])) evolveTo(w, h, form);
-  w.players[2].left = true; w.wave = 25; openLegendaries(w); assert.equal(step(w), true);
+  w.players[2].left = true; w.wave = Math.round(w.stage.waves / 2); openLegendaries(w); assert.equal(step(w), true);
   const ids = p => p.pick && p.pick.offers.map(o => o.id); assert.deepEqual(ids(w.players[0]), ['commander']); assert.deepEqual(ids(w.players[1]), ['firemage', 'archangel']); assert.equal(w.players[2].pick, null);
   apply(w, { type: 'choose', index: 0, p: 0 }); assert.deepEqual(w.players.map(p => p.legendary), ['commander', null, null]);
   apply(w, { type: 'leave', p: 1 }); assert.equal(w.players[1].pick, null); assert.equal(w.players[1].picking, false);

@@ -46,16 +46,37 @@ registerUltimate('storm', { name: 'Storm', desc: 'A storm around the Mage strike
    (1, or the ultimate's) and empties the bar when the ultimate fires. An ultimate with replaces: true returns 0: the hero
    does not make its normal attack (the ultimate is the attack, like the Marksman's arrow). */
 export function attackMult(w, h, target) {
-  const basic = (w.fxm ? w.fxm.basic : 1) * (h.s.battery > 0 ? 1 - h.s.battery : 1);   /* the Overcharge match effect, the Battery relic */
-  if (h.energy < h.s.energyMax) return basic;
-  const u = ULTIMATES[h.def.ultimate];
-  if (!u || buffActive(h, u)) return basic;   /* a buff ultimate waits, bar full, until its buff on the caster runs out */
+  const u = h.energy >= h.s.energyMax ? ULTIMATES[h.def.ultimate] : null;
+  if (!u || buffActive(h, u)) return basicAttack(w, h, target);   /* a buff ultimate waits, bar full, until its buff on the caster runs out */
+  w.basicNow = null;
   const encore = h.s.encore > 0 && (h.ults + 1) % PROC.encoreEvery === 0;   /* Encore: every 3rd ultimate keeps the bar full, so it comes again at once */
   if (!encore && !(h.s.thrift > 0 && w.rng.combat.next() < h.s.thrift)) h.energy = 0;   /* Second Wind: a chance to keep it */
   h.ults++; h.ultNow = true;
   if (u.onFire) u.onFire(w, h, target);
   w.ev.emit('ultimate', { hero: h, ultimate: u, target });
   return u.replaces ? 0 : (u.damageMult || 1);
+}
+
+/* A basic attack (no ultimate this time): its damage multiplier. It also marks the hits that follow, until the behavior's
+   charge (w.afterAttack, endAttack below), as the basic attack's (w.basicNow; its projectiles get p.basic), for Ricochet shot
+   (procs.js). The Battery, Rhythm, Steady aim and Charged strikes relics. */
+function basicAttack(w, h, target) {
+  const s = h.s, root = h.echoOf || h;
+  let k = s.battery > 0 ? 1 - s.battery : 1;
+  if (s.charged > 0) gainEnergy(root, s.charged * root.s.energyMax);   /* Charged strikes: the bar fills on basic attacks too */
+  if (s.rhythm > 0) {   /* Rhythm: more on the same target; an attack without one keeps the count */
+    if (target) { if (root.rhythmOn === target) root.rhythmN = Math.min(PROC.rhythmMost, (root.rhythmN || 0) + 1); else { root.rhythmOn = target; root.rhythmN = 0; } }
+    k *= 1 + s.rhythm * (root.rhythmN || 0);
+  }
+  if (s.steady > 0) k *= 1 + s.steady * Math.min(PROC.steadyMost, root.still || 0);   /* Steady aim: waves without moving */
+  w.basicNow = h; h.projMark = w.projs.length;
+  return k;
+}
+/* After an attack (behaviors.js charge): the projectiles it fired are the basic attack's. */
+export function endAttack(w, h) {
+  if (w.basicNow !== h) return;
+  for (let i = h.projMark || 0; i < w.projs.length; i++) if (w.projs[i].owner === h) w.projs[i].basic = true;
+  w.basicNow = null;
 }
 
 /* An ultimate's description for a hero: "{6}" in it is damage of its own (not a boost to an attack the hero already makes),

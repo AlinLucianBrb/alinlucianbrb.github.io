@@ -20,7 +20,7 @@ import { MAP_EFFECT_OF } from '../content/map-effects.js';
 import { LEVELS_PER_ZONE } from '../content/zones.js';
 import { updateAbilities, isShielded } from './enemy-abilities.js';
 import { attachUpgrades } from './upgrades.js';
-import { attachProcs, trackFocus, closestTo } from './procs.js';
+import { attachProcs, trackFocus, crowdHaste } from './procs.js';
 import { PROC } from '../content/effect-stats.js';
 import { RELIC_PRICE, relicDef } from '../content/match-relics.js';
 import { giveRelic } from './relics.js';
@@ -29,7 +29,7 @@ import { updateProjectiles } from './projectiles.js';
 import { updateZones } from './zones.js';
 import { createMeter } from './meter.js';
 import { createRng } from './rng.js';
-import { attackMult, gainEnergy, erupt } from './ultimates.js';
+import { attackMult, endAttack, gainEnergy, erupt } from './ultimates.js';
 import { gainXp } from './levels.js';
 import { coopHpMult } from '../content/rules.js';
 import { damageTaken, EFFECT_HOOKS } from './effects.js';
@@ -38,7 +38,7 @@ import { cleanPaths, pathChoice, pathDef, previewMods, syncPreview, updatePrevie
 
 export const STEP = 1 / 60;          /* seconds of game time per step */
 export const REROLL_GOLD = 0.25;
-export const ENGINE_VERSION = 47;     /* bump when a rule change would make old command logs play out differently */
+export const ENGINE_VERSION = 48;     /* bump when a rule change would make old command logs play out differently */
 
 /* Checks a lineup: up to LINEUP_SIZE different, playable heroes. Returns a clean copy, or the full roster if it is empty. */
 export function cleanLineup(lineup) {
@@ -116,13 +116,14 @@ export function createWorld({ seed = 1, stage = 1, talents = [], lineup = null, 
   };
   w.dot = (src, e, amount, type) => dotDamage(w, src, e, amount, type);
   w.attackMult = (h, target) => attackMult(w, h, target);
+  w.afterAttack = h => endAttack(w, h);   /* behaviors.js charge: the end of an attack */
   w.gainEnergy = (h, amount) => gainEnergy(h, amount);
   /* Gold for a hero's next evolution, or null when it has none left (its owner's talents can make it cheaper). */
   w.evolveCost = h => { const e = nextStep(h), p = w.ownerOf(h); return e ? (p.freeEvolves > 0 ? 0 : Math.round(e.cost * p.gs.evolveCost)) : null; };
   /* The level a hero needs for its next evolution: the step's level, lowered by Training talents (never below 1). */
   w.evolveLevel = h => { const e = nextStep(h); return e ? Math.max(1, (e.level || 1) + w.ownerOf(h).gs.evolveLevel) : null; };
   /* Relics get steeply dearer: 400 gold, then 1.6 times the last for each one bought (640, 1024, 1638...), per player. No cap. */
-  w.relicCost = (p = ps[0]) => Math.max(1, Math.round((RELIC_PRICE.first + RELIC_PRICE.more * p.relicsBought) * p.gs.relicCost));   /* Merchant talents make it cheaper */
+  w.relicCost = (p = ps[0]) => Math.max(1, Math.round((RELIC_PRICE.first + RELIC_PRICE.more * p.relicsBought) * p.gs.relicCost * w.fxm.relicCost));   /* Merchant talents make it cheaper, Hoarder dearer */
   /* Rerolling the relic offers: free while the player has rerolls (talents); after that it costs gold, a quarter of what the
      relic cost, one quarter more for every gold reroll of the same choice (400 gold relic: 100, 200, 300...); Merchant talents make it cheaper. */
   w.rerollCost = (p = ps[0]) => (!p.pick || p.pick.legendary || p.rerolls > 0 ? 0 : Math.max(1, Math.round(REROLL_GOLD * p.pick.paid * (1 + (p.pick.goldRerolls || 0)) * p.gs.rerollCost)));
@@ -149,10 +150,9 @@ export function createWorld({ seed = 1, stage = 1, talents = [], lineup = null, 
   /* A boss that gets through on the last wave ends the run: a level is only won by beating its final boss. */
   w.ev.on('escape', ({ enemy }) => {
     {
-      let lost = enemy.def.leak * w.fxm.leak * (w.players.some(p => p.gs.reckless > 0) ? PROC.recklessLeak : 1);   /* Reckless */
+      let lost = enemy.def.leak * w.fxm.leak;
       if (lost > 0 && !w.refunded && w.players.some(p => p.gs.lifeRefund > 0)) { w.refunded = true; lost = Math.max(0, lost - 1); w.ev.emit('lifeRefund', {}); }   /* Second Chance */
       w.lives = Math.max(0, w.lives - lost);
-      if (lost > 0) for (const p of w.players) if (p.gs.hazardPay > 0) p.gold += Math.round(p.gs.hazardPay * lost);   /* Hazard Pay */
     }
     if (enemy.prize) { enemy.prize.lost = true; payPrize(w, enemy); }
     if (w.lives <= 0 || (enemy.def.boss && !enemy.def.summoned && w.wave >= w.maxWave)) endRun(w, false);
@@ -227,7 +227,7 @@ export function recalc(w) {
       bossInterest: resolve(0, 'bossInterest', m), betterOffer: resolve(0, 'betterOffer', m), waveReroll: resolve(0, 'waveReroll', m),
       freeEvolve: resolve(0, 'freeEvolve', m), bossXp: resolve(0, 'bossXp', m), lifeRefund: resolve(0, 'lifeRefund', m),
       /* match relics for the whole match (match-relics.js) */
-      hazardPay: resolve(0, 'hazardPay', m), reckless: resolve(0, 'reckless', m), bountyBoard: resolve(0, 'bountyBoard', m)
+      bountyBoard: resolve(0, 'bountyBoard', m)
     };
   }
   for (const h of w.heroes) statsFor(w, h);
@@ -266,6 +266,7 @@ function waveCleared(w) {
     p.gold += Math.round((15 + w.wave * 3) * p.gs.waveGold) + interest;
   }
   for (const p of w.players) if (p.gs.bountyBoard > 0 && w.wave % PROC.bountyEvery === 0) p.gold += Math.round(w.relicCost(p) * p.gs.bountyBoard);   /* Bounty Board */
+  for (const h of w.heroes) h.still = (h.still || 0) + 1;   /* Steady aim: waves without moving (commands.js settle starts again) */
   w.ev.emit('waveClear', { wave: w.wave });
   if (w.wave >= w.maxWave) { endRun(w, !w.stage.endless); return; }   /* endless is never won, only ended */
   w.phase = 'build'; w.autoT = 3;
@@ -304,10 +305,11 @@ export function step(w) {
     if (h.s.focus > 0 || h.near) trackFocus(w, h, STEP);   /* Relentless */
     if (h.stun > 0) { h.stun -= STEP; continue; }   /* stunned by an enemy: it does nothing until it wears off */
     if (h.settle > 0) h.settle -= STEP;   /* just moved: resting before its next attack (shown on screen) */
-    if (h.s.rearguard > 0 && w.phase === 'wave' && closestTo(w, h, true)) h.cd -= STEP * h.s.rearguard;   /* Rear Guard: attacks come sooner */
+    if (h.s.crowd > 0 && w.phase === 'wave') h.cd -= STEP * crowdHaste(w, h);   /* Thick of battle: attacks come sooner */
     if (h.s.energyPerSecond > 0 && w.phase === 'wave') gainEnergy(h, h.s.energyPerSecond * STEP);
     BEHAVIORS[h.def.kind].update(w, h, STEP);
     if (h.preview) updatePreview(w, h, STEP);
+    w.basicNow = null;   /* a basic attack's hits end with its hero's turn (ultimates.js) */
   }
   updateProjectiles(w, STEP);
   updateZones(w, STEP);

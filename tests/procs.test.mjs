@@ -37,10 +37,11 @@ const hit = (w, h, e) => { const b = e.hp; w.attack(h, e); return b - e.hp; };
 /* The damage of one hit with the stat against without it. */
 const ratio = (stat, v, prep = () => {}, hero) => [0, v].map(x => { const s = setup(stat, x, 0.5, hero), e = prep(s) || s.at(); return hit(s.w, s.h, e); }).reduce((a, b) => b / a);
 
-test('14 relics and every one is also an item bonus the server knows; each effect stat says what it does', () => {
-  assert.equal(FRESH.length, 14);
-  for (const f of ['supabase-setup.sql', 'supabase-update.sql']) { const sql = readFileSync(new URL('../' + f, import.meta.url), 'utf8'); for (const r of FRESH) assert.ok(sql.includes("('" + r.name + "', array["), f + ' ' + r.name); }
-  for (const r of FRESH) { assert.ok(ITEM_BONUSES.includes(r.name), r.name); assert.ok(r.desc(1).length > 10 && r.desc(1) !== r.desc(2), r.name); for (const m of r.mods(1)) assert.ok(EFFECT_STATS[m.stat], m.stat); }
+test('14 relics: item bonuses the server knows, except the retired ones (old items keep them); never offered; each effect stat says what it does', () => {
+  assert.equal(FRESH.length, 14); assert.ok(FRESH.every(r => r.gearOnly));
+  const live = FRESH.filter(r => !r.retired); assert.deepEqual(FRESH.filter(r => r.retired).map(r => r.name), ['First blood', 'Giant slayer', 'Shatter', 'Trophy hunter', 'Tempo']);
+  for (const f of ['supabase-setup.sql', 'supabase-update.sql']) { const sql = readFileSync(new URL('../' + f, import.meta.url), 'utf8'); for (const r of FRESH) assert.equal(sql.includes("('" + r.name + "', array["), !r.retired, f + ' ' + r.name); }
+  for (const r of FRESH) { assert.equal(ITEM_BONUSES.includes(r.name), !r.retired, r.name); assert.ok(r.desc(1).length > 10 && r.desc(1) !== r.desc(2), r.name); for (const m of r.mods(1)) assert.ok(EFFECT_STATS[m.stat], m.stat); }
   for (const k of EFFECT_KEYS) { assert.ok(EFFECT_STATS[k].label && EFFECT_STATS[k].text(0.1), k); assert.ok(HEROES.every(h => h.stats[k] === 0), k); }
 });
 
@@ -73,11 +74,11 @@ test('damage by the target: Executioner, First blood, Giant slayer, Shatter, fro
   assert.ok(near(ratio('vsHeld', 0.5), 1)); assert.ok(near(ratio('vsFrozen', 0.25, s => { const e = s.at(); applyEffect(e, 'freeze', 1); return e; }), 1.25)); assert.ok(near(ratio('vsFrozen', 0.25, s => { const e = s.at(); applyEffect(e, 'chill', 1); return e; }), 1));
 });
 
-test('damage by the situation: alone, beside others, few lives, kills, gold, distance', () => {
+test('damage by the situation: alone, beside others, lives lost, kills, gold, distance', () => {
   assert.ok(near(ratio('lone', 0.4), 1.4)); assert.ok(near(ratio('lone', 0.4, s => { place(s.w, 'ranger', ...s.beside); }), 1)); assert.ok(near(ratio('lone', 0.4, s => { place(s.w, 'ranger', ...s.far); }), 1.4));
   assert.ok(near(ratio('lone', 0.4, s => { place(s.w, 'ranger', ...s.reach); }), 1), 'a hero 3 tiles away is still too close');
   assert.ok(near(ratio('brother', 0.25, s => { place(s.w, 'ranger', ...s.beside); }), 1.25)); assert.ok(near(ratio('brother', 0.25), 1));
-  assert.ok(near(ratio('lastStand', 0.03, s => { s.w.lives = 4; }), 1.18)); assert.ok(near(ratio('lastStand', 0.03), 1));
+  assert.ok(near(ratio('lastStand', 0.03, s => { s.w.livesStart = 10; s.w.lives = 4; }), 1.18)); assert.ok(near(ratio('lastStand', 0.03, s => { s.w.livesStart = s.w.lives; }), 1));
   assert.ok(near(ratio('trophy', 0.01, s => { s.w.kills = 149; }), 1.02)); assert.ok(near(ratio('trophy', 0.01, s => { s.w.kills = 99999; }), 1 + 0.01 * PROC.trophyMost));
   assert.ok(near(ratio('fever', 0.01, s => { s.w.gold = 650; }), 1.03)); assert.ok(near(ratio('fever', 0.01, s => { s.w.gold = 5000; }), 1.25), 'Fever has no cap');
   assert.ok(near(ratio('perTile', 0.04, s => s.at(3 * T, 0)), 1.12));
