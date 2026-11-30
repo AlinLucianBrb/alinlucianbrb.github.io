@@ -22,6 +22,8 @@ import { passiveSetup } from '../content/synergies.js';
 import { relicMult } from '../engine/relics.js';
 import { EFFECT_STATS } from '../content/effect-stats.js';
 import { LEGENDARIES, LEGENDARY } from '../content/legendaries.js';
+import { SOURCES } from '../content/sources.js';
+import { MATCH_EFFECTS } from '../content/match-effects.js';
 import { PREVIEWS } from '../content/previews.js';
 import { PLAYER_COLORS } from './render.js';
 
@@ -69,7 +71,7 @@ function statLine(d, s) {
 
 /* One star per evolution before a hero's name; and what its upgrade does, as a tooltip line for the ability it changes. */
 const stars = h => (h.tier ? '★'.repeat(h.tier) + ' ' : '');
-const upgradeLine = (def, slot) => (def.upgrade && def.upgrade.slot === slot ? [{ text: '★★ ' + def.upgrade.name + ': ' + def.upgrade.short, color: '#8be28b' }] : []);
+const upgradeLine = (def, slot) => (def.upgrade && def.upgrade.slot === slot ? [{ text: '★★ ' + SOURCES.upgrade.label + ': ' + def.upgrade.name + ': ' + def.upgrade.short, color: def.color }] : []);
 
 export function initUI(callbacks) {
   cb = callbacks;
@@ -102,7 +104,7 @@ export function initUI(callbacks) {
       lines.push({ text: 'Damage: ' + DAMAGE_LABEL[cur.damageType || 'physical'] + (ail ? ' · inflicts ' + ail : ''), color: '#ab9f8a' });
       lines.push({ text: 'Attack and ultimate: hover the two icons under its name.', color: '#ab9f8a' });
       lines.push(info.unit ? { text: 'Click to select it. To move it: select it, press M or right-click, then click the new spot.', color: '#ab9f8a' } : { text: 'Costs ' + HERO_COST + ' gold to place: one per match · key ' + b._key.textContent, color: '#ab9f8a' });
-      if (cur.upgrade && cur.upgrade.slot === 'passive') lines.push({ text: '★★ Passive: ' + cur.upgrade.name + ': ' + cur.upgrade.short, color: '#8be28b' });
+      if (cur.upgrade && cur.upgrade.slot === 'passive') lines.push({ text: '★★ ' + SOURCES.upgrade.label + ' (passive): ' + cur.upgrade.name + ': ' + cur.upgrade.short, color: cur.color });
       if (info.unit) lines.push({ text: 'Level ' + info.unit.level + ': heroes gain XP from every kill while on the field.', color: '#8fd3ff' });
       if (info.path) lines.push({ text: 'Path: ' + info.path.name + '. Before it evolves: ' + PREVIEWS[info.path.id].desc, color: info.path.color || '#dcc6ff' });
       if (info.evo) {
@@ -212,7 +214,7 @@ export function renderHUD(g, v) {
         sp.setAttribute('aria-label', name + (n > 1 ? ' ×' + n : ''));
         sp.style.color = top.color; sp.style.borderColor = top.color; sp.tabIndex = 0; sp.setAttribute('data-rar', top.name[0]);   /* the rarity letter (L: Legendary) */
         bindTip(sp, () => {
-          const parts = def.match ? [LEGENDARY_RELIC.name + (def.group ? ' · ' + def.group : '')] : RARITIES.map((r, i) => [r, rs.filter(x => x.r === i).length]).filter(([, c]) => c).map(([r, c]) => (c > 1 ? c + '× ' : '') + r.name);
+          const parts = def.match ? [SOURCES.legendary.label + (def.group ? ' · ' + def.group : '')] : [SOURCES.relic.label + ' · ' + RARITIES.map((r, i) => [r, rs.filter(x => x.r === i).length]).filter(([, c]) => c).map(([r, c]) => (c > 1 ? c + '× ' : '') + r.name).join(' + ')];
           return { title: name + (n > 1 ? ' ×' + n : ''), color: top.color, lines: [...(parts.length ? [{ text: parts.join(' + '), color: '#ab9f8a' }] : []), (n > 1 ? 'Together: ' : '') + def.desc(total)] };
         });
         box.append(sp);
@@ -233,7 +235,7 @@ function legendChip(g) {
 }
 /* The form an ultimate relic is for: { hero, form } (the base hero and the form's choice). */
 const formOf = l => { for (const h of HEROES) for (const st of h.evolutions) for (const c of st.choices) if (c.id === l.form) return { hero: h, form: c }; return null; };
-const legendFor = l => { const f = formOf(l); return 'Ultimate relic · ' + (f ? f.form.name : l.form) + ' · ' + (l.slot === 'attack' ? 'basic attack' : 'ultimate'); };
+const legendFor = l => { const f = formOf(l); return SOURCES.ultimate.label + ' · ' + (f ? f.form.name : l.form) + ' · ' + (l.slot === 'attack' ? 'basic attack' : 'ultimate'); };
 
 /* Shows only the heroes in this match's lineup, keyed 1..n in lineup order. */
 /* Co-op: the players' names and which one is here (null in solo). The bar at the top lists everyone. */
@@ -292,7 +294,7 @@ export function renderMeter(g) {
 
 /* Where a non-relic modifier comes from: ri -1 talent, -2 item, -3 evolution. */
 const SOURCE = { '-1': 'Talent', '-2': 'Item', '-3': 'Evolution', '-4': 'Level', '-5': 'Buff', '-6': 'Effect' };
-const SOURCE_COLOR = { '-1': '#f2b84b', '-2': '#8be28b', '-3': '#dcc6ff', '-4': '#8fd3ff', '-5': '#ff9d8a', '-6': '#ffe08a', '-7': '#ff9a3c' };
+const SOURCE_COLOR = { '-1': '#f2b84b', '-2': '#8be28b', '-3': '#dcc6ff', '-4': '#8fd3ff', '-5': '#ff9d8a', '-6': '#ffe08a' };
 const pct = x => f(x * 100) + '%';
 /* Stats shown as percentages (chances). */
 const isChance = key => /Chance$/.test(key) || !!(EFFECT_STATS[key] && EFFECT_STATS[key].pct);
@@ -320,8 +322,13 @@ function describe(m, key) {
   if (m.ri === -1) return v + ' · Talents' + (m.n > 1 ? ' ×' + m.n : '');   /* the name already says where it comes from */
   if (m.ri === -2) return v + ' · Items' + (m.n > 1 ? ' ×' + m.n : '');
   if (m.ri === -4) return v + ' · Hero level';
-  return v + ' · ' + m.source + (m.n > 1 ? ' ×' + m.n : '') + ' (' + (m.ri >= 0 ? 'Relic' : SOURCE[m.ri] || 'Talent') + ')';
+  return v + ' · ' + m.source + (m.n > 1 ? ' ×' + m.n : '') + ' (' + sourceLabel(m) + ')';
 }
+/* The label and colour of a bonus's source (js/content/sources.js): Legendary relics, ultimate relics and boons have their own. */
+const isBoon = m => m.ri === -6 && Object.values(MATCH_EFFECTS).some(e => e.name === m.source);
+const isLegendary = m => m.ri >= 0 && !!(relicDef(m.source) && relicDef(m.source).match);
+const sourceLabel = m => (isLegendary(m) ? SOURCES.legendary.label : m.ri >= 0 ? SOURCES.relic.label : m.ri === -7 ? SOURCES.ultimate.label : isBoon(m) ? SOURCES.boon.label : SOURCE[m.ri] || 'Talent');
+const sourceColor = m => (isLegendary(m) ? SOURCES.legendary.color : m.ri >= 0 ? RARITIES[m.ri].color : m.ri === -7 ? SOURCES.ultimate.color : isBoon(m) ? SOURCES.boon.color : SOURCE_COLOR[m.ri] || '#f2b84b');
 /* Whether a hero can evolve right now: it has a next step, has reached its level and you have the gold. */
 export const canEvolve = (g, h) => { const s = nextStep(h); return !!s && h.level >= g.evolveLevel(h) && g.gold >= g.evolveCost(h) && g.phase !== 'over'; };
 
@@ -392,7 +399,7 @@ export function renderInspector(g, v) {
       const mods = stackMods(explain(d, key, all));
       bindTip(cell, () => ({ title: label + ': ' + exact(key, value), lines: [...(EFFECT_STATS[key] ? [EFFECT_STATS[key].text(value)] : [{ text: 'Base ' + exact(key, base), color: '#ab9f8a' }]),
         ...(key === 'damage' && attributeDamage(d, t.s) > 0 ? [{ text: '+' + pct(attributeDamage(d, t.s)) + ' · ' + STAT_LABELS[d.attribute] + ' (attribute)', color: ATTR_COLOR[d.attribute] }] : []),
-        ...mods.map(m => ({ text: describe(m, key), color: m.ri >= 0 ? RARITIES[m.ri].color : SOURCE_COLOR[m.ri] || '#f2b84b' })),
+        ...mods.map(m => ({ text: describe(m, key), color: sourceColor(m) })),
         ...(mods.length || f(value) !== f(base) ? [] : [{ text: 'Nothing changes it yet', color: '#6f7d74' }])] }));
     }
     box.append(grid);
@@ -497,7 +504,7 @@ function upgradeCard(h, c, i, poor) {
   nm.style.color = d.color; b.classList.add('relicard'); b.style.setProperty?.('--rc', d.color);
   const icon = c.slot === 'attack' ? attackIcon(d) : c.slot === 'passive' ? passiveIcon(c) : ultimateIcon(d), who = c.slot === 'passive' ? passiveSetup(c, d.form || d.id) : '';
   b.append(spriteImg(icon, 'pix relicico top'), nm,
-    el('small', 'rar', SLOT_NAME[c.slot] + (c.slot === 'ultimate' && u ? ': ' + u.name : '')), el('small', '', c.short), ...(who ? [el('small', 'aff', who)] : []));
+    el('small', 'rar', SOURCES.upgrade.label + ' · ' + SLOT_NAME[c.slot] + (c.slot === 'ultimate' && u ? ': ' + u.name : '')), el('small', '', c.short), ...(who ? [el('small', 'aff', who)] : []));
   b.disabled = poor; b.onclick = () => cb.onEvolveChoice(i);
   card.append(b); return card;
 }
@@ -515,7 +522,7 @@ function indicator(g, r, m) {
 }
 /* An ultimate relic's card: for a class, its colour shows on the line under the name. */
 function legendCard(o, i) {
-  const l = LEGENDARIES[o.id], card = el('div', 'card'), b = el('button', 'choose relicard'), tag = el('small', 'rar', 'Ultimate'), who = el('small', 'aff');
+  const l = LEGENDARIES[o.id], card = el('div', 'card'), b = el('button', 'choose relicard'), tag = el('small', 'rar', SOURCES.ultimate.label), who = el('small', 'aff');
   b.style.setProperty?.('--rc', LEGENDARY.color);
   const f = formOf(l);
   if (f) { const chip = el('span', 'chip'); chip.style.background = f.form.color || f.hero.color; who.append(chip, f.form.name + (l.slot === 'attack' ? ' · basic attack' : ' · ultimate')); }
@@ -532,7 +539,7 @@ export function showPick(g) {
   if (legendary) g.pick.offers.forEach((o, i) => box.append(legendCard(o, i)));
   else  g.pick.offers.forEach((o, i) => {
     const rar = o.relic.match ? LEGENDARY_RELIC : RARITIES[o.ri], card = el('div', 'card'), b = el('button', 'choose'), ban = el('button', 'linkbtn');
-    const tag = el('small', 'rar', rar.name + (o.relic.match && o.relic.group ? ' · ' + o.relic.group : ''));
+    const tag = el('small', 'rar', o.relic.match ? SOURCES.legendary.label + (o.relic.group ? ' · ' + o.relic.group : '') : rar.name + ' ' + SOURCES.relic.label.toLowerCase());
     const k = (o.relic.match ? 1 : rar.mult) * g.fxm.relicPower;   /* Legendary relics have no rarity multiplier */
     tag.style.color = rar.color; b.classList.add('relicard'); b.style.setProperty('--rc', rar.color);   /* the card in its rarity's colour */
     const nm = el('b', 'relicname', o.relic.name);

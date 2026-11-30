@@ -3,6 +3,7 @@
 import { MATCH_EFFECTS } from '../content/match-effects.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
 import { bindTip } from '../core/tooltip.js';
+import { SOURCES } from '../content/sources.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -21,12 +22,16 @@ export function updateVote(w, names = null) {
   if (!now) return;
   const mine = v.votes[w.me.i], box = $('voteCards'); box.textContent = '';
   const map = v.kind === 'map';
-  $('voteTitle').textContent = map ? 'Choose this map\'s effect' : 'Wave ' + v.wave + ' cleared: choose an effect';
+  $('voteTitle').textContent = map ? 'Choose this map\'s effect' : 'Wave ' + v.wave + ' cleared: choose a boon';
   const voters = i => (w.coop ? w.players.filter(p => v.votes[p.i] === i).map(p => (names && names[p.i]) || 'Player ' + (p.i + 1)) : []);
   const card = (i, id) => {
     const e = id && (map ? MAP_EFFECTS : MATCH_EFFECTS)[id], b = el('button', 'choose votecard' + (mine === i ? ' mine' : ''));
     b.append(el('small', 'pickkey', e ? 'Key ' + (i + 1) : 'Key 0'), el('b', '', e ? e.name : 'None'));
-    if (map) b.append(el('small', '', e.text)); else if (e) b.append(el('small', 'good', '+ ' + e.good), el('small', 'bad', '− ' + e.bad)); 
+    if (map) b.append(el('small', '', e.text));
+    else if (e) {   /* boons: their own label and colour (js/content/sources.js) */
+      b.classList.add('boon'); b.style.setProperty?.('--bc', SOURCES.boon.color);
+      b.append(el('small', 'srctag', SOURCES.boon.label), el('small', 'good', '+ ' + e.good), el('small', 'bad', '− ' + e.bad));
+    }
     const who = voters(i); if (who.length) b.append(el('small', 'who2', '✓ ' + who.join(', ')));
     b.onclick = () => onVote(i);
     box.append(b);
@@ -40,6 +45,6 @@ function drawBar(w) {
   const chip = (name, lines, color, map) => { const c = el('span', 'fxchip' + (map ? ' map' : ''), name); c.style.setProperty?.('--ec', color); bindTip(c, () => ({ title: name, color, lines })); box.append(c); };
   const m = MAP_EFFECTS[w.mapEffect];
   if (m) chip(m.name, [m.text, { text: 'This map\'s effect', color: '#ab9f8a' }], m.color, true);
-  for (const id of w.effects) { const e = MATCH_EFFECTS[id]; chip(e.name, [{ text: '+ ' + e.good, color: '#8be28b' }, { text: '− ' + e.bad, color: '#e5645a' }], '#dcc6ff'); }
+  for (const id of w.effects) { const e = MATCH_EFFECTS[id]; chip(e.name, [{ text: SOURCES.boon.label + ' for the whole match', color: '#ab9f8a' }, { text: '+ ' + e.good, color: '#8be28b' }, { text: '− ' + e.bad, color: '#e5645a' }], SOURCES.boon.color); }
   box.hidden = !box.children.length;
 }

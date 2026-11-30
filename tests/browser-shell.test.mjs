@@ -203,7 +203,7 @@ test('hero panel: a hint on moving comes first, bonuses from the same source are
   assert.equal(chips[0].children[1]._text, '2', 'an icon with the number of copies'); assert.equal(chips[0].getAttribute ? chips[0].getAttribute('aria-label') : chips[0].attrs?.['aria-label'], 'Sharpened rounds ×2', 'the name for screen readers'); assert.match(chips[0].children[0].src, /relic_sharpened_rounds\.png$/, 'its icon');
   chips[0].fire('pointerenter', { clientX: 10, clientY: 10 });
   const tip = dom.made.filter(e => e.className === 'tip').at(-1);
-  assert.deepEqual(tip.children.map(c => c._text), ['Sharpened rounds ×2', 'Common + Rare', 'Together: +15% damage']);
+  assert.deepEqual(tip.children.map(c => c._text), ['Sharpened rounds ×2', 'Relic · Common + Rare', 'Together: +15% damage']);
   assert.ok(dom.made.some(e => /^Damage \(Physical\): /.test(e._text || '')), 'the damage type and exact value in the tooltip title');
   const more = stackMods([{ stat: 'x', type: 'more', value: 0.5, source: 'E', ri: -3 }, { stat: 'x', type: 'more', value: 0.5, source: 'E', ri: -3 }]);
   assert.equal(more.length, 1); assert.equal(more[0].value, 1.25, '"more" bonuses multiply: 1.5 x 1.5 = 2.25');

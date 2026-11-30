@@ -20,6 +20,7 @@ test('the vote: three cards and None, the match waits, a click or a key decides,
     startGame({ ...hooks }); dom.frames(2); assert.notEqual(byId.voteBox.hidden, false); assert.equal(byId.fxBar.hidden, true);
     const v = open(15), id = v.offers[0]; assert.equal(byId.voteBox.hidden, false); assert.equal(byId.voteCards.children.length, 4);
     const t = raw().tick; dom.frames(20); assert.equal(raw().tick, t);
+    assert.equal(byId.voteCards.children[0].children.find(c => c.className === 'srctag')._text, 'Boon');
     byId.voteCards.children[0].onclick(); dom.frames(2); assert.equal(byId.voteBox.hidden, true); assert.deepEqual(raw().effects, [id]); assert.deepEqual(bar(), [MATCH_EFFECTS[id].name]);
     dom.frames(5); assert.ok(raw().tick > t);
     open(30); byId.voteCards.children[3].onclick(); dom.frames(2); assert.deepEqual(raw().effects, [id], 'None'); assert.equal(byId.voteBox.hidden, true);

@@ -5,7 +5,8 @@
    rerolled or lost. The id is the form's id; the numbers are used where the form's attack or ultimate happens (relicOf,
    js/engine/legend-perks.js), next to its level-30 upgrade, and never repeat what an upgrade does.
    vs/more, full, extraStack: shapes the passives also use (js/engine/synergy.js). mods: stats for that hero only. */
-export const LEGENDARY = { offers: 3, color: '#ff6f61' };
+import { SOURCES } from './sources.js';
+export const LEGENDARY = { offers: 3, color: SOURCES.ultimate.color };
 const pc = x => +(x * 100).toFixed(2) + '%';
 const L = {
   /* Warrior */

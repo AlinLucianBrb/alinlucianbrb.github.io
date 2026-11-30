@@ -9,12 +9,13 @@
    What the effect stats do: js/engine/procs.js, world.js, ultimates.js, effects.js. */
 import { EFFECT_STATS, GLOBAL_EFFECTS } from './effect-stats.js';
 import { RELICS, rarityWeights } from './data.js';
+import { SOURCES } from './sources.js';
 
 /* The price of a player's next relic: first, then `more` for each one bought (as before v0.81; Merchant talents make it cheaper). */
 export const RELIC_PRICE = { first: 48, more: 12 };
 /* Legendary relics: their colour, and their weight next to the rarities' (Common 55, Uncommon 28, Rare 13, Epic 4). Relic luck
    multiplies it by (1 + luck) once per step above Common, as for the rarities: with no luck about 1 offer in 100. */
-export const LEGENDARY_RELIC = { name: 'Legendary', weight: 1, color: '#ff9a3c' };
+export const LEGENDARY_RELIC = { name: 'Legendary', weight: 1, color: SOURCES.legendary.color };
 /* An offer's tier: 0-3 a rarity (RARITIES), 4 Legendary. r01: a random number in [0, 1) from the engine's generator. */
 export const LEGENDARY_TIER = 4;
 export const tierWeights = (luck = 0) => [...rarityWeights(luck), LEGENDARY_RELIC.weight * Math.pow(1 + Math.max(0, luck), LEGENDARY_TIER)];

@@ -12,7 +12,7 @@ export const UNLOCKS = {
     desc: 'Before a match, pick the form each hero will evolve into (Heroes, Evolutions tab). The hero gets a taste of it before level 15.' },
   crafting: { act: 2, name: 'Crafting', icon: 'icon_mat_essence', desc: 'Break items you do not need into materials, and craft new ones (Inventory).' },
   shop: { act: 3, name: 'The match shop', icon: 'icon_shop_bag', desc: 'Spend gold during a match: relics, gambles, and a boss you can summon for more gold and items.' },
-  effects: { act: 4, name: 'Match effects', icon: 'icon_level', desc: 'Every few waves, choose an effect that changes the rest of the match.' },
+  effects: { act: 4, name: 'Boons', icon: 'icon_level', desc: 'Every few waves, choose a boon that changes the rest of the match for everyone.' },
   speed2: { act: 2, name: '2x game speed', icon: 'icon_speed', desc: 'Play at twice the speed.' }
 };
 /* The act a player has reached, from the number of levels cleared. */

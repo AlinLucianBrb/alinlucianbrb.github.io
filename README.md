@@ -245,6 +245,18 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Each source has its own colour and label (Nov 30, v0.91.0)
+- New `js/content/sources.js`: one label and colour for each kind of reward. Stat relics keep their rarity colours and are
+  labelled "Common relic", "Rare relic"...; Legendary relics are orange ("Legendary relic · group"); ultimate relics red
+  ("Ultimate relic", was salmon); boons teal ("Boon", were lilac); level-30 upgrades the hero's colour ("Level-30 upgrade ·
+  slot", their lines in the hero tooltips were green). `LEGENDARY_RELIC.color` and `LEGENDARY.color` come from this table.
+- Relic chips: the tooltip says "Relic · Common + Rare" or "Legendary relic · group".
+- Hero stat tooltips: each bonus line says and is coloured by where it comes from (Legendary relic, Ultimate relic, Boon; before,
+  Legendary relics showed as "Relic" in Common white and boons as "Effect").
+- Boon vote: each card is teal with a "Boon" tag; the title reads "choose a boon"; the boons in the bar at the top are teal and
+  their tooltip says "Boon for the whole match". The unlock is called Boons.
+- Display only: rules, ENGINE_VERSION and SQL unchanged.
+
 ## Damage sources: one job each (Nov 30, v0.90.0)
 From his "Damage sources" document: the relics, boons and level-30 upgrades blended together, so each source now does one
 kind of thing. Stat relics are plain numbers, Legendary relics are rules for your own heroes, boons are trade-offs for the
