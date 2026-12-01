@@ -247,6 +247,19 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The bot places minion heroes with the team (Dec 1, v0.97.2)
+- Compared on Alin's 5-5 matches (`tools/bot.mjs` playRun has a new `talents` option, to play a replay with the player's
+  own talents): the bot put the Summoner and the Witch Doctor at the end of the path, where the others had already killed
+  everything (0-1% and 4% of the damage, against 6% and 15% for Alin).
+- The Summoner and the Totemist (ranged minions: imps go to the hero's target, totems stand by it) are now placed like a
+  curse support, where the other heroes' ranges overlap the path, and the spread rule no longer counts them as covering
+  the path (`supportKind` 'team' in `tools/balance/smart.mjs`). On Alin's Heretic / Sentinel / Summoner match the
+  strong bot now wins it. How far teams get on the bot benchmark is unchanged: 114.1 against 114.1 on the usual seeds
+  (one close match flipped each way), 111.8 against 111.6 on two other seeds (`node tools/bench.mjs --seeds 13,14`, new).
+- Tried and left out, the benchmark got worse: the Witch Doctor (its links did as well on a tile of its own) and the
+  Animalic Druid (its wolves fight by its side).
+- Rules unchanged, SQL unchanged.
+
 ## The balance bot plays much better (Dec 1, v0.97.1)
 Before tuning enemy health per level (each level should need the previous zone's gear), the bot has to play decently. On
 the bot benchmark (`tools/bench.mjs`, 120 runs over every act) the strong bot now wins **92 of 120** (was 55), score

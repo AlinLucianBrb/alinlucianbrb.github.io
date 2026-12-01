@@ -90,9 +90,10 @@ const SKILL_ALIAS = { smart: 'strong', simple: 'weak' };
    prefer / avoid: relic names the smart bot always takes when offered / never takes (a plan, like a player's).
    talentsFirst: talent tracks (cluster keys) taken before the others. carryTile: the ground effect bought first, under the
    hero that deals the most ('greed' or 'conduit'); the others get Greed.
-   collect: true also returns the measurements of tools/balance/collect.mjs. */
+   collect: true also returns the measurements of tools/balance/collect.mjs. talents: these talents instead of the ones the
+   bot would take at  (to play a player's replay with the player's own talents). */
 export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null, level = 1, relics = true, startRelics = [], items = null, gear = 'none',
-  form = '', paths = false, legendary = null, skill = 'strong', collect = false, effects = false, shop = false, look = true, lookSeconds = LOOKAHEAD.seconds, maxTicks = 4000000, prefer = [], avoid = [], talentsFirst = [], carryTile = 'greed' } = {}) {
+  form = '', paths = false, legendary = null, skill = 'strong', collect = false, effects = false, shop = false, look = true, lookSeconds = LOOKAHEAD.seconds, maxTicks = 4000000, prefer = [], avoid = [], talentsFirst = [], carryTile = 'greed', talents = null } = {}) {
   const sk = SKILL_ALIAS[skill] || skill;
   if (!SKILLS[sk]) throw new Error('playRun: no skill ' + skill + ' (' + Object.keys(SKILLS).join(', ') + ')');
   const smart = SKILLS[sk].smart; look = look && SKILLS[sk].look;
@@ -100,7 +101,7 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
   const team = lineup || STRATEGIES[strategy];
   const way = {};
   if (paths) for (const id of team) { const c = HEROES.find(h => h.id === id).evolutions[0].choices.find(x => wanted.includes(x.id)); if (c) way[id] = c.id; }
-  const w = createWorld({ seed, stage, talents: talentsFor(level, team, way, talentsFirst), lineup: team, items: items || gearFor(team, gear, way), paths: way, relics: startRelics, shop, matchEffects: effects });
+  const w = createWorld({ seed, stage, talents: talents || talentsFor(level, team, way, talentsFirst), lineup: team, items: items || gearFor(team, gear, way), paths: way, relics: startRelics, shop, matchEffects: effects });
   noteStart(w);
   const rec = collect ? attach(w) : null;
   const rangeOf = id => heroStats(playedDef(id, way[id]), w.mods).range;

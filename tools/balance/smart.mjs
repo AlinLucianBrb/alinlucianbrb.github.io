@@ -50,7 +50,7 @@ export const LOOKAHEAD = { seconds: 60, bossWithin: 5, bossWeight: 3, maxSeconds
 export function spotsFor(w, range, def = null) {
   const out = [], n = w.path.length, onPath = !!(def && (def.flying || def.onPath));
   const cells = w.path.map(([x, y], i) => { const px = (x + 0.5) * T, py = (y + 0.5) * T;
-    const covered = w.heroes.filter(h => (h.x - px) ** 2 + (h.y - py) ** 2 <= h.s.range * h.s.range).length;
+    const covered = w.heroes.filter(h => supportKind(h.def) !== 'team' && (h.x - px) ** 2 + (h.y - py) ** 2 <= h.s.range * h.s.range).length;   /* 'team' heroes (minions, links) kill little on their own: they do not count */
     return [px, py, (1 + 0.3 * i / n) / (1 + covered)]; });
   const taken = new Set(w.heroes.map(h => h.cx + ',' + h.cy).concat(w.zones.filter(z => z.blocks).map(z => z.cx + ',' + z.cy)));
   for (let cx = 0; cx < COLS; cx++) for (let cy = 0; cy < ROWS; cy++) {
@@ -288,9 +288,14 @@ export function betterSpot(w, h) {
 }
 
 /* What kind of help a form gives: 'curse' (enemies in its aura take more from everyone), 'allies' (heroes near it get
-   faster or get energy), or null. */
+   faster or get energy), 'team' (ranged minions: the Summoner's imps go to its target, the Totemist's totems stand by it, so it fights
+   best where the others already hit), or null. 'team' heroes are placed like a curse, and the spread rule does not count
+   them as covering the path: it used to send them to the end of the path, where the others had killed everything (Dec 1:
+   the Summoner did 0-1% of the damage there, 20% next to the others). Tried and left out (bot benchmark worse): the
+   Witch Doctor (its links did as well on a tile of its own) and the Animalic Druid (its wolves fight by its side). */
 export function supportKind(def) {
   if ((def.aura && def.aura.curse) || def.kind === 'verdict') return 'curse';   /* Hex, and the Inquisitor's Verdict stacks */
+  if (def.tags.includes('minion') && !def.tags.includes('melee')) return 'team';   /* not the Animalic Druid: its wolves fight by its side */
   if ((def.aura && def.aura.bless) || def.kind === 'psalm') return 'allies';
   return null;
 }
@@ -298,7 +303,7 @@ export function supportKind(def) {
    other heroes inside its range (plus a little path, for the auras that also hurt enemies). */
 export function supportScore(w, h, x, y) {
   const R2 = h.s.range * h.s.range, others = w.heroes.filter(o => o !== h);
-  if (supportKind(h.def) === 'curse') {
+  if (supportKind(h.def) === 'curse' || supportKind(h.def) === 'team') {
     let s = 0;
     for (const [cx, cy] of w.path) { const px = (cx + 0.5) * T, py = (cy + 0.5) * T;
       if ((px - x) ** 2 + (py - y) ** 2 > R2) continue;

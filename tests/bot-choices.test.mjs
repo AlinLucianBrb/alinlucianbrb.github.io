@@ -24,3 +24,13 @@ test('extra lives are worth little while none are being lost', () => {
   w.lives = 5; assert.ok(offerValue(w, gate) > 5 * calm);
   assert.ok(LOOKAHEAD.calmWaves >= 1);
 });
+
+test('ranged minion heroes stand with the team, like a curse support', async () => {
+  const { supportKind } = await import('../tools/balance/smart.mjs');
+  const { HEROES } = await import('../js/content/data.js');
+  const form = id => HEROES.flatMap(h => h.evolutions[0].choices).find(c => c.id === id);
+  assert.equal(supportKind(form('summoner')), 'team');
+  assert.equal(supportKind(form('totemist')), 'team');
+  assert.equal(supportKind(form('animalic')), null, 'wolves fight by the druid');
+  assert.equal(supportKind(form('occult')), 'curse');
+});

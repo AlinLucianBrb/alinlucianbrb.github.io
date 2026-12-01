@@ -9,6 +9,7 @@
      --vs name                            compare with bench-<name>.json instead of the last run
      --opt key=value,key=value            playRun options for every run (e.g. --opt skill=average to score the
                                           average bot, --opt look=false to try the bot without its look ahead)
+     --seeds 13,14                        other seeds than BENCH_SEEDS (to tell a real change from luck)
      --quick                              one seed, every other setting (for a fast check)
      --workers N                          threads (default: every core) */
 import { cpus } from 'node:os';
@@ -38,7 +39,7 @@ async function main() {
   for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) { const k = argv[i].slice(2); args[k] = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true; }
   const opt = {};
   for (const kv of String(args.opt || '').split(',').filter(Boolean)) { const [k, v] = kv.split('='); opt[k] = v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v; }
-  const jobs = benchJobs({ quick: !!args.quick, opt }), t0 = Date.now();
+  const jobs = benchJobs({ quick: !!args.quick, opt, ...(args.seeds ? { seeds: String(args.seeds).split(',').map(Number) } : {}) }), t0 = Date.now();
   process.stdout.write('Bot benchmark: ' + jobs.length + ' runs' + (Object.keys(opt).length ? ' with ' + JSON.stringify(opt) : '') + '\n');
   const results = await runJobs(jobs, +(args.workers || cpus().length), (d, n) => process.stdout.write('\r  ' + d + ' / ' + n + '   '));
   const s = summarize(results); s.at = new Date().toISOString(); s.opt = opt; s.quick = !!args.quick; s.secs = Math.round((Date.now() - t0) / 1000);
