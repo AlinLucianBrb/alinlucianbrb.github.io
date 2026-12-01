@@ -116,6 +116,14 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
       for (const s of (smart ? spotsFor(g, rangeOf(id), def) : simpleSpots(g, rangeOf(id)))) if (apply(g, { type: 'place', hero: id, cx: s.cx, cy: s.cy }).ok) { if (rec && g === w) rec.spend('hero', HERO_COST); break; }
     }
   }
+  /* The first hero: the smart bot tries each one alone (at its first spot, LOOKAHEAD.firstSeconds) and starts with
+     the one that holds best; the shortest range may be one that cannot hold the first waves alone (a Cold mage). */
+  if (smart && order.length > 1) {
+    const at = id => (spotsFor(w, rangeOf(id), playedDef(id, way[id]))[0]);
+    const { scores } = lookAhead(w, order.map(id => c => { const s = at(id); return !!s && apply(c, { type: 'place', hero: id, cx: s.cx, cy: s.cy }).ok; }), () => {}, { seconds: LOOKAHEAD.firstSeconds, toBoss: false });
+    const best = scores.indexOf(Math.max(...scores));
+    if (best > 0) order.unshift(...order.splice(best, 1));
+  }
   placeNext(w);
   const evolveCost = h => w.evolveCost(h);
   function spend(g = w) {

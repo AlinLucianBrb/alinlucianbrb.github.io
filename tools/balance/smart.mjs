@@ -44,7 +44,7 @@ import { affected } from '../../js/engine/stats.js';
 import { isBossWave, waveCount } from '../../js/engine/enemies.js';
 import { relicPrice, tierOdds } from '../../js/content/match-relics.js';
 
-export const LOOKAHEAD = { seconds: 60, bossWithin: 5, bossWeight: 3, maxSeconds: 420, summonSeconds: 120, moveSeconds: 90, placeStress: 3, calmWaves: 3, formSeconds: 150 };
+export const LOOKAHEAD = { seconds: 60, bossWithin: 5, bossWeight: 3, maxSeconds: 420, summonSeconds: 120, moveSeconds: 90, placeStress: 3, calmWaves: 3, formSeconds: 150, firstSeconds: 90 };
 
 /* Free tiles for a hero, best first: { cx, cy, score }. def decides whether path tiles are allowed. */
 export function spotsFor(w, range, def = null) {

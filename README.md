@@ -247,6 +247,15 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The bot picks its first hero by trying each (Dec 1, v0.97.4)
+- The bot placed the shortest-range hero first. On Alin's Totemist / Cold mage / Naturist match that was the Mage, which
+  alone cannot hold the first waves at 5-5: every bot lost at wave 4 with no gold for a second hero.
+- The smart bots (average and strong) now try each hero alone for 90 s (`LOOKAHEAD.firstSeconds`) and start with the
+  one that holds best; the others follow, shortest range first. On Alin's match both now start with the Druid and reach
+  wave 47 (Alin: 40).
+- Bot benchmark: 115.1, 95 of 120 wins (was 114.4, 93); seeds 13-14: 112.3, 87 wins (was 113.1, 89). Even overall.
+- Rules unchanged, SQL unchanged.
+
 ## The bot plays like Alin's Earthcaller / Gospel / Commander match (Dec 1, v0.97.3)
 - Conduit under the carry: the bot's first ground effect is a Conduit (not Greed) when the teammates around its top
   damage hero are mostly supports, so their attributes and crits feed the carry (`firstTile` in `tools/bot.mjs`).
