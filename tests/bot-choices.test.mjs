@@ -1,0 +1,26 @@
+/* The bot's choices that changed on Dec 1 (v0.97.1): gambling, gold relics against rising relic prices, extra lives. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { GAMBLE_PER_RELIC } from '../tools/bot.mjs';
+import { goldRelicValue, offerValue, LOOKAHEAD } from '../tools/balance/smart.mjs';
+import { RELICS } from '../js/content/data.js';
+import { richWorld } from './helpers.mjs';
+
+test('a relic by gambling costs about 1.4 gambles', () => {
+  assert.ok(GAMBLE_PER_RELIC > 1.3 && GAMBLE_PER_RELIC < 1.5, String(GAMBLE_PER_RELIC));
+});
+
+test('gold relics are worth a lot early and little late, as relics get dearer', () => {
+  const w = richWorld({ stage: 6 }), p = w.players[0];
+  w.wave = 3; const early = goldRelicValue(w, 'Tax collector', 1);
+  w.wave = 45; p.relicsBought = 50; const late = goldRelicValue(w, 'Tax collector', 1);
+  assert.ok(early > 4 * late, early + ' vs ' + late);
+  w.wave = w.maxWave; assert.equal(goldRelicValue(w, 'Compound interest', 1), 0, 'nothing on the last wave');
+});
+
+test('extra lives are worth little while none are being lost', () => {
+  const w = richWorld({ stage: 6 }), gate = { relic: RELICS.find(r => r.name === 'Reinforced gate'), ri: 0 };
+  const calm = offerValue(w, gate);
+  w.lives = 5; assert.ok(offerValue(w, gate) > 5 * calm);
+  assert.ok(LOOKAHEAD.calmWaves >= 1);
+});

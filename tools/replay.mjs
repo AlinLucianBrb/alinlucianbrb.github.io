@@ -16,7 +16,7 @@ import { apply } from '../js/engine/commands.js';
 import { logSetup } from '../js/engine/replay.js';
 import { HEROES, T, nextStep, stageDef } from '../js/content/data.js';
 import { heroStats } from '../js/engine/stats.js';
-import { spotsFor, offerValue, legendaryValue, lookAhead, bestForm } from './balance/smart.mjs';
+import { spotsFor, swapPair, offerValue, legendaryValue, lookAhead, bestForm } from './balance/smart.mjs';
 
 
 const offerName = o => (o.relic ? o.relic.name : o.id);
@@ -47,7 +47,12 @@ export function compare(log, { look = false } = {}) {
   let lastWave = -1;
   const w = walk(log, (w, c) => {
     if (w.wave !== lastWave) { lastWave = w.wave; say(w, `-- wave ${w.wave}: ${w.lives} lives, ${Math.round(w.gold)} gold`); }
-    if (c.type === 'place' || c.type === 'move') {
+    const mate = c.type === 'move' && w.heroes.find(x => x.id !== c.id && x.cx === c.cx && x.cy === c.cy);
+    if (mate) {   /* onto a teammate: a swap, as the bot's swapPair */
+      const h = w.heroes.find(x => x.id === c.id), sw = swapPair(w), same = !!sw && [sw[0].id, sw[1].id].sort().join() === [h.id, mate.id].sort().join();
+      agree.tiles[1]++; if (same) agree.tiles[0]++;
+      say(w, `Swap ${heroName(h.base.id)} and ${heroName(mate.base.id)}.` + (same ? ' The bot swaps them too.' : sw ? ` The bot would swap ${heroName(sw[0].base.id)} and ${heroName(sw[1].base.id)}.` : ' The bot would leave them.'));
+    } else if (c.type === 'place' || c.type === 'move') {
       const h = c.type === 'move' ? w.heroes.find(x => x.id === c.id) : null, id = h ? h.base.id : c.hero;
       const def = h ? h.def : HEROES.find(x => x.id === id), range = h ? h.s.range : heroStats(def, w.mods).range;
       const best = spotsFor(w, range, def)[0], mine = pathCovered(w, c.cx, c.cy, range);

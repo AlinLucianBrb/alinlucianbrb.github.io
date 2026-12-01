@@ -7,20 +7,30 @@
      trying the spread, grouped and in-between tiles ahead in copies lost too (90.5 against 93.7 on the quick benchmark):
      a short look ahead cannot tell which placement pays off late in the match;
    - which relic: a match relic by what it does for this team (matchRelicValue: an element's relic by the share of the damage
-     of that element, a placement relic by where the heroes stand, gold relics by how much of the run is left); an old stat
+     of that element, a placement relic by where the heroes stand); gold relics by the relics their gold will buy at the
+     prices still to come (goldRelicValue: early copies pay, late ones do not), extra lives only once lives are being lost,
+     energy and duration by how much they raise the stat; an old stat
      relic (starting relics) by how much it raises the team's damage per second (power()); a poor offer is rerolled while
-     rerolls are free or cheap, and a relic that does nothing for the team is banished while there are banishes;
+     rerolls are free or cheap, and a relic that does nothing for the team is banished while there are banishes; with look
+     ahead, the offers are also tried in copies, but only while lives are being lost (LOOKAHEAD.calmWaves): when the team
+     kills everything as it comes, every copy deals the same damage and the pick was close to random (Dec 1: quick
+     benchmark 103.4 to 108.7);
    - legendaries and match effects by what they do for the team (legendaryValue, effectValue), none when every effect hurts;
+     with look ahead, tried in copies too, again only while lives are being lost (Dec 1: quick benchmark 112.0 to 114.2);
    - the shop (when the player has it): a Greed tile under the hero that kills the most, upgraded when gold is plentiful,
      and a summoned boss when the last waves cost no lives and a copy that summons it ends better (LOOKAHEAD.summonSeconds;
-     summoning whenever things were calm lost runs: the benchmark went from 94.5 to 101.1 with this);
+     summoning whenever things were calm lost runs: the benchmark went from 94.5 to 101.1 with this); a gamble when it is
+     the cheaper way to a relic (GAMBLE_PER_RELIC in tools/bot.mjs) and nothing got through last wave;
    - which form (and which level-30 upgrade): a look ahead. The match is copied (cloneWorld), each copy evolves the hero
      into one form and plays on through the next boss wave (if one comes within LOOKAHEAD.bossWithin waves) or for
-     LOOKAHEAD.seconds; the copy that lost the fewest lives, killed its boss and dealt the most damage (damage to bosses
+     LOOKAHEAD.seconds, with LOOKAHEAD.placeStress times the enemy health so a stronger form shows (Dec 1: quick benchmark
+     108.7 to 112.0); the copy that lost the fewest lives, killed its boss and dealt the most damage (damage to bosses
      counting LOOKAHEAD.bossWeight times) wins, so a form that clears crowds but cannot kill bosses is not picked;
    - after an evolution changes a hero's range, it moves to a better tile if one is clearly better and, with look ahead,
      a copy that moves does better than one that stays (movePays, with tougher enemies: LOOKAHEAD.placeStress times the
      health, so the damage dealt shows how long the heroes reach them; quick benchmark 93.7 to 94.3);
+   - two damage heroes trade tiles when that raises their damage (swapPair): the shortest range is placed first, which
+     used to leave a long-range carry the worst tile (Dec 1);
    - supports stand where they help the others, not where they cover the most path: a curse aura (Occult) and the
      Inquisitor (whose Verdict stacks pay off only when the others hit the same enemies) where the other heroes' ranges
      overlap the path inside theirs, a blessing aura (Incantation) and the forms that help the heroes
@@ -31,9 +41,10 @@ import { cloneWorld } from '../../js/engine/snapshot.js';
 import { step } from '../../js/engine/world.js';
 import { apply } from '../../js/engine/commands.js';
 import { affected } from '../../js/engine/stats.js';
-import { isBossWave } from '../../js/engine/enemies.js';
+import { isBossWave, waveCount } from '../../js/engine/enemies.js';
+import { relicPrice } from '../../js/content/match-relics.js';
 
-export const LOOKAHEAD = { seconds: 60, bossWithin: 5, bossWeight: 3, maxSeconds: 420, summonSeconds: 120, moveSeconds: 90, placeStress: 3 };
+export const LOOKAHEAD = { seconds: 60, bossWithin: 5, bossWeight: 3, maxSeconds: 420, summonSeconds: 120, moveSeconds: 90, placeStress: 3, calmWaves: 3 };
 
 /* Free tiles for a hero, best first: { cx, cy, score }. def decides whether path tiles are allowed. */
 export function spotsFor(w, range, def = null) {
@@ -141,6 +152,29 @@ export function effectValue(w, id, p = w.players[0]) {
   }
 }
 
+/* How much a stat goes up across the player's heroes with these modifiers (0.1: 10%). */
+function statGain(w, p, mods, stat) {
+  const sum = () => mineOf(w, p).reduce((a, h) => a + (h.s[stat] || 0), 0), before = sum();
+  p.mods.push(...mods); for (const h of w.heroes) w.statsFor(h);
+  const after = sum();
+  p.mods.splice(p.mods.length - mods.length, mods.length); for (const h of w.heroes) w.statsFor(h);
+  return before > 0 ? after / before - 1 : 0;
+}
+/* A gold relic: the gold it brings in the waves left, turned into relics at the price they will cost by then (relics get
+   dearer as they are bought, js/content/match-relics.js), each worth RELIC_WORTH. Early copies pay for several relics,
+   late ones for a fraction of one. */
+export const RELIC_WORTH = 3;
+export function goldRelicValue(w, name, m, p = w.players[0]) {
+  const left = Math.max(0, w.maxWave - w.wave), mid = (w.wave + w.maxWave) / 2;
+  if (!left) return 0;
+  const perWave = name === 'Tax collector' ? 0.25 * m * (15 + 3 * mid)
+    : name === 'Compound interest' ? Math.min(60 * m, 0.05 * m * Math.max(p.gold, w.relicCost(p)))
+    : 0.25 * m * 2 * waveCount(Math.round(mid));   /* Prospector: a chance of +2 gold a kill */
+  const n = p.relicsBought, later = n / Math.max(1, w.wave) * left;
+  const price = w.relicCost(p) * relicPrice(n + later / 2) / relicPrice(n);
+  return perWave * left / price * RELIC_WORTH;
+}
+
 /* An offer's worth to the bot right now. */
 export function offerValue(w, o, p = w.players[0]) {
   if (o.relic && o.relic.match) return matchRelicValue(w, o.relic, p);
@@ -148,9 +182,8 @@ export function offerValue(w, o, p = w.players[0]) {
   const a = affected(r, m, w.heroes);
   if (a.global) {
     switch (r.name) {
-      case 'Reinforced gate': return (w.lives < 10 ? 6 : 1.5) * m;
-      case 'Prospector': return 3 * m * left;
-      case 'Tax collector': case 'Compound interest': return 2.5 * m * left;
+      case 'Reinforced gate': return (w.lives < 10 ? 6 : livesLost(w) > 0 ? 1.5 : 0.3) * m;   /* lives only matter once they are being lost */
+      case 'Prospector': case 'Tax collector': case 'Compound interest': return goldRelicValue(w, r.name, m, p);
       default: return m;
     }
   }
@@ -160,8 +193,10 @@ export function offerValue(w, o, p = w.players[0]) {
   const after = power(w, p);
   p.mods.splice(p.mods.length - mods.length, mods.length); for (const h of w.heroes) w.statsFor(h);
   let v = before > 0 ? (after - before) / before * 100 : 0;
-  if (/energy/.test(r.desc(m))) v += 1.5 * m;          /* ultimates come sooner: not in the damage estimate */
-  if (r.name === 'Duration') v += 1 * m;
+  /* ultimates sooner, longer effects: not in the damage estimate; worth a share of how much they raise the stat, so a
+     tenth copy counts for less than the first */
+  if (/energy/.test(r.desc(m))) v += 30 * statGain(w, p, mods, 'energyPerSecond');
+  if (r.name === 'Duration') v += 20 * statGain(w, p, mods, 'duration');
   return v;
 }
 
@@ -216,7 +251,7 @@ export function movePays(w, h, to, spend) {
 export function bestForm(w, h, spend) {
   const st = nextStep(h);
   if (!st || st.choices.length < 2) return 0;
-  const { scores } = lookAhead(w, st.choices.map((_, i) => c => apply(c, { type: 'evolve', id: h.id, choice: i }).ok), spend);
+  const { scores } = lookAhead(w, st.choices.map((_, i) => c => apply(c, { type: 'evolve', id: h.id, choice: i }).ok), spend, { stress: LOOKAHEAD.placeStress });
   return scores.indexOf(Math.max(...scores));
 }
 
@@ -227,6 +262,22 @@ export function longTerm(w, r, p = w.players[0]) {
     case 'Bounty Board': return matchRelicValue(w, r, p);
     default: return 0;
   }
+}
+
+/* Two of the player's damage heroes that should trade places: the bot places the shortest range first, so the hero that
+   ends up dealing the most damage (often a long-range carry) can be left a corner tile. Returns [a, b] when swapping them
+   raises the pair's damage (dps without its coverage part, times the root of the coverage at the new tile) by over 5%;
+   supports are left where their own score put them. */
+export function swapPair(w, p = w.players[0]) {
+  const mine = w.heroes.filter(h => (h.owner || 0) === p.i && !h.echoOf && !supportKind(h.def));
+  const at = (h, x, y) => dps(w, h) / Math.sqrt(1 + coverage(w, h.x, h.y, h.s.range)) * Math.sqrt(1 + coverage(w, x, y, h.s.range));
+  let best = null, gain = 1.05;
+  for (const a of mine) for (const b of mine) {
+    if (a.id >= b.id) continue;
+    const now = at(a, a.x, a.y) + at(b, b.x, b.y), then = at(a, b.x, b.y) + at(b, a.x, a.y);
+    if (now > 0 && then / now > gain) { gain = then / now; best = [a, b]; }
+  }
+  return best;
 }
 
 /* After an evolution: a better tile for the new range, if it beats the current one by a fifth. */

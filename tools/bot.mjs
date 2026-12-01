@@ -10,11 +10,16 @@ import { createWorld, step, summary } from '../js/engine/world.js';
 import { apply } from '../js/engine/commands.js';
 import { exportLog } from '../js/engine/replay.js';
 import { affected, heroStats } from '../js/engine/stats.js';
-import { spotsFor, movePays, offerValue, bestForm, betterSpot, supportKind, legendaryValue, effectValue, noteStart, livesLost, dps, lookAhead, asPercents, longTerm, LOOKAHEAD } from './balance/smart.mjs';
-import { tileCost } from '../js/engine/shop.js';
-import { TILES } from '../js/content/shop.js';
+import { spotsFor, swapPair, movePays, offerValue, bestForm, betterSpot, supportKind, legendaryValue, effectValue, noteStart, livesLost, dps, lookAhead, asPercents, longTerm, LOOKAHEAD } from './balance/smart.mjs';
+import { tileCost, gambleCost, gamblesLeft } from '../js/engine/shop.js';
+import { TILES, OUTCOMES, JACKPOT } from '../js/content/shop.js';
 import { gearFor, playedDef } from './balance/gear.mjs';
 import { attach } from './balance/collect.mjs';
+
+/* What a relic costs by gambling, in gambles' price: what a gamble loses on average (the jackpot pays some back) over the
+   relics it gives on average (about 1.4 with the odds in js/content/shop.js). */
+const pct = id => (OUTCOMES.find(o => o.id === id) || { chance: 0 }).chance / 100;
+export const GAMBLE_PER_RELIC = (1 - pct('jackpot') * JACKPOT) / (pct('relic') + 2 * pct('two'));
 
 /* Lineups the bot can play with. */
 export const STRATEGIES = {
@@ -115,6 +120,7 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
   function spend(g = w) {
     placeNext(g);
     if (unplaced(g).length) return;   /* saving for the next hero */
+    if (smart && g === w && g.phase === 'build') { const sw = swapPair(g); if (sw) apply(g, { type: 'move', id: sw[0].id, cx: sw[1].cx, cy: sw[1].cy }); }   /* the carry takes the best tile */
     for (const h of g.heroes) {
       const st = nextStep(h);
       if (!st || h.level < g.evolveLevel(h) || g.gold < g.evolveCost(h)) continue;
@@ -157,7 +163,9 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
       break;
     }
     let v = values();
-    if (look && g === w && v.length > 1) {   /* try each ahead: what it does now, plus the long-term part of gold and growing relics */
+    /* try each ahead (what it does now, plus the long-term part of gold and growing relics), only while lives are being lost:
+       when the team kills everything as it comes, every copy deals the same damage and the look ahead picks at random */
+    if (look && g === w && v.length > 1 && calm < LOOKAHEAD.calmWaves) {
       const ahead = asPercents(lookAhead(g, g.pick.offers.map((_, i) => c => apply(c, { type: 'choose', index: i }).ok), spendSimple, { seconds: lookSeconds, toBoss: false }));
       v = g.pick.offers.map((o, i) => plan(o, ahead[i] + (o.relic && o.relic.match ? longTerm(g, o.relic) : 0)));
     }
@@ -176,6 +184,11 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
     if (bare && tiles.length < Math.min(TILES.max, mine.length) && g.gold >= tileCost(g, g.players[0]) + reserve) apply(g, { type: 'buyTile', effect: tiles.length ? 'greed' : carryTile, cx: bare.cx, cy: bare.cy });
     const low = tiles.filter(t => t.level < TILES.levels).sort((a, b) => a.level - b.level)[0];
     if (low && g.gold >= TILES.upgrade[low.level - 1] + reserve)   /* after the relics: only gold a relic could not use */ apply(g, { type: 'upgradeTile', cx: low.cx, cy: low.cy });
+    /* a gamble, when it is the cheaper way to a relic (GAMBLE_PER_RELIC gambles' price per relic) and nothing got through lately
+       (a curse makes the next wave tougher) */
+    const p = g.players[0];
+    while (calm >= 1 && gamblesLeft(g, p) > 0 && GAMBLE_PER_RELIC * gambleCost(p) < g.relicCost() && g.gold >= gambleCost(p) + reserve)
+      if (!apply(g, { type: 'gamble' }).ok) break;
     /* a summoned boss: tried ahead (LOOKAHEAD.summonSeconds), summoned only when the copy that did ends better; never without look */
     if (g.phase === 'wave' && calm >= 3 && livesLost(g) <= 2 && look && g === w) {
       const { scores } = lookAhead(g, [() => true, c => apply(c, { type: 'summonBoss' }).ok], spendSimple, { seconds: LOOKAHEAD.summonSeconds, toBoss: false });
@@ -192,7 +205,7 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
     if (w.vote && !(0 in w.vote.votes)) apply(w, { type: 'vote', index: voteFor(w) });
     if (w.pick && w.pick.legendary) {
       const os = w.pick.offers, k = os.findIndex(o => o.id === legendary);
-      const v = smart && look && k < 0 ? lookAhead(w, os.map((_, i) => c => apply(c, { type: 'choose', index: i }).ok), spendSimple, { seconds: lookSeconds * 2, toBoss: false }).scores : os.map(o => legendaryValue(w, o.id));
+      const v = smart && look && k < 0 && calm < LOOKAHEAD.calmWaves ? lookAhead(w, os.map((_, i) => c => apply(c, { type: 'choose', index: i }).ok), spendSimple, { seconds: lookSeconds * 2, toBoss: false }).scores : os.map(o => legendaryValue(w, o.id));
       apply(w, { type: 'choose', index: k >= 0 ? k : smart ? v.indexOf(Math.max(...v)) : seed % os.length });
     }
     if (w.phase === 'build') { spend(); apply(w, { type: 'wave' }); }
@@ -203,7 +216,7 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
   /* A vote: a map effect, the first offered; a match effect, the smart bot's best if it helps (none otherwise). */
   function voteFor(g) {
     if (g.vote.kind === 'map' || !smart) return g.vote.kind === 'map' ? 0 : -1;
-    if (look) {   /* each effect and none, tried ahead */
+    if (look && calm < LOOKAHEAD.calmWaves) {   /* each effect and none, tried ahead (only while lives are being lost, as for relics) */
       const idx = [...g.vote.offers.keys(), -1], { scores } = lookAhead(g, idx.map(i => c => apply(c, { type: 'vote', index: i }).ok), spendSimple, { seconds: lookSeconds * 2, toBoss: false });
       return idx[scores.indexOf(Math.max(...scores))];
     }

@@ -247,6 +247,26 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The balance bot plays much better (Dec 1, v0.97.1)
+Before tuning enemy health per level (each level should need the previous zone's gear), the bot has to play decently. On
+the bot benchmark (`tools/bench.mjs`, 120 runs over every act) the strong bot now wins **92 of 120** (was 55), score
+114.1 (was 105.1); on 5-5, 10 of 12 (was 2). The game itself is unchanged.
+- **The carry gets the best tile** (`swapPair`, `tools/balance/smart.mjs`): heroes are placed shortest range first, which
+  left a long-range carry (the Hunter in Alin's 5-5 runs) in a corner covering 20 path tiles instead of 28. Two damage
+  heroes now trade places when that raises their damage by over 5%.
+- **Gambling**: the bot gambles when that is the cheaper way to a relic (about 1.4 gambles' price per relic,
+  `GAMBLE_PER_RELIC` in `tools/bot.mjs`) and nothing got through last wave.
+- **Relic values**: gold relics are worth the relics their gold will buy at the prices still to come (early copies pay,
+  late ones do not); extra lives are worth little until lives are being lost; energy and duration relics count by how
+  much they raise the stat, so a tenth copy is worth less than the first.
+- **Look ahead only where it can tell**: trying relics, legendaries and votes in copies of the match now happens only
+  while lives are being lost. When the team kills everything as it comes, every copy dealt the same damage and the pick
+  was close to random (the strong bot did worse than the average one). Forms are tried against 3 times the enemy health,
+  so a stronger form shows.
+- The replay tool (`tools/replay.mjs`) shows a move onto a teammate as a swap, compared with the bot's.
+- Not done: moving without trying the move ahead (worse), summoning bosses for the average bot (it lost runs before).
+- Rules unchanged, SQL unchanged.
+
 ## Relics get much dearer; gold relics stop paying for themselves late (Nov 30, v0.97.0)
 - Two played matches (2-1 and 5-5, all talents) ended with 135+ relics and 47k / 211k gold unspent; in 2-1 about 78% of all
   gold came from gold relics (Compound interest, Prospector, Tax collector). Stacking them was the safest plan.
