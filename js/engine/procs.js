@@ -14,9 +14,9 @@ export const isExtra = () => busy;
 export function extra(f) { busy = true; try { f(); } finally { busy = false; } }
 
 /* Your other heroes within `reach` tiles (Lone wolf: 3). */
-const within = (w, h, reach) => { let n = 0; for (const o of w.heroes) if (o !== h && o.id !== h.id && !o.echoOf && (o.owner || 0) === (h.owner || 0) && Math.max(Math.abs(o.cx - h.cx), Math.abs(o.cy - h.cy)) <= reach) n++; return n; };
+export const within = (w, h, reach) => { let n = 0; for (const o of w.heroes) if (o !== h && o.id !== h.id && !o.echoOf && (o.owner || 0) === (h.owner || 0) && Math.max(Math.abs(o.cx - h.cx), Math.abs(o.cy - h.cy)) <= reach) n++; return n; };
 const AILMENT_IDS = KIT_GROUPS.ailment;   /* Cruel Streak: bleed, burn, chill, shock, poison, corruption */
-const beside = (w, h) => { let n = 0; for (const o of w.heroes) if (o !== h && o.id !== h.id && (o.owner || 0) === (h.owner || 0) && Math.max(Math.abs(o.cx - h.cx), Math.abs(o.cy - h.cy)) === 1) n++; return n; };
+export const beside = (w, h) => { let n = 0; for (const o of w.heroes) if (o !== h && o.id !== h.id && (o.owner || 0) === (h.owner || 0) && Math.max(Math.abs(o.cx - h.cx), Math.abs(o.cy - h.cy)) === 1) n++; return n; };
 const held = e => { if (!e.fx) return false; for (const id in e.fx) { const d = EFFECTS[id]; if (d.kind === 'slow' || d.kind === 'freeze' || d.speedMult) return true; } return false; };
 
 /* The multiplier of one hit (its own count of hits goes up with it: Tempo). full: a whole hit, not a beam's sliver. */

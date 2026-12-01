@@ -336,12 +336,23 @@ function spiritWolves(g, t, dt, big) {
   });
 }
 
-/* Naturist Druid: grows a patch of thorns on the path just ahead of the enemy furthest along it within range (one per
-   cast, so cast speed grows them faster). A patch lasts 1.5 seconds and hurts every enemy standing in it a few times a
+/* Naturist Druid: grows a patch of thorns on the path just ahead of an enemy within range (one per cast, so cast speed grows
+   them faster): the one furthest along that has none of the Druid's patches in front of it yet (thornSpot), so the patches
+   spread over the enemies instead of piling up on the first one. A patch lasts 1.5 seconds and hurts every enemy standing in it a few times a
    second (see zones.js). Up to 8 of a Druid's patches at once (the oldest goes). The ultimate makes every patch erupt in
    spikes (ultimates.js), including the one grown with it. */
 export const THORNS = { life: 1.5, every: 0.25, scale: 0.45, radius: 22, ahead: 0.6, max: 8 };
 const spot = { x: 0, y: 0 };
+const ahead = (g, e, out) => pathPos(g.path, Math.min(g.path.length - 1.001, e.d / T + THORNS.ahead), out);
+function thornSpot(g, t, first) {
+  const r2 = t.s.range * t.s.range, near2 = (THORNS.radius * 2) ** 2;
+  const list = g.enemies.filter(e => !e.dead && (e.x - t.x) ** 2 + (e.y - t.y) ** 2 <= r2).sort((a, b) => b.d - a.d);
+  for (const e of list) {
+    ahead(g, e, spot);
+    if (!g.zones.some(z => z.type === 'thorns' && z.owner === t && z.t > 0 && (z.x - spot.x) ** 2 + (z.y - spot.y) ** 2 < near2)) return spot;
+  }
+  ahead(g, first, spot); return spot;
+}
 registerBehavior('thorns', {
   update(g, t, dt) {
     if (!ready(t, dt)) return;
@@ -350,7 +361,7 @@ registerBehavior('thorns', {
     const mult = strike(g, t, tg);
     rearm(t);
     if (mult !== 0) {
-      pathPos(g.path, Math.min(g.path.length - 1.001, tg.d / T + THORNS.ahead), spot);
+      thornSpot(g, t, tg);
       const life = lasting(t, THORNS.life) * (relicOf(t, 'naturist') || { times: 1 }).times;   /* Brambles: twice as long */
       g.zones.push({ type: 'thorns', owner: t, x: spot.x, y: spot.y, r: THORNS.radius, t: life, life, next: 0,
         every: THORNS.every, scale: THORNS.scale * mult, spikeT: 0 });

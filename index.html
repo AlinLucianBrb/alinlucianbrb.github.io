@@ -250,6 +250,7 @@ button.danger{border-color:#e5645a;color:#ffb4a8}
 .goldbox b{color:var(--accent);font-size:1.45em;font-variant-numeric:tabular-nums}
 .goldbox .interest{text-transform:none;letter-spacing:0;font-size:.72em;white-space:nowrap;margin-top:2px}
 .goldbox .interest.full{color:#8be28b}
+.goldbox .interest.off{color:#e5645a;text-decoration:line-through}
 .heroes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .herocard{--hc:var(--line);position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:70px;padding:.2em 1.3em .25em .5em;border-top:3px solid var(--hc);text-align:left;font-size:.88em}
 .herocard .nm{font-weight:600;white-space:nowrap}
@@ -304,7 +305,9 @@ button.danger{border-color:#e5645a;color:#ffb4a8}
 .choose small,.aff{display:block;color:var(--muted)}
 .choose .rar{font-weight:700}
 .pickbar{display:flex;gap:12px;align-items:center}
-.mrow{display:grid;grid-template-columns:100px 1fr auto;gap:8px;align-items:center;padding:2px 0;font-size:.9em}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:2px;align-items:center;padding:2px 0;font-size:.9em}
+.mrow > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .mbar{grid-column:1 / -1;grid-row:2}   /* name and numbers on one line, the bar under them */
 .mbar{height:8px;background:#101813;border-radius:4px;overflow:hidden}
 .mbar i{display:block;height:100%;width:0}
 .srow{display:flex;justify-content:space-between;gap:8px;font-size:.9em;margin-top:3px}
@@ -818,6 +821,8 @@ button:not(.danger):not(.relic):not(.on):not(.herocard):not(.linkbtn):not(.choos
 .endlessbtn{margin-top:8px;align-self:center;min-width:min(560px,92vw);padding:.35em 1em}
 /* Match and map effects. */
 #fxBar:not([hidden]){position:absolute;top:84px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2}
+.fxchip .fxbadge{margin-left:6px;color:#ffe9a0;font-weight:400}
+.fxchip .fxbadge[hidden]{display:none}
 .fxchip{--ec:#888;padding:2px 10px;background:rgba(20,17,13,.85);border-bottom:2px solid var(--ec);color:var(--ec);font-family:var(--pixel);font-size:15px;cursor:default;pointer-events:auto}
 .votecard.choose{padding-top:30px}.votecard{width:215px;min-height:165px;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:flex-start}
 .votecard b{font-family:var(--pixel);font-weight:400;font-size:20px;color:#ffe08a}
@@ -989,19 +994,25 @@ body.rarmarks .relicchip[data-rar]::before{content:attr(data-rar);font:12px/1 va
 #shopCard #relics[hidden]{display:none}
 #shopCard #relics .relicchip{position:relative;width:40px;height:40px;padding:0;margin:0;display:grid;place-items:center}
 #shopCard #relics .relicico{width:30px;height:30px;margin:0;vertical-align:0}
+#shopCard #relics .relicbadge{position:absolute;right:1px;top:0;font:11px/1 var(--pixel);color:#ffe9a0;text-shadow:0 0 2px #000,0 0 2px #000,0 0 2px #000;pointer-events:none}
+#shopCard #relics .relicbadge[hidden]{display:none}
 #shopCard #relics .relicn{position:absolute;right:1px;bottom:0;font:12px/1 var(--pixel);color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
 .drawtitle{font:calc(14px * var(--ts))/1 var(--pixel);color:#e9d8b4;letter-spacing:.04em}
 .shopicons{display:flex;gap:6px;flex-wrap:wrap}
 #shopPanel button.shopico{position:relative;width:52px;min-width:0;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:inset 0 -3px 0 var(--ec,transparent)}
 #shopPanel button.shopico img{width:28px;height:28px;image-rendering:pixelated}
 #shopPanel button.shopico small{font:calc(12px * var(--ts))/1 var(--pixel);color:#ffe9a0}
+#shopPanel button.shopico .gleft{position:absolute;right:2px;top:1px;font:11px/1 var(--pixel);color:#dcc6ff;text-shadow:0 0 2px #000,0 0 2px #000}
+#shopPanel button.shopico .gleft.none{color:#e5645a}
 #shopPanel .owned button.shopico small{color:#cfe0d2;letter-spacing:-1px}
 #shopPanel .upmark{position:absolute;top:2px;right:2px;width:12px !important;height:12px !important}
-#gambleToast{position:absolute;left:50%;top:116px;transform:translateX(-50%);padding:10px 18px;max-width:min(560px,80vw);display:flex;align-items:center;gap:12px;font-size:calc(15px * var(--ts))}
-#gambleToast[hidden]{display:none}
-#gambleToast > img{width:48px;height:48px;image-rendering:pixelated;flex:none}
-#gambleToast .gt{display:flex;flex-direction:column;gap:3px}
-#gambleToast .gt b{font:calc(20px * var(--ts))/1 var(--pixel);letter-spacing:1px}
+#gambleToast,#fxToast{position:absolute;left:50%;top:116px;transform:translateX(-50%);padding:10px 18px;max-width:min(560px,80vw);display:flex;align-items:center;gap:12px;font-size:calc(15px * var(--ts))}
+#gambleToast[hidden],#fxToast[hidden]{display:none}
+#fxToast b{color:#ffb4a8}
+#fxToast{top:190px}
+#gambleToast > img,#fxToast > img{width:48px;height:48px;image-rendering:pixelated;flex:none}
+#gambleToast .gt,#fxToast .gt{display:flex;flex-direction:column;gap:3px}
+#gambleToast .gt b,#fxToast .gt b{font:calc(20px * var(--ts))/1 var(--pixel);letter-spacing:1px}
 #gambleToast .gt img{width:24px;height:24px;image-rendering:pixelated;vertical-align:middle;margin-right:4px}
 #gambleToast.curse b{color:#ffb4a8}
 #gambleToast.relic b,#gambleToast.two b,#gambleToast.jackpot b{color:#8be28b}
@@ -1614,6 +1625,7 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
       <div id="relics" hidden></div>
     </div>
     <div id="gambleToast" class="glass result" hidden></div>
+    <div id="fxToast" class="glass result" hidden></div>
     <!-- Top right: Menu (pause), with the selected hero's details under it. -->
     <div id="hudTopRight">
       <button id="keysBtn" aria-label="Keys" title="Keys (H)">?</button>

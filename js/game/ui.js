@@ -26,6 +26,8 @@ import { SOURCES } from '../content/sources.js';
 import { MATCH_EFFECTS } from '../content/match-effects.js';
 import { PREVIEWS } from '../content/previews.js';
 import { PLAYER_COLORS } from './render.js';
+import { relicLive } from './live-relics.js';
+import { METER_SOURCES } from '../engine/meter.js';
 
 const $ = id => document.getElementById(id);
 const setText = (el, v) => { v = String(v); if (el._v !== v) { el._v = v; el.textContent = v; } };
@@ -134,7 +136,9 @@ export function initUI(callbacks) {
   meterEmpty = el('p', 'muted', ''); m.append(meterEmpty);
   for (let k = 0; k < HEROES.length * COOP.maxPlayers; k++) {
     const root = el('div', 'mrow'), name = el('span'), bar = el('span', 'mbar'), fill = el('i'), val = el('span', '', '0');
-    root.hidden = true; bar.append(fill); root.append(name, bar, val); m.append(root); rows.push({ root, name, fill, val, type: -1 });
+    root.hidden = true; bar.append(fill); root.append(name, bar, val); m.append(root);
+    const row = { root, name, fill, val, type: -1 }; rows.push(row);
+    bindTip(root, () => meterTip(meterG, row.type));   /* the breakdown, like a raid meter's */
   }
   $('reroll').onclick = () => cb.onReroll();
 }
@@ -144,8 +148,10 @@ export function renderHUD(g, v) {
   const sel = v.sel, auto = g.auto;
   setText($('gold'), g.gold); setText($('lives'), g.lives);
   /* Compound interest: what the next wave clear pays, and how much gold earns the full amount. */
-  const ir = g.gs.interest, icap = g.gs.interestCap, line = $('interest');
-  if (ir > 0 && icap > 0) {
+  const ir = g.gs.interest, icap = g.gs.interestCap, line = $('interest'), off = !!(g.fxm && g.fxm.noWaveGold);
+  line.classList.toggle('off', off);
+  if (off && ir > 0) { line.hidden = false; setText(line, 'Interest off · Blood money'); line.classList.remove('full'); }   /* Blood money: no interest, shown crossed out */
+  else if (ir > 0 && icap > 0) {
     const need = Math.ceil(icap / ir - 1e-9), now = Math.min(Math.floor(icap + 1e-9), Math.floor(g.gold * ir + 1e-9));
     line.hidden = false;
     setText(line, g.gold >= need ? 'Interest +' + now + ' (full)' : 'Interest +' + now + ' · full at ' + need.toLocaleString());
@@ -210,17 +216,22 @@ export function renderHUD(g, v) {
         const def = relicDef(name), top = def && def.match ? LEGENDARY_RELIC : RARITIES[Math.max(...rs.map(r => r.r))], n = rs.length;
         const total = rs.reduce((a, r) => a + relicMult(r), 0);   /* relic effects scale with the multiplier, so copies add up */
         const sp = el('span', 'relicchip'); sp.append(spriteImg(relicIcon(name), 'pix relicico'));   /* an icon; the name is in the tooltip */
+        sp._name = name; sp._live = el('span', 'relicbadge'); sp._live.hidden = true;   /* what it is doing now (live-relics.js), after the count */
         if (n > 1) sp.append(el('span', 'relicn', String(n)));
+        sp.append(sp._live);
         sp.setAttribute('aria-label', name + (n > 1 ? ' ×' + n : ''));
         sp.style.color = top.color; sp.style.borderColor = top.color; sp.tabIndex = 0; sp.setAttribute('data-rar', top.name[0]);   /* the rarity letter (L: Legendary) */
         bindTip(sp, () => {
           const parts = def.match ? [SOURCES.legendary.label + (def.group ? ' · ' + def.group : '')] : [SOURCES.relic.label + ' · ' + RARITIES.map((r, i) => [r, rs.filter(x => x.r === i).length]).filter(([, c]) => c).map(([r, c]) => (c > 1 ? c + '× ' : '') + r.name).join(' + ')];
-          return { title: name + (n > 1 ? ' ×' + n : ''), color: top.color, lines: [...(parts.length ? [{ text: parts.join(' + '), color: '#ab9f8a' }] : []), (n > 1 ? 'Together: ' : '') + def.desc(total)] };
+          const live = relicLive(g, name, v.selected);
+          return { title: name + (n > 1 ? ' ×' + n : ''), color: top.color, lines: [...(parts.length ? [{ text: parts.join(' + '), color: '#ab9f8a' }] : []), (n > 1 ? 'Together: ' : '') + def.desc(total),
+            ...(live ? live.lines.map(text => ({ text, color: '#f2b84b' })) : [])] };
         });
         box.append(sp);
       }
     }
   }
+  for (const c of box.children) if (c._live) { const l = relicLive(g, c._name, v.selected); setText(c._live, l ? l.badge : ''); if (c._live.hidden === !!l) c._live.hidden = !l; }
 }
 
 /* The ultimate relic (LEGENDARIES, js/content/legendaries.js), first in the list of relics. */
@@ -272,7 +283,23 @@ export function setLineup(g) {
   HEROES.forEach((d, i) => { const pos = g.lineup.indexOf(d.id), b = btns[i]; b._inLineup = pos >= 0; b.hidden = b._wrap.hidden = pos < 0; b._up.hidden = true; b._wrap.style.order = String(Math.max(0, pos)); if (pos >= 0) setText(b._key, pos + 1); });
 }
 
+/* The meter's tooltip for one row: damage, damage per second and share, then by source, by damage type, hits and crits. */
+const METER_LABEL = { basic: 'Basic attacks', ultimate: 'Ultimate', minion: 'Minions and totems', ailment: 'Ailments (burn, poison...)', other: 'Zones and effects' };
+let meterG = null;
+function meterTip(g, type) {
+  if (!g || type < 0) return { title: 'Damage meter', lines: [] };
+  const d = HEROES[type % HEROES.length], who = (type / HEROES.length) | 0, total = g.meter.totals[type], det = g.meter.detail[type], sum = g.meter.sum() || 1;
+  const unit = g.heroes.find(h => !h.echoOf && h.type === type % HEROES.length && (h.owner || 0) === who), share = x => Math.round(x / (total || 1) * 100) + '%';
+  const dps = g.meter.time > 0 ? total / g.meter.time : 0;
+  return { title: (unit ? unit.def.name : d.name) + (coop ? ' · ' + coop.names[who] : ''), color: unit ? unit.def.color : d.color, lines: [
+    num(total) + ' damage · ' + Math.round(total / sum * 100) + '% of the team',
+    num(Math.round(dps)) + ' damage per second of waves' + (unit ? ' · ' + unit.kills + ' kills' : ''),
+    ...METER_SOURCES.filter(k => det.by[k] > 0).sort((a, b) => det.by[b] - det.by[a]).map(k => ({ text: METER_LABEL[k] + ': ' + num(det.by[k]) + ' (' + share(det.by[k]) + ')', color: '#f2b84b' })),
+    ...Object.entries(det.types).sort((a, b) => b[1] - a[1]).map(([t, v]) => ({ text: (DAMAGE_LABEL[t] || t) + ': ' + share(v), color: '#ab9f8a' })),
+    ...(det.hits ? [{ text: det.hits.toLocaleString() + ' hits, ' + Math.round(det.crits / det.hits * 100) + '% crits', color: '#ab9f8a' }] : [])] };
+}
 export function renderMeter(g) {
+  meterG = g;
   /* Only heroes that have dealt damage appear, sorted by damage. */
   const totals = g.meter.totals, sum = g.meter.sum(), order = [];
   for (let i = 0; i < totals.length; i++) if (totals[i] > 0) order.push(i);
@@ -282,13 +309,15 @@ export function renderMeter(g) {
     const type = order[idx];
     if (type === undefined) { if (!r.root.hidden) r.root.hidden = true; return; }
     if (r.root.hidden) r.root.hidden = false;
-    if (r.type !== type) {
-      const d = HEROES[type % HEROES.length], who = (type / HEROES.length) | 0;   /* co-op: whose hero it is, in their colour */
-      r.type = type; r.name.textContent = d.name + (coop ? ' · ' + coop.names[who] : ''); r.name.style.color = d.color;
+    const d = HEROES[type % HEROES.length], who = (type / HEROES.length) | 0;   /* co-op: whose hero it is, in their colour */
+    const unit = g.heroes.find(h => !h.echoOf && h.type === type % HEROES.length && (h.owner || 0) === who), nm = (unit ? unit.def.name : d.name) + (coop ? ' · ' + coop.names[who] : '');
+    if (r.type !== type || r.nm !== nm) {   /* an evolved hero shows its form's name */
+      r.type = type; r.nm = nm; r.name.textContent = nm; r.name.style.color = d.color;
       r.fill.style.background = coop ? PLAYER_COLORS[who] : d.color;
     }
     r.fill.style.width = (totals[type] / sum * 100) + '%';
-    setText(r.val, num(totals[type]) + ' · ' + Math.round(totals[type] / sum * 100) + '%');
+    const dps = g.meter.time > 0 ? totals[type] / g.meter.time : 0;
+    setText(r.val, num(totals[type]) + ' · ' + num(Math.round(dps)) + '/s · ' + Math.round(totals[type] / sum * 100) + '%');
   });
 }
 
@@ -383,10 +412,12 @@ export function renderInspector(g, v) {
       if (!t.s[key] && !d.stats[key]) continue;          /* unused stats (most combat stats for now) stay hidden */
       if (key === 'critDamage' && !(t.s.critChance > 0)) continue;   /* crit damage only matters with some crit chance */
       if (key === 'spread') continue;                                    /* shown with the damage as min-max */
+      if (RELIC_EFFECTS.has(key)) continue;   /* what match relics do is on their icons in the shop card (live-relics.js), not here */
       if (key.startsWith('minion') && !d.tags.includes('minion')) continue;   /* minion stats only for heroes with a minion */
       const isRate = key === 'speed' || key === 'castSpeed';
       const label = key === 'damage' ? (d.dps ? 'Damage per second' : 'Damage') + ' (' + DAMAGE_LABEL[d.damageType || 'physical'] + ')' : STAT_LABELS[key] || key;
-      const value = isRate ? t.s[key] / t.s.cooldown : t.s[key];
+      const over = key === 'critDamage' && t.s.overload > 0 ? Math.max(0, t.s.critChance - 1) * t.s.overload : 0;   /* Precision: crit chance above 100% */
+      const value = (isRate ? t.s[key] / t.s.cooldown : t.s[key]) + over;
       const base = isRate ? d.stats[key] / d.stats.cooldown : d.stats[key];
       const show = x => fmtStat(key, x);
       const cell = el('span', 'pst' + (key === 'damage' ? ' wide' : '')), icon = statIcon(key);
@@ -400,6 +431,7 @@ export function renderInspector(g, v) {
       bindTip(cell, () => ({ title: label + ': ' + exact(key, value), lines: [...(EFFECT_STATS[key] ? [EFFECT_STATS[key].text(value)] : [{ text: 'Base ' + exact(key, base), color: '#ab9f8a' }]),
         ...(key === 'damage' && attributeDamage(d, t.s) > 0 ? [{ text: '+' + pct(attributeDamage(d, t.s)) + ' · ' + STAT_LABELS[d.attribute] + ' (attribute)', color: ATTR_COLOR[d.attribute] }] : []),
         ...mods.map(m => ({ text: describe(m, key), color: sourceColor(m) })),
+        ...(over > 0 ? [{ text: '+' + f(over) + ' · Precision: ' + pct(t.s.critChance - 1) + ' crit chance above 100%', color: LEGENDARY_RELIC.color }] : []),
         ...(mods.length || f(value) !== f(base) ? [] : [{ text: 'Nothing changes it yet', color: '#6f7d74' }])] }));
     }
     box.append(grid);
@@ -426,6 +458,8 @@ export function renderInspector(g, v) {
   const xp = maxed ? '100%' : Math.round(t.xp / need * 100) + '%';
   if (box._xfill.style.width !== xp) box._xfill.style.width = xp;
 }
+/* The effect stats that match relics give (Encore, Steady aim, Precision's crit damage...): left out of the hero window. */
+const RELIC_EFFECTS = new Set(MATCH_RELICS.flatMap(r => r.mods(1).map(m => m.stat)).filter(k => EFFECT_STATS[k]));
 /* Each stat's icon in the hero window (assets/icon_<name>.png, art/icons.py); added damage of a type and ailment chances
    by their type. A stat without one shows a short abbreviation. */
 const STAT_ICON = { damage: 'damage', range: 'range', speed: 'speed', castSpeed: 'castspeed', critChance: 'crit', critDamage: 'critdmg',

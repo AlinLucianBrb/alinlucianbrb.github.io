@@ -2,8 +2,8 @@
    At level 15:
    - Witch Doctor: fast poison darts; each one Voodoo-links its target with up to 2 enemies near it for 4 seconds, and 30% of
      the damage any linked enemy takes is dealt to the others; Plague of locusts sends a swarm down the path;
-   - Totemist: each cast plants a totem on a free grass tile near him (up to 3, 12 s each), in turn Flame, Frost and Storm;
-     totems block that tile while they stand, and fight with his minion stats; Totem surge makes them all pulse;
+   - Totemist: each cast plants a totem on the path near him (up to 3, 12 s each), in turn Flame, Frost and Storm;
+     totems stand among the enemies and take no tile, and fight with his minion stats; Totem surge makes them all pulse;
    - Earthcaller: Fissure, a crack along the path behind the leading enemy that hits everyone on it and stuns them for a
      moment; Tectonic shift heaves the ground and pushes every enemy back (knockback, js/engine/enemies.js). */
 import { registerBehavior, ready, rearm, strike, charge, look, pickTarget } from '../behaviors.js';
@@ -13,7 +13,7 @@ import { ZONES } from '../zones.js';
 import { inflict, chillFreeze } from '../combat.js';
 import { applyEffect, EFFECT_HOOKS, lasting } from '../effects.js';
 import { knockback, pathPos } from '../enemies.js';
-import { T, COLS, ROWS } from '../../content/data.js';
+import { T } from '../../content/data.js';
 import { upgradeOf, around } from '../upgrades.js';
 import { relicOf } from '../legend-perks.js';
 
@@ -89,20 +89,19 @@ PROJECTILES.swarm = {
 };
 
 /* ---- Totemist ---- */
-/* Totems: a zone on a grass tile that blocks it while it stands (zone.blocks). Kinds, in turn: Flame (a fire bolt at the
+/* Totems: a zone on a path tile (totemSpots). Kinds, in turn: Flame (a fire bolt at the
    nearest enemy every second, which burns), Frost (twice a second, slows everything within 70 px and chills it with a little
    cold damage), Storm (every 1.2 s, lightning to up to 3 enemies). They use the Totemist's minion stats. */
 export const TOTEM = { max: 3, life: 12, reach: 110, kinds: ['flame', 'frost', 'storm'],
   flame: { every: 1, scale: 0.6 }, frost: { every: 0.5, scale: 0.15, radius: 70 }, storm: { every: 1.2, scale: 0.5, targets: 3 } };
-/* Free grass tiles within 2 tiles of the hero, best first: next to the path, then nearest the hero. */
+/* Path tiles for a totem, best first: on the path (where the enemies walk, so Totem surge hits them; a totem takes no tile a
+   hero could stand on), within the hero's range if any is, one without a totem of his yet, then nearest the hero. */
 export function totemSpots(g, t) {
-  const out = [];
-  for (let cy = t.cy - 2; cy <= t.cy + 2; cy++) for (let cx = t.cx - 2; cx <= t.cx + 2; cx++) {
-    if (cx < 0 || cy < 0 || cx >= COLS || cy >= ROWS || g.pathSet.has(cx + ',' + cy) || (g.noBuild && g.noBuild.has(cx + ',' + cy))) continue;
-    if (g.heroes.some(h => h.cx === cx && h.cy === cy) || g.zones.some(z => z.blocks && z.cx === cx && z.cy === cy)) continue;
-    const byPath = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g.pathSet.has((cx + dx) + ',' + (cy + dy)));
-    out.push({ cx, cy, rank: (byPath ? 0 : 100) + (cx - t.cx) ** 2 + (cy - t.cy) ** 2 });
-  }
+  const reach = Math.max(t.s.range || 0, 1.5 * T), taken = new Set(g.zones.filter(z => z.type === 'totem' && z.owner === t && z.t > 0).map(z => z.cx + ',' + z.cy));
+  const out = g.path.map(([cx, cy]) => {
+    const d2 = ((cx + 0.5) * T - t.x) ** 2 + ((cy + 0.5) * T - t.y) ** 2;
+    return { cx, cy, rank: (d2 <= reach * reach ? 0 : 1e7) + (taken.has(cx + ',' + cy) ? 1e6 : 0) + d2 };
+  });
   return out.sort((a, b) => a.rank - b.rank || a.cy - b.cy || a.cx - b.cx);
 }
 registerBehavior('totems', {
@@ -123,7 +122,7 @@ registerBehavior('totems', {
         const turn = Array.from({ length: n }, (_, i) => TOTEM.kinds[(from + i) % n]);
         const kind = turn.find(k => !mine.some(z => z.kind === k)) || turn[0];
         t.lastTotem = TOTEM.kinds.indexOf(kind);
-        g.zones.push({ type: 'totem', owner: t, kind, cx: spot.cx, cy: spot.cy, x: (spot.cx + 0.5) * T, y: (spot.cy + 0.5) * T, t: lasting(t, TOTEM.life), cd: 0.2, blocks: true, flash: 0 });
+        g.zones.push({ type: 'totem', owner: t, kind, cx: spot.cx, cy: spot.cy, x: (spot.cx + 0.5) * T, y: (spot.cy + 0.5) * T, t: lasting(t, TOTEM.life), cd: 0.2, flash: 0 });
       }
     }
     charge(g, t);

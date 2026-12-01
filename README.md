@@ -247,6 +247,28 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Totems on the path, Naturist thorns spread, live relic and boon counters, a better damage meter (Dec 1, v0.98.0)
+From Alin's Dec 1 notes (the Greed change is left for later).
+- **Totemist:** totems now stand on the path near him (within his range), each on its own tile, among the enemies, so Totem
+  surge hits them; they no longer take grass tiles a hero could stand on (`totemSpots` in `js/engine/kits/shaman.js`).
+- **Naturist Druid:** each new thorn patch goes in front of the furthest enemy in range that has no patch in front of it yet,
+  so the patches spread over the enemies instead of piling up on the first one (`thornSpot` in `js/engine/behaviors.js`).
+- **Melting pot:** the damage bonus keeps up with your relics (+6% for every relic you have, now and later; `meltMods` in
+  `js/engine/match-effects.js`), and a message says which relic it took.
+- **Live counters** (`js/game/live-relics.js`): a small number on the relic icons in the shop card and on the boons at the top,
+  with a line per hero in the tooltip: Encore (ultimate 1 of 3), Steady aim (bonus from waves in place), Precision (crit
+  damage from crit chance above 100%), Lone wolf (on/off), Brotherhood, Last stand, Bounty Board (waves until it pays),
+  Hoarder (relic 1 of 3), Melting pot (its bonus and the relic it took), Blood money (interest crossed out).
+- **Precision** also adds its crit damage to the Crit dmg value in the hero window, with a line saying where it comes from.
+- **Hero window:** the rows of match relic effects (Encore, Steady aim, Rhythm...) are gone; they are on the relic icons now.
+- **Gamble:** a small number on its icon shows the gambles left this wave.
+- **Damage meter:** each row shows damage, damage per second and share, with the form's name; hovering a row shows the
+  breakdown (basic attacks, ultimate, minions and totems, ailments, zones and effects), the damage types, kills, hits and
+  crit rate. Each hit is tagged with its source in `js/engine/combat.js` (`js/engine/meter.js` keeps the totals).
+- Bot benchmark with the new rules: 116.5, 101 of 120 wins (was 115.1, 95): teams get a little further, mostly with the
+  Shaman or the Druid. It is the new baseline (`v980`).
+- Rules changed (ENGINE_VERSION 54: totems, thorns, Melting pot), so older replays may play out differently. SQL unchanged.
+
 ## The bot picks its first hero by trying each (Dec 1, v0.97.4)
 - The bot placed the shortest-range hero first. On Alin's Totemist / Cold mage / Naturist match that was the Mage, which
   alone cannot hold the first waves at 5-5: every bot lost at wave 4 with no gold for a second hero.

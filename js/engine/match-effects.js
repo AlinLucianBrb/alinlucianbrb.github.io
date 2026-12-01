@@ -55,10 +55,19 @@ export function startEffect(w, id, recalc) {
   w.effects.push(id);
   addFlags(w, e.flags);
   addHeroMods(w, e.mods, e.name);
-  if (e.once === 'melt') for (const p of w.players) {   /* the damage counts the relics before one is lost */
-    if (p.relics.length) p.mods.push({ stat: 'damage', type: 'more', value: e.perRelic * p.relics.length, scope: ['all'], source: e.name, ri: -6 });
+  if (e.once === 'melt') for (const p of w.players) {   /* one relic is lost (p.melted: which one, for the screen) */
     const l = looseRelics(p);
-    if (l.length) removeRelic(p, l[w.rng.fx.int(l.length)]);
+    if (l.length) { const r = l[w.rng.fx.int(l.length)]; removeRelic(p, r); p.melted = { name: r.name, r: r.r }; }
   }
   recalc(w);
+}
+/* Melting pot's damage: +perRelic for every relic the player has now, kept up to date as relics come and go (recalc). */
+export function meltMods(w) {
+  if (!w.effects || !w.effects.includes('meltingpot')) return;
+  const e = MATCH_EFFECTS.meltingpot;
+  for (const p of w.players) {
+    const i = p.mods.findIndex(m => m.source === e.name && m.stat === 'damage'), v = e.perRelic * p.relics.length;
+    if (i >= 0) { if (p.mods[i].value !== v) p.mods[i] = { ...p.mods[i], value: v }; }
+    else if (v > 0) p.mods.push({ stat: 'damage', type: 'more', value: v, scope: ['all'], source: e.name, ri: -6 });
+  }
 }

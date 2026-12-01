@@ -57,9 +57,10 @@ export function updateShop(w, dt = 0) {
     b.style.setProperty?.('--ec', e.color); row.append(b);
   }
   const gc = gambleCost(p);
-  row.append(iconButton(SHOP_ICON.gamble, String(gc), 'Gamble, ' + gc + ' gold', busy ? 'Not now' : left <= 0 ? 'At most ' + GAMBLE.perWave + ' times a wave' : poor(gc),
+  const gb = iconButton(SHOP_ICON.gamble, String(gc), 'Gamble, ' + gc + ' gold', busy ? 'Not now' : left <= 0 ? 'At most ' + GAMBLE.perWave + ' times a wave' : poor(gc),
     () => ({ title: 'Gamble · ' + gc + ' gold', color: '#dcc6ff', lines: [...OUTCOMES.map(o => o.chance + '%  ' + o.text), { text: left + ' / ' + GAMBLE.perWave + ' this wave · key G', color: '#ab9f8a' }] }),
-    () => cb.onAct({ type: 'gamble' })));
+    () => cb.onAct({ type: 'gamble' }));
+  row.append(gb); gb.append(el('b', 'gleft' + (left <= 0 ? ' none' : ''), String(left)));   /* gambles left this wave */
   panel.append(row);
   /* the tiles you own: each one's upgrade */
   if (mine.length) {

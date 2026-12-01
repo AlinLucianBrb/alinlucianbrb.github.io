@@ -67,12 +67,16 @@ export function attack(w, hero, e, scale = 1, rate = 1, as = null, stats = null)
   if (conv) { let k = 1; for (const t in conv) k -= conv[t]; base *= Math.max(0, k); }
   raw[own] += base;
   let total = 0;
+  /* what the damage meter files this hit under (meter.js): a minion's, the basic attack's, the ultimate's, or other (zones, procs) */
+  const kind = stats && stats !== hero.s ? 'minion' : basic ? 'basic' : hero.ultNow ? 'ultimate' : 'other';
   for (const t of DAMAGE_TYPES) {
     if (raw[t] <= 0) continue;
     if (e.fx) raw[t] *= ringMult(e, t);   /* the ring: a debuff opens the enemy to this damage type (synergy.js) */
     const got = mitigate(e, t, raw[t], true, s);
     raw[t] = got; total += got;
+    w.hitKind = kind; w.hitCrit = crit > 1;
     w.hit(hero, e, got, t);
+    w.hitKind = null; w.hitCrit = false;
     if (e.dead) { if ((s.fxOn || basic) && rate === 1) afterHit(w, hero, e, total, s, { scale: base0, as, stats, own, crit: crit > 1, shocked, basic }); if (w.afterHit) w.afterHit(hero, e, crit > 1, rate === 1, stats); return; }
   }
   /* Ailments: the hero's own chance (kit, talents) on hits that carry a damage type that can cause it, plus the element rule:
@@ -139,5 +143,7 @@ export function inflict(w, hero, e, id, hit) {
 /* Damage over time: resisted (but not stopped by armor), boosted by shock, credited to the hero that caused it. */
 export function dotDamage(w, src, e, amount, type) {
   if (e.dead || amount <= 0) return;
+  w.hitKind = 'ailment';   /* for the damage meter */
   w.hit(src, e, mitigate(e, type, amount, false), type);
+  w.hitKind = null;
 }

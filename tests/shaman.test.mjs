@@ -92,7 +92,7 @@ test('a Shaman on the Totemist path keeps one totem and cycles Flame, Frost, Sto
   assert.deepEqual(kinds.slice(0, 4), ['flame', 'frost', 'storm', 'flame']);
 });
 
-test('Totemist: each cast plants a totem (Flame, Frost, Storm in turn, up to 3); a totem blocks its tile; Totem surge', () => {
+test('Totemist: each cast plants a totem (Flame, Frost, Storm in turn, up to 3), on the path near him, taking no tile; Totem surge', () => {
   const { w, h } = setup(['shaman', 'warrior']);
   evolveTo(w, h, 'totemist');
   const e = onPath(w, h, 0);
@@ -100,8 +100,10 @@ test('Totemist: each cast plants a totem (Flame, Frost, Storm in turn, up to 3);
   const mine = () => w.zones.filter(z => z.type === 'totem' && z.t > 0);
   assert.equal(mine().length, TOTEM.max, 'never more than 3');
   assert.deepEqual(new Set(mine().map(z => z.kind)).size, 3, 'all three kinds');
-  const z = mine()[0];
-  assert.equal(apply(w, { type: 'place', hero: 'warrior', cx: z.cx, cy: z.cy }).reason, 'blocked', 'the tile is taken');
+  assert.ok(mine().every(q => w.pathSet.has(q.cx + ',' + q.cy)), 'on the path');
+  assert.equal(new Set(mine().map(q => q.cx + ',' + q.cy)).size, TOTEM.max, 'each on its own tile');
+  assert.ok(mine().every(q => Math.hypot(q.x - h.x, q.y - h.y) <= Math.max(h.s.range, 1.5 * T) + 1e-6), 'within his range');
+  assert.ok(!mine().some(q => q.blocks), 'they take no tile');
   tick(w, h, 120);
   assert.ok(dealt(e) > 0, 'the totems fight');
   /* Totem surge refreshes them */
@@ -113,7 +115,6 @@ test('Totemist: each cast plants a totem (Flame, Frost, Storm in turn, up to 3);
   h.mods.push({ stat: 'castSpeed', type: 'more', value: -0.99, scope: ['all'], source: 'test', ri: -2 }); w.statsFor(h);   /* no new ones */
   for (let i = 0; i < 60 * (TOTEM.life + 1); i++) updateZones(w, 1 / 60);
   assert.equal(mine().length, 0);
-  assert.ok(apply(w, { type: 'place', hero: 'warrior', cx: z.cx, cy: z.cy }).ok, 'free again');
 });
 
 test('Earthcaller: Fissure hits and stuns everyone on the stretch behind the leading enemy; Tectonic shift pushes every enemy back', () => {

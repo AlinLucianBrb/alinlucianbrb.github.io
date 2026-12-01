@@ -223,7 +223,7 @@ export const HEROES = [
         stats: { damage: 11, cooldown: 0.55 }, mods: [...evolved, always('poisonChance')],
         short: 'Fast poison darts (always poison) at an enemy not linked yet; each Voodoo-links its target with 2 enemies near it: 30% of the damage one takes goes to the others.' },
       { id: 'totemist', name: 'Totemist', color: '#d9a35a', kind: 'totems', ultimate: 'surge', tags: ['minion', 'totem'], stats: { cooldown: 2 }, mods: evolved,
-        short: 'Each cast plants a missing totem near him (up to 3, one of each: Flame, Frost, Storm; {t:12} each). Totems take up their tile.' },
+        short: 'Each cast plants a missing totem near him (up to 3, one of each: Flame, Frost, Storm; {t:12} each), on the path among the enemies.' },
       { id: 'earthcaller', name: 'Earthcaller', color: '#b08a5a', kind: 'fissure', damageType: 'physical', ultimate: 'tectonic', tags: ['physical', 'area'],
         stats: { range: 120, damage: 20, cooldown: 1.15 }, mods: evolved,   /* slower casts than the Shaman's 0.9 (Nov 12) */
         short: 'Fissure: the path cracks behind the leading enemy, hitting everyone on that stretch and stunning them for a moment.' }

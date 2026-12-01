@@ -184,3 +184,17 @@ test('minion stats: the wolf fights with the Druid stats plus minion damage, att
   const mage = hero('mage');
   assert.equal(mage.h.ms, null, 'heroes without a minion have no minion stats');
 });
+
+test('Naturist Druid: each new patch goes in front of a different enemy, the furthest along first, not all on the first one', () => {
+  const { w, h } = hero(); evolveTo(w, h, 'naturist'); noRoot(h); w.statsFor(h);
+  const ds = [6, 4, 2].map(k => k * T);   /* three enemies in range, at different places on the path */
+  for (const d of ds) enemyAt(w, h.x + 20, h.y, d);
+  for (let i = 0; i < 3; i++) { h.cd = 0; tick(w, h, 1); }
+  const spots = w.zones.filter(z => z.type === 'thorns').map(z => Math.round(z.x) + ',' + Math.round(z.y));
+  assert.equal(spots.length, 3);
+  assert.equal(new Set(spots).size, 3, 'three different places: ' + spots.join(' '));
+  /* all covered: the next one goes back in front of the furthest */
+  h.cd = 0; tick(w, h, 1);
+  const last = w.zones.filter(z => z.type === 'thorns').at(-1);
+  assert.equal(Math.round(last.x) + ',' + Math.round(last.y), spots[0]);
+});

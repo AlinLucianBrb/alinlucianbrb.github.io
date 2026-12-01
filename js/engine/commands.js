@@ -17,7 +17,7 @@ import { MATCH_RELICS, STAT_RELICS, relicTier, LEGENDARY_TIER } from '../content
 const OK = { ok: true };
 const fail = reason => ({ ok: false, reason });
 const inBounds = (cx, cy) => Number.isInteger(cx) && Number.isInteger(cy) && cx >= 0 && cy >= 0 && cx < COLS && cy < ROWS;
-/* A free tile: on the map, not taken by a hero or a totem, and off the path (unless the hero flies: the Archangel). */
+/* A free tile: on the map, not taken by a hero or a blocking zone (the Sentinel's barricade), and off the path (unless the hero flies: the Archangel). */
 const isFree = (w, cx, cy, except) => inBounds(cx, cy) && !w.noBuild.has(cx + ',' + cy) && (!w.pathSet.has(cx + ',' + cy) || !!(except && (except.def.flying || except.def.onPath)))
   && !w.heroes.some(h => h !== except && h.cx === cx && h.cy === cy) && !w.zones.some(z => z.blocks && z.cx === cx && z.cy === cy);
 /* Can this hero stand on that tile (ignoring other heroes)? On the map, off the path unless it flies or fights on it, not on a

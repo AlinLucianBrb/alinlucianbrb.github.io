@@ -14,7 +14,7 @@ import { CURSE } from '../content/shop.js';
 import { greedMult, applyConduits, hasConduit } from './tiles.js';
 import { payPrize, rollBossKind } from './shop.js';
 import './boss-gimmicks.js';
-import { freshFx, openVote, openMapVote, mapVoteOpen, tickVote } from './match-effects.js';
+import { freshFx, openVote, openMapVote, mapVoteOpen, tickVote, meltMods } from './match-effects.js';
 import { setupMap, leyMods, updateMap } from './map-effects.js';
 import { MAP_EFFECT_OF } from '../content/map-effects.js';
 import { LEVELS_PER_ZONE } from '../content/zones.js';
@@ -38,7 +38,7 @@ import { cleanPaths, pathChoice, pathDef, previewMods, syncPreview, updatePrevie
 
 export const STEP = 1 / 60;          /* seconds of game time per step */
 export const REROLL_GOLD = 0.25;
-export const ENGINE_VERSION = 53;     /* bump when a rule change would make old command logs play out differently */
+export const ENGINE_VERSION = 54;     /* bump when a rule change would make old command logs play out differently */
 
 /* Checks a lineup: up to LINEUP_SIZE different, playable heroes. Returns a clean copy, or the full roster if it is empty. */
 export function cleanLineup(lineup) {
@@ -186,7 +186,7 @@ export function hit(w, hero, e, amount, type = 'physical', quiet = false) {
   const dealt = Math.min(amount, e.hp);
   if (amount > e.hp) e.overkill = amount - Math.max(0, e.hp);   /* the extra damage of the killing hit (Judgement) */
   e.hp -= amount; if (hero) e.last = hero;
-  if (hero) w.ev.emit('damage', { hero, enemy: e, amount: dealt, type });
+  if (hero) w.ev.emit('damage', { hero, enemy: e, amount: dealt, type, kind: w.hitKind || 'other', crit: !!w.hitCrit });   /* kind, crit: set by combat.js for the meter */
   if (!quiet && e.fx) for (const id in e.fx) { const f = EFFECT_HOOKS.damage[id]; if (f) f(w, hero, e, dealt, type, e.fx[id]); }
   if (e.hp <= 0 && !e.dead) {
     e.dead = true; w.ev.emit('kill', { hero: hero || e.last, enemy: e });
@@ -214,6 +214,7 @@ function tickBuffs(w, h, dt) {
 
 /* Recomputes cached numbers after anything that changes modifiers (relics, talents at start), for every player. */
 export function recalc(w) {
+  meltMods(w);   /* Melting pot: +6% damage a relic, as relics come and go */
   for (const p of w.players) {
     const m = p.mods;
     p.gs = {
@@ -299,7 +300,7 @@ export function step(w) {
   updateMap(w, STEP);
   updateAbilities(w, STEP);
   updateEnemies(w, STEP);
-  if (w.phase === 'wave') w.waveT = (w.waveT || 0) + STEP;
+  if (w.phase === 'wave') { w.waveT = (w.waveT || 0) + STEP; w.meter.time += STEP; }   /* the meter's damage per second */
   for (const h of w.heroes) {
     tickBuffs(w, h, STEP);
     if (h.s.focus > 0 || h.near) trackFocus(w, h, STEP);   /* Relentless */
