@@ -247,6 +247,18 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The bot plays like Alin's Earthcaller / Gospel / Commander match (Dec 1, v0.97.3)
+- Conduit under the carry: the bot's first ground effect is a Conduit (not Greed) when the teammates around its top
+  damage hero are mostly supports, so their attributes and crits feed the carry (`firstTile` in `tools/bot.mjs`).
+- Four-leaf clover is valued by what it brings: rarer relics and more Legendary ones on the relic buys still to come
+  (`cloverValue` in `tools/balance/smart.mjs`; worth a lot early, little late or once luck is high). Before, it counted
+  as a plain 1-point relic and was rarely taken.
+- Upgrades (evolution choices) are tried for 150 s instead of 60 s, long enough for ultimates and team buffs to show.
+- On Alin's match the average bot now wins with all 20 lives (it lost at wave 45) and stacks 13 clovers; the strong bot
+  still wins. Both still choose Aftershock / Recall over Broken ground / War cry, and make the Commander the carry.
+- Bot benchmark: 114.35, 93 of 120 wins (was 114.05, 91); on seeds 13-14: 113.1, 89 wins (was 111.8, 86).
+- Rules unchanged, SQL unchanged.
+
 ## The bot places minion heroes with the team (Dec 1, v0.97.2)
 - Compared on Alin's 5-5 matches (`tools/bot.mjs` playRun has a new `talents` option, to play a replay with the player's
   own talents): the bot put the Summoner and the Witch Doctor at the end of the path, where the others had already killed

@@ -34,3 +34,13 @@ test('ranged minion heroes stand with the team, like a curse support', async () 
   assert.equal(supportKind(form('animalic')), null, 'wolves fight by the druid');
   assert.equal(supportKind(form('occult')), 'curse');
 });
+
+test('a Four-leaf clover is worth more early, and less once luck is already high', async () => {
+  const { cloverValue } = await import('../tools/balance/smart.mjs');
+  const w = richWorld({ stage: 6 }), p = w.players[0];
+  w.wave = 5; p.relicsBought = 3; const early = cloverValue(w, 0.5);
+  p.gs.relicLuck = 4; const lucky = cloverValue(w, 0.5);
+  p.gs.relicLuck = 0; w.wave = w.maxWave - 1; p.relicsBought = 40; const late = cloverValue(w, 0.5);
+  assert.ok(early > 0 && early > lucky && early > late, [early, lucky, late].join(' '));
+  w.wave = w.maxWave; assert.equal(cloverValue(w, 0.5), 0, 'no buys left');
+});

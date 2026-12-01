@@ -88,12 +88,12 @@ const SKILL_ALIAS = { smart: 'strong', simple: 'weak' };
    look: the smart bot tries its relic, legendary and match effect choices ahead in copies of the match (default true;
    false: by the values in smart.mjs alone). lookSeconds: how long each try plays (60).
    prefer / avoid: relic names the smart bot always takes when offered / never takes (a plan, like a player's).
-   talentsFirst: talent tracks (cluster keys) taken before the others. carryTile: the ground effect bought first, under the
+   talentsFirst: talent tracks (cluster keys) taken before the others. carryTile: the ground effect bought first ('auto': a Conduit when the teammates around are mostly supports, else Greed), under the
    hero that deals the most ('greed' or 'conduit'); the others get Greed.
    collect: true also returns the measurements of tools/balance/collect.mjs. talents: these talents instead of the ones the
    bot would take at  (to play a player's replay with the player's own talents). */
 export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null, level = 1, relics = true, startRelics = [], items = null, gear = 'none',
-  form = '', paths = false, legendary = null, skill = 'strong', collect = false, effects = false, shop = false, look = true, lookSeconds = LOOKAHEAD.seconds, maxTicks = 4000000, prefer = [], avoid = [], talentsFirst = [], carryTile = 'greed', talents = null } = {}) {
+  form = '', paths = false, legendary = null, skill = 'strong', collect = false, effects = false, shop = false, look = true, lookSeconds = LOOKAHEAD.seconds, maxTicks = 4000000, prefer = [], avoid = [], talentsFirst = [], carryTile = 'auto', talents = null } = {}) {
   const sk = SKILL_ALIAS[skill] || skill;
   if (!SKILLS[sk]) throw new Error('playRun: no skill ' + skill + ' (' + Object.keys(SKILLS).join(', ') + ')');
   const smart = SKILLS[sk].smart; look = look && SKILLS[sk].look;
@@ -177,12 +177,21 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
      spare; a summoned boss for its prize when the last waves cost no lives and trying it ahead shows it pays. */
   let calm = 0, lastLives = w.lives;
   w.ev.on('waveClear', () => { calm = w.lives === lastLives ? calm + 1 : 0; lastLives = w.lives; });
+  /* The first ground effect, under the hero that deals the most: 'auto' (the default) a Conduit when the teammates on the
+     tiles around it are mostly supports (a Conduit takes a share of their damage, attributes and crits, which a curse aura or
+     an energy giver does not need: one carry, as a player builds it); else Greed. */
+  function firstTile(g, carry) {
+    if (carryTile !== 'auto') return carryTile;
+    const around = g.heroes.filter(o => o !== carry && (o.owner || 0) === 0 && Math.max(Math.abs(o.cx - carry.cx), Math.abs(o.cy - carry.cy)) <= 1);
+    const helpers = around.filter(o => supportKind(o.def)).length;
+    return helpers >= 1 && helpers >= around.length - helpers ? 'conduit' : 'greed';
+  }
   function shopping(g, reserve) {
     if (unplaced(g).length || g.wave < 2) return;
     const mine = g.heroes.filter(h => !h.echoOf).sort((a, b) => dps(g, b) - dps(g, a));
     const tiles = g.tiles.filter(t => t.owner === 0);
     const bare = mine.find(h => !tiles.some(t => t.cx === h.cx && t.cy === h.cy));
-    if (bare && tiles.length < Math.min(TILES.max, mine.length) && g.gold >= tileCost(g, g.players[0]) + reserve) apply(g, { type: 'buyTile', effect: tiles.length ? 'greed' : carryTile, cx: bare.cx, cy: bare.cy });
+    if (bare && tiles.length < Math.min(TILES.max, mine.length) && g.gold >= tileCost(g, g.players[0]) + reserve) apply(g, { type: 'buyTile', effect: tiles.length ? 'greed' : firstTile(g, bare), cx: bare.cx, cy: bare.cy });
     const low = tiles.filter(t => t.level < TILES.levels).sort((a, b) => a.level - b.level)[0];
     if (low && g.gold >= TILES.upgrade[low.level - 1] + reserve)   /* after the relics: only gold a relic could not use */ apply(g, { type: 'upgradeTile', cx: low.cx, cy: low.cy });
     /* a gamble, when it is the cheaper way to a relic (GAMBLE_PER_RELIC gambles' price per relic) and nothing got through lately

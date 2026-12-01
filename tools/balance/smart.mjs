@@ -39,12 +39,12 @@
 import { T, COLS, ROWS, RARITIES, nextStep } from '../../js/content/data.js';
 import { cloneWorld } from '../../js/engine/snapshot.js';
 import { step } from '../../js/engine/world.js';
-import { apply } from '../../js/engine/commands.js';
+import { apply, relicPool } from '../../js/engine/commands.js';
 import { affected } from '../../js/engine/stats.js';
 import { isBossWave, waveCount } from '../../js/engine/enemies.js';
-import { relicPrice } from '../../js/content/match-relics.js';
+import { relicPrice, tierOdds } from '../../js/content/match-relics.js';
 
-export const LOOKAHEAD = { seconds: 60, bossWithin: 5, bossWeight: 3, maxSeconds: 420, summonSeconds: 120, moveSeconds: 90, placeStress: 3, calmWaves: 3 };
+export const LOOKAHEAD = { seconds: 60, bossWithin: 5, bossWeight: 3, maxSeconds: 420, summonSeconds: 120, moveSeconds: 90, placeStress: 3, calmWaves: 3, formSeconds: 150 };
 
 /* Free tiles for a hero, best first: { cx, cy, score }. def decides whether path tiles are allowed. */
 export function spotsFor(w, range, def = null) {
@@ -176,6 +176,17 @@ export function goldRelicValue(w, name, m, p = w.players[0]) {
 }
 
 /* An offer's worth to the bot right now. */
+/* Four-leaf clover (relic luck): better offers on the relic buys still to come. A buy is worth its offer's average rarity
+   (CLOVER.perRarity a rarity step) plus the chance of a Legendary relic times CLOVER.legendary (an Epic one when no Legendary
+   relic is left to offer); the clover is worth how much that rises, times the buys left at the pace so far. */
+export const CLOVER = { perRarity: 2, legendary: 15 };
+export function cloverValue(w, luck, p = w.players[0]) {
+  const left = (p.relicsBought + 1) / Math.max(1, w.wave) * Math.max(0, w.maxWave - w.wave);
+  const legend = relicPool(w, p).length ? CLOVER.legendary : RARITIES[RARITIES.length - 1].mult * CLOVER.perRarity;
+  const worth = l => { const t = tierOdds(l); return t.reduce((a, x, i) => a + x * (i < RARITIES.length ? RARITIES[i].mult * CLOVER.perRarity : legend), 0); };
+  const now = p.gs.relicLuck || 0;
+  return left * (worth(now + luck) - worth(now));
+}
 export function offerValue(w, o, p = w.players[0]) {
   if (o.relic && o.relic.match) return matchRelicValue(w, o.relic, p);
   const m = RARITIES[o.ri].mult, r = o.relic, left = Math.max(0, 1 - w.wave / w.maxWave);
@@ -184,6 +195,7 @@ export function offerValue(w, o, p = w.players[0]) {
     switch (r.name) {
       case 'Reinforced gate': return (w.lives < 10 ? 6 : livesLost(w) > 0 ? 1.5 : 0.3) * m;   /* lives only matter once they are being lost */
       case 'Prospector': case 'Tax collector': case 'Compound interest': return goldRelicValue(w, r.name, m, p);
+      case 'Four-leaf clover': return cloverValue(w, r.mods(m)[0].value, p);
       default: return m;
     }
   }
@@ -251,7 +263,7 @@ export function movePays(w, h, to, spend) {
 export function bestForm(w, h, spend) {
   const st = nextStep(h);
   if (!st || st.choices.length < 2) return 0;
-  const { scores } = lookAhead(w, st.choices.map((_, i) => c => apply(c, { type: 'evolve', id: h.id, choice: i }).ok), spend, { stress: LOOKAHEAD.placeStress });
+  const { scores } = lookAhead(w, st.choices.map((_, i) => c => apply(c, { type: 'evolve', id: h.id, choice: i }).ok), spend, { stress: LOOKAHEAD.placeStress, seconds: LOOKAHEAD.formSeconds });
   return scores.indexOf(Math.max(...scores));
 }
 
