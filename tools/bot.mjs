@@ -182,7 +182,8 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
     apply(g, { type: 'choose', index: v.indexOf(Math.max(...v)) });
   }
   /* The shop: a Greed tile under the hero that deals the most (more gold from its kills), upgraded when there is gold to
-     spare; a summoned boss for its prize when the last waves cost no lives and trying it ahead shows it pays. */
+     spare; a summoned boss for its prize when the last waves cost no lives and trying it ahead shows it pays without costing
+     a life (the prize is gold: a killed boss outscores a few lives in the look ahead, and a player would not trade them). */
   let calm = 0, lastLives = w.lives;
   w.ev.on('waveClear', () => { calm = w.lives === lastLives ? calm + 1 : 0; lastLives = w.lives; });
   /* The first ground effect, under the hero that deals the most: 'auto' (the default) a Conduit when the teammates on the
@@ -209,8 +210,8 @@ export function playRun({ seed = 1, stage = 1, strategy = 'trio', lineup = null,
       if (!apply(g, { type: 'gamble' }).ok) break;
     /* a summoned boss: tried ahead (LOOKAHEAD.summonSeconds), summoned only when the copy that did ends better; never without look */
     if (g.phase === 'wave' && calm >= 3 && livesLost(g) <= 2 && look && g === w) {
-      const { scores } = lookAhead(g, [() => true, c => apply(c, { type: 'summonBoss' }).ok], spendSimple, { seconds: LOOKAHEAD.summonSeconds, toBoss: false });
-      if (scores[1] > scores[0]) apply(g, { type: 'summonBoss' });
+      const { scores, lost } = lookAhead(g, [() => true, c => apply(c, { type: 'summonBoss' }).ok], spendSimple, { seconds: LOOKAHEAD.summonSeconds, toBoss: false });
+      if (scores[1] > scores[0] && lost[1] <= lost[0]) apply(g, { type: 'summonBoss' });
       calm = 0;
     }
   }

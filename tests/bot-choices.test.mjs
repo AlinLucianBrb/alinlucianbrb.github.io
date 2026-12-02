@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMBLE_PER_RELIC } from '../tools/bot.mjs';
-import { goldRelicValue, offerValue, LOOKAHEAD } from '../tools/balance/smart.mjs';
+import { goldRelicValue, offerValue, LOOKAHEAD, lookAhead } from '../tools/balance/smart.mjs';
 import { RELICS } from '../js/content/data.js';
 import { richWorld } from './helpers.mjs';
 
@@ -43,4 +43,12 @@ test('a Four-leaf clover is worth more early, and less once luck is already high
   p.gs.relicLuck = 0; w.wave = w.maxWave - 1; p.relicsBought = 40; const late = cloverValue(w, 0.5);
   assert.ok(early > 0 && early > lucky && early > late, [early, lucky, late].join(' '));
   w.wave = w.maxWave; assert.equal(cloverValue(w, 0.5), 0, 'no buys left');
+});
+
+/* v0.98.1: a summoned boss is only called when the copy that summons it loses no more lives than the one that does not. */
+test('the look ahead says how many lives each try lost', () => {
+  const w = richWorld({ stage: 1 });   /* no heroes: the first wave gets through */
+  const { lost } = lookAhead(w, [() => true, () => false], null, { seconds: 60, toBoss: false });
+  assert.ok(lost[0] > 0, 'an empty board loses lives: ' + lost[0]);
+  assert.equal(lost[1], Infinity, 'a try that could not be made');
 });

@@ -247,6 +247,17 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The bot no longer trades lives for a summoned boss (Dec 1, v0.98.1)
+From Alin's Rogue (Assassin) / Priest (Incantation) / Paladin (Crusader) test on level 25 (he won with 5 lives).
+- On his setup the weak bot lost at wave 25, the average bot won with 20 lives, and the strong bot won with 15: it summoned
+  a boss at wave 7, killed it, but 5 ordinary enemies got through while the heroes were busy with it. Its look ahead counts a
+  killed boss as worth far more than a few lives, so it took the trade; a player would not, for a little gold.
+- Now the strong bot summons only when the copy that summons loses no more lives than the copy that does not (`lookAhead` in
+  `tools/balance/smart.mjs` also returns each try's lives lost). On his setup it now wins with all 20 lives.
+- Benchmark: score 116.5 → 118.2, wins 101 → 102 of 120; on seeds 13 and 14: 113.0 → 114.3, wins 89 → 89 (new
+  baselines `v981` and `v981s`). The other choices in his game checked out (Prey on the cursed works with the Rogue's own Mark).
+- Bot only: no rule, SQL or engine change.
+
 ## Totems on the path, Naturist thorns spread, live relic and boon counters, a better damage meter (Dec 1, v0.98.0)
 From Alin's Dec 1 notes (the Greed change is left for later).
 - **Totemist:** totems now stand on the path near him (within his range), each on its own tile, among the enemies, so Totem

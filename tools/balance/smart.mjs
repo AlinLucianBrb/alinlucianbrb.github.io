@@ -218,13 +218,13 @@ export function offerValue(w, o, p = w.players[0]) {
    LOOKAHEAD.bossWeight times), minus 2000 a life lost, plus a killed boss, minus a boss that got through, minus a lost run.
    stress: enemies that spawn in the copies have that many times the health (movePays: so the damage dealt shows how long
    the heroes reach them, not how fast an easy wave dies).
-   Returns { scores, dealt } (dealt: each copy's plain damage, for turning scores into percents). */
+   Returns { scores, dealt, lost } (dealt: each copy's plain damage, for turning scores into percents; lost: its lives lost). */
 export function lookAhead(w, tries, spend, { seconds = LOOKAHEAD.seconds, toBoss = true, stress = 1 } = {}) {
-  const scores = [], dealtBy = [];
+  const scores = [], dealtBy = [], lostBy = [];
   for (const tryIt of tries) {
     const c = cloneWorld(w);
     if (stress !== 1) c.hpMult = (c.hpMult || 1) * stress;
-    if (!tryIt(c)) { scores.push(-Infinity); dealtBy.push(0); continue; }
+    if (!tryIt(c)) { scores.push(-Infinity); dealtBy.push(0); lostBy.push(Infinity); continue; }
     if (c.phase === 'build' && !c.vote && !c.pick) apply(c, { type: 'wave' });
     let boss = 0, bossKilled = 0, bossLost = 0;
     c.ev.on('damage', ({ enemy, amount }) => { if (enemy.def.boss) boss += amount; });
@@ -240,11 +240,11 @@ export function lookAhead(w, tries, spend, { seconds = LOOKAHEAD.seconds, toBoss
       step(c);
     }
     const plain = c.heroes.reduce((a, x) => a + x.dealt, 0) - dealt;
-    dealtBy.push(plain);
+    dealtBy.push(plain); lostBy.push(lives - c.lives);
     scores.push(plain + boss * (LOOKAHEAD.bossWeight - 1) - (lives - c.lives) * 2000
       + bossKilled * 1e5 - bossLost * 1e6 - (c.phase === 'over' && !c.won ? 1e9 : 0));
   }
-  return { scores, dealt: dealtBy };
+  return { scores, dealt: dealtBy, lost: lostBy };
 }
 /* Scores as percents of the average damage of the tries (so they can be added to the long-term values of relics). */
 export function asPercents({ scores, dealt }) {
