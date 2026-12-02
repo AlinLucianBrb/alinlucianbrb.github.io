@@ -247,6 +247,33 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Faster bot: quarter-length look ahead; role tuning rounds (Dec 2, v0.98.3)
+- A run of the balance bot spent 81% of its time in the look ahead (copies of the match played forward to compare choices:
+  relic picks 40%, the summoned-boss check 24%, the level-30 upgrade 16%). Every look ahead is now a quarter as long
+  (`LOOKAHEAD` in `tools/balance/smart.mjs`), Alin's choice: the benchmark runs 2.8 times faster (366 s to 130 s, 433 s
+  to 139 s) and the bot scores about 2 points lower (114.9 against 118.2, and 114.0 against 114.3 on seeds 13 and 14), so
+  balance numbers from it may need about 5% of slack. Half as long scored the same in half the time. New baselines:
+  `bench-v982` and `bench-v982s`.
+- `node tools/roles.mjs --tune N [--from]`: rounds that move each form's `FORM_TUNING` number (the Occult's Hex) toward the
+  round's average. Three rounds did not settle: the average fell each round, and the forms that hit one enemy at a time
+  (Alchemist, Toxicologist, Poacher, Assassin) added no more even at four times the damage. Their kits need work first; no
+  number was changed in the game.
+- Tools only: no rule, SQL or engine change.
+
+## Role tests: what each form adds to a team (Dec 2, v0.98.2)
+The first step of the balance pass agreed with Alin: heroes first, enemy health last. `node tools/roles.mjs` (about 40
+minutes on every core; `--quick` for one level) plays every evolved form with the same eight pairs of damage forms
+(`ROLE_PAIRS`, each damage form in one pair) on levels 5, 13 and 23, two seeds, with 1.5 times the enemy health so the teams
+do not all win, and the same pairs alone. Per form, by its role (`role` in `js/content/legendaries.js`):
+- **adds**: how much further the team gets with it than the pair alone (the benchmark's run score). One number for every role;
+- **share** of the team's damage (the carry test), **pair dmg**: the pair's damage with it, up to the last wave both runs
+  cleared (the support test), **held**: the share of the enemies' time that crowd control took (the control test, a new
+  measure in `tools/balance/collect.mjs`: how far short of full speed enemies moved, knockback included).
+- First results (Dec 2, ±3 per form): the three Druid forms are far ahead (Lunar 30, Animalic 27, Naturist 23); most forms
+  add 6 to 18; the weakest are Alchemist 2, Totemist 3, Toxicologist 4, Cold mage 4, Poacher 6 and Crusader 6. The supports
+  Occult, Incantation and Commander add as much as a good damage form. Saved in `tools/balance/out/roles.json`.
+- Tools only: no rule, SQL or engine change.
+
 ## The bot no longer trades lives for a summoned boss (Dec 1, v0.98.1)
 From Alin's Rogue (Assassin) / Priest (Incantation) / Paladin (Crusader) test on level 25 (he won with 5 lives).
 - On his setup the weak bot lost at wave 25, the average bot won with 20 lives, and the strong bot won with 15: it summoned

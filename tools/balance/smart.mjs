@@ -44,7 +44,10 @@ import { affected } from '../../js/engine/stats.js';
 import { isBossWave, waveCount } from '../../js/engine/enemies.js';
 import { relicPrice, tierOdds } from '../../js/content/match-relics.js';
 
-export const LOOKAHEAD = { seconds: 60, bossWithin: 5, bossWeight: 3, maxSeconds: 420, summonSeconds: 120, moveSeconds: 90, placeStress: 3, calmWaves: 3, formSeconds: 150, firstSeconds: 90 };
+/* Dec 2: every look ahead a quarter as long as before (seconds 60, summon 120, form 150, boss 420...), Alin's choice for
+   quicker balance tests: the benchmark ran 2.8 times faster and scored about 2 points lower (-3.4 and -0.4 on the two seed
+   sets; half as long scored the same in half the time). Balance numbers from this bot may need about 5% of slack. */
+export const LOOKAHEAD = { seconds: 15, bossWithin: 5, bossWeight: 3, maxSeconds: 105, summonSeconds: 30, moveSeconds: 25, placeStress: 3, calmWaves: 3, formSeconds: 40, firstSeconds: 25 };
 
 /* Free tiles for a hero, best first: { cx, cy, score }. def decides whether path tiles are allowed. */
 export function spotsFor(w, range, def = null) {
