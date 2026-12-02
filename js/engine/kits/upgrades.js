@@ -2,7 +2,7 @@
    (look for upgradeOf). The numbers are in js/content/upgrades.js. */
 import { BOLT_HOOKS, KILL_HOOKS, around, nearest, upgradeOf } from '../upgrades.js';
 import { inflict } from '../combat.js';
-import { EFFECT_HOOKS, lasting } from '../effects.js';
+import { EFFECT_HOOKS, lasting, applyEffect } from '../effects.js';
 
 /* Hits everything near the enemy a bolt struck (not that enemy again) for `scale` of the bolt's hit. */
 const splash = (g, p, e, u) => {
@@ -22,6 +22,26 @@ BOLT_HOOKS.alchemist_attack = (g, p, e, u) => { splash(g, p, e, u); g.fx?.slash(
 /* Cold Mage: p.slowed is whether the enemy was slowed before this bolt (which slows it too). */
 BOLT_HOOKS.coldmage_attack = (g, p, e, u) => {
   if (!e.dead && p.slowed && g.rng.combat.next() < u.chance) inflict(g, p.owner, e, 'freeze', p.owner.s.damage * p.scale);
+};
+/* Cold Mage's own burst: the enemies around the target are slowed too (no damage). */
+BOLT_HOOKS.coldmage_chill = (g, p, e, u) => {
+  for (const o of around(g, e.x, e.y, u.radius, e)) applyEffect(o, 'chill', { t: p.owner.s.chillTime }, p.owner);
+};
+/* Toxicologist: when an enemy dies poisoned by her, her stacks on it jump to the def.outbreak.to enemies nearest to it
+   (within reach px), with the time they had left. */
+EFFECT_HOOKS.death.poison = (w, e, f) => {
+  const mine = new Map();
+  for (const s of f.stacks || []) if (s.src && s.src.def && s.src.def.outbreak && s.t > 0) (mine.get(s.src) || mine.set(s.src, []).get(s.src)).push(s);
+  for (const [h, st] of mine) {
+    const o = h.def.outbreak, seen = new Set([e]);
+    for (let k = 0; k < o.to; k++) {
+      const n = nearest(w, e.x, e.y, o.reach, seen);
+      if (!n) break;
+      seen.add(n);
+      for (const s of st) applyEffect(n, 'poison', { t: s.t, dps: s.dps, src: h });   /* its time left: not lengthened again */
+      w.fx?.beam(e.x, e.y, n.x, n.y, 0.15, '#7ad04b', 2);
+    }
+  }
 };
 /* Lightning Mage: from enemy to enemy. */
 BOLT_HOOKS.lightningmage_attack = (g, p, e, u) => {

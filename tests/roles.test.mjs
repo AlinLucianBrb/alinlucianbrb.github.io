@@ -1,7 +1,8 @@
 /* The role tests (tools/roles.mjs) and the crowd-control measure they use (held, tools/balance/collect.mjs). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROLE_PAIRS, FORMS, roleOf, roleJobs, roleTable } from '../tools/roles.mjs';
+import { ROLE_PAIRS, FORMS, roleOf, roleJobs, roleTable, climbTable, CLIMB } from '../tools/roles.mjs';
+import { STAGES } from '../js/content/data.js';
 import { attach } from '../tools/balance/collect.mjs';
 import { createWorld, step } from '../js/engine/world.js';
 import { spawnEnemy } from '../js/engine/enemies.js';
@@ -27,6 +28,20 @@ test('the table compares each team with its pair alone', () => {
   const [row] = roleTable([run(null, 50, 100, 0.1), run('coldmage', 60, 120, 0.3)]);   /* pair damage compared at wave 2, the last both cleared */
   assert.equal(row.form, 'coldmage'); assert.equal(row.role, 'control');
   assert.ok(row.adds > 0); assert.equal(row.pair, 20); assert.equal(row.held, 20); assert.equal(row.share, +(100 / 340 * 100).toFixed(1));
+});
+
+test('the climb table compares each form with the average form of the same pair, level and seed', () => {
+  const run = (form, seed, cleared) => ({ form, pair: 'berserker+firemage', stage: 13, seed, won: false, cleared, held: 0,
+    heroes: [{ form: 'berserker', damage: 100 }, { form: 'firemage', damage: 100 }, { form, damage: 200 }] });
+  /* seed 2 is a harder seed for everyone: it cancels out */
+  const t = climbTable([run('coldmage', 1, 30), run('occult', 1, 32), run('coldmage', 2, 20), run('occult', 2, 22)]);
+  const G = STAGES.find(s => s.n === 13).growth * CLIMB.growth, by = Object.fromEntries(t.map(x => [x.form, x]));
+  assert.equal(t[0].form, 'occult');
+  assert.equal(by.occult.power, +(100 * (G - 1)).toFixed(1), 'one wave further: one wave of growth tougher');
+  assert.equal(by.coldmage.power, +(100 * (1 / G - 1)).toFixed(1));
+  assert.equal(by.occult.se, 0); assert.equal(by.occult.share, 50);
+  const jobs = roleJobs({ quick: true, climb: true }), j = jobs[0], st = STAGES.find(s => s.n === j.stage);
+  assert.equal(j.overrides.stages[j.stage].growth, st.growth * CLIMB.growth);
 });
 
 test('held counts the time crowd control takes from the enemies', () => {

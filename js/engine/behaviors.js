@@ -226,6 +226,8 @@ export function pickStrongest(g, t, range, except = null) {
   return best;
 }
 
+/* def.bane: more damage against bosses and big enemies (TOUGHNESS 3 or more: Ironhide, Brute, Summoner, Regenerator). */
+const bane = (t, e) => (t.def.bane && tough(e) >= TOUGHNESS.brute ? 1 + t.def.bane : 1);
 /* Assassin: teleports behind the strongest, toughest enemy in range and strikes once. (The hero stays on its tile; the
    blink is drawn from t.blink.) */
 registerBehavior('assassin', {
@@ -240,13 +242,13 @@ registerBehavior('assassin', {
     t.blink = { x: bx, y: by, t: 0.22 };
     g.fx?.beam(t.x, t.y, bx, by, 0.12, 'rgba(155,107,214,.55)', 2);
     g.fx?.slash(bx, by, Math.atan2(tg.y - by, tg.x - bx), Math.PI / 3, 26, 0.18, look(t, mult));
-    g.attack(t, tg, mult);
+    g.attack(t, tg, mult * bane(t, tg));
     const spree = upgradeOf(t, 'assassin_attack');   /* a kill strikes the next one at once */
     for (let k = 0, last = tg; spree && last.dead && k < spree.chain; k++) {
       const next = pickStrongest(g, t, t.s.range);
       if (!next) break;
       g.fx?.slash(next.x, next.y, 0, Math.PI / 3, 26, 0.18, look(t, mult));
-      g.attack(t, next, mult); last = next;
+      g.attack(t, next, mult * bane(t, next)); last = next;
     }
     rearm(t); charge(g, t);
   }
@@ -373,8 +375,9 @@ registerBehavior('thorns', {
   }
 });
 
-/* Lunar Druid: moonlight beams every enemy in range at once (cold damage, 70% of a hit each) and slows them. */
-export const MOONBEAM = { scale: 0.7 };
+/* Lunar Druid: moonlight beams the MOONBEAM.max enemies in range furthest along the path at once (cold damage, 70% of a hit
+   each) and slows them. (Before Dec 2 it beamed every enemy in range: its slow held whole crowds.) */
+export const MOONBEAM = { scale: 0.7, max: 4 };
 registerBehavior('moonbeam', {
   update(g, t, dt) {
     if (!ready(t, dt)) return;
@@ -383,9 +386,8 @@ registerBehavior('moonbeam', {
     const mult = strike(g, t, first);
     rearm(t);
     if (mult !== 0) {
-      const r2 = t.s.range * t.s.range, wax = upgradeOf(t, 'lunar_attack'), gaze = wax ? new Map() : null;
-      for (const e of g.enemies) {
-        if (e.dead || (e.x - t.x) ** 2 + (e.y - t.y) ** 2 > r2) continue;
+      const wax = upgradeOf(t, 'lunar_attack'), gaze = wax ? new Map() : null;
+      for (const e of [...pickTargets(g, t, t.s.range, MOONBEAM.max)]) {
         const held = wax ? ((t.gaze && t.gaze.get(e)) || 0) : 0;   /* seconds this enemy has been in the light */
         if (wax) gaze.set(e, held + t.s.cooldown / rateOf(t));
         g.attack(t, e, MOONBEAM.scale * mult * (wax ? 1 + Math.min(wax.max, held * wax.perSecond) : 1));

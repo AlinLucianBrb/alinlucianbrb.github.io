@@ -7,7 +7,7 @@ import { BEHAVIORS } from '../js/engine/behaviors.js';
 import { updateProjectiles } from '../js/engine/projectiles.js';
 import { updateZones } from '../js/engine/zones.js';
 import { levelMods } from '../js/engine/levels.js';
-import { HEROES } from '../js/content/data.js';
+import { HEROES, FORM_TUNING } from '../js/content/data.js';
 import { exportLog, replay } from '../js/engine/replay.js';
 import { hashWorld } from '../js/engine/hash.js';
 import { richWorld, tilesNearPath, place, enemyAt, dealt, gentleLevel1 } from './helpers.mjs';
@@ -49,7 +49,7 @@ test('each element changes the damage type, +25% to all stats, and adds its on-h
     const { w, h } = mage(), int = h.s.intellect;
     evolveTo(w, h, form);
     assert.equal(h.def.damageType, type, form);
-    assert.ok(Math.abs(h.s.intellect - int * 1.25) < 1e-9 && Math.abs(h.s.damage - 26 * (1 + h.s.intellect * 0.01) * 1.25) < 1e-9, form + ' +25% damage and intellect');
+    assert.ok(Math.abs(h.s.intellect - int * 1.25) < 1e-9 && Math.abs(h.s.damage - 26 * (1 + h.s.intellect * 0.01) * 1.25 * Math.sqrt(FORM_TUNING[form] || 1)) < 1e-9, form + ' +25% damage and intellect (and its FORM_TUNING)');
     const e = enemyAt(w, h.x + 60, h.y, 10);
     const types = []; w.ev.on('damage', d => types.push(d.type));
     shoot(w, h);

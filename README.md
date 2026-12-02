@@ -247,6 +247,57 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Every form within 30% of the average; crowd tools in the forms; the climb and three-part tests (Dec 2, v0.99.0)
+The forms that hit one enemy at a time fell behind in the big late waves. Most already had a crowd tool, but only as one of
+three level-30 upgrades. Now they have it from their first evolution (`burst` in `js/content/data.js`, run by the same hooks
+as the upgrades, `boltHit` in `js/engine/upgrades.js`), and the level-30 attack upgrade is a bigger version of it:
+- Alchemist: flasks splash 35% of the hit within 35 px. Volatile mix: 70% within 55 px.
+- Poacher: arrows burst for 25% of the hit and poison within 35 px. Bursting arrows: 50%, twice the poison, 55 px.
+- Fire Mage: bolts explode for 35% within 35 px. Fireball: 70% within 55 px.
+- Lightning Mage: bolts jump to 1 more enemy for 50%. Arc: 3 more for 70%.
+- Cold Mage (new): a bolt also slows the enemies within 35 px of its target.
+- Toxicologist (new, `outbreak`): when an enemy she poisoned dies, her poison stacks on it jump to the 2 enemies nearest to it
+  (within 60 px) with the time they had left.
+- Assassin (new, `bane`): 50% more damage to bosses and big enemies (Ironhide, Brute, Summoner, Regenerator).
+
+The climb test (`node tools/roles.mjs --climb`, `CLIMB` in `tools/roles.mjs`): the role test's "adds" bunched up, because a
+team that already wins or already loses gets no credit for more power. Here enemy health grows 5% faster per wave, so every
+team falls somewhere, and how far it got says how much enemy health it can take. Each form is compared with the average
+form in the same pair, level and seed, so the pair and the seed's luck cancel out: **power** +20% means its teams hold 20%
+tougher enemies. With 4 seeds (2112 runs, about 48 minutes) a form's number is good to about ±8%. Before and after the
+kit change:
+- Cold Mage -21% to +19%; Alchemist -45% to -32%; Poacher -46% to -35%; Fire Mage -22% to -14%; Lightning Mage -26% to
+  -21%; Assassin -43% to -35%; Toxicologist -48% to -49% (no change).
+- Still far ahead: Lunar Druid +278%, Animalic Druid +169%, Naturist Druid +97%, then Berserker +46% and Incantation +44%.
+  The bottom: Toxicologist -49%, Boomerang -42%, Crusader -37%, Poacher -35%, Assassin -35%.
+
+The three-part test (`node tools/dps.mjs`, every form in about 8 seconds, no bot): Alin's split of what a form can give a
+team. Each form at level 30, on its best tile, against enemies that cannot die, measured three ways:
+- damage: its own damage per second, in a crowd (a grunt every 0.35 s) and against one Brute at a time;
+- buffs and debuffs: how much more two plain heroes next to it deal, against enemies that stand still (so slows cannot help);
+- crowd control: the share of the enemies' walking time it takes (slows, roots, stuns, freezes, pushes).
+The parts add up in "heroes" (1 = the median form's damage) with weights fitted to the climb test (`WEIGHTS`: crowd damage
+60% and single 40%, buffs x3, crowd control x10; the same weights came out of the climb runs before and after the kit
+change), and the score is also shown on the climb test's scale. The fit explains about half of the climb test's differences
+(0.42 for a form left out of the fit): use it to see which part of a form is off and to try numbers in seconds
+(`--forms lunar=0.25`), then confirm with the climb test. It cannot see relics, gear, talents, executes or on-kill
+effects: the Animalic Druid scores average here but very high in the climb test.
+
+The balance pass (Alin: every form within 30% of the average, tuned bare at level 30 so every form starts even; gear, relics
+and talents come on top and the climb test checks them):
+- The Lunar Druid's moonlight hits at most 4 enemies (`MOONBEAM.max`, the ones furthest along the path) instead of every
+  enemy in range: its slow held whole crowds, and no damage number could bring it down (at a quarter of its damage, with no
+  root and the shortest slow, it was still 71% over). With the limit it sits at the average with its damage unchanged.
+- The Poacher's burst reaches 45 px (35 before; Bursting arrows 55): at 35 it rarely reached a second enemy.
+- `FORM_TUNING` (damage per second, half damage and half speed): Poacher 4, Crusader 3, Boomerang 2.5, Witch Doctor 2.4,
+  Gospel 2.35, Inquisitor 2.25, Toxicologist 2, Commander 1.7, Assassin 1.65, Summoner 1.6, Ranger 1.6, Fire Mage 1.55,
+  Sentinel 1.5, Archangel 1.05; below 1 for the forms carried by crowd damage, slows or auras: Cold Mage, Totemist and
+  Incantation 0.6, Berserker, Heretic and Naturist 0.4. The Occult's Hex: enemies take 17% more (25% before).
+- Three-part test after it: every form between -21% (Poacher) and +19% (Cold Mage) of the average.
+- The benchmark (the bot on the campaign levels) scores about the same: 114.9 (114.9 before) and 112.8 (114.0) on seeds 13
+  and 14, with a few fewer wins (93 of 120, 98 before; 85, 93 before). New baselines `bench-v990` and `bench-v990s`.
+- Rules changed: ENGINE_VERSION 55 (old replays play out differently). No SQL change.
+
 ## Faster bot: quarter-length look ahead; role tuning rounds (Dec 2, v0.98.3)
 - A run of the balance bot spent 81% of its time in the look ahead (copies of the match played forward to compare choices:
   relic picks 40%, the summoned-boss check 24%, the level-30 upgrade 16%). Every look ahead is now a quarter as long

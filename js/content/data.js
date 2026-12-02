@@ -101,7 +101,8 @@ export const HEROES = [
       { id: 'boomeranger', name: 'Boomerang', color: '#8be28b', kind: 'boom', ultimate: 'orbit', tags: ['thrown'], mods: evolved,
         short: 'Throws a boomerang that hits every enemy on the way out and back.' },
       { id: 'hunter', name: 'Poacher', color: '#7ad04b', damageType: 'toxic', ultimate: 'traps', tags: ['toxic'], mods: evolved,
-        short: 'Arrows deal toxic damage.' }
+        burst: { hook: 'hunter_attack', radius: 45, scale: 0.25, poison: 0.4 },
+        short: 'Toxic arrows that burst on impact, hurting and poisoning the enemies near the target.' }
     ] }],
     desc: 'Hunter (projectile): fast arrows at the enemy closest to your gate. Evolves into a Ranger, Boomerang or Poacher.',
     short: 'Long range and fast. Shoots arrows at the enemy closest to your gate.' },
@@ -110,14 +111,14 @@ export const HEROES = [
     /* The Mage picks an element. The slow is the Frost Mage's old chill effect, kept for exactly this. */
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
       { id: 'firemage', name: 'Fire Mage', color: '#ff7a45', damageType: 'fire', ultimate: 'inferno', tags: ['fire'],
-        mods: [...evolved, always('burnChance')],
-        short: 'Bolts deal fire damage and set enemies on fire.' },
+        mods: [...evolved, always('burnChance')], burst: { hook: 'firemage_attack', radius: 35, scale: 0.35 },
+        short: 'Fire bolts that explode around the target and set enemies on fire.' },
       { id: 'coldmage', name: 'Cold Mage', color: '#72c8f0', damageType: 'cold', ultimate: 'blizzard', tags: ['cold'],
-        applies: { chill: 'chillTime' }, stats: { chillTime: 1.5 }, mods: evolved,
-        short: 'Bolts deal cold damage and slow enemies to half speed.' },
+        applies: { chill: 'chillTime' }, stats: { chillTime: 1.5 }, mods: evolved, burst: { hook: 'coldmage_chill', radius: 35 },
+        short: 'Cold bolts that slow the target and the enemies around it to half speed.' },
       { id: 'lightningmage', name: 'Lightning Mage', color: '#d6a2ff', damageType: 'lightning', ultimate: 'storm', tags: ['lightning'],
-        mods: [...evolved, always('shockChance')],
-        short: 'Bolts deal lightning damage and shock enemies, lowering their defenses.' }
+        mods: [...evolved, always('shockChance')], burst: { hook: 'lightningmage_attack', jumps: 1, reach: 70, scale: 0.5 },
+        short: 'Lightning bolts that jump to a second enemy and shock enemies, lowering their defenses.' }
     ] }],
     desc: 'Mage (spell): fires a magic bolt at the enemy closest to your gate. Evolves into a Fire, Cold or Lightning Mage.',
     short: 'Fires a magic bolt at the enemy closest to your gate.' },
@@ -128,14 +129,14 @@ export const HEROES = [
     arc: 100, stats: withEnergy({ damage: 17, range: 60, cooldown: 0.75, speed: 1 }, { strength: 4, dexterity: 10, intellect: 3, critChance: 0.1 }), ultimate: 'mark',
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
       { id: 'assassin', name: 'Assassin', color: '#9b6bd6', kind: 'assassin', ultimate: 'clones', stats: { range: 130 },
-        mods: [...evolved, { stat: 'damage', type: 'more', value: 1, scope: ['all'] }],
-        short: 'Teleports behind the strongest, toughest enemy in range and strikes once, for double damage.' },
+        mods: [...evolved, { stat: 'damage', type: 'more', value: 1, scope: ['all'] }], bane: 0.5,
+        short: 'Teleports behind the strongest, toughest enemy in range and strikes once, for double damage, and 50% more against bosses and big enemies.' },
       { id: 'toxicologist', name: 'Toxicologist', color: '#a6d94a', kind: 'daggers', damageType: 'toxic', ultimate: 'poisonflask', tags: ['projectile', 'toxic'],
-        stats: { range: 120 }, mods: [...evolved, always('poisonChance')],
-        short: 'Throws two toxic daggers at the strongest, toughest enemy in range; each one poisons.' },
+        stats: { range: 120 }, mods: [...evolved, always('poisonChance')], outbreak: { reach: 60, to: 2 },
+        short: 'Throws two toxic daggers at the strongest, toughest enemy in range; each one poisons. When a poisoned enemy dies, her poison jumps to the 2 enemies nearest to it.' },
       { id: 'alchemist', name: 'Alchemist', color: '#ff9f43', kind: 'concoctions', damageType: 'fire', ultimate: 'oil', tags: ['projectile', 'fire', 'toxic'],
-        stats: { range: 120 }, mods: [...evolved, always('burnChance'), always('poisonChance')],
-        short: 'Throws two concoctions at the strongest, toughest enemy in range: fire that burns, then toxic that poisons.' }
+        stats: { range: 120 }, mods: [...evolved, always('burnChance'), always('poisonChance')], burst: { hook: 'alchemist_attack', radius: 35, scale: 0.35 },
+        short: 'Throws two concoctions at the strongest, toughest enemy in range that splash around it: fire that burns, then toxic that poisons.' }
     ] }],
     desc: 'Rogue (melee): two quick strikes, with a higher chance of critical hits. Evolves into an Assassin, Toxicologist or Alchemist.',
     short: 'Strikes twice in quick succession, with a knack for critical hits.' },
@@ -154,7 +155,7 @@ export const HEROES = [
         short: 'Grows thorns on the path ahead of the enemies; they hurt everything standing in them for {t:1.5}. Cast speed grows them faster.' },
       { id: 'lunar', name: 'Lunar Druid', color: '#b8c8ff', kind: 'moonbeam', damageType: 'cold', ultimate: 'moonfall', tags: ['cold', 'area'],
         applies: { chill: 'chillTime' }, stats: { chillTime: 1 }, mods: evolved,
-        short: 'Moonlight beams every enemy in range at once with cold damage, slowing them.' }
+        short: 'Moonlight beams the 4 enemies in range furthest along the path at once with cold damage, slowing them.' }
     ] }],
     desc: 'Druid (spell): thorny bolts that can root enemies in place. Evolves into an Animalic, Naturist or Lunar Druid.',
     short: 'Shoots thorny bolts that can root enemies in place ({p:rootChance}).' },
@@ -247,7 +248,7 @@ export const nextStep = h => evolutionStep(h.base || h.def, h.tier || 0, h.def.f
 /* Traits a form can add or change (read by the engine on hero.def): flying (may stand on the path), onPath (the Crusader: may
    stand on the path too, and then rides only along it), sanctuary, aura,
    convert (a share of the damage as another type), bloodPrice, contagion, projLook, projSpeed. */
-const TRAITS = ['flying', 'onPath', 'sanctuary', 'aura', 'convert', 'bloodPrice', 'contagion', 'projLook', 'projSpeed'];
+const TRAITS = ['flying', 'onPath', 'sanctuary', 'aura', 'convert', 'bloodPrice', 'contagion', 'projLook', 'projSpeed', 'burst', 'outbreak', 'bane'];
 /* The taxonomy (see README): delivery tags (melee, projectile, trap, aura, area), source tags (attack, spell, minion) and the
    damage type's tag. A form with its own attribute (attribute on the choice) swaps the two values, so the hero keeps what it had: the Druid's
    10 intellect and 4 dexterity become the Animalic Druid's 10 dexterity and 4 intellect. Hero levels raise the main attribute,
@@ -290,10 +291,14 @@ export const heroIndex = id => HEROES.findIndex(h => h.id === id);
    much more damage per second, split evenly between damage per hit and attack (or cast) speed: 1.44 = 20% more damage
    and 20% faster attacks (a hero that already kills in one hit needs speed, not damage). Found with the balance tools
    (npm run balance:report, balance:tune). The Occult deals no damage: its knob is how much more damage Hexed enemies
-   take (EFFECTS.hex in js/engine/effects.js). */
+   take (EFFECTS.hex in js/engine/effects.js).
+   Dec 2 (v0.99.0): every form set within 30% of the average by the three-part test (node tools/dps.mjs: damage, buffs and
+   crowd control at level 30 with no gear, relics or talents, so every form starts even). Below 1: forms whose slows, auras
+   or crowd damage carried them (the Berserker, Heretic, Naturist, Incantation, Cold Mage, Totemist). */
 export const FORM_TUNING = {
-  marksman: 1.6, hunter: 1.6, crusader: 1.6, sentinel: 1.5, boomeranger: 1.4, toxicologist: 1.35,
-  witchdoctor: 1.25, inquisitor: 1.2, gospel: 1.1, commander: 1.05, archangel: 1.05
+  hunter: 4, crusader: 3, boomeranger: 2.5, witchdoctor: 2.4, gospel: 2.35, inquisitor: 2.25, toxicologist: 2,
+  commander: 1.7, assassin: 1.65, summoner: 1.6, marksman: 1.6, firemage: 1.55, sentinel: 1.5, archangel: 1.05,
+  coldmage: 0.6, totemist: 0.6, incantation: 0.6, berserker: 0.4, heretic: 0.4, naturist: 0.4
 };
 /* Applies a tuning table to the forms (the balance tools use it to try one in memory; the game applies FORM_TUNING). */
 export function applyFormTuning(table = FORM_TUNING) {

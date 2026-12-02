@@ -10,7 +10,7 @@ import { tickEffects } from '../js/engine/effects.js';
 import { critMult } from '../js/engine/combat.js';
 import { levelMods } from '../js/engine/levels.js';
 import { MARK, POISON_POOL, OIL, TRAP, ORBIT_SCALE, groundSpots } from '../js/engine/ultimates.js';
-import { HEROES, RELICS, T } from '../js/content/data.js';
+import { HEROES, RELICS, T, FORM_TUNING } from '../js/content/data.js';
 import { heroStats } from '../js/engine/stats.js';
 import { exportLog, replay } from '../js/engine/replay.js';
 import { hashWorld } from '../js/engine/hash.js';
@@ -84,7 +84,7 @@ test('Assassin: teleports behind the strongest, toughest enemy in range (the mos
   h.cd = 0; tick(w, h);
   assert.ok(Math.abs(dealt(tough) - h.s.damage) < 1e-6); assert.equal(dealt(weak), 0); assert.equal(dealt(out), 0);
   assert.ok(h.blink, 'drawn behind its target for a moment');
-  assert.ok(Math.abs(h.s.damage - 17 * (1 + h.s.dexterity * 0.01) * 1.25 * 2) < 1e-6, '+25% and x2 damage, after its dexterity');
+  assert.ok(Math.abs(h.s.damage - 17 * (1 + h.s.dexterity * 0.01) * 1.25 * 2 * Math.sqrt(FORM_TUNING.assassin || 1)) < 1e-6, '+25% and x2 damage, after its dexterity (and its FORM_TUNING)');
   assert.ok(h.s.range > 130 * 1.25);
 });
 

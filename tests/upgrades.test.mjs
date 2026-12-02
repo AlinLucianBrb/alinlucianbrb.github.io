@@ -105,20 +105,27 @@ test('Boomerang: a second, weaker boomerang; two blades', () => {
   const { w, h } = hero('boomeranger', 0); onPath(w, h); tick(w, h, 1); tick(w, h, 300); assert.ok(h.proj === null || w.projs.includes(h.proj), 'he throws again');
   assert.deepEqual(both('boomeranger', 1, ({ w, h }) => { onPath(w, h); full(h); tick(w, h, 1); return w.projs.filter(p => p.type === 'orbit').length; }), [1, 2]);
 });
-test('Poacher: arrows splash poison; five traps that leave puddles', () => {
-  const near = ({ w, h }) => { onPath(w, h, 10); const o = onPath(w, h, -10); once(w, h, 60); return [dealt(o) > 0, !!(o.fx && o.fx.poison)]; };
-  assert.deepEqual(both('hunter', 0, near), [[false, false], [true, true]]);
+test('Poacher: arrows burst and poison around the target (wider with Bursting arrows); five traps that leave puddles', () => {
+  const near = k => ({ w, h }) => { onPath(w, h, 10); const o = onPath(w, h, k); once(w, h, 60); return [dealt(o) > 0, !!(o.fx && o.fx.poison)]; };
+  assert.deepEqual(both('hunter', 0, near(-10)), [[true, true], [true, true]], '20 px away: the form bursts by itself');
+  assert.deepEqual(both('hunter', 0, near(-40)), [[false, false], [true, true]], '50 px away: only the upgrade reaches');
   const traps = ({ w, h }) => { onPath(w, h, 0); full(h); BEHAVIORS[h.def.kind].update(w, h, STEP); const n = w.zones.filter(z => z.type === 'trap').length; updateZones(w, STEP); return [n, w.zones.some(z => z.type === 'poisonpool')]; };
   assert.deepEqual(both('hunter', 1, traps), [[3, false], [5, true]]);
 });
 
 /* ---- Mage ---- */
-test('Fire Mage: bolts explode for half; Inferno burns twice as hard and its victims explode', () => {
+test('Fire Mage: bolts explode for 35% (70% with Fireball); Inferno burns twice as hard and its victims explode', () => {
   const s = ({ w, h }) => { const e = onPath(w, h, 10), o = onPath(w, h, -10); once(w, h, 60); return dealt(o) / dealt(e); };
-  assert.deepEqual(both('firemage', 0, s).map(x => +x.toFixed(2)), [0, 0.5]);
+  assert.deepEqual(both('firemage', 0, s).map(x => +x.toFixed(2)), [0.35, 0.7]);
   const i = ({ w, h }) => { const e = onPath(w, h, 10), o = onPath(w, h, -10); full(h); h.def = { ...h.def }; BEHAVIORS.bolt.update(w, h, STEP); const dps = e.fx.burn.dps; w.projs.length = 0; w.hit(h, e, 1e9); return [dps, dealt(o)]; };
   const [a, b] = both('firemage', 1, i);
   assert.ok(Math.abs(b[0] / a[0] - 2) < 1e-9); assert.equal(a[1], 0); assert.ok(b[1] > 0, 'the blast');
+});
+test('Cold Mage: a bolt slows the enemies around its target too', () => {
+  const { w, h } = hero('coldmage');
+  const near = onPath(w, h, 10), o = onPath(w, h, -10), far = onPath(w, h, -60); once(w, h, 60);
+  assert.ok(near.fx.chill && o.fx.chill, 'the target and its neighbour'); assert.ok(!(far.fx && far.fx.chill), 'not one 70 px away');
+  assert.equal(dealt(o), 0, 'the slow deals no damage');
 });
 test('Cold Mage: slowed enemies can freeze; Blizzard makes them take 30% more', () => {
   const f = ({ w, h }) => { const e = onPath(w, h, 0); once(w, h, 60); const first = !!e.fx.freeze; once(w, h, 60); return [first, !!e.fx.freeze]; };
@@ -127,19 +134,32 @@ test('Cold Mage: slowed enemies can freeze; Blizzard makes them take 30% more', 
   const t = ({ w, h }) => { const e = onPath(w, h, 0); ult(w, h, 60); const before = e.hp; w.hit(h, e, 100); return before - e.hp; };
   assert.deepEqual(both('coldmage', 1, t).map(Math.round), [100, 130]);
 });
-test('Lightning Mage: bolts jump to 2 more at 60%; the storm lasts longer and follows', () => {
-  const j = ({ w, h }) => { const l = [30, 10, -10, -30].map(k => onPath(w, h, k)); once(w, h, 60); return l.map(e => +(dealt(e) / dealt(l[0])).toFixed(2)); };
-  assert.deepEqual(both('lightningmage', 0, j), [[1, 0, 0, 0], [1, 0.6, 0.6, 0]]);
+test('Lightning Mage: bolts jump to 1 more at 50% (3 at 70% with Arc); the storm lasts longer and follows', () => {
+  const j = ({ w, h }) => { const l = [30, 10, -10, -30, -50].map(k => onPath(w, h, k)); once(w, h, 60); return l.map(e => +(dealt(e) / dealt(l[0])).toFixed(2)); };
+  assert.deepEqual(both('lightningmage', 0, j), [[1, 0.5, 0, 0, 0], [1, 0.7, 0.7, 0.7, 0]]);
   const s = ({ w, h }) => { onPath(w, h, 0); const far = onPath(w, h, 200); full(h); tick(w, h, 1); h.cd = 1e9; const z = w.zones.find(x => x.type === 'storm'), x0 = z.x, y0 = z.y; tick(w, h, 200); return [w.zones.includes(z), Math.hypot(z.x - far.x, z.y - far.y) < Math.hypot(x0 - far.x, y0 - far.y)]; };
   assert.deepEqual(both('lightningmage', 1, s), [[false, false], [true, true]]);
 });
 
 /* ---- Rogue ---- */
+test('Assassin: 50% more against bosses and big enemies', () => {
+  const hit = type => { const { w, h } = hero('assassin'); const e = onPath(w, h, 0, 1e7, type); once(w, h, 1); return dealt(e); };
+  const g = hit('grunt'), b = hit('brute'), r = hit('runner');
+  assert.ok(Math.abs(b / g - 1.5) < 0.2, 'brute ' + b / g); assert.ok(Math.abs(r / g - 1) < 0.2, 'runner ' + r / g);
+});
 test('Assassin: a kill strikes on (up to 3 more); clones finish the weak', () => {
   const k = ({ w, h }) => { const l = [0, 4, 8, 12, 16, 20].map(x => onPath(w, h, x, 1)); once(w, h, 1); return l.filter(e => e.dead).length; };
   assert.deepEqual(both('assassin', 0, k), [1, 4]);
   const c = ({ w, h }) => { const e = onPath(w, h), b = onPath(w, h, 5, 1e6, 'boss'); e.hp = e.max * 0.1; b.hp = b.max * 0.1; ult(w, h, 1); return [e.dead, b.dead]; };
   assert.deepEqual(both('assassin', 1, c), [[false, false], [true, false]]);
+});
+test('Toxicologist: when a poisoned enemy dies, her poison jumps to the 2 enemies nearest to it', () => {
+  const { w, h } = hero('toxicologist');
+  const e = onPath(w, h, 0), a = onPath(w, h, 15), b = onPath(w, h, -15), c = onPath(w, h, 30), far = onPath(w, h, 120);
+  e.fx = { poison: { stacks: [{ t: 1.5, dps: 10, src: h }, { t: 1, dps: 10, src: h }] } };
+  w.hit(h, e, 1e9);
+  assert.deepEqual([a, b, c, far].map(o => (o.fx && o.fx.poison ? o.fx.poison.stacks.length : 0)), [2, 2, 0, 0]);
+  assert.equal(a.fx.poison.stacks[0].t, 1.5, 'with the time it had left');
 });
 test('Toxicologist: a third dagger at another enemy; deaths in the puddle leave a smaller one', () => {
   const d = ({ w, h }) => { const a = onPath(w, h, 0), o = onPath(w, h, 12, 5e5); tick(w, h, 1); return [w.projs.filter(p => p.target === a).length, w.projs.filter(p => p.target === o).length]; };
@@ -152,9 +172,10 @@ test('Toxicologist: a third dagger at another enemy; deaths in the puddle leave 
   };
   assert.deepEqual(both('toxicologist', 1, p), [[1, 0], [2, 1]], 'and the small ones do not spread further');
 });
-test('Alchemist: concoctions splash; exploded puddles leave burning ground', () => {
-  const s = ({ w, h }) => { onPath(w, h, 0); const o = onPath(w, h, -12, 5e5); once(w, h, 60); return dealt(o) > 0; };
-  assert.deepEqual(both('alchemist', 0, s), [false, true]);
+test('Alchemist: concoctions splash (wider with Volatile mix); exploded puddles leave burning ground', () => {
+  const s = k => ({ w, h }) => { onPath(w, h, 0); const o = onPath(w, h, k, 5e5); once(w, h, 60); return dealt(o) > 0; };
+  assert.deepEqual(both('alchemist', 0, s(-12)), [true, true], '12 px away: the form splashes by itself');
+  assert.deepEqual(both('alchemist', 0, s(-45)), [false, true], '45 px away: only the upgrade reaches');
   const b = ({ w, h }) => { const e = onPath(w, h, 0); e.fx = { burn: { t: 9, dps: 0, src: h } }; full(h); tick(w, h, 2); return w.zones.some(z => z.type === 'pulse' && z.look === 'hellfire'); };
   assert.deepEqual(both('alchemist', 1, b), [false, true]);
 });
