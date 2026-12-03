@@ -4,9 +4,9 @@ import { DAMAGE_LABEL, DAMAGE_COLOR } from '../content/combat.js';
 import { METER_SOURCES } from '../engine/meter.js';
 
 export const METER_MODES = [
-  { id: 'damage', label: 'Damage', tip: 'Damage dealt, with damage per second and the share of the team.' },
-  { id: 'dps', label: 'DPS', tip: 'Damage per second of fighting (the time waves are running).' },
-  { id: 'kills', label: 'Kills', tip: 'Enemies killed (the hero that landed the last hit).' }];
+  { id: 'damage', label: 'Damage', tip: 'Damage dealt, DPS and team share.' },
+  { id: 'dps', label: 'DPS', tip: 'Damage per second while waves run.' },
+  { id: 'kills', label: 'Kills', tip: 'Last hits on enemies.' }];
 export const SOURCE_LABEL = { basic: 'Basic attacks', ultimate: 'Ultimate', minion: 'Minions and totems', ailment: 'Ailments', other: 'Zones and effects' };
 export const SOURCE_COLOR = { basic: '#e8c47a', ultimate: '#dcc6ff', minion: '#8be28b', ailment: '#ff9d8a', other: '#8fd3ff' };
 

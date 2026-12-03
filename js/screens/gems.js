@@ -34,12 +34,8 @@ export function gemPlace(g) {
   return 'In the ' + itemName(it) + (h ? ' (' + h.name + ')' : '');
 }
 export function gemTip(g) {
-  const i = asGem(g), lines = [
-    { text: DAMAGE_LABEL[i.type] + ' gem · item level ' + i.ilvl, color: '#ab9f8a' },
-    { text: gemLine(g), color: gemRarityColor(g) }];
-  const at = gemPlace(g);
-  lines.push(at ? { text: at, color: '#8be28b' } : { text: 'In the bag: put it in an item’s socket on a hero’s page', color: '#ab9f8a' });
-  return { title: gemName(g), color: gemRarityColor(g), lines };
+  const i = asGem(g), at = gemPlace(g);
+  return { title: gemName(g), color: gemRarityColor(g), tag: DAMAGE_LABEL[i.type] + ' gem · Item level ' + i.ilvl, lines: [gemLine(g)], foot: at || 'Not in an item' };
 }
 const sortKey = g => { const i = asGem(g); return GEM_TYPE_IDS.indexOf(i.type) * 100 + (3 - i.rarity) * 10; };
 
@@ -53,14 +49,14 @@ export function renderGems(box, ctx) {
   const stone = el('div', 'craftcard gemstone'), sh = el('div', 'mathead');
   sh.append(spriteImg('icon_stone', 'pix maticon big'), el('b', '', String(stones)));
   stone.append(sh, el('span', '', 'Rough Stone'), el('small', 'muted', 'From bosses and won levels; more in later acts.'), el('small', 'muted', 'Gold: ' + (p.gold || 0).toLocaleString()));
-  bindTip(stone, () => ({ title: 'Rough Stone', color: '#c9b9a0', lines: ['Every boss you kill drops some, and winning a level more (more on later acts).', GEM_CRAFT.stones + ' make one gem.'] }));
+  bindTip(stone, () => ({ title: 'Rough Stone', color: '#c9b9a0', tag: 'Gem material', lines: [GEM_CRAFT.stones + ' make 1 gem.'], foot: 'Dropped by bosses and wins' }));
   top.append(stone);
 
   for (const f of FAMILY_IDS) {
     const fam = GEM_FAMILIES[f], card = el('div', 'craftcard gemfam'), kinds = el('div', 'gemkinds');
     for (const t of fam.types) {
       const k = el('span', 'gemkind'); k.append(gemBadge({ type: t, stat: GEM_TYPES[t].stats[0].stat, rarity: 0 }, 'small'), el('small', '', GEM_TYPES[t].name));
-      bindTip(k, () => ({ title: GEM_TYPES[t].name + ' (' + DAMAGE_LABEL[t] + ')', color: gemColor(t), lines: ['Rolls one of:', ...GEM_TYPES[t].stats.map(s => '· ' + s.label)] }));
+      bindTip(k, () => ({ title: GEM_TYPES[t].name, color: gemColor(t), tag: DAMAGE_LABEL[t] + ' gem · rolls one of', lines: GEM_TYPES[t].stats.map(s => s.label) }));
       kinds.append(k);
     }
     const cost = el('div', 'craftcost'), problem = gemCraftProblem(p, bag.length), go = el('button', 'craftgo', 'Craft');

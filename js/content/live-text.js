@@ -5,7 +5,7 @@
      {p:key}   a stat as a percentage (rootChance)
    liveParts(text, s, base) cuts the text into parts; a part whose number differs from what it is with `base` (the same hero
    with no gear, relics, talents or levels) is `changed`: the screen shows those in yellow. Pure: no page, no clock. */
-export const CHANGED_COLOR = '#ffd84a';
+export const CHANGED_COLOR = '#8be28b';   /* raised by the player's bonuses: green, in tooltips and on the hero pages */
 const r1 = x => Math.round(x * 10) / 10;
 const num = x => String(+x.toFixed(2));
 
@@ -37,5 +37,5 @@ export function liveParts(text, s = null, base = null) {
   return out;
 }
 export const liveText = (text, s = null, base = null) => liveParts(text, s, base).map(p => p.text).join('');
-/* As tooltip line parts: the changed numbers in yellow. */
-export const tipParts = (text, s, base) => ({ parts: liveParts(text, s, base).map(p => (p.changed ? { text: p.text, color: CHANGED_COLOR } : { text: p.text })) });
+/* As tooltip line parts: the changed numbers in green. */
+export const tipParts = (text, s, base) => ({ parts: liveParts(text, s, base).map(p => (p.changed ? { text: p.text, color: CHANGED_COLOR, changed: true } : { text: p.text })) });

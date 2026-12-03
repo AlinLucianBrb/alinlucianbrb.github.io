@@ -41,13 +41,13 @@ export function setupMeter({ onLayoutChange, maxRows, playerColors: pc }) {
   const modeBtns = METER_MODES.map(m => tab(modes, m.label, () => { view.mode = m.id; save(); }, () => ({ title: m.label, lines: [m.tip] })));
   /* one button for the segment, like a raid meter's "current / overall": shows the one in use, a click switches */
   const segBtn = tab(segs, 'Match', () => { view.seg = view.seg === 'wave' ? 'match' : 'wave'; save(); }, () => ({ title: view.seg === 'wave' ? 'This wave' : 'Whole match',
-    lines: [view.seg === 'wave' ? 'Only the wave being played (between waves: the one just played).' : 'Everything since the first wave.', { text: 'Click to switch to ' + (view.seg === 'wave' ? 'the whole match.' : 'this wave only.'), color: '#ab9f8a' }] }));
+    lines: [view.seg === 'wave' ? 'The current or last wave.' : 'Everything since wave 1.'], foot: 'Click for ' + (view.seg === 'wave' ? 'the whole match' : 'this wave') }));
   fold.onclick = () => {
     const open = fold.getAttribute('aria-expanded') !== 'false';
     fold.setAttribute('aria-expanded', String(!open)); list.hidden = open; panel.classList.toggle('folded', open);
     onLayoutChange && onLayoutChange();
   };
-  bindTip(fold, () => ({ title: 'Damage meter', lines: ['Fold or unfold the meter.'] }));
+  bindTip(fold, () => ({ title: 'Damage meter', lines: ['Fold or unfold it.'] }));
   head.append(modes, segs, fold);
   panel.textContent = ''; panel.append(head, list);
   list.textContent = '';

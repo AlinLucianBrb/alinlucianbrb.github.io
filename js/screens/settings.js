@@ -1,15 +1,16 @@
 /* Settings: how the game looks and starts, kept on this browser (js/core/prefs.js), and the list of keys. Every choice is a
    row of buttons; the one in use is lit (aria-pressed). Changes apply at once. */
 import { bus } from '../core/bus.js';
+import { bindTip } from '../core/tooltip.js';
 import { getPrefs, setPref, TEXT_SIZES, SPEEDS } from '../core/prefs.js';
 import { renderKeys } from '../game/keys.js';
 
 const $ = id => document.getElementById(id);
 const ROWS = [
   { key: 'textSize', name: 'Text size', note: 'Makes every text in the game bigger.', options: TEXT_SIZES },
-  { key: 'effects', name: 'Effects', note: 'Fewer: no flashes on hits and kills, and nothing on the screen pulses or bobs.', options: [['full', 'Full'], ['fewer', 'Fewer']] },
-  { key: 'rarityMarks', name: 'Rarity letters', note: 'A letter on items and relics (C, U, R, E), so rarity does not depend on colour alone.', options: [[true, 'On'], [false, 'Off']] },
-  { key: 'speed', name: 'Game speed at the start', note: 'For solo matches. 2x unlocks in Act 2; 3x is for Endless.', options: SPEEDS.map(s => [s, s + 'x']) },
+  { key: 'effects', name: 'Effects', note: 'Fewer: no hit flashes, nothing pulses or bobs.', options: [['full', 'Full'], ['fewer', 'Fewer']] },
+  { key: 'rarityMarks', name: 'Rarity letters', note: 'A rarity letter (C, U, R, E) on items and relics.', options: [[true, 'On'], [false, 'Off']] },
+  { key: 'speed', name: 'Game speed at the start', note: 'Solo only. 2x opens in Act 2, 3x in Endless.', options: SPEEDS.map(s => [s, s + 'x']) },
   { key: 'auto', name: 'Auto-start', note: 'Solo matches begin with Auto-start on.', options: [[false, 'Off'], [true, 'On']] },
   { key: 'playOnPick', name: 'Keep playing while choosing', note: 'A solo match goes on while the relic choice is open.', options: [[false, 'Off'], [true, 'On']] }
 ];
@@ -19,7 +20,7 @@ function render() {
   for (const r of ROWS) {
     const row = document.createElement('div'), label = document.createElement('div'), name = document.createElement('b'), opts = document.createElement('div');
     row.className = 'setrow'; label.className = 'setlabel'; opts.className = 'tabs setopts';
-    name.textContent = r.name; row.title = r.note;
+    name.textContent = r.name; if (r.note) bindTip(row, () => ({ title: r.name, lines: [r.note] }));
     opts.setAttribute('role', 'group'); opts.setAttribute('aria-label', r.name);
     for (const [value, text] of r.options) {
       const b = document.createElement('button'), on = p[r.key] === value;

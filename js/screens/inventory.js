@@ -71,8 +71,8 @@ function render() {
       if (picked === it.id) cell.classList.add('picked');
       bindTip(cell, () => {
         const t = itemTip(it), r = asItem(it).rarity;
-        t.lines.push({ text: 'Sells for ' + sellPrice(it) + ' gold (click to select)', color: '#f2b84b' });
-        if (open()) t.lines.push({ text: 'Disenchants into ' + CRAFT.yields + ' ' + MATERIALS[r].name, color: RARITIES[r].color });
+        t.foot.push('Sells for ' + sellPrice(it) + ' gold' + (open() ? ' · disenchants into ' + CRAFT.yields + ' ' + MATERIALS[r].name : ''));
+        t.foot.push('Click to select');
         return t;
       });
       cell.onclick = () => { picked = picked === it.id ? null : it.id; confirm = ''; render(); };

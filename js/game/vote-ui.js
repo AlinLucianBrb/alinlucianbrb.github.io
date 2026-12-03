@@ -50,12 +50,12 @@ function drawBar(w) {
   const chip = (name, lines, color, map, id) => {
     const c = el('span', 'fxchip' + (map ? ' map' : ''), name); c.style.setProperty?.('--ec', color);
     if (id) { c._id = id; c._badge = el('b', 'fxbadge'); c._badge.hidden = true; c.append(c._badge); }   /* what it is doing now (live-relics.js) */
-    bindTip(c, () => { const l = id && boonLive(w, id); return { title: name, color, lines: [...lines, ...(l ? l.lines.map(text => ({ text, color: '#f2b84b' })) : [])] }; });
+    bindTip(c, () => { const l = id && boonLive(w, id); return { title: name, color, tag: map ? 'Map effect' : SOURCES.boon.label, lines: [...lines, ...(l ? l.lines : [])] }; });
     box.append(c);
   };
   const m = MAP_EFFECTS[w.mapEffect];
-  if (m) chip(m.name, [m.text, { text: 'This map\'s effect', color: '#ab9f8a' }], m.color, true);
-  for (const id of w.effects) { const e = MATCH_EFFECTS[id]; chip(e.name, [{ text: SOURCES.boon.label + ' for the whole match', color: '#ab9f8a' }, { text: '+ ' + e.good, color: '#8be28b' }, { text: '− ' + e.bad, color: '#e5645a' }], SOURCES.boon.color, false, id); }
+  if (m) chip(m.name, [m.text], m.color, true);
+  for (const id of w.effects) { const e = MATCH_EFFECTS[id]; chip(e.name, [{ text: '+ ' + e.good, color: '#8be28b' }, { text: '− ' + e.bad, color: '#e5645a' }], SOURCES.boon.color, false, id); }
   box.hidden = !box.children.length;
 }
 

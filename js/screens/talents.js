@@ -22,14 +22,13 @@ const toGive = n => track(n).nodes.slice(n.step).filter(x => alloc.has(x.id));
 
 function tipFor(n) {
   const cl = track(n), on = alloc.has(n.id);
-  let status;
-  if (on) { const k = toGive(n).length; status = k === 1 ? 'Taken. Click to give it back.' : 'Taken. Click to give it back with the ' + plural(k - 1, 'talent') + ' after it.'; }
+  let foot = '', warn = '';
+  if (on) { const k = toGive(n).length; foot = k === 1 ? 'Click to give it back' : 'Click to give back ' + k + ' talents'; }
   else {
     const k = toTake(n).length;
-    status = k > free() ? plural(k, 'point') + ' needed; you have ' + free() + '.' : k === 1 ? 'Click to take it (1 point).' : 'Click to take it and the ' + plural(k - 1, 'talent') + ' before it (' + k + ' points).';
+    if (k > free()) warn = plural(k, 'point') + ' needed, you have ' + free(); else foot = 'Click to take' + (k > 1 ? ' (' + k + ' points)' : '');
   }
-  const kind = n.notable ? ' (notable)' : '';
-  return { title: n.name + kind, color: cl.color, lines: [{ text: cl.title + ' · ' + (n.step + 1) + ' of ' + cl.size, color: '#ab9f8a' }, ...n.mods.map(fmtMod), { text: status, color: '#ab9f8a' }] };
+  return { title: n.name, color: cl.color, tag: cl.title + ' · ' + (n.step + 1) + ' / ' + cl.size + (n.notable ? ' · notable' : ''), lines: n.mods.map(fmtMod), foot, warn };
 }
 
 function changed() {

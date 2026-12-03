@@ -130,13 +130,13 @@ export const HEROES = [
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
       { id: 'assassin', name: 'Assassin', color: '#9b6bd6', kind: 'assassin', ultimate: 'clones', stats: { range: 130 },
         mods: [...evolved, { stat: 'damage', type: 'more', value: 1, scope: ['all'] }], bane: 0.5,
-        short: 'Teleports behind the enemy furthest along the path in range and strikes once, for double damage, and 50% more against bosses and big enemies.' },
+        short: 'Teleports behind the leading enemy in range and strikes for double damage, +50% against bosses and big enemies.' },
       { id: 'toxicologist', name: 'Toxicologist', color: '#a6d94a', kind: 'daggers', damageType: 'toxic', ultimate: 'poisonflask', tags: ['projectile', 'toxic'],
         stats: { range: 120 }, mods: [...evolved, always('poisonChance')], outbreak: { reach: 60, to: 2 },
-        short: 'Throws two toxic daggers at the enemy furthest along the path in range; each one poisons. When a poisoned enemy dies, her poison jumps to the 2 enemies nearest to it.' },
+        short: 'Two toxic daggers at the leading enemy in range; each poisons. When a poisoned enemy dies, the poison jumps to the 2 nearest.' },
       { id: 'alchemist', name: 'Alchemist', color: '#ff9f43', kind: 'concoctions', damageType: 'fire', ultimate: 'oil', tags: ['projectile', 'fire', 'toxic'],
         stats: { range: 120 }, mods: [...evolved, always('burnChance'), always('poisonChance')], burst: { hook: 'alchemist_attack', radius: 35, scale: 0.35 },
-        short: 'Throws two concoctions at the enemy furthest along the path in range that splash around it: fire that burns, then toxic that poisons.' }
+        short: 'Two splashing concoctions at the leading enemy in range: fire that burns, then toxic that poisons.' }
     ] }],
     desc: 'Rogue (melee): two quick strikes, with a higher chance of critical hits. Evolves into an Assassin, Toxicologist or Alchemist.',
     short: 'Strikes twice in quick succession, with a knack for critical hits.' },
@@ -149,13 +149,13 @@ export const HEROES = [
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
       { id: 'animalic', name: 'Animalic Druid', color: '#c98a4b', kind: 'wolf', ultimate: 'enrage', attribute: 'dexterity', tags: ['melee', 'minion'], stats: { range: 130 },
         mods: [...evolved, always('bleedChance'), { stat: 'damage', type: 'more', value: 0.25, scope: ['all'] }],
-        short: 'A wolf runs after the enemy furthest along the path and bites everything in front of it; its bites bleed.' },
+        short: 'A wolf chases the leading enemy and bites everything in front of it; bites bleed.' },
       { id: 'naturist', name: 'Naturist Druid', color: '#5fcf6a', kind: 'thorns', ultimate: 'spikes', tags: ['area'],
         mods: evolved,
-        short: 'Grows thorns on the path ahead of the enemies; they hurt everything standing in them for {t:1.5}. Cast speed grows them faster.' },
+        short: 'Grows thorns on the path ahead of enemies that hurt all inside for {t:1.5}. Cast speed grows them faster.' },
       { id: 'lunar', name: 'Lunar Druid', color: '#b8c8ff', kind: 'moonbeam', damageType: 'cold', ultimate: 'moonfall', tags: ['cold', 'area'],
         applies: { chill: 'chillTime' }, stats: { chillTime: 1 }, mods: evolved,
-        short: 'Moonlight beams the 4 enemies in range furthest along the path at once with cold damage, slowing them.' }
+        short: 'Moonbeams hit the 4 leading enemies in range with cold damage, slowing them.' }
     ] }],
     desc: 'Druid (spell): thorny bolts that can root enemies in place. Evolves into an Animalic, Naturist or Lunar Druid.',
     short: 'Shoots thorny bolts that can root enemies in place ({p:rootChance}).' },
@@ -169,12 +169,12 @@ export const HEROES = [
       { id: 'incantation', name: 'Incantation', color: '#ffd76a', kind: 'aura', ultimate: 'crescendo', tags: ['aura'],
         stats: { damage: 7, range: 70, cooldown: 0.5 }, mods: evolved,
         aura: { bless: { id: 'hymn', name: 'Hymn', mods: [{ stat: 'speed', type: 'inc', value: 0.15 }, { stat: 'castSpeed', type: 'inc', value: 0.15 }] } },
-        short: 'No attack: a holy aura burns every enemy inside it, and heroes inside attack and cast 15% faster.' },
+        short: 'No attack: a holy aura burns enemies inside; heroes inside attack and cast 15% faster.' },
       { id: 'archangel', name: 'Archangel', color: '#fff6c8', kind: 'lance', ultimate: 'judgement', tags: ['projectile'], stats: { range: 130 }, mods: evolved,
         flying: true,
-        short: 'Throws a lance of light that pierces every enemy in a line. Wings: she can be moved onto the path.' },
+        short: 'A lance of light pierces a line of enemies. Wings: can stand on the path.' },
       { id: 'gospel', name: 'Gospel', color: '#ffe9a0', kind: 'psalm', ultimate: 'conversion', tags: ['area'], mods: evolved, sanctuary: true,
-        short: 'Each Psalm gives 3 energy to every hero around her. Sanctuary: once a wave, the first enemy to reach the gate is turned back.' }
+        short: 'Each Psalm gives 3 energy to heroes around her. Sanctuary: once a wave, the first enemy at the gate is turned back.' }
     ] }],
     desc: 'Priest (spell): bolts of holy light, and a Blessing that strengthens the heroes around her. Evolves into an Incantation, Archangel or Gospel.',
     short: 'Smites the enemy closest to your gate with bolts of holy light.' },
@@ -187,12 +187,12 @@ export const HEROES = [
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
       { id: 'occult', name: 'Occult', color: '#7a4fc0', kind: 'aura', ultimate: 'doom', tags: ['aura', 'curse'],
         stats: { damage: 4, range: 110, cooldown: 0.5 }, mods: evolved, aura: { curse: 'hex', harmless: true },
-        short: 'No attack and no damage: a shadow aura Hexes every enemy inside, so they take 13% more damage from everyone and move 10% slower.' },
+        short: 'No attack: a shadow aura Hexes enemies inside: +13% damage taken, 10% slower.' },
       { id: 'summoner', name: 'Summoner', color: '#c46aff', kind: 'imps', ultimate: 'demongate', tags: ['minion'], stats: { cooldown: 1.6 }, mods: evolved,
         short: 'Each cast summons an imp (up to 3, {t:10} each) that throws small bolts at the enemies near it.' },
       { id: 'infernalist', name: 'Infernalist', color: '#ff6a3a', kind: 'hellfire', damageType: 'fire', ultimate: 'infernal', tags: ['fire', 'area'],
         convert: { shadow: 0.3 }, contagion: true, mods: [...evolved, always('burnChance')],
-        short: 'Hellfire: a fireball that bursts and leaves burning ground, aimed where there is none yet. Always burns; burns jump to the next enemy when one dies.' }
+        short: 'Hellfire: a fireball that leaves burning ground where there is none yet. Always burns; burns jump on when an enemy dies.' }
     ] }],
     desc: 'Warlock (spell): shadow bolts that Corrupt enemies, damage over time that grows with each stack. Evolves into an Occult, Summoner or Infernalist.',
     short: 'Shadow bolts that Corrupt enemies ({p:corruptionChance}): damage over time that grows with each stack.' },
@@ -207,9 +207,9 @@ export const HEROES = [
         mods: [...evolved, always('burnChance')],
         short: 'A burning shadow flail (always burns), 3% stronger for every life lost this run.' },
       { id: 'inquisitor', name: 'Inquisitor', color: '#f2e2a0', kind: 'verdict', damageType: 'holy', ultimate: 'purge', stats: { range: 100, cooldown: 0.8 }, mods: evolved,
-        short: 'A long chain flail at the enemy furthest along the path in range; each hit adds a stack of Verdict (+5% damage taken from everything, up to 10).' },
+        short: 'A long chain flail at the leading enemy in range; each hit adds Verdict: +5% damage taken, up to 10 stacks.' },
       { id: 'crusader', name: 'Crusader', color: '#d9b25a', kind: 'lunge', onPath: true, ultimate: 'spear', stats: { range: T, cooldown: 1.8, damage: 44 }, mods: evolved,
-        short: 'Lunges his spear through every enemy in a line; the toughest of them takes 20% more for each other one hit. He can stand on the path.' }
+        short: 'Lunges his spear through a line of enemies; the toughest takes +20% per other enemy hit. Can stand on the path.' }
     ] }],
     desc: 'Paladin (melee): a heavy hammer, part of it holy, and Consecration. Evolves into a Heretic, Inquisitor or Crusader.',
     short: 'A heavy hammer swing at close range, 30% of it holy.' },
@@ -222,12 +222,12 @@ export const HEROES = [
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
       { id: 'witchdoctor', name: 'Witch Doctor', color: '#8ad04b', kind: 'darts', damageType: 'toxic', ultimate: 'locusts', tags: ['projectile', 'toxic', 'curse'],
         stats: { damage: 11, cooldown: 0.55 }, mods: [...evolved, always('poisonChance')],
-        short: 'Fast poison darts (always poison) at an enemy not linked yet; each Voodoo-links its target with 2 enemies near it: 30% of the damage one takes goes to the others.' },
+        short: 'Poison darts (always poison) at an unlinked enemy, Voodoo-linking it with 2 near it: 30% of the damage one takes hits the others.' },
       { id: 'totemist', name: 'Totemist', color: '#d9a35a', kind: 'totems', ultimate: 'surge', tags: ['minion', 'totem'], stats: { cooldown: 2 }, mods: evolved,
-        short: 'Each cast plants a missing totem near him (up to 3, one of each: Flame, Frost, Storm; {t:12} each), on the path among the enemies.' },
+        short: 'Each cast plants a missing totem on the path near him: Flame, Frost, Storm (up to 3, {t:12} each).' },
       { id: 'earthcaller', name: 'Earthcaller', color: '#b08a5a', kind: 'fissure', damageType: 'physical', ultimate: 'tectonic', tags: ['physical', 'area'],
         stats: { range: 120, damage: 20, cooldown: 1.15 }, mods: evolved,   /* slower casts than the Shaman's 0.9 (Nov 12) */
-        short: 'Fissure: the path cracks behind the leading enemy, hitting everyone on that stretch and stunning them for a moment.' }
+        short: 'Fissure: cracks the path behind the leading enemy, hitting and briefly stunning everyone on it.' }
     ] }],
     desc: 'Shaman (spell): chain lightning that jumps to 2 more enemies, and Ancestral call. Evolves into a Witch Doctor, Totemist or Earthcaller.',
     short: 'Chain lightning that jumps to {s:jumps} more enemies.' }
@@ -452,7 +452,7 @@ export const RELICS = [
   { name: 'Quick incantation', desc: m => '+' + f(P(20) * m) + '% cast speed (spell heroes)',    mods: m => [hero('castSpeed', 'inc', P(0.2) * m, ['spell'])] },
   /* Attributes: a named one helps any hero (its side effect, see ATTRIBUTE_EFFECTS, and damage if it is the hero's own);
      Prowess raises whichever is the hero's own, and follows a form that changes attribute. */
-  { name: 'Duration',          desc: m => '+' + f(P(50) * m) + '% duration of everything your heroes make that lasts: buffs, debuffs, damage over time, ground effects, summons',   mods: m => [hero('duration', 'inc', P(0.5) * m, ['all'])] },
+  { name: 'Duration',          desc: m => '+' + f(P(50) * m) + '% duration of buffs, debuffs, damage over time, ground effects and summons',   mods: m => [hero('duration', 'inc', P(0.5) * m, ['all'])] },
   /* Relics that do something in a fight (js/content/effect-stats.js), from before the Legendary relics. Since Nov 30 none is
      offered in a match (rules belong to the Legendary relics); they stay item bonuses, except the retired ones (RETIRED). */
   ...[['Executioner', 'vsLow', 0.08], ['First blood', 'vsFull', 0.08], ['Giant slayer', 'vsBoss', 0.1], ['Shatter', 'vsHeld', 0.08], ['Chain reaction', 'chainCrit', 0.1], ['Thunderhead', 'thunder', 0.05],

@@ -33,7 +33,7 @@ function iconButton(icon, under, name, why, tip, run) {
   const b = el('button', 'shopico');
   b.append(spriteImg(icon, 'pix'), el('small', '', under));
   b.setAttribute('aria-label', name); b.disabled = !!why; b.onclick = run;
-  bindTip(b, () => { const t = tip(); if (why) t.lines.push({ text: why, color: '#e5645a' }); return t; });
+  bindTip(b, () => { const t = tip(); if (why) t.warn = why; return t; });
   return b;
 }
 
@@ -52,13 +52,13 @@ export function updateShop(w, dt = 0) {
   const row = el('div', 'shopicons'), full = mine.length >= TILES.max;
   for (const [id, e] of Object.entries(TILE_EFFECTS)) {
     const cost = tileCost(w, p), b = iconButton(SHOP_ICON[id] || SHOP_ICON.greed, String(cost), e.name + ', ' + cost + ' gold', busy ? 'Not now' : full ? 'You have ' + TILES.max + ' tiles' : poor(cost),
-      () => ({ title: e.name + ' · ' + cost + ' gold', color: e.color, lines: [e.text(e.values[0]), { text: 'Levels: ' + e.values.map(fmt).join(' / '), color: '#ab9f8a' }, { text: 'Then click a tile next to the path (' + mine.length + ' / ' + TILES.max + ')', color: '#f2b84b' }] }),
+      () => ({ title: e.name, color: e.color, tag: 'Ground effect · ' + mine.length + ' / ' + TILES.max + ' tiles', lines: [e.text(e.values[0]), 'Levels ' + e.values.map(fmt).join(' / ')], cost, foot: 'Then click a tile by the path' }),
       () => cb.onTile(id));
     b.style.setProperty?.('--ec', e.color); row.append(b);
   }
   const gc = gambleCost(p);
   const gb = iconButton(SHOP_ICON.gamble, String(gc), 'Gamble, ' + gc + ' gold', busy ? 'Not now' : left <= 0 ? 'At most ' + GAMBLE.perWave + ' times a wave' : poor(gc),
-    () => ({ title: 'Gamble · ' + gc + ' gold', color: '#dcc6ff', lines: [...OUTCOMES.map(o => o.chance + '%  ' + o.text), { text: left + ' / ' + GAMBLE.perWave + ' this wave · key G', color: '#ab9f8a' }] }),
+    () => ({ title: 'Gamble', color: '#dcc6ff', tag: left + ' / ' + GAMBLE.perWave + ' left this wave', lines: OUTCOMES.map(o => o.chance + '% ' + o.text), cost: gc, foot: 'Key G' }),
     () => cb.onAct({ type: 'gamble' }));
   row.append(gb); gb.append(el('b', 'gleft' + (left <= 0 ? ' none' : ''), String(left)));   /* gambles left this wave */
   panel.append(row);
@@ -68,7 +68,7 @@ export function updateShop(w, dt = 0) {
     for (const t of mine) {
       const e = TILE_EFFECTS[t.effect], max = t.level >= TILES.levels, cost = max ? 0 : upgradeCost(t), on = w.heroes.find(h => h.cx === t.cx && h.cy === t.cy);
       const b = iconButton(SHOP_ICON[t.effect] || SHOP_ICON.greed, '●'.repeat(t.level) + '○'.repeat(TILES.levels - t.level), e.name + ' level ' + t.level + (max ? '' : ', upgrade for ' + cost + ' gold'), max ? 'Highest level' : busy ? 'Not now' : poor(cost),
-        () => ({ title: e.name + ' · level ' + t.level, color: e.color, lines: [fmt(tileValue(t)) + ' · ' + (on ? on.def.name + ' on it' : 'no hero on it'), ...(max ? [] : [{ text: 'Click to upgrade: ' + cost + ' gold', color: '#f2b84b' }])] }),
+        () => ({ title: e.name, color: e.color, tag: 'Level ' + t.level + ' / ' + TILES.levels, lines: [fmt(tileValue(t)) + ' · ' + (on ? on.def.name + ' on it' : 'no hero on it')], cost: max ? null : cost, foot: max ? '' : 'Click to upgrade' }),
         () => cb.onAct({ type: 'upgradeTile', cx: t.cx, cy: t.cy }));
       if (!max) b.append(spriteImg(SHOP_ICON.up, 'pix upmark'));
       b.style.setProperty?.('--ec', e.color); own.append(b);
@@ -87,7 +87,7 @@ function updateBoss(w, p, busy) {
   b.append(spriteImg(SHOP_ICON.boss, 'pix'), el('small', '', wait > 0 ? wait + 'w' : '+' + bossPay(w)));
   b.setAttribute('aria-label', 'Summon a boss: ' + k.name);
   if (!b._tip) { b._tip = true; bindTip(b, () => b._content()); }
-  b._content = () => ({ title: 'Summon a boss: ' + k.name, color: '#ff9d8a', lines: [k.text, 'Pays ' + bossPay(w) + ' gold. Costs 5 lives if it gets through.', { text: 'Then ' + SUMMON_BOSS.cooldown + ' waves until the next', color: '#ab9f8a' }, ...(why ? [{ text: why, color: '#e5645a' }] : [])] });
+  b._content = () => ({ title: k.name, color: '#ff9d8a', tag: 'Summon a boss', lines: [k.text, 'Kill it: +' + bossPay(w) + ' gold', 'It gets through: −5 lives'], foot: 'Then ' + SUMMON_BOSS.cooldown + ' waves until the next', warn: why });
 }
 /* The last gamble's result, under the top bar for RESULT_SECONDS: the gamble's icon, a big title, and the relics won (their
    icons, in their rarity's colour) or what happened in words. */
@@ -100,7 +100,7 @@ function fillToast(t, g) {
   if (g.got.length) for (const r of g.got) {
     const def = relicDef(r.name), rar = def && def.match ? LEGENDARY_RELIC : RARITIES[r.r] || RARITIES[0], line = el('span');
     line.append(spriteImg(relicIcon(r.name), 'pix'), el('span', '', rar.name + ' ' + r.name)); line.style.color = rar.color;
-    if (def) line.title = def.desc(def.match ? 1 : rar.mult);
+    if (def) bindTip(line, () => ({ title: r.name, color: rar.color, tag: rar.name + ' relic', lines: [def.desc(def.match ? 1 : rar.mult)] }));
     words.append(line);
   } else words.append(el('span', '', gambleText(g)));
   t.append(spriteImg(SHOP_ICON.gamble, 'pix'), words);

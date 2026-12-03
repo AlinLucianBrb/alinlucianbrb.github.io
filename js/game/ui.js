@@ -14,7 +14,7 @@ import { explain, affected, attributeDamage } from '../engine/stats.js';
 import { bindTip } from '../core/tooltip.js';
 import { spriteImg, spriteUrl, heroSprite, attackIcon, ultimateIcon, relicIcon, ultRelicIcon, cardPicture, frameHero, heroFrame, heroAbilities } from './sprites.js';
 import { isBossWave } from '../engine/enemies.js';
-import { ITEMS, itemName, itemColor, itemBonusLines } from '../content/items.js';
+import { ITEMS, itemName, itemColor, itemTipContent } from '../content/items.js';
 import { COOP } from '../content/rules.js';
 import { UNLOCKS } from '../content/unlocks.js';
 import { SLOT_NAME } from '../content/upgrades.js';
@@ -73,7 +73,9 @@ function statLine(d, s) {
 
 /* One star per evolution before a hero's name; and what its upgrade does, as a tooltip line for the ability it changes. */
 const stars = h => (h.tier ? '★'.repeat(h.tier) + ' ' : '');
-const upgradeLine = (def, slot) => (def.upgrade && def.upgrade.slot === slot ? [{ text: '★★ ' + SOURCES.upgrade.label + ': ' + def.upgrade.name + ': ' + def.upgrade.short, color: def.color }] : []);
+const upgradeLine = (def, slot) => (def.upgrade && def.upgrade.slot === slot ? ['★★ ' + def.upgrade.name + ': ' + def.upgrade.short] : []);
+/* A hero's tag line: its attribute, how it hits and what it hits with (Strength · Melee · Attack). */
+const heroTag = d => [STAT_LABELS[d.attribute], ...ROLE_DELIVERY.filter(t => d.tags.includes(t)), ...ROLE_SOURCE.filter(t => d.tags.includes(t))].filter(Boolean).map(t => TAG_LABEL[t] || t).join(' · ');
 
 export function initUI(callbacks) {
   cb = callbacks;
@@ -81,7 +83,7 @@ export function initUI(callbacks) {
     /* Each card sits in a wrapper with its Evolve button, which pops up above the card when the hero can evolve. */
     const wrap = el('div', 'hwrap'), up = el('button', 'evoup', '▲ Evolve');
     const b = el('button', 'herocard'); b.id = 't' + i; b.onclick = () => cb.onSelectType(i);
-    up.hidden = true; up.onclick = () => cb.onEvolveHero(i); b._wrap = wrap; b._up = up;
+    up.hidden = true; up.onclick = () => cb.onEvolveHero(i); bindTip(up, () => up._tip || {}); b._wrap = wrap; b._up = up;
     b.style.setProperty?.('--hc', d.color);
     const key = el('span', 'key'), name = el('span', 'nm'), nmText = el('span', '', d.name), lv = el('small'), status = el('span', 'cost');
     /* the hero from the head to the waist, in a frame on the card's left (cardPicture: which picture, where the figure is) */
@@ -92,41 +94,32 @@ export function initUI(callbacks) {
     const abil = el('span', 'abil idle'), atk = abilityIcon(attackIcon(d)), ult = abilityIcon(ultimateIcon(d));
     abil.append(atk, ult);
     bindTip(atk, () => { const info = cb.heroInfo(i), cur = info.unit ? info.unit.def : d;
-      return { title: 'Basic attack', color: cur.color, lines: [tipParts(cur.short, info.stats, heroStats(cur, [])), ...upgradeLine(cur, 'attack'), { text: statLine(cur, info.stats), color: '#ab9f8a' }] }; });
+      return { title: 'Basic attack', color: cur.color, lines: [tipParts(cur.short, info.stats, heroStats(cur, [])), ...upgradeLine(cur, 'attack'), statLine(cur, info.stats)] }; });
     bindTip(ult, () => { const info = cb.heroInfo(i), cur = info.unit ? info.unit.def : d, u = ULTIMATES[cur.ultimate], s = info.stats;
-      return { title: 'Ultimate: ' + (u ? u.name : '?'), color: '#ffd84a', lines: [u ? tipParts(u.desc, s, heroStats(cur, [])) : '', ...upgradeLine(cur, 'ultimate'),
-        { text: info.unit ? 'Energy ' + Math.floor(info.unit.energy) + ' / ' + s.energyMax : 'Energy ' + f(s.energyPerSecond) + ' a second, ' + s.energyMax + ' to fire', color: '#ab9f8a' }] }; });
+      return { title: u ? u.name : '?', color: '#ffd84a', tag: 'Ultimate', lines: [u ? tipParts(u.desc, s, heroStats(cur, [])) : '', ...upgradeLine(cur, 'ultimate')],
+        foot: info.unit ? 'Energy ' + Math.floor(info.unit.energy) + ' / ' + s.energyMax : 'Energy ' + f(s.energyPerSecond) + '/s, fires at ' + s.energyMax }; });
     name.append(nmText, lv, status); b.append(key, frame, name, abil); b._status = status; b._key = key; b._nm = nmText; b._lv = lv; b._pic = pic; b._frame = frame; b._picName = cp.name;
     b._abil = abil; b._atk = atk; b._ult = ult; b._form = d.id;
     bindTip(b, () => {
       const info = cb.heroInfo(i), cur = info.unit ? info.unit.def : d, u = ULTIMATES[cur.ultimate], ail = ailmentLine(cur, info.stats);
-      /* The hero as a whole (its attack and ultimate have their own tooltips on the two icons) */
-      const lines = [roleLine(cur), { text: statLine(cur, info.stats), color: '#ab9f8a' }];
-      lines.push({ text: 'Tags: ' + tagLine(cur) + ' (relics, talents and items for these tags work on it)', color: '#ab9f8a' });
-      lines.push({ text: 'Damage: ' + DAMAGE_LABEL[cur.damageType || 'physical'] + (ail ? ' · inflicts ' + ail : ''), color: '#ab9f8a' });
-      lines.push({ text: 'Attack and ultimate: hover the two icons under its name.', color: '#ab9f8a' });
-      lines.push(info.unit ? { text: 'Click to select it. To move it: select it, press M or right-click, then click the new spot.', color: '#ab9f8a' } : { text: 'Costs ' + HERO_COST + ' gold to place: one per match · key ' + b._key.textContent, color: '#ab9f8a' });
-      if (cur.upgrade && cur.upgrade.slot === 'passive') lines.push({ text: '★★ ' + SOURCES.upgrade.label + ' (passive): ' + cur.upgrade.name + ': ' + cur.upgrade.short, color: cur.color });
-      if (info.unit) lines.push({ text: 'Level ' + info.unit.level + ': heroes gain XP from every kill while on the field.', color: '#8fd3ff' });
-      if (info.path) lines.push({ text: 'Path: ' + info.path.name + '. Before it evolves: ' + PREVIEWS[info.path.id].desc, color: info.path.color || '#dcc6ff' });
+      /* The hero as a whole; its attack and ultimate have their own tooltips on the two icons. */
+      const lines = [statLine(cur, info.stats), DAMAGE_LABEL[cur.damageType || 'physical'] + ' damage' + (ail ? ' · ' + ail : '')];
+      if (cur.upgrade && cur.upgrade.slot === 'passive') lines.push('★★ ' + cur.upgrade.name + ': ' + cur.upgrade.short);
+      if (info.path) lines.push({ text: 'Path: ' + info.path.name, color: info.path.color || '#dcc6ff' });
+      let foot = info.unit ? 'Click to select · M to move' : 'Key ' + b._key.textContent;
       if (info.evo) {
-        const names = (info.path ? [info.path] : info.evo.choices).map(c => c.name), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names.at(-1) : names[0];
         const need = info.evoLevel || info.evo.level;
-        lines.push({ text: 'At level ' + need + ' it can ' + (info.evo.upgrade ? 'upgrade its basic attack, take a passive or upgrade its ultimate' : 'evolve into ' + list) + ' for ' + info.evoCost + ' gold.', color: info.unit && info.unit.level >= need && info.gold >= info.evoCost ? '#f2b84b' : '#ab9f8a' });
+        foot = 'Lv ' + need + ': ' + (info.evo.upgrade ? 'upgrade' : 'evolve') + ' for ' + info.evoCost + ' gold · ' + foot;
       }
-      return { title: cur.name + ' · ' + cap(cur.archetype), color: cur.color, lines };
+      return { title: stars(cur) + cur.name, color: cur.color, tag: heroTag(cur) + (cur.form ? ' · ' + (HEROES.find(h => h.id === cur.id) || {}).name + ' form' : ''), lines, cost: info.unit ? null : HERO_COST, foot };
     });
     wrap.append(up, b); $('tbtns').append(wrap); btns.push(b);
   });
-  bindTip($('relic'), () => ({ title: 'Relic', color: '#dcc6ff', lines: [
-    'Spend gold to choose 1 of 3 relics: bonuses for your heroes for the rest of this match. Rarer ones are stronger, and copies add up.',
-    { text: 'Now and then one is Legendary: a relic that changes how your heroes fight (never twice). Relic luck makes rarer and Legendary relics more likely.', color: LEGENDARY_RELIC.color },
-    'You can reroll the offers for gold; Relic talents give free rerolls and banishes.',
-    { text: 'Each relic costs a little more than the one before. Key: Space (then 1, 2 or 3 to pick)', color: '#ab9f8a' }] }));
-  bindTip($('auto'), () => ({ title: 'Auto-start', lines: ['Starts the next wave by itself 3 seconds after a wave is cleared. When it is on, the button is green with a glowing, pulsing border; when it is off, it is red.', { text: 'Turned off again when you retry a level.', color: '#ab9f8a' }] }));
-  bindTip($('spd'), () => ({ title: 'Game speed', lines: (cb.maxSpeed ? cb.maxSpeed() : 1) > 1 ? ['Switch between ' + (cb.maxSpeed() > 2 ? '1x, 2x and 3x' : 'normal (1x) and double (2x)') + ' speed.']
-    : ['Normal speed (1x).', { text: '2x unlocks in Act ' + UNLOCKS.speed2.act + '.', color: '#ab9f8a' }] }));
-  bindTip($('menuBtn'), () => ({ title: 'Menu', lines: ['Pauses the game and asks before quitting the match. Key: P to pause, Esc to resume.'] }));
+  bindTip($('relic'), () => ({ title: 'Relic', color: '#dcc6ff', lines: ['Pick 1 of 3 relics for this match.', 'Rarer is stronger. Copies stack.'], foot: 'Key Space, then 1, 2 or 3' }));
+  bindTip($('auto'), () => ({ title: 'Auto-start', lines: ['Starts the next wave 3s after a clear.'], foot: 'Turns off when you retry' }));
+  bindTip($('spd'), () => ({ title: 'Game speed', lines: (cb.maxSpeed ? cb.maxSpeed() : 1) > 1 ? [cb.maxSpeed() > 2 ? '1x, 2x or 3x' : '1x or 2x'] : ['1x'],
+    foot: coop && coop.me !== undefined ? 'The host sets it' : (cb.maxSpeed ? cb.maxSpeed() : 1) > 1 ? '' : '2x opens in Act ' + UNLOCKS.speed2.act }));
+  bindTip($('menuBtn'), () => ({ title: 'Menu', lines: ['Pause, or quit the match.'], foot: 'Key P to pause, Esc to resume' }));
   setupMeter({ onLayoutChange: () => cb.onLayoutChange && cb.onLayoutChange(), maxRows: HEROES.length * COOP.maxPlayers, playerColors: PLAYER_COLORS });   /* meter-ui.js */
   $('reroll').onclick = () => cb.onReroll();
 }
@@ -177,7 +170,7 @@ export function renderHUD(g, v) {
       const cost = g.evolveCost(unit), short = g.gold < cost;
       const verb = step.upgrade ? 'Upgrade' : 'Evolve';
       setText(b._up, '▲ ' + verb + ' · ' + cost); b._up.disabled = short; b._up.classList.toggle('short', short);
-      b._up.title = short ? (step.upgrade ? 'Upgrading' : 'Evolving') + ' costs ' + cost + ' gold (you have ' + g.gold + ')' : verb + ' the ' + unit.def.name + ' for ' + cost + ' gold';
+      b._up._tip = { title: verb + ' the ' + unit.def.name, color: unit.def.color, cost, warn: short ? 'You have ' + g.gold + ' gold' : '' };
     }
     setText(b._nm, unit ? stars(unit) + unit.def.name : d.name);
     setText(b._lv, unit ? 'Lv ' + unit.level : '');
@@ -210,10 +203,9 @@ export function renderHUD(g, v) {
         sp.setAttribute('aria-label', name + (n > 1 ? ' ×' + n : ''));
         sp.style.color = top.color; sp.style.borderColor = top.color; sp.tabIndex = 0; sp.setAttribute('data-rar', top.name[0]);   /* the rarity letter (L: Legendary) */
         bindTip(sp, () => {
-          const parts = def.match ? [SOURCES.legendary.label + (def.group ? ' · ' + def.group : '')] : [SOURCES.relic.label + ' · ' + RARITIES.map((r, i) => [r, rs.filter(x => x.r === i).length]).filter(([, c]) => c).map(([r, c]) => (c > 1 ? c + '× ' : '') + r.name).join(' + ')];
+          const tag = def.match ? 'Legendary relic' : RARITIES.map((r, i) => [r, rs.filter(x => x.r === i).length]).filter(([, c]) => c).map(([r, c]) => (c > 1 ? c + '× ' : '') + r.name).join(' + ') + ' relic';
           const live = relicLive(g, name, v.selected);
-          return { title: name + (n > 1 ? ' ×' + n : ''), color: top.color, lines: [...(parts.length ? [{ text: parts.join(' + '), color: '#ab9f8a' }] : []), (n > 1 ? 'Together: ' : '') + def.desc(total),
-            ...(live ? live.lines.map(text => ({ text, color: '#f2b84b' })) : [])] };
+          return { title: name + (n > 1 ? ' ×' + n : ''), color: top.color, tag, lines: [def.desc(total), ...(live ? live.lines : [])] };
         });
         box.append(sp);
       }
@@ -228,7 +220,7 @@ function legendChip(g) {
   sp.append(spriteImg(ultRelicIcon(l), 'pix relicico')); sp.setAttribute('aria-label', l.name);
   sp.style.color = sp.style.borderColor = LEGENDARY.color; sp.tabIndex = 0;
   bindTip(sp, () => {
-    return { title: l.name, color: LEGENDARY.color, lines: [{ text: legendFor(l), color: '#ab9f8a' }, l.desc] };
+    return { title: l.name, color: LEGENDARY.color, tag: legendFor(l), lines: [l.desc] };
   });
   return sp;
 }
@@ -245,12 +237,10 @@ export function setCoop(info) {
   /* How the match travels: direct connections (a private lobby) or the server (js/net/direct.js). */
   if (!bar._tip) (bar._tip = true, bindTip(bar, () => {
     const n = coop && coop.direct ? coop.direct() : null, others = coop ? coop.names.length - 1 : 0;
-    return { title: 'Connection', lines: n === null ? ['Through the server. Public lobbies always play this way, so nobody sees your IP address.']
-      : [coop.host ? 'Direct to ' + n + ' of ' + others + ' players.' : n ? 'Direct to the host.' : 'Through the server (a direct connection could not be made).',
-        { text: 'Private lobbies connect directly, with the server as the fallback.', color: '#ab9f8a' }] };
+    return { title: 'Connection', lines: n === null ? ['Through the server'] : [coop.host ? 'Direct to ' + n + ' of ' + others + ' players' : n ? 'Direct to the host' : 'Through the server (direct failed)'],
+      foot: n === null ? 'Public lobbies hide your IP address' : 'Private lobbies connect directly' };
   }));
   $('playOnPickRow').hidden = !!info;   /* co-op matches never wait for a relic choice (also on the Settings screen) */
-  $('spd').title = info && info.me !== undefined ? 'Game speed (the host sets it)' : 'Game speed';
 }
 function renderCoopBar(g) {
   const bar = $('coopBar'), k = g.players.map(p => [p.gold, p.ready || p.auto, p.left, p.picking].join(':')).join('|') + g.phase;
@@ -327,18 +317,18 @@ export function renderInspector(g, v) {
     box._k = 't'; box._t = t; box._m = ownerMods.length; box._tier = t.tier; box._lv = t.level; box._bk = bk; box.textContent = '';
     const d = t.def, head = el('div', 'phead'), title = el('b', '', stars(t) + d.name + ' · Lv ' + t.level + (coop && (t.owner || 0) !== coop.me ? ' · ' + coop.names[t.owner || 0] + "'s" : '')), close = el('button', 'linkbtn pclose', '✕');
     title.style.color = d.color; $('heroPanel').style.setProperty?.('--hc', d.color);   /* the window takes the hero's colour */
-    close.onclick = cb.onCloseInspector; close.title = 'Close (Esc)'; head.append(title, close); box.append(head);
+    close.onclick = cb.onCloseInspector; bindTip(close, () => ({ title: 'Close', foot: 'Key Esc' })); head.append(title, close); box.append(head);
     /* Right under the name: what the hero has done this match, each with its word. */
     const tally = el('div', 'tally'), tv = (k, word) => { const sp = el('span', 'tv'), b = el('b'); sp.append(spriteImg('icon_' + k, 'pix ico'), el('small', '', word), b); tally.append(sp); return b; };
     box._tDealt = tv('damage', 'Dealt'); box._tKills = tv('kills', 'Kills'); box._tUlts = tv('ultimate', 'Ults');
-    bindTip(tally, () => ({ title: 'This match', lines: ['Damage dealt: ' + num(t.dealt), 'Kills: ' + t.kills, 'Ultimates: ' + t.ults] }));
+    bindTip(tally, () => ({ title: 'This match', lines: ['Damage ' + num(t.dealt), 'Kills ' + t.kills, 'Ultimates ' + t.ults] }));
     box.append(tally);
     /* XP, then energy: thin bars with the numbers on them (what the ultimate does is on its icon in the hero's card). */
     const bar = (icon, k) => {
       const r = el('div', 'pbar'), b = el('span', 'ebar wide' + (k === 'xp' ? ' xpbar' : '')), fill = el('i'), lbl = el('span', 'pbtxt');
       b.append(fill); r.append(spriteImg('icon_' + icon, 'pix ico'), el('small', 'pbname', k === 'xp' ? 'XP' : 'Energy'), b, lbl); box.append(r);
-      bindTip(r, () => (k === 'xp' ? { title: 'Experience', lines: ['Level ' + t.level + '. Heroes gain XP from every kill while on the field.'] }
-        : { title: 'Energy', lines: ['Fills by ' + f(t.s.energyPerSecond) + ' a second while a wave is on; when full, the ultimate fires.', { text: 'What it does: hover the ultimate icon on the hero\'s card.', color: '#ab9f8a' }] }));
+      bindTip(r, () => (k === 'xp' ? { title: 'Experience', lines: ['Level ' + t.level], foot: 'From kills while on the field' }
+        : { title: 'Energy', lines: ['+' + f(t.s.energyPerSecond) + '/s during waves'], foot: 'Full: the ultimate fires' }));
       return { lbl, b, fill };
     };
     const xp = bar('xp', 'xp'), en = bar('energy', 'energy');
@@ -350,7 +340,7 @@ export function renderInspector(g, v) {
       const own = a === d.attribute, sp = el('span', 'attr' + (own ? ' main' : ''));
       sp.append(spriteImg('icon_' + a, 'pix ico'), el('small', '', ATTR_SHORT[a]), el('b', '', String(whole(t.s[a]))));   /* whole numbers, rounded up */
       if (own) sp.style.color = ATTR_COLOR[a];
-      bindTip(sp, () => ({ title: STAT_LABELS[a] + (own ? ' (main attribute)' : ''), color: own ? ATTR_COLOR[a] : undefined,
+      bindTip(sp, () => ({ title: STAT_LABELS[a], color: own ? ATTR_COLOR[a] : undefined, tag: own ? 'Main attribute' : 'Attribute',
         lines: [...(own ? ['+' + pct(attributeDamage(d, t.s)) + ' damage (+1% per point)'] : []),
           ...ATTRIBUTE_EFFECTS[a].map(fx => '+' + f(t.s[a] * fx.per * 100) + '% ' + fx.label),
           ...stackMods(explain(d, a, all).concat(own ? explain(d, 'mainAttribute', all) : [])).map(m => ({ text: describe(m, a), color: '#ab9f8a' }))] }));
@@ -381,11 +371,11 @@ export function renderInspector(g, v) {
       if (f(value) !== f(base)) val.classList.add('up');
       cell.append(val); grid.append(cell);
       const mods = stackMods(explain(d, key, all));
-      bindTip(cell, () => ({ title: label + ': ' + exact(key, value), lines: [...(EFFECT_STATS[key] ? [EFFECT_STATS[key].text(value)] : [{ text: 'Base ' + exact(key, base), color: '#ab9f8a' }]),
+      bindTip(cell, () => ({ title: label + ': ' + exact(key, value), tag: EFFECT_STATS[key] ? '' : 'Base ' + exact(key, base), lines: [...(EFFECT_STATS[key] ? [EFFECT_STATS[key].text(value)] : []),
         ...(key === 'damage' && attributeDamage(d, t.s) > 0 ? [{ text: '+' + pct(attributeDamage(d, t.s)) + ' · ' + STAT_LABELS[d.attribute] + ' (attribute)', color: ATTR_COLOR[d.attribute] }] : []),
         ...mods.map(m => ({ text: describe(m, key), color: sourceColor(m) })),
         ...(over > 0 ? [{ text: '+' + f(over) + ' · Precision: ' + pct(t.s.critChance - 1) + ' crit chance above 100%', color: LEGENDARY_RELIC.color }] : []),
-        ...(mods.length || f(value) !== f(base) ? [] : [{ text: 'Nothing changes it yet', color: '#6f7d74' }])] }));
+], foot: mods.length || f(value) !== f(base) ? '' : 'Nothing changes it yet' }));
     }
     box.append(grid);
     /* Items: the hero's gear as icons; hover one for its stats (all of them together show as "Items" in each stat's tip). */
@@ -395,7 +385,7 @@ export function renderInspector(g, v) {
       for (const it of gear) {
         const known = ITEMS[it.type], cell = el('span', 'gearicon'); cell.style.setProperty('--rc', itemColor(it));
         if (known) cell.append(spriteImg('item_' + it.type + '_' + it.rarity, 'pix')); else cell.textContent = String(it.type).slice(0, 2).toUpperCase();
-        bindTip(cell, () => ({ title: itemName(it), color: itemColor(it), lines: itemBonusLines(it).map(l => ({ text: l.text, color: l.color })) }));
+        bindTip(cell, () => itemTipContent(it));
         row.append(cell);
       }
       box.append(row);
@@ -469,7 +459,7 @@ export function showEvoPick(g, h) {
     const form = evolvedDef(h.def.core || h.def, c), nm = el('b', '', c.name), pic = heroFrame(form);
     b.style.setProperty?.('--hc', color);
     const ult = u ? el('small', 'aff', 'Ultimate: ' + u.name) : null;
-    if (u) bindTip(b, () => ({ title: c.name, color, lines: [DAMAGE_LABEL[c.damageType || d.damageType] + ' damage · +25% to all its stats', { parts: [{ text: u.name + ': ' }, ...tipParts(u.desc, h.s, heroStats(h.def, [])).parts] }] }));
+    if (u) bindTip(b, () => ({ title: c.name, color, tag: DAMAGE_LABEL[c.damageType || d.damageType] + ' damage · +25% to all stats', lines: [{ parts: [{ text: u.name + ': ' }, ...tipParts(u.desc, h.s, heroStats(h.def, [])).parts] }] }));
     b.append(key, pic, nm, el('small', '', liveText(c.short, h.s)), ...(ult ? [ult] : []), heroAbilities(form));
     b.disabled = g.gold < cost;
     b.onclick = () => cb.onEvolveChoice(i);
@@ -532,13 +522,12 @@ export function showPick(g) {
     const nm = el('b', 'relicname', o.relic.name);
     b.append(el('small', 'pickkey', 'Key ' + (i + 1)), spriteImg(relicIcon(o.relic.name), 'pix relicico top'), nm, tag, el('small', '', o.relic.desc(k)), indicator(g, o.relic, k));
     b.onclick = () => cb.onChoose(i); ban.onclick = () => cb.onBanish(i);
-    ban.title = 'Remove this relic from your pool for the rest of the run, and draw another';
+    bindTip(ban, () => ({ title: 'Banish', lines: ['Remove it for this run and draw another.'] }));
     card.append(b, ban); box.append(card); banishBtns.push(ban);
   });
   const keep = $('playOnPick');
   keep.checked = !!g.playOnPick; keep.onchange = () => cb.onPlayOnPick(!!keep.checked);
-  if (!keep._tip) (keep._tip = true, bindTip(keep.parentElement || keep, () => ({ title: 'Keep playing while choosing', lines: ['The match carries on behind this window while you pick a relic.',
-    { text: 'Off by default. Remembered for your next matches.', color: '#ab9f8a' }] })));
+  if (!keep._tip) (keep._tip = true, bindTip(keep.parentElement || keep, () => ({ title: 'Keep playing while choosing', lines: ['The match goes on while you pick.'], foot: 'Remembered for next time' })));
   $('pick').hidden = false; updatePick(g);
 }
 /* Cheap per-frame refresh of prices and disabled states while the picker is open. */
@@ -558,8 +547,7 @@ export function updatePick(g) {
   const rc = g.rerolls > 0 ? 0 : g.rerollCost(), poorR = rc > g.gold;
   setText($('reroll'), g.rerolls > 0 ? 'Reroll all · ' + g.rerolls + ' free' : 'Reroll all · ' + rc + ' gold');
   $('reroll').hidden = false; $('reroll').disabled = poorR; $('reroll').classList.toggle('poor', poorR);
-  $('reroll').title = g.rerolls > 0 ? 'New offers (free)' : 'New offers for ' + rc + ' gold';
-  setText($('pickGold'), String(g.gold)); $('pickGold').title = 'Your gold';
+  setText($('pickGold'), String(g.gold));
   banishBtns.forEach(b => { setText(b, 'Banish · ' + g.banishes + ' left'); b.disabled = !(g.banishes > 0); b.hidden = !(g.banishes > 0); });
 }
 const odd = x => (Math.round(x * 1000) / 10) + '%';   /* odds with one decimal */
@@ -654,7 +642,7 @@ export function renderSummary(g) {
     box.append(table);
   }
   /* the match in numbers: each an icon and its value; the name is the tooltip */
-  const facts = el('div', 'facts'), fact = (label, icon, value) => { const s = el('span'); s.title = label; s.append(spriteImg(icon, 'pix'), el('b', '', String(value))); facts.append(s); };
+  const facts = el('div', 'facts'), fact = (label, icon, value) => { const s = el('span'); s.setAttribute('aria-label', label); bindTip(s, () => ({ title: label, lines: [String(value)] })); s.append(spriteImg(icon, 'pix'), el('b', '', String(value))); facts.append(s); };
   const secs = Math.round(g.tick / 60);
   fact('Kills', 'icon_kills', g.kills); fact('Bosses', 'icon_shop_boss', g.bossKills); fact('Lives left', 'icon_lives', g.lives); fact('Relics', 'icon_relics', g.relics.length);
   if (g.legendary) fact('Ultimate relic', 'icon_ultimate', LEGENDARIES[g.legendary].name);

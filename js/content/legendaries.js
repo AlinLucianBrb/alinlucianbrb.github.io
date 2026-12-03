@@ -19,7 +19,7 @@ const L = {
   assassin:  { role: 'damage', name: 'Thousand cuts', slot: 'ultimate', strikes: 4, text: l => 'Each shadow clone strikes ' + l.strikes + ' times instead of twice' },
   toxicologist: { role: 'damage', name: 'Potent brew', slot: 'ultimate', wider: 2, poison: 2, text: () => 'The Poison flask puddle is twice as big, and its poison deals double damage' },
   alchemist: { role: 'damage', name: 'Unstable oil', slot: 'ultimate', every: 2, scale: 1, text: l => 'Oil puddles explode every ' + l.every + ' seconds on their own, burning or not' },
-  animalic:  { role: 'damage', name: 'Alpha wolf', slot: 'ultimate', times: 2, bite: 3, text: () => 'Enrage lasts twice as long, and the wolf deals triple damage instead of double while enraged' },
+  animalic:  { role: 'damage', name: 'Alpha wolf', slot: 'ultimate', times: 2, bite: 3, text: () => 'Enrage lasts twice as long; the enraged wolf deals triple damage' },
   lunar:     { role: 'damage', name: 'Full moon', slot: 'ultimate', scale: 2, wider: 1.5, text: l => 'Moonfall deals double damage and smashes a ' + pc(l.wider - 1) + ' wider area' },
   archangel: { role: 'damage', name: 'Wrath of heaven', slot: 'ultimate', scale: 2, execute: 0.4, text: l => 'Judgement deals double damage, and a non-boss left under ' + pc(l.execute) + ' life dies (instead of 25%)' },
   summoner:  { role: 'damage', name: 'Demon pact', slot: 'ultimate', times: 2, cleave: 1.5, text: l => 'The Greater Demon stays twice as long and cleaves ' + pc(l.cleave - 1) + ' harder' },
@@ -37,8 +37,8 @@ const L = {
   sentinel:  { role: 'control', name: 'Bulwark', slot: 'ultimate', stun: 1.5, text: l => 'When the Barricade falls, the enemies it held stay stunned for ' + l.stun + ' more seconds' },
   hunter:    { role: 'control', name: 'Snare traps', slot: 'ultimate', root: 3, text: l => 'Traps root the enemies they hit for ' + l.root + ' seconds' },
   coldmage:  { role: 'control', name: 'Long winter', slot: 'ultimate', freeze: 2.5, slow: 3, text: l => 'Blizzard freezes for ' + l.freeze + ' seconds instead of 1, and enemies stay slowed for ' + l.slow + ' seconds after' },
-  naturist:  { role: 'control', name: 'Brambles', slot: 'attack', times: 2, root: 2, text: l => 'Thorns last twice as long, and the first enemy to step into each patch is rooted for ' + l.root + ' seconds' },
-  crusader:  { role: 'control', name: 'Impale', slot: 'ultimate', stun: 2, slow: 3, text: l => 'Spear throw stuns twice as long (up to 3 seconds), and every enemy it pushes is slowed by 50% for ' + l.slow + ' seconds' },
+  naturist:  { role: 'control', name: 'Brambles', slot: 'attack', times: 2, root: 2, text: l => 'Thorns last twice as long; the first enemy in each patch is rooted for ' + l.root + 's' },
+  crusader:  { role: 'control', name: 'Impale', slot: 'ultimate', stun: 2, slow: 3, text: l => 'Spear throw stuns twice as long (up to 3s); enemies it pushes are 50% slower for ' + l.slow + 's' },
   earthcaller: { role: 'control', name: 'Quake', slot: 'ultimate', stun: 1.5, text: l => 'Tectonic shift also stuns every enemy for ' + l.stun + ' seconds' }
 };
 export const LEGENDARIES = Object.fromEntries(Object.entries(L).map(([id, l]) => [id, { id, form: id, ...l, desc: l.text(l) }]));

@@ -118,6 +118,16 @@ export function itemBonusLines(it) {
   }
   return out;
 }
+/* An item's tooltip (js/core/tooltip.js): the slot, its kind and item level as the tag, then its bonuses (each in its rank's
+   colour), its gems and how many sockets are empty. */
+export function itemTipContent(it) {
+  const i = asItem(it), t = ITEMS[i.type], bl = itemBonusLines(it), empty = bl.filter(l => l.socket).length;
+  const lines = bl.filter(l => !l.meta && !l.socket).map(l => ({ text: l.text, color: l.color }));
+  if (empty) lines.push({ text: '◇ ' + (empty > 1 ? empty + ' empty sockets' : 'Empty socket'), color: '#6f7d74' });
+  if (!lines.length) lines.push('No bonuses');
+  const tag = [(t && SLOT_LABEL[t.slot]) || 'Unknown slot', t && t.affinity ? AFFINITY_LABEL[t.affinity] + ' item' : '', 'Item level ' + (i.ilvl || ILVL.old)].filter(Boolean).join(' · ');
+  return { title: itemName(it), color: itemColor(it), tag, lines };
+}
 
 /* A bonus that does not fit its wearer (Pack leader on a hero with no minion, Fine arrows on a melee hero) is not wasted:
    it counts as its general version at FALLBACK of its value. Damage for one kind of hero becomes damage; a speed becomes

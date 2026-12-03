@@ -1,5 +1,7 @@
 /* A tiny stand-in for the browser, just enough to run js/game (the browser shell) in Node. Not a test file itself. */
 const noop = () => {};
+/* An element's whole text, like the browser's textContent: its own text, then its children's (text pieces and spans). */
+export const textOf = e => (e._text || '') + (e.children || []).map(textOf).join('');
 export function installFakeDom() {
   const made = [], byId = {}, docHandlers = {};
   /* Like a real canvas, drawImage needs a canvas or image, and drawing calls reject undefined coordinates. */
@@ -20,7 +22,7 @@ export function installFakeDom() {
     const e = {
       tag, style: { setProperty(k, v) { this[k] = v; } }, attrs: {}, children: [], hs: {}, hidden: false, disabled: false, value: '', className: '', _text: '', _cls: new Set(),
       classList: { toggle: (c, on) => { const want = on === undefined ? !e._cls.has(c) : !!on; if (want) e._cls.add(c); else e._cls.delete(c); return want; }, add: c => e._cls.add(c), remove: c => e._cls.delete(c), contains: c => e._cls.has(c) },
-      append(...a) { for (const x of a) if (typeof x === 'object') e.children.push(x); },
+      append(...a) { for (const x of a) e.children.push(typeof x === 'object' ? x : { tag: '#text', _text: String(x), children: [] }); },
       addEventListener(ev, fn) { (e.hs[ev] ||= []).push(fn); },
       fire(ev, data = {}) { for (const fn of e.hs[ev] || []) fn(data); },
       setAttribute(k, v) { e.attrs[k] = v; }, getAttribute: k => e.attrs[k] ?? null, closest: () => null, focus: noop, remove() { e.removed = true; },

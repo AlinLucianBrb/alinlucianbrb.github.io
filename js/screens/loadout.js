@@ -7,7 +7,7 @@ import { SOCKETS } from '../content/gems.js';
 import { HEROES, LINEUP_SIZE, RARITIES } from '../content/data.js';
 import { bindTip } from '../core/tooltip.js';
 import { isUnlocked, inMatch } from '../content/unlocks.js';
-import { ITEMS, SLOT_LABEL, AFFINITY_LABEL, asItem, itemName, itemColor, itemLines, itemBonusLines } from '../content/items.js';
+import { ITEMS, SLOT_LABEL, AFFINITY_LABEL, asItem, itemName, itemColor, itemLines, itemBonusLines, itemTipContent } from '../content/items.js';
 import { spriteImg } from '../game/sprites.js';
 
 export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -108,11 +108,7 @@ export function itemIcon(row) {
 /* Tooltip for an item: name in its rarity colour, slot, bonuses (each in its rank's colour, with its rank), and who wears it. */
 export function itemTip(row) {
   const who = wornBy(row.id), hero = who && HEROES.find(h => h.id === who.hero);
-  const t = ITEMS[row.item_type], bl = itemBonusLines(withGems(row)), aff = t && t.affinity;
-  const lines = [{ text: (SLOT_LABEL[t ? t.slot : ''] || 'Unknown slot') + (aff ? ' · ' + AFFINITY_LABEL[aff] + ' item (leans toward ' + AFFINITY_LABEL[aff].toLowerCase() + ' bonuses)' : ''), color: '#ab9f8a' }, ...bl.map(l => ({ text: l.text, color: l.color }))];
-  if (!bl.length) lines.push({ text: 'No bonuses', color: '#ab9f8a' });
-  lines.push(who ? { text: 'Equipped on the ' + (hero ? hero.name : who.hero), color: '#8be28b' } : { text: 'Not equipped', color: '#ab9f8a' });
-  return { title: itemName(row), color: itemColor(row), lines };
+  return { ...itemTipContent(withGems(row)), foot: [who ? 'Worn by the ' + (hero ? hero.name : who.hero) : 'Not worn'] };
 }
 
 /* The items a match dropped (the result screen), as they look in the inventory: hover one for its name and bonuses. The
@@ -124,7 +120,8 @@ export function lootRow(drops, stones = 0, reroll = null) {
     const card = el('div', 'bigdrop'), cell = el('div', 'invcell full'), words = el('div', 'bdw'), name = el('b', '', itemName(d));
     cell.append(itemIcon(d)); name.style.color = itemColor(d);
     words.append(el('small', 'bdtag', RARITIES[asItem(d).rarity | 0].name + ' item!'), name);
-    for (const l of itemBonusLines(d)) { const t = el('small', '', l.text); t.style.color = l.color; words.append(t); }
+    const c = itemTipContent(d); words.append(el('small', 'bdtag', c.tag));
+    for (const l of c.lines) { const o = typeof l === 'string' ? { text: l } : l, t = el('small', '', o.text); if (o.color) t.style.color = o.color; words.append(t); }
     card.append(cell, words); row.append(card);
   }
   for (const d of drops.filter(d => !big.includes(d))) {
@@ -134,7 +131,7 @@ export function lootRow(drops, stones = 0, reroll = null) {
   if (stones > 0) {   /* Rough Stone, for crafting gems (js/content/gems.js) */
     const cell = el('div', 'invcell full stonecell'); cell.append(spriteImg('icon_stone', 'pix maticon'), el('b', 'stonecount', '×' + stones));
     cell.tabIndex = 0; cell.setAttribute('aria-label', stones + ' Rough Stone');
-    bindTip(cell, () => ({ title: stones + ' Rough Stone', color: '#c9b9a0', lines: ['For crafting gems (Inventory, Gems tab).'] })); row.append(cell);
+    bindTip(cell, () => ({ title: 'Rough Stone', color: '#c9b9a0', tag: 'Gem material', lines: ['+' + stones], foot: 'Craft gems in Inventory → Gems' })); row.append(cell);
   }
   if (reroll && reroll.run && reroll.rerolls > 0 && drops.some(d => d && d.id)) addReroll(row, big, drops, stones, reroll);
   return row;

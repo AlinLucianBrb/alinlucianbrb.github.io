@@ -70,7 +70,7 @@ function renderList() {
     head.append(el('b', '', h.name), el('small', 'muted', cap(h.archetype) + ' · ' + STAT_LABELS[h.attribute]));
     const n = gearCount(h.id), c = pathOf(h.id);
     card.append(heroFrame(h), head, el('small', 'muted', 'Gear ' + n + ' / ' + SLOTS.length), ...(c ? [el('small', 'pathline', 'Path: ' + c.name)] : []), heroAbilities(h));
-    card.title = liveText(h.short, null, heroStats(h, []));
+    bindTip(card, () => ({ title: h.name, color: h.color, tag: 'Basic attack', lines: [liveText(h.short, null, heroStats(h, []))] }));
     card.onclick = () => { hero = h; tab = 'info'; render(); };
     grid.append(card);
   }
@@ -88,7 +88,7 @@ function slotChooser(h, slot) {
     const grid = el('div', 'slotgrid');
     for (const it of free) {
       const b = el('button', 'iconbtn'); b.append(itemIcon(it)); b.setAttribute('aria-label', 'Equip ' + itemName(it));
-      bindTip(b, () => { const t = itemTip(it); t.lines.push({ text: 'Click to equip', color: '#f2b84b' }); return t; });
+      bindTip(b, () => { const t = itemTip(it); t.foot.push('Click to equip'); return t; });
       b.onclick = () => { setGear(h.id, slot, it.id); openSlot = null; changed(); };
       grid.append(b);
     }
@@ -119,7 +119,7 @@ function socketPanel(it) {
       const grid = el('div', 'slotgrid');
       for (const x of free.slice(0, 24)) {
         const b = el('button', 'iconbtn'); b.append(gemBadge(x)); b.disabled = socketBusy; b.setAttribute('aria-label', 'Socket ' + gemName(x));
-        bindTip(b, () => { const t = gemTip(x); t.lines.push({ text: 'Click to put it in this socket', color: '#f2b84b' }); return t; });
+        bindTip(b, () => ({ ...gemTip(x), foot: 'Click to put it in this socket' }));
         b.onclick = () => place(x.id, it.id, openSocket);
         grid.append(b);
       }
@@ -156,7 +156,7 @@ function renderInfo(box, h) {
     txt.append(el('small', 'muted', SLOT_LABEL[slot]), name, el('small', 'muted', free.length ? free.length + ' free' : ''));
     b.append(txt);
     if (row) { const sk = el('span', 'slotgems'); for (const g of gemsIn(row.id)) sk.append(g ? gemBadge(g, 'tiny') : el('span', 'gemicon tiny empty')); b.append(sk); }
-    if (row) bindTip(b, () => { const t = itemTip(row); t.lines.push({ text: 'Click to change or remove', color: '#f2b84b' }); return t; });
+    if (row) bindTip(b, () => { const t = itemTip(row); t.foot.push('Click to change or remove'); return t; });
     b.onclick = () => { openSlot = openSlot === slot ? null : slot; openSocket = null; render(); };
     gear.append(b);
   }
@@ -167,8 +167,8 @@ function renderInfo(box, h) {
   img.onerror = () => { img.remove(); art.classList.remove('art'); };
   pic.append(art);
   const c = pathOf(h.id);
-  if (c) { const pl = el('p', 'hdesc pathline', 'Path: ' + c.name); bindTip(pl, () => ({ title: c.name, lines: ['Before level ' + EVOLVE_LEVEL + ': ' + PREVIEWS[c.id].desc] })); pic.append(pl); }
-  art.title = liveText(h.short, null, heroStats(h, []));
+  if (c) { const pl = el('p', 'hdesc pathline', 'Path: ' + c.name); bindTip(pl, () => ({ title: c.name, tag: 'Path · before level ' + EVOLVE_LEVEL, lines: [PREVIEWS[c.id].desc] })); pic.append(pl); }
+  bindTip(art, () => ({ title: h.name, color: h.color, tag: 'Basic attack', lines: [liveText(h.short, null, heroStats(h, []))] }));
   /* Stats, with the equipped items included (gear that does not fit the hero counts as its general version). */
   const worn = wornItems()[h.id], s = heroStats(asPlayed(h), itemMods(worn ? { [h.id]: worn } : {}, wearer(h)));
   stats.append(el('h3', '', 'Stats' + (worn ? ' (with gear)' : '')));
@@ -218,7 +218,7 @@ function renderEvolutions(box, h) {
       for (const up of UPGRADES[c.id]) {
         const line = el('small', 'evoup2' + (up.slot === 'passive' ? ' passive' : '')), who = up.slot === 'passive' ? passiveSetup(up, c.id) : '';
         line.append(el('b', '', up.name + ' '), el('span', 'muted', '(' + SLOT_NAME[up.slot].toLowerCase() + ') '), el('span', '', up.short));
-        if (who) bindTip(line, () => ({ title: up.name + ' (passive)', color: '#8be28b', lines: [up.short, { text: who + '.', color: '#ab9f8a' }] }));
+        if (who) bindTip(line, () => ({ title: up.name, color: '#8be28b', tag: 'Passive', lines: [up.short], foot: who }));
         ups.append(line);
       }
       n.append(ups);

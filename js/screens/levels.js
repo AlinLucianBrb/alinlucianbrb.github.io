@@ -50,15 +50,14 @@ function status(n) {
   if (e && e.endless) return stageOpen(n, cleared) ? (p.endless_wave ? 'Best wave: ' + p.endless_wave : 'Open') : 'Locked';
   return n <= cleared ? 'Cleared ✓' : n === cleared + 1 ? (p.frontier_wave ? 'Furthest: wave ' + p.frontier_wave : 'Ready') : stageOpen(n, cleared) ? 'Open (testing)' : 'Locked';
 }
-/* What a level is: its lines for the hover tip and the card. */
+/* What a level is, for its hover tip: { tag, lines, foot }. */
 function levelLines(n) {
   const s = stageDef(n);
-  if (s.endless) return [{ text: 'Waves never stop; bosses every ' + ENDLESS_ITEMS.bossEvery + ' waves.', color: '#e8dcc0' }, { text: endlessDropText(), color: '#d9b25a' },
-    { text: 'You choose the map\'s effect when the match begins. Quitting saves the run.', color: '#ab9f8a' },
-    { text: stageOpen(n, state.profile.levels_cleared || 0) ? status(n) : 'Opens when every level of the zone is beaten', color: '#cfe0d2' }];
+  if (s.endless) return { tag: 'Endless · a boss every ' + ENDLESS_ITEMS.bossEvery + ' waves', lines: [endlessDropText(), 'You pick the map effect. Quitting saves.'],
+    foot: stageOpen(n, state.profile.levels_cleared || 0) ? status(n) : 'Opens when the zone is beaten' };
   const fx = MAP_EFFECTS[MAP_EFFECT_OF[n]], bosses = [...new Set([Math.round(s.waves / 2), s.waves])].filter(w => isBossWave(w, s));
-  return [{ text: s.waves + ' waves · ' + (bosses.length > 1 ? 'bosses on waves ' + bosses.join(' and ') : 'a boss on wave ' + bosses[0]), color: '#e8dcc0' },
-    { text: levelDropText(n), color: '#d9b25a' }, ...(fx ? [{ text: fx.name + ': ' + fx.text, color: fx.color }] : []), { text: status(n), color: '#cfe0d2' }];
+  return { tag: s.waves + ' waves · ' + (bosses.length > 1 ? 'bosses on ' + bosses.join(' and ') : 'boss on ' + bosses[0]),
+    lines: [levelDropText(n), ...(fx ? [{ text: fx.name + ': ' + fx.text, color: fx.color }] : [])], foot: status(n) };
 }
 const levelTitle = n => { const s = stageDef(n); return s.endless ? 'Endless · ' + zoneOf(s.zone || 1).name : 'Level ' + s.code; };
 
@@ -91,8 +90,8 @@ function renderLevels() {
       b.append(el('span', 'mapdot', String(z.n)), label, ...(here ? [el('span', 'heretag', 'You are here')] : []));
       b.disabled = !open; b.setAttribute?.('aria-label', 'Act ' + z.n + ', ' + z.name);
       const gives = unlocksOf(z.n);
-      bindTip(b, () => ({ title: 'Act ' + z.n + ' · ' + z.name, color: w.color, lines: [{ text: open ? done + ' of ' + lv.length + ' levels cleared' : 'Beat the act before it to open it', color: '#e8dcc0' },
-        { text: 'Items of level ' + lo + ' to ' + hi, color: '#d9b25a' }, ...(gives.length ? [{ text: 'Opens: ' + gives.join(', '), color: '#ab9f8a' }] : [])] }));
+      bindTip(b, () => ({ title: z.name, color: w.color, tag: 'Act ' + z.n, lines: [open ? done + ' / ' + lv.length + ' levels cleared' : 'Locked', 'Items level ' + lo + '–' + hi],
+        foot: [gives.length ? 'Opens ' + gives.join(', ') : '', open ? '' : 'Beat the act before it to open it'] }));
       b.onclick = () => enterZone(z.n);
       if (art) {
         /* the act's whole part of the picture: hovering it lights it up (and its button), clicking it goes in */
@@ -130,7 +129,7 @@ function renderLevels() {
     const mark = art ? el('span', s.endless ? 'mappin portal' : 'mappin flag') : el('span', 'mapdot', s.endless ? '∞' : String(i + 1));
     b.append(mark, label, ...(here ? [el('span', 'heretag', 'Next')] : []));
     b.disabled = !open; b.dataset && (b.dataset.n = String(n));
-    bindTip(b, () => ({ title: levelTitle(n), color: zoneColor(zone), lines: levelLines(n) }));
+    bindTip(b, () => ({ title: levelTitle(n), color: zoneColor(zone), ...levelLines(n) }));
     b.onclick = () => { if (picked === n) { choose(n); return; } picked = n; pickedAt = pt; renderCard(); for (const c of map.children) c.classList?.toggle('sel', c === b); };
     map.append(b);
   });
@@ -149,7 +148,10 @@ function renderCard() {
   if (picked === null) { card.hidden = true; return; }
   const words = el('div', 'lvinfotext'), go = el('button', 'go', 'Choose heroes');
   words.append(el('b', '', levelTitle(picked)));
-  for (const l of levelLines(picked)) { const t = el('small', '', l.text); t.style.color = l.color; words.append(t); }
+  const info = levelLines(picked), line = (text, color) => { const t = el('small', '', text); if (color) t.style.color = color; words.append(t); };
+  line(info.tag, '#e8dcc0');
+  for (const l of info.lines) typeof l === 'string' ? line(l, '#d9b25a') : line(l.text, l.color);
+  line(info.foot, '#cfe0d2');
   go.onclick = () => choose(picked);
   card.append(words, go); card.hidden = false;
   card.classList?.toggle('onleft', cardLeft());
@@ -187,7 +189,7 @@ function renderPick() {
   if ($('lvDrops')) $('lvDrops').textContent = end ? endlessDropText() : levelDropText(stage);   /* what this level is worth farming for */
   if ($('lvMapFx')) { $('lvMapFx').textContent = end ? 'Endless: you choose the map\'s effect when the match begins. Quitting saves the run.' : fx ? fx.name + ': ' + fx.text : ''; $('lvMapFx').hidden = !fx && !end; }
   $('lvCount').textContent = lineup.length + ' / ' + LINEUP_SIZE;
-  $('lvStart').disabled = !lineup.length; $('lvStart').title = lineup.length ? '' : 'Choose at least one hero';
+  $('lvStart').disabled = !lineup.length;
   const grid = $('lvHeroes'); grid.textContent = '';
   const paths = activePaths(stage);   /* a path counts only on levels of Act 2 or later */
   for (const h of HEROES) {
@@ -196,13 +198,13 @@ function renderPick() {
     head.append(el('b', '', h.name), el('small', 'muted', cap(h.archetype) + ' · ' + STAT_LABELS[h.attribute]));
     const c = paths[h.id] && pathChoice(h.id, paths[h.id]);
     const gear = el('button', 'linkbtn gearpath', pathsUnlocked(stage) ? 'Gear & path' : 'Gear');   /* the hero's page (Heroes), then back here */
-    gear.title = pathsUnlocked(stage) ? 'Change this hero\'s gear and evolution path' : 'Change this hero\'s gear';
+    bindTip(gear, () => ({ title: pathsUnlocked(stage) ? 'Gear & path' : 'Gear', lines: ['Change its ' + (pathsUnlocked(stage) ? 'gear and path' : 'gear') + '.'] }));
     gear.onclick = e => { e.stopPropagation?.(); bus.emit('nav', { to: 'heroes', params: { hero: h.id, back: { to: 'levels', params: { stage, lineup: [...lineup] } } } }); };
     const foot = el('div', 'pickfoot'); foot.append(gear, el('span', 'pickmark', on ? '✓ ' + (lineup.indexOf(h.id) + 1) : 'Add'));
     const info = el('small', 'muted', 'Gear ' + gearCount(h.id) + ' / ' + SLOTS.length + (c ? ' · ' : ''));
     if (c) info.append(el('span', 'pathline', 'Path: ' + c.name));
     card.append(heroFrame(h), head, info, foot, heroAbilities(h));   /* like the hero cards in a match */
-    card.title = liveText(h.short, null, heroStats(h, []));
+    bindTip(card, () => ({ title: h.name, color: h.color, tag: 'Basic attack', lines: [liveText(h.short, null, heroStats(h, []))] }));
     card.onclick = () => toggle(h.id);
     card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault?.(); toggle(h.id); } };
     grid.append(card);

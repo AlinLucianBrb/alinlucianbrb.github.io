@@ -32,7 +32,7 @@ function rewards(a) {
   a.materials.forEach((n, i) => {
     if (!n) return;
     const m = el('span', 'acmat'); m.append(spriteImg(MATERIALS[i].icon, 'ico pix'), el('b', '', String(n)));
-    bindTip(m, () => ({ title: MATERIALS[i].name, lines: [n + ' ' + MATERIALS[i].name] }));
+    bindTip(m, () => ({ title: MATERIALS[i].name, tag: 'Crafting material', lines: ['+' + n] }));
     r.append(m);
   });
   if (a.title) r.append(el('span', 'actitle', '“' + a.title + '”'));

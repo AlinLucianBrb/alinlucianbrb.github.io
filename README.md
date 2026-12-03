@@ -250,6 +250,24 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Short tooltips, one template for all (Dec 4, v0.102.0)
+- **One tooltip template** (`js/core/tooltip.js`): the name in its colour, a grey tag saying what it is ("Uncommon relic",
+  "Ground effect", "Main attribute"), a few short effect lines, then the price in gold, grey hints (keys, "Click to equip")
+  and a red line when it cannot be used. Numbers are gold everywhere; numbers your bonuses raised are green (also on the
+  Heroes pages, where they were yellow). Lines in their own colour (an item bonus's rank, a bonus's source) keep it.
+- **Everything uses it:** the match (relic button, hero cards, attack and ultimate, owned relics, the hero window's stats,
+  attributes, XP and energy, gear, the shop, the boss, boons and the map effect, the damage meter, relic and evolution
+  choices) and the menus (items, gems, Rough Stone, materials, talents, acts and levels, the Relic book, Settings). The
+  browser's own plain tooltips (`title`) are gone.
+- **Much less text:** the relic button tooltip went from about 14 lines to 3, the hero card from 17 to 6, Auto-start from 8
+  to 2. Explanations of what the screen already shows and repeated hints are gone. Item tooltips put the slot and item
+  level in one line and count the empty sockets. The longest texts were shortened: 17 evolved forms, the Duration relic,
+  Pestilence, Hex mark, Cruel streak, Steady aim, Impale, Brambles, Alpha wolf, the Heretic path, the gamble outcomes,
+  the summoned bosses, the ground effects, the meter's tabs and Settings.
+- No rule or number changed (`ENGINE_VERSION` stays). **SQL: unchanged.**
+- `tools/tip-check.mjs <out>` screenshots each kind of tooltip and prints how many lines it takes (`GAME_URL` for another
+  server). The tests' stand-in DOM reads text split into spans (`textOf` in `tests/fake-dom.mjs`).
+
 ## The last old pieces in the new style (Dec 3, v0.101.1)
 - **Relic book:** no framed boxes; each relic stands on a soft shade washed with its kind's colour, its icon glowing, the
   name in outlined pixel text; it lifts on hover. The hero and damage filters are pictures that glow when chosen; Prev,

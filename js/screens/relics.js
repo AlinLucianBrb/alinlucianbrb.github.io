@@ -14,10 +14,10 @@ import { el } from './loadout.js';
 
 const $ = id => document.getElementById(id);
 const KIND = {
-  relic: { ...SOURCES.relic, color: '#e8d9b0', tab: 'Relics', about: 'Bought with gold in a match, as Common, Uncommon, Rare or Epic. Copies add up.' },
-  legendary: { ...SOURCES.legendary, tab: 'Legendary', about: 'A rare relic offer (about 1 in 100, more with relic luck). Never twice in a match.' },
-  ultimate: { ...SOURCES.ultimate, tab: 'Ultimate', about: 'Free after the middle boss: one card for each of your evolved heroes. It pushes that form in its role.' },
-  boon: { ...SOURCES.boon, tab: 'Boons', about: 'Voted for after waves 15, 30 and 45 (from act 4). The whole match, a good and a bad side.' }
+  relic: { ...SOURCES.relic, color: '#e8d9b0', tab: 'Relics', about: 'Bought with gold in a match. Copies stack.' },
+  legendary: { ...SOURCES.legendary, tab: 'Legendary', about: 'A rare offer (about 1 in 100). Once a match.' },
+  ultimate: { ...SOURCES.ultimate, tab: 'Ultimate', about: 'Free after the middle boss, for an evolved hero.' },
+  boon: { ...SOURCES.boon, tab: 'Boons', about: 'Voted after waves 15, 30 and 45 (act 4 on).' }
 };
 const SORTS = [['kind', 'Book order'], ['group', 'By group'], ['name', 'By name']];
 let bound = false, entries = null, view = { kind: 'all', hero: null, type: null, sort: 'kind' }, page = 0;
@@ -41,12 +41,11 @@ function card(e) {
   if (e.kind === 'ultimate') foot.append(el('small', 'rbwho', e.form + ' (' + heroName(e.heroes[0]) + ') · ' + (e.slot === 'attack' ? 'basic attack' : 'ultimate')));
   else if (e.all) foot.append(el('small', 'rbwho', e.kind === 'boon' ? 'Everyone in the match' : 'Your whole team'));
   else if (e.heroes.length === HEROES.length) foot.append(el('small', 'rbwho', 'Every hero'));
-  else for (const id of e.heroes) { const f = spriteImg(heroPortrait(id), 'pix rbhero'); bindTip(f, () => ({ title: heroName(id), lines: ['Helps the ' + heroName(id) + ' and its forms'] })); foot.append(f); }
-  for (const t of e.types) { const i = spriteImg('icon_dmg_' + t, 'pix rbtype'); bindTip(i, () => ({ title: DAMAGE_LABEL[t] + ' damage', lines: ['About ' + DAMAGE_LABEL[t] + ' damage'] })); foot.append(i); }
+  else for (const id of e.heroes) { const f = spriteImg(heroPortrait(id), 'pix rbhero'); bindTip(f, () => ({ title: heroName(id), lines: ['Helps it and its forms'] })); foot.append(f); }
+  for (const t of e.types) { const i = spriteImg('icon_dmg_' + t, 'pix rbtype'); bindTip(i, () => ({ title: DAMAGE_LABEL[t] + ' damage', lines: ['About this damage type'] })); foot.append(i); }
   c.append(foot);
-  bindTip(c, () => ({ title: e.name, color: k.color, lines: [{ text: k.label, color: k.color }, e.desc, ...(e.bad ? [{ text: e.bad, color: '#ff9d8a' }] : []), ...(e.offered ? [{ text: e.offered + '.', color: '#e8d9b0' }] : []),
-    ...(e.kind === 'relic' ? [{ text: 'Shown at Common. ' + RARITIES.slice(1).map(r => r.name + ' ×' + r.mult).join(', ') + '.', color: '#ab9f8a' }] : []),
-    { text: k.about, color: '#ab9f8a' }] }));
+  bindTip(c, () => ({ title: e.name, color: k.color, tag: k.label, lines: [e.desc, ...(e.bad ? [{ text: e.bad, color: '#ff9d8a' }] : [])],
+    foot: [e.offered, e.kind === 'relic' ? 'Shown at Common · ' + RARITIES.slice(1).map(r => r.name + ' ×' + r.mult).join(' · ') : '', k.about] }));
   return c;
 }
 
@@ -57,7 +56,7 @@ function filters() {
   for (const h of HEROES) {
     const b = el('button', 'rbchip' + (view.hero === h.id ? ' on' : '')); b.append(spriteImg(heroPortrait(h.id), 'pix'));
     b.style.setProperty('--hc', h.color); b.setAttribute('aria-label', h.name);
-    bindTip(b, () => ({ title: h.name, lines: [view.hero === h.id ? 'Click to show every hero again' : 'Show what helps the ' + h.name + ' and its forms'] }));
+    bindTip(b, () => ({ title: h.name, lines: [view.hero === h.id ? 'Showing what helps it' : 'Show what helps it'], foot: view.hero === h.id ? 'Click again to clear' : '' }));
     b.onclick = () => { view.hero = view.hero === h.id ? null : h.id; page = 0; render(); };
     heroes.append(b);
   }
@@ -65,7 +64,7 @@ function filters() {
   for (const t of DAMAGE_TYPES) {
     if (!entries.some(e => e.types.includes(t))) continue;   /* a type no relic is about */
     const b = el('button', 'rbchip type' + (view.type === t ? ' on' : '')); b.append(spriteImg('icon_dmg_' + t, 'pix')); b.setAttribute('aria-label', DAMAGE_LABEL[t]);
-    bindTip(b, () => ({ title: DAMAGE_LABEL[t], lines: [view.type === t ? 'Click to show every damage type again' : 'Show what is about ' + DAMAGE_LABEL[t] + ' damage'] }));
+    bindTip(b, () => ({ title: DAMAGE_LABEL[t] + ' damage', lines: [view.type === t ? 'Showing what is about it' : 'Show what is about it'], foot: view.type === t ? 'Click again to clear' : '' }));
     b.onclick = () => { view.type = view.type === t ? null : t; page = 0; render(); };
     types.append(b);
   }

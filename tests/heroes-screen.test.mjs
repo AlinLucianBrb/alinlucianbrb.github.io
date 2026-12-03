@@ -3,7 +3,7 @@
 import { HEROES, STAGES } from '../js/content/data.js';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { installFakeDom } from './fake-dom.mjs';
+import { installFakeDom, textOf } from './fake-dom.mjs';
 
 const dom = installFakeDom();
 const saves = [], navs = [], sold = [], pathSaves = [];
@@ -58,7 +58,7 @@ test('Heroes: one card per playable hero; clicking opens its page on the Informa
   const dmgRow = stats.children.find(r => texts(r).includes('Damage (Physical)'));
   dmgRow.fire('pointerenter', { clientX: 0, clientY: 0 });
   const tip = dom.made.filter(e => e.className === 'tip').pop();
-  assert.ok(texts(tip).includes('+10% from Strength'), '...but on hover');
+  assert.ok(tip.children.map(textOf).includes('+10% from Strength'), '...but on hover');
 });
 
 /* The gear column: one compact line per slot, in SLOTS order; clicking one opens its item chooser over the page. */
@@ -66,7 +66,7 @@ const slotBox = slot => byId.hrBody.children[0].children[1 + ['helm', 'body', 'l
 const chooser = () => byId.hrBody.children.find(c => c.className === 'slotpop');
 const iconBtns = box => findAll(box, e => e.className === 'iconbtn');
 const open = slot => { slotBox(slot).onclick(); return chooser(); };
-const tipOf = node => { node.fire('pointerenter', { clientX: 5, clientY: 5 }); return dom.made.filter(e => e.className === 'tip').at(-1).children.map(c => c._text); };
+const tipOf = node => { node.fire('pointerenter', { clientX: 5, clientY: 5 }); return dom.made.filter(e => e.className === 'tip').at(-1).children.map(textOf); };
 
 test('Information: five gear slots, one line each; clicking a slot lists the items that fit (best first); hover for stats', async () => {
   assert.deepEqual(byId.hrBody.children[0].children.slice(1).map(b => b.children[1].children[0]._text), ['Helm', 'Body armour', 'Legs', 'Boots', 'Trinket']);
@@ -152,12 +152,12 @@ test('Inventory: every item as an icon on a grid, with a tooltip saying what it 
   assert.ok(full[0]._cls.has('worn') && full[1]._cls.has('worn') && !full[2]._cls.has('worn'), 'worn items first, marked');
   full[0].fire('pointerenter', { clientX: 5, clientY: 5 });
   let tip = dom.made.filter(e => e.className === 'tip').at(-1);
-  assert.deepEqual(tip.children.map(c => c._text), ['Rare Helm', 'Helm', 'Item level 10 · stats ×1', '+11.25% damage (rank 3)', '+13.5% damage to melee heroes (rank 3)',
-    'Prospector: no longer works on gear', '◇ Empty socket', '◇ Empty socket', 'Equipped on the Warrior', 'Sells for 85 gold (click to select)', 'Disenchants into 3 Essence'], 'each bonus with its rank; gold bonuses no longer work on gear; the sell price');
-  assert.equal(tip.children[3].style.color, '#5aa9ff', 'a rank 3 bonus in the rank colour (blue)');
+  assert.deepEqual(tip.children.map(textOf), ['Rare Helm', 'Helm · Item level 10', '+11.25% damage (rank 3)', '+13.5% damage to melee heroes (rank 3)',
+    'Prospector: no longer works on gear', '◇ 2 empty sockets', 'Worn by the Warrior', 'Sells for 85 gold · disenchants into 3 Essence', 'Click to select'], 'each bonus with its rank; gold bonuses no longer work on gear; the sell price');
+  assert.equal(tip.children[2].style.color, '#5aa9ff', 'a rank 3 bonus in the rank colour (blue)');
   full[2].fire('pointerenter', { clientX: 5, clientY: 5 });
   tip = dom.made.filter(e => e.className === 'tip').at(-1);
-  assert.equal(tip.children.at(-3)._text, 'Not equipped');
+  assert.equal(textOf(tip.children.at(-3)), 'Not worn');
   /* selling: click to select, then Sell, then again to confirm; worn items cannot be sold */
   full[0].onclick();
   let sellBtn = byId.invSell.children.find(c => c.tag === 'button');
@@ -244,6 +244,6 @@ test('the items on the result screen: Epic ones first and big, with the name and
   const row = lootRow([{ id: 'a', item_type: 'helm', rarity: 0, bonuses: [] }, { id: 'b', item_type: 'helm', rarity: 3, bonuses: ['Whetstone'], ilvl: 30 }]);
   const [big, small] = row.children;
   assert.equal(big.className, 'bigdrop'); assert.ok(texts(big).includes('Epic item!'));
-  assert.ok(texts(big).some(t => /^Item level 30/.test(t)), 'its bonuses written out');
+  assert.ok(texts(big).some(t => /Item level 30/.test(t)), 'its bonuses written out');
   assert.equal(small.className, 'invcell full'); assert.equal(row.children.length, 2);
 });

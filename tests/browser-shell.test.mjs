@@ -4,7 +4,7 @@ import { HEROES } from '../js/content/data.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gentleLevel1 } from './helpers.mjs';
-import { installFakeDom } from './fake-dom.mjs';
+import { installFakeDom, textOf } from './fake-dom.mjs';
 
 const dom = installFakeDom();
 const { startGame, stopGame, _debug } = await import('../js/game/game.js');
@@ -196,14 +196,14 @@ test('hero panel: a hint on moving comes first, bonuses from the same source are
   assert.equal(dom.made.filter(e => e.className === 'buff' && byId.inspect.children.includes(e)).length, 0, 'no breakdown lines in the panel: they are on hover');
   const dmgRow = kids.find(k => k.className === 'pstats').children.find(c => c.className === 'pst wide');   /* the damage cell */
   dmgRow.fire('pointerenter', { clientX: 5, clientY: 5 });
-  const lines = dom.made.filter(e => e.className === 'tip').at(-1).children.map(c => c._text);
+  const lines = dom.made.filter(e => e.className === 'tip').at(-1).children.map(textOf);
   assert.ok(lines.includes('+15% · Sharpened rounds ×2 (Relic)'), 'stacked across rarities (3.75% + 11.25%), on hover: ' + lines.join(' | '));
   const chips = byId.relics.children;
   assert.equal(chips.length, 1, 'one relic chip, whatever the rarities');
   assert.equal(chips[0].children[1]._text, '2', 'an icon with the number of copies'); assert.equal(chips[0].getAttribute ? chips[0].getAttribute('aria-label') : chips[0].attrs?.['aria-label'], 'Sharpened rounds ×2', 'the name for screen readers'); assert.match(chips[0].children[0].src, /relic_sharpened_rounds\.png$/, 'its icon');
   chips[0].fire('pointerenter', { clientX: 10, clientY: 10 });
   const tip = dom.made.filter(e => e.className === 'tip').at(-1);
-  assert.deepEqual(tip.children.map(c => c._text), ['Sharpened rounds ×2', 'Relic · Common + Rare', 'Together: +15% damage']);
+  assert.deepEqual(tip.children.map(textOf), ['Sharpened rounds ×2', 'Common + Rare relic', '+15% damage']);
   assert.ok(dom.made.some(e => /^Damage \(Physical\): /.test(e._text || '')), 'the damage type and exact value in the tooltip title');
   const more = stackMods([{ stat: 'x', type: 'more', value: 0.5, source: 'E', ri: -3 }, { stat: 'x', type: 'more', value: 0.5, source: 'E', ri: -3 }]);
   assert.equal(more.length, 1); assert.equal(more[0].value, 1.25, '"more" bonuses multiply: 1.5 x 1.5 = 2.25');
@@ -217,7 +217,7 @@ test('talent bonuses are stacked into one "Talents" line per stat', async () => 
   const [t] = freeTiles(1);
   dom.heroButton(0).onclick(); click(...t); click(...t); dom.frames(1);
   byId.inspect.children.find(k => k.className === 'pstats').children.find(c => c.className === 'pst wide').fire('pointerenter', { clientX: 5, clientY: 5 });   /* the damage cell's tip */
-  const lines = dom.made.filter(e => e.className === 'tip').at(-1).children.map(c => c._text);
+  const lines = dom.made.filter(e => e.className === 'tip').at(-1).children.map(textOf);
   assert.ok(lines.includes('+18% · Talents ×4'), 'one line: ' + lines.join(' | '));
   assert.ok(Math.abs(world().heroes[0].s.damage - 28 * 1.28) < 1e-9, 'talents +18% and 10 strength +10%');
   assert.ok(lines.includes('+10% · Strength (attribute)'), 'the attribute bonus is listed');
@@ -227,8 +227,8 @@ test('talent bonuses are stacked into one "Talents" line per stat', async () => 
   const str = byId.inspect.children[4].children[0];
   assert.equal(str.children[2]._text, '16');
   str.fire('pointerenter', { clientX: 5, clientY: 5 });
-  const tip = dom.made.filter(e => e.className === 'tip').at(-1).children.map(c => c._text);
-  assert.deepEqual(tip, ['Strength (main attribute)', '+16% damage (+1% per point)', '+4% range', '+1.6% armor penetration', '+1.6% resistance penetration', '+6 · Hero level']);
+  const tip = dom.made.filter(e => e.className === 'tip').at(-1).children.map(textOf);
+  assert.deepEqual(tip, ['Strength', 'Main attribute', '+16% damage (+1% per point)', '+4% range', '+1.6% armor penetration', '+1.6% resistance penetration', '+6 · Hero level']);
   stopGame(); startGame(hooks); dom.frames(2);
 });
 

@@ -32,7 +32,7 @@ export function renderCrafting(box, ctx) {
       all.disabled = busy || times < 2; all.onclick = () => convert(i, times, ctx);
       row.append(one, all); tile.append(row);
     }
-    bindTip(tile, () => ({ title: m.name, color: RARITIES[i].color, lines: ['From disenchanting ' + RARITIES[i].name + ' items: ' + CRAFT.yields + ' each.', CRAFT.cost + ' of them make one ' + RARITIES[i].name + ' item.'] }));
+    bindTip(tile, () => ({ title: m.name, color: RARITIES[i].color, tag: 'Crafting material', lines: [CRAFT.cost + ' make 1 ' + RARITIES[i].name + ' item.'], foot: CRAFT.yields + ' from each ' + RARITIES[i].name + ' item you disenchant' }));
     mats.append(tile);
   });
   box.append(mats);
@@ -68,7 +68,7 @@ export function renderCrafting(box, ctx) {
   if (made) {
     const t = itemTip(made), nm = el('b', '', itemName(made)); nm.style.color = itemColor(made);
     last.append(el('small', 'muted', 'You made'), itemIcon(made), nm);
-    for (const l of t.lines.slice(1, -1)) { const s = el('small', '', typeof l === 'string' ? l : l.text); if (l.color) s.style.color = l.color; last.append(s); }
+    for (const l of t.lines) { const s = el('small', '', typeof l === 'string' ? l : l.text); if (l.color) s.style.color = l.color; last.append(s); }
   } else last.append(el('small', 'muted', 'Gold: ' + (p.gold || 0).toLocaleString()));
   form.append(last);
   box.append(form);

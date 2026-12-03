@@ -18,7 +18,7 @@ test('damage, seconds, stats and percentages: the real numbers, and which change
   assert.deepEqual(liveParts('{10} {t:5} {s:jumps} {p:rootChance}', s, b).filter(p => p.text.trim()).map(p => p.changed), [true, true, false, true]);
   assert.equal(liveText('{10} for {t:1}'), '10 times his damage for 1 second', 'no stats: the plain words');
   assert.ok(liveParts('{10} {t:5}', b, b).every(p => !p.changed), 'the same as the base: nothing changed');
-  assert.deepEqual(tipParts('for {t:5}', s, b).parts, [{ text: 'for ' }, { text: '6 seconds', color: CHANGED_COLOR }]);
+  assert.deepEqual(tipParts('for {t:5}', s, b).parts, [{ text: 'for ' }, { text: '6 seconds', color: CHANGED_COLOR, changed: true }]);
 });
 
 test('no ability text shows a raw mark, with stats or without', () => {
