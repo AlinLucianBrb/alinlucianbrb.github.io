@@ -294,11 +294,15 @@ export const heroIndex = id => HEROES.findIndex(h => h.id === id);
    take (EFFECTS.hex in js/engine/effects.js).
    Dec 2 (v0.99.0): every form set within 30% of the average by the three-part test (node tools/dps.mjs: damage, buffs and
    crowd control at level 30 with no gear, relics or talents, so every form starts even). Below 1: forms whose slows, auras
-   or crowd damage carried them (the Berserker, Heretic, Naturist, Incantation, Cold Mage, Totemist). */
+   or crowd damage carried them (the Berserker, Heretic, Naturist, Incantation, Cold Mage, Totemist).
+   Dec 3 (v0.99.1): the climb test (gear, relics and talents included) still had 11 forms outside 30%; these were moved by
+   what it measured, in two rounds: Animalic 0.35, Lunar 0.52, Earthcaller 0.55, Naturist 0.2, Commander 1 (was 1.7), Gospel
+   1.75, Summoner 1.25 down; Crusader 5, Totemist 1.8, Alchemist 2, Heretic 0.8, Assassin 3.3, Toxicologist 4 up. The
+   Assassin and Toxicologist climb little with more damage (their damage share doubled, their waves barely moved). */
 export const FORM_TUNING = {
-  hunter: 4, crusader: 3, boomeranger: 2.5, witchdoctor: 2.4, gospel: 2.35, inquisitor: 2.25, toxicologist: 2,
-  commander: 1.7, assassin: 1.65, summoner: 1.6, marksman: 1.6, firemage: 1.55, sentinel: 1.5, archangel: 1.05,
-  coldmage: 0.6, totemist: 0.6, incantation: 0.6, berserker: 0.4, heretic: 0.4, naturist: 0.4
+  crusader: 5, hunter: 4, toxicologist: 4, assassin: 3.3, boomeranger: 2.5, witchdoctor: 2.4, inquisitor: 2.25, alchemist: 2,
+  totemist: 1.8, gospel: 1.75, marksman: 1.6, firemage: 1.55, sentinel: 1.5, summoner: 1.25, archangel: 1.05,
+  heretic: 0.8, coldmage: 0.6, incantation: 0.6, earthcaller: 0.55, lunar: 0.52, berserker: 0.4, animalic: 0.35, naturist: 0.2
 };
 /* Applies a tuning table to the forms (the balance tools use it to try one in memory; the game applies FORM_TUNING). */
 export function applyFormTuning(table = FORM_TUNING) {

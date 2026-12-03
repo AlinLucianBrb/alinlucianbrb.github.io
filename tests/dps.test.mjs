@@ -8,7 +8,7 @@ test('the DPS test: area forms lead in a crowd, a form tuned up deals more, inst
   try {
     assert.ok(dpsOf('lunar', 'crowd') > 3 * dpsOf('lunar', 'single'), 'moonlight hits the whole crowd');
     const base = dpsOf('alchemist', 'single');
-    applyFormTuning({ ...FORM_TUNING, alchemist: 2 });
+    applyFormTuning({ ...FORM_TUNING, alchemist: 2 * (FORM_TUNING.alchemist || 1) });
     const r = dpsOf('alchemist', 'single') / base;
     assert.ok(r > 1.6 && r < 2.4, 'twice the number: about twice the damage, ' + r.toFixed(2));
     applyFormTuning(FORM_TUNING);

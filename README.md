@@ -247,6 +247,20 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Balance by the climb test: 26 of 27 forms within 30% (Dec 3, v0.99.1)
+
+The climb test of v0.99.0 (gear, relics and talents included) still had 11 forms more than 30% off the average: the
+three-part test had found the big gaps, but once the forms were close on it its order no longer matched the climb test
+(rank agreement about 0). So the numbers were moved by what the climb test measured, in two rounds:
+- `FORM_TUNING` down: Animalic Druid 0.35 (1), Naturist 0.2 (0.4), Lunar 0.52 (1), Earthcaller 0.55 (1), Commander 1 (1.7),
+  Gospel 1.75 (2.35), Summoner 1.25 (1.6); the Occult's Hex: enemies take 13% more (17%).
+- Up: Crusader 5 (3), Totemist 1.8 (0.6), Alchemist 2 (1), Heretic 0.8 (0.4), Assassin 3.3 (1.65), Toxicologist 4 (2).
+- Climb test after it: every form between -25% and +27% of the average except the Toxicologist (-39%); before: Animalic +123%,
+  Commander +58%, Naturist +44% ... Toxicologist and Totemist -47%. The typical gap between forms halved (0.35 to 0.18).
+- The Assassin and the Toxicologist hardly climb with more damage: doubling it doubled their share of the damage but moved
+  their waves very little. They need a kit change, not a number.
+- Rules changed: ENGINE_VERSION 56 (old replays play out differently). No SQL change.
+
 ## Every form within 30% of the average; crowd tools in the forms; the climb and three-part tests (Dec 2, v0.99.0)
 The forms that hit one enemy at a time fell behind in the big late waves. Most already had a crowd tool, but only as one of
 three level-30 upgrades. Now they have it from their first evolution (`burst` in `js/content/data.js`, run by the same hooks

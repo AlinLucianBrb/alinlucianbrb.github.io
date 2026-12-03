@@ -18,7 +18,7 @@ const EXTRA = {
   wildfire: { name: 'Wildfire', kind: 'curse', tint: '#ff8a3d' },
   /* Curses (put there by abilities, not by damage types or chance rolls). taken: extra damage the enemy takes from everything
      (they add up; bosses take half, see damageTaken). One of each kind; a stronger one replaces a weaker one. */
-  hex:     { name: 'Hex', kind: 'curse', taken: 0.17, speedMult: 0.85, tint: '#6b3fa0' },         /* Occult's aura (0.2 before the Nov 11 balance pass, 0.25 before Dec 2) */
+  hex:     { name: 'Hex', kind: 'curse', taken: 0.13, speedMult: 0.85, tint: '#6b3fa0' },         /* Occult's aura (0.2 before the Nov 11 balance pass, 0.25 before Dec 2, 0.17 before Dec 3) */
   doom:    { name: 'Doom', kind: 'curse', taken: 0.5, tint: '#3c1460' },                          /* Occult's ultimate: explodes on death */
   verdict: { name: 'Verdict', kind: 'curse', perStack: 0.05, maxStacks: 10, tint: '#ffe08a' },   /* Inquisitor: +5% per stack */
   purge:   { name: 'Purged', kind: 'curse', tint: '#fff6c8' },                                     /* no armor, resistances down */
