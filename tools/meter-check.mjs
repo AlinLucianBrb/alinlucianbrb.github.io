@@ -1,8 +1,8 @@
 /* Browser check for the damage meter: node tools/meter-check.mjs <out> [hero,hero,...] [seconds] [frames]. Run
    python3 -m http.server 8765 from the project folder first. Stubs the Supabase CDN, places the heroes (level 15, evolved:
    choice 0), gives the enemies 8x health (?hp= on GAME_URL changes it), plays at x3 for the given seconds and writes
-   <out>.png (the whole window), <out>-meter.png (the meter close up) and <out>-open.png (the first row's breakdown). With
-   [frames], also <out>-f000.png... : the meter every 120 ms while the match goes on, the tabs switched and a breakdown opened
+   <out>.png (the whole window), <out>-meter.png (the meter close up) and <out>-open.png (hovering the first row: its breakdown). With
+   [frames], also <out>-f000.png... : the meter every 120 ms while the match goes on, the tabs switched and the heroes hovered
    on the way (for a GIF). Prints page errors. */
 import { chromium } from 'playwright';
 const out = process.argv[2], lineup = (process.argv[3] || 'mage,ranger,druid').split(','), secs = +(process.argv[4] || 20), frames = +(process.argv[5] || 0);
@@ -31,16 +31,21 @@ await page.evaluate(async () => { const { _debug } = await import('./js/game/gam
 await page.waitForTimeout(secs * 1000);
 await page.mouse.move(800, 100);
 await page.screenshot({ path: out + '.png' });
-const shot = async name => { const b = await page.locator('#meterPanel').boundingBox(); if (b) await page.screenshot({ path: name, clip: { x: b.x - 6, y: b.y - 6, width: b.width + 12, height: b.height + 12 } }); };
+/* the meter, and its breakdown when it floats beside it; the clip always reaches a meter's width to the left, so frames line up */
+const shot = async name => { const b = await page.locator('#meterPanel').boundingBox(); if (!b) return;
+  const top = await page.evaluate(() => { const i = document.querySelector('#meterPanel .minfo'); return i && !i.hidden ? i.getBoundingClientRect().top : Infinity; });
+  const y = Math.min(b.y, top) - 6; await page.screenshot({ path: name, clip: { x: b.x - b.width - 12, y, width: b.width * 2 + 18, height: b.y + b.height + 6 - y } }); };
 await shot(out + '-meter.png');
-await page.locator('#meterPanel .mstage .mrow:not([hidden])').first().click(); await page.waitForTimeout(500); await page.mouse.move(800, 100);
-await shot(out + '-open.png');
-await page.locator('#meterPanel .back').click(); await page.waitForTimeout(300);
-/* a filmstrip: the list, DPS, Kills, the wave, a breakdown, back */
+await page.locator('#meterPanel .mstage .mrow:not([hidden])').first().hover(); await page.waitForTimeout(500);
+await shot(out + '-open.png'); await page.mouse.move(800, 100); await page.waitForTimeout(300);
+/* a filmstrip: the list, DPS, Kills, the wave, hovering each hero, away */
 const steps = { [Math.round(frames * .3)]: '.mtabs .mtab:nth-child(2)', [Math.round(frames * .45)]: '.mtabs .mtab:nth-child(3)', [Math.round(frames * .55)]: '.mtabs .mtab:nth-child(1)',
-  [Math.round(frames * .65)]: '.mseg .mtab', [Math.round(frames * .75)]: '.mseg .mtab', [Math.round(frames * .82)]: '.mstage .mrow:not([hidden])', [Math.round(frames * .95)]: '.back' };
+  [Math.round(frames * .65)]: '.mseg .mtab', [Math.round(frames * .75)]: '.mseg .mtab', [Math.round(frames * .8)]: 'hover:1', [Math.round(frames * .87)]: 'hover:2', [Math.round(frames * .94)]: 'away' };
 for (let f = 0; f < frames; f++) {
-  if (steps[f]) { await page.locator('#meterPanel ' + steps[f]).first().click(); await page.mouse.move(800, 100); }
+  const st = steps[f];
+  if (st === 'away') await page.mouse.move(800, 100);
+  else if (st && st.startsWith('hover:')) await page.locator('#meterPanel .mstage .mrow:not([hidden])').nth(+st.slice(6) - 1).hover();
+  else if (st) { await page.locator('#meterPanel ' + st).first().click(); await page.mouse.move(800, 100); }
   await shot(out + '-f' + String(f).padStart(3, '0') + '.png'); await page.waitForTimeout(120);
 }
 console.log('errors', errs);

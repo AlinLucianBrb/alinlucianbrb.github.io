@@ -1469,7 +1469,13 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 #meterPanel .mrow:hover .mbx{box-shadow:inset 0 0 0 1px rgba(255,236,190,.55)}
 #meterPanel .msub{margin:6px 2px 3px;color:#ab9f8a;font:calc(18px * var(--ts))/1 var(--pixel)}
 #meterPanel .mstats{margin:6px 2px 0;color:#d8cbb0;font:calc(18px * var(--ts))/1.1 var(--pixel);white-space:normal}
-#meterPanel .back .mrk{color:#ffe08a}
+/* the breakdown follows the mouse while a hero is hovered, like a tooltip, and is slate like them */
+#meterPanel .minfo{position:fixed;left:0;top:0;width:var(--meterW);box-sizing:border-box;padding:2px;z-index:5;pointer-events:none;
+  border:8px solid transparent;border-image:url(assets/ui_frame_slate.png) 8 / 8px stretch;background:url(assets/ui_slate.png) repeat;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+#meterPanel .minfo[hidden]{display:none}
+#meterPanel .mhero .mrk{display:none}
+#meterPanel .mhero .mbx{box-shadow:inset 0 -2px 0 var(--c)}
+#meterPanel .hero.on .mbx{box-shadow:inset 0 0 0 1px rgba(255,236,190,.8)}
 /* the bar ("ember"): dark glass tinted by the colour, with a bright leading edge */
 #meterPanel .mbx > .mfill{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 18%,#0d0a07),color-mix(in srgb,var(--c) 45%,#0d0a07) calc(100% - 4px),var(--c) calc(100% - 4px));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--c) 50%,transparent)}
 @media (prefers-reduced-motion:reduce){#meterPanel .mstage .mrow,#meterPanel .mfill{transition:none}}
