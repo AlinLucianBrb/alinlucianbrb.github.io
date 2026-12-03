@@ -236,15 +236,14 @@ select{font:inherit;background:#101813;color:var(--text);border:2px solid var(--
 #menuConfirm .q{font-weight:600;padding:0 4px}
 button.danger{border-color:#e5645a;color:#ffb4a8}
 #heroPanel{top:58px;right:10px;width:clamp(230px,21vw,290px);max-height:calc(68% - 70px);overflow:auto;padding:8px 10px}
-#meterPanel{right:10px;bottom:10px;width:var(--meterW);max-height:30%;overflow:auto;padding:8px 10px}
+#meterPanel{right:10px;bottom:10px;width:var(--meterW);padding:4px 6px 6px}
 .ph{background:none;border:none;padding:0;color:var(--text);font-weight:700;width:100%;display:flex;justify-content:space-between;cursor:pointer}
 .ph::after{content:'▾';color:var(--muted)}
 .ph[aria-expanded=false]::after{content:'▸'}
-#meter{margin-top:6px}
 #hudCam{left:10px;bottom:10px;display:flex;flex-direction:column;gap:4px}
 #hudCam button{min-width:40px;padding:.3em .4em;background:rgba(16,24,20,.9)}
 /* The bar is centred in the space between the camera buttons and the damage meter, so it never covers either. */
-.hud-layer{--meterW:clamp(200px,17vw,250px)}
+.hud-layer{--meterW:clamp(280px,22vw,350px)}
 #hudBottom{left:62px;right:calc(var(--meterW) + 20px);margin-inline:auto;width:fit-content;max-width:calc(100% - var(--meterW) - 82px);bottom:10px;display:flex;gap:10px;align-items:stretch;padding:8px}
 .goldbox{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:76px;padding:0 10px 0 4px;border-right:1px solid var(--line)}
 .goldbox b{color:var(--accent);font-size:1.45em;font-variant-numeric:tabular-nums}
@@ -305,11 +304,6 @@ button.danger{border-color:#e5645a;color:#ffb4a8}
 .choose small,.aff{display:block;color:var(--muted)}
 .choose .rar{font-weight:700}
 .pickbar{display:flex;gap:12px;align-items:center}
-.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:2px;align-items:center;padding:2px 0;font-size:.9em}
-.mrow > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mrow .mbar{grid-column:1 / -1;grid-row:2}   /* name and numbers on one line, the bar under them */
-.mbar{height:8px;background:#101813;border-radius:4px;overflow:hidden}
-.mbar i{display:block;height:100%;width:0}
 .srow{display:flex;justify-content:space-between;gap:8px;font-size:.9em;margin-top:3px}
 .buff{font-size:.8em;padding-left:10px}
 .acts{display:flex;gap:6px;margin-top:8px}
@@ -327,7 +321,7 @@ button.danger{border-color:#e5645a;color:#ffb4a8}
   .herocard{min-width:60px;font-size:.8em}
   #relics{max-width:150px;font-size:.85em}
   #heroPanel{width:min(250px,44vw)}
-  .hud-layer{--meterW:min(190px,30vw)}
+  .hud-layer{--meterW:min(240px,34vw)}
 }
 @media (max-width:640px){
   #hudTopRight button{padding:.35em .5em;font-size:.85em}
@@ -794,12 +788,11 @@ button.go::after{content:'';position:absolute;top:-10px;bottom:-10px;width:28px;
 @media (prefers-reduced-motion:reduce){#screen-menu::before,#screen-login::before,#screen-menu::after,#screen-login::after,button.go::after,.herocard .ab.ready{animation:none}button.go::after{display:none}}
 
 /* ===== Last web shapes: square slots for items and gear, plain ability and relic icons (they carry their own slot). */
-.invcell,.itemicon,.hslot,.relicchip,.mbar,.ebar,.chip{border-radius:0}
+.invcell,.itemicon,.hslot,.relicchip,.ebar,.chip{border-radius:0}
 .itemicon{background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--rc) 18%,transparent),transparent 70%)}
 .invcell{background:none}
 .hslot,.hslot.compact{border:6px solid transparent;border-image:url(assets/ui_slot.png) 5 fill / 5px stretch}
 .relicchip{border:none;border-image:url(assets/ui_slot.png) 5 fill / 5px stretch;padding:2px 8px}
-.mbar{border:3px solid transparent;border-image:url(assets/ui_bar.png) 4 fill / 4px stretch;height:12px;box-sizing:border-box}
 .herocard .ab,.herocard .ab img{border-radius:0;background:none;box-shadow:none}
 .herocard .ab::after{display:none}
 .herocard .ab.ready{border-radius:2px}
@@ -913,7 +906,7 @@ button:not(.danger):not(.relic):not(.on):not(.herocard):not(.linkbtn):not(.choos
 body{font-size:calc(clamp(13px,1.7vh,16px) * var(--ts))}
 button:not(.herocard):not(.choose):not(.hcard):not(.lvl):not(.iconbtn):not(.linkbtn):not(.evochoice):not(.ph):not(.invcell):not(.evoup){font-size:calc(18px * var(--ts));line-height:calc(20px * var(--ts))}
 h3,.hbody h3{font-size:calc(18px * var(--ts));line-height:calc(22px * var(--ts))}
-small,.muted,.hdesc,.buff,.pbtxt,.relicchip,.aff,.choose small,.tlhint,.slottxt small,.herocard .cost,.interest,.mrow,.srow{font-size:max(calc(12px * var(--ts)),.85em)}
+small,.muted,.hdesc,.buff,.pbtxt,.relicchip,.aff,.choose small,.tlhint,.slottxt small,.herocard .cost,.interest,.srow{font-size:max(calc(12px * var(--ts)),.85em)}
 .stat small,.goldbox small,.herocard .key,.choose .pickkey{font-size:max(calc(12px * var(--ts)),.7em)}
 #inspect .pbar .pbtxt,#inspect .pst,#inspect .tally,.attr{font-size:calc(13px * var(--ts))}
 .herocard .nm small{font-size:calc(12px * var(--ts));line-height:1}
@@ -1025,7 +1018,6 @@ body.rarmarks .relicchip[data-rar]::before{content:attr(data-rar);font:12px/1 va
 #hudBottom button.bossbtn small{font:calc(12px * var(--ts))/1 var(--pixel);color:#ffd0c4}
 /* small buttons big enough to hit */
 #inspect .pclose{min-width:28px;min-height:28px;display:inline-grid;place-items:center;font-size:18px}
-#meterToggle{min-height:28px;align-items:center}
 /* the talent tree: bigger names, brighter nodes */
 .tbranch{font-size:36px;fill:#cfc4ad}
 .tnode circle{fill:#2a4378;stroke:#6f9a82}
@@ -1432,6 +1424,55 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 :is(#screen-login,#screen-levels,#screen-lobby,#screen-heroes,#screen-inventory,#screen-leaderboard,#screen-achievements,#screen-settings,#screen-talents,#screen-relics) .actitlebtn{align-items:flex-end;min-width:0}
 :is(#screen-login,#screen-levels,#screen-lobby,#screen-heroes,#screen-inventory,#screen-leaderboard,#screen-achievements,#screen-settings,#screen-talents,#screen-relics) .actitlebtn small{font-family:var(--pixel);font-size:9px;color:#d8ccb4}
 :is(#screen-login,#screen-levels,#screen-lobby,#screen-heroes,#screen-inventory,#screen-leaderboard,#screen-achievements,#screen-settings,#screen-talents,#screen-relics) .actitlebtn b{color:#ffd866}
+/* ===== The damage meter (js/game/meter-ui.js), laid out like a raid meter: full-height bars in the hero's colour with its face,
+   rank, name and numbers on the bar; the bars grow and the rows slide to their new place. The header is a strip of tabs on
+   the frame's own wood: what is counted (Damage, DPS, Kills) and over what (this wave, the whole match), and the fold arrow. */
+#meterPanel{--rh:calc(26px * var(--ts));--gap:calc(2px * var(--ts));font:calc(18px * var(--ts))/1 var(--pixel)}
+#meterPanel .mhead{display:flex;align-items:stretch;gap:4px;margin:0 0 5px;padding-bottom:4px;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--zc) 70%,#8f6a3a) 15%,color-mix(in srgb,var(--zc) 70%,#8f6a3a) 85%,transparent) bottom/100% 2px no-repeat}
+#meterPanel .mtabs{display:flex;gap:2px}
+#meterPanel .mseg{margin-left:auto}
+#meterPanel .mseg button.mtab{color:#e8c47a}
+#meterPanel .mseg button.mtab::before{content:'⟳ ';color:#ab9f8a}
+#meterPanel button.mtab,#meterPanel button.mfold{all:unset;box-sizing:border-box;cursor:pointer;font:calc(18px * var(--ts))/1 var(--pixel);
+  padding:calc(4px * var(--ts)) calc(5px * var(--ts)) calc(3px * var(--ts));color:#ab9f8a;text-shadow:0 1px 0 #000;white-space:nowrap}
+#meterPanel button.mtab:hover,#meterPanel button.mfold:hover{color:#f3e6c8}
+#meterPanel button.mtab.on{color:color-mix(in srgb,var(--zc) 45%,#fff3d6);
+  background:linear-gradient(180deg,transparent 60%,color-mix(in srgb,var(--zc) 22%,transparent));box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--zc) 80%,#ffe08a)}
+#meterPanel button.mfold{padding-inline:4px;min-width:calc(22px * var(--ts));text-align:center}
+#meterPanel button.mfold::after{content:'▾'}
+#meterPanel button.mfold[aria-expanded=false]::after{content:'▸'}
+#meterPanel.folded .mhead{margin:0;background:none}
+#meterPanel .mempty{margin:6px 4px;color:#ab9f8a;font:inherit}
+/* the rows: slots of --rh, each row slides to its slot (--k) */
+#meterPanel .mstage{position:relative;height:calc(var(--n,0) * (var(--rh) + var(--gap)))}
+#meterPanel .mstage .mrow{position:absolute;left:0;right:0;top:0;transform:translateY(calc(var(--k,0) * (var(--rh) + var(--gap))));transition:transform .35s ease-out}
+#meterPanel .mrow{display:flex;height:var(--rh);cursor:pointer;--c:#c7ced6}
+#meterPanel .minfo .mrow{margin-bottom:var(--gap)}
+#meterPanel .mrow[hidden]{display:none}
+/* the face: the top of the hero's portrait, a dark square tinted by its colour */
+#meterPanel .mico{flex:none;position:relative;width:var(--rh);height:var(--rh);overflow:hidden;margin-right:2px;
+  background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c) 40%,#1a140e),#0d0a07);box-shadow:inset 0 0 0 1px rgba(0,0,0,.8),inset 0 0 0 2px color-mix(in srgb,var(--c) 45%,#3a2a18)}
+#meterPanel .mico img{--sc:calc(26 * var(--ts) / 32);position:absolute;top:0;width:calc(var(--z) * var(--sc) * 1px);height:auto;max-width:none;image-rendering:pixelated;
+  left:calc(var(--rh) / 2 - var(--f) * var(--sc) * 1px)}
+#meterPanel .mico.flip img{transform:scaleX(-1)}
+#meterPanel .part .mico,#meterPanel .part .mrk,#meterPanel .hero .mrk{display:none}   /* no rank numbers: the order says it */
+#meterPanel .part{height:calc(var(--rh) * .8)}
+/* the bar: a track, the fill (scaled from the left), and the text on top */
+#meterPanel .mbx{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:5px;padding:0 6px 0 5px;overflow:hidden;background:rgba(6,5,3,.55);box-shadow:inset 0 0 0 1px rgba(0,0,0,.6)}
+#meterPanel .mfill{position:absolute;left:0;top:0;bottom:0;width:0;transition:width .35s linear}
+#meterPanel .mbx > :not(.mfill){position:relative;white-space:nowrap;color:#fff6e2;text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000}
+#meterPanel .mrk{flex:none;min-width:.9em;color:#f3e6c8;font-weight:400}
+#meterPanel .mnm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#meterPanel .mv{flex:none;text-align:right}
+#meterPanel .mv small{font:inherit;color:#d8cbb0;margin-left:4px}
+#meterPanel .mrow:hover .mbx{box-shadow:inset 0 0 0 1px rgba(255,236,190,.55)}
+#meterPanel .msub{margin:6px 2px 3px;color:#ab9f8a;font:calc(18px * var(--ts))/1 var(--pixel)}
+#meterPanel .mstats{margin:6px 2px 0;color:#d8cbb0;font:calc(18px * var(--ts))/1.1 var(--pixel);white-space:normal}
+#meterPanel .back .mrk{color:#ffe08a}
+/* the bar ("ember"): dark glass tinted by the colour, with a bright leading edge */
+#meterPanel .mbx > .mfill{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 18%,#0d0a07),color-mix(in srgb,var(--c) 45%,#0d0a07) calc(100% - 4px),var(--c) calc(100% - 4px));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--c) 50%,transparent)}
+@media (prefers-reduced-motion:reduce){#meterPanel .mstage .mrow,#meterPanel .mfill{transition:none}}
 </style>
 </head>
 <body>
@@ -1634,7 +1675,7 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
     </div>
     <div id="heroPanel" class="glass" hidden><div id="inspect"></div></div>
     <!-- Bottom right: the damage meter. -->
-    <div id="meterPanel" class="glass"><button class="ph" id="meterToggle" aria-expanded="true">Damage meter</button><div id="meter"></div></div>
+    <div id="meterPanel" class="glass"><div id="meter"></div></div>
     <div id="hudCam">
       <button id="camIn" aria-label="Zoom in" title="Zoom in (+)">+</button>
       <button id="camOut" aria-label="Zoom out" title="Zoom out (−)">−</button>

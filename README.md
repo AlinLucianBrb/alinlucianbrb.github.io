@@ -48,7 +48,8 @@ js/game/                   the browser shell around the engine
   game.js                  input -> commands, the loop, background play
   render.js                canvas drawing: the painted board, sprites, effects (shapes while the art loads)
   sprites.js               loads the pixel art from assets/; the list of every sprite the game uses
-  ui.js                    HUD, damage meter, hero panel, relic picker
+  ui.js                    HUD, hero panel, relic picker
+  meter-ui.js              the damage meter (raid-meter style); meter-rows.js turns its numbers into rows (no DOM)
   kit-art.js               how the newer heroes' things look: auras, minions, totems, their projectiles and zones
   saved-run.js             keeps the run on this browser, so a refresh does not lose it
   replay-file.js           Save replay: downloads a finished match as a file (for tools/replay.mjs)
@@ -71,7 +72,8 @@ tools/balance/             the full balance report (experiments, analysis, HTML 
                            and the difficulty check per level: npm run balance:tune
 tools/build-sql.mjs        builds the two SQL files from sql/ and js/content: npm run sql
 tools/maps.mjs             designs the preset maps (js/content/maps.js): npm run maps
-tools/evo-check.mjs        browser check of evolved forms in a match (Playwright); capture-attack.mjs records an attack
+tools/evo-check.mjs        browser check of evolved forms in a match (Playwright); capture-attack.mjs records an attack;
+                           meter-check.mjs screenshots the damage meter in a match
 tools/rules-sql.mjs        writes the database's rule_* functions from js/content/rules.js (used by build-sql)
 sql/                       the database, in parts (tables, functions, permissions); edit these, not the built files
 .github/workflows/test.yml runs the tests on GitHub on every push
@@ -130,7 +132,7 @@ A solo run is kept on this browser every few seconds and when the page is hidden
 - The leaderboard shows levels cleared, then the furthest wave on the level a player is working on, with a tab for solo and one for each co-op size.
 
 ## Game screen and controls
-The map fills the window and the HUD floats on top: level, wave and lives in the top middle; your relics down the left; Menu top right, with the selected hero's details under it; the damage meter bottom right (click its title to fold it); gold, the hero cards, Relic, Start wave (its right-hand AUTO part toggles Auto-start) and speed at the bottom. Hover any hero card or button for a tooltip.
+The map fills the window and the HUD floats on top: level, wave and lives in the top middle; your relics down the left; Menu top right, with the selected hero's details under it; the damage meter bottom right (tabs for damage, DPS and kills over the wave or the match, a click on a hero for its breakdown, the arrow folds it); gold, the hero cards, Relic, Start wave (its right-hand AUTO part toggles Auto-start) and speed at the bottom. Hover any hero card or button for a tooltip.
 
 - **Hero cards are indicators.** Each shows the hero's portrait, name and level, and its two abilities as icons, like an action bar: the basic attack darkens and clears clockwise as its cooldown runs (with the seconds left on longer cooldowns), and the ultimate clears as the energy bar fills and glows gold when it is ready. Cards stay after a hero is fully evolved and show the evolved form's icons. The icons are dim until the hero is on the map. Hover a card for the hero's description, its tags (the ones relics, talents and items refer to, like Melee, Projectile, Spell, Physical, Fire), its damage type and the ailments its hits can inflict, and its ultimate; hover an icon for that ability. The map no longer shows a level badge or energy bar on heroes.
 - **Keep playing while choosing:** a box in the relic picker. Off by default, the match waits while you choose; on, it carries on behind the picker (which turns see-through) while other actions still wait for your choice. The setting is remembered on this browser for later matches (it is a command in the run log, so replays play the same way).
@@ -246,6 +248,24 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## A damage meter like a raid meter (Dec 3, v0.100.0)
+Alin wanted the meter at the polish of WoW's Details!, in the game's own pixel style (`js/game/meter-ui.js`, `meter-rows.js`).
+- **Rows:** each hero's face (the top of its portrait or form still), name and numbers (no rank number: the order says it) sit on a full-height bar in its
+  colour (co-op: the player's colour). Alin picked the "ember" look of three: dark glass tinted by the colour, with a bright
+  edge at the end of the bar (the others were a flat enamel bar and dyed leather). The bars are measured against the top hero, so the leader's bar is always full; they
+  grow smoothly, and when the order changes the rows slide to their new place.
+- **Header:** tabs for what is counted (**Damage**, **DPS**, **Kills**) and one button for over what (**Match**, or
+  **Wave N**: the wave being played, or the one just played between waves). The choice is kept on this browser. The arrow
+  folds the meter.
+- **Breakdown:** click a hero for its damage by source (basic attacks, ultimate, minions and totems, ailments, zones and
+  effects) and by damage type, each as a bar, plus hits, crit rate, biggest hit and kills. Click its title to go back. Hovering a
+  row still gives the short version.
+- The meter is wider (280-350 px), has no scroll bar, and uses the pixel font at its crisp 18 px.
+- Engine: `js/engine/meter.js` keeps a second set of numbers for the current wave, and counts kills and the biggest hit per row
+  (still no DOM or clock). Not a rule change: ENGINE_VERSION stays 58, replays play the same. SQL unchanged.
+- `tools/meter-check.mjs` plays a match and screenshots the meter and a breakdown; with a frame count it also films the meter
+  while it switches tabs and opens a breakdown (for a GIF).
 
 ## Enemy health for an 80% win rate; Melting pot +1% a relic (Dec 3, v0.99.3)
 

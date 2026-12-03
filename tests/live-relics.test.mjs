@@ -59,3 +59,37 @@ test('the damage meter splits each hero\'s damage by source and type, and counts
   assert.ok(Math.abs(bySource - m.totals[i]) < 1e-6 && Math.abs(byType - m.totals[i]) < 1e-6, 'every bit filed once');
   assert.ok(d.by.basic > 0 && d.hits > 0 && d.crits <= d.hits);
 });
+
+test('the meter keeps the current wave apart from the whole match, with kills and the biggest hit', () => {
+  const { w } = setup([]);
+  for (let n = 0; n < 2; n++) {
+    apply(w, { type: 'wave' });
+    for (let i = 0; i < 60 * 60 && w.phase === 'wave'; i++) step(w);
+  }
+  const m = w.meter, s = m.wave;
+  assert.equal(s.n, w.wave, 'the segment knows its wave');
+  assert.ok(s.time > 0 && s.time < m.time, 'the wave segment counts only this wave');
+  assert.ok(s.sum() > 0 && s.sum() < m.sum());
+  const kills = m.detail.reduce((a, d) => a + d.kills, 0);
+  assert.equal(kills, w.heroes.reduce((a, h) => a + h.kills, 0), 'kills per row add up to the heroes\' kills');
+  const i = m.totals.findIndex(x => x > 0);
+  assert.ok(m.detail[i].top > 0 && m.detail[i].top <= m.totals[i]);
+});
+
+test('the meter rows: best first, bars against the top row, damage / DPS / kills; the breakdown adds up', async () => {
+  const { meterRows, meterBreakdown, short } = await import('../js/game/meter-rows.js');
+  const { w } = setup([]);
+  apply(w, { type: 'wave' });
+  for (let i = 0; i < 60 * 40 && w.phase === 'wave'; i++) step(w);
+  for (const mode of ['damage', 'dps', 'kills']) {
+    const rows = meterRows(w.meter, mode);
+    assert.ok(rows.length > 0, mode);
+    assert.equal(rows[0].bar, 1);
+    for (let k = 1; k < rows.length; k++) assert.ok(rows[k].value <= rows[k - 1].value && rows[k].bar <= 1);
+  }
+  const i = meterRows(w.meter, 'damage')[0].i, b = meterBreakdown(w.meter, i);
+  assert.ok(Math.abs(b.sources.reduce((a, x) => a + x.value, 0) - b.total) < 1e-6);
+  assert.equal(b.sources[0].bar, 1);
+  assert.match(b.stats, /hits/);
+  assert.deepEqual([short(950), short(9512), short(123456), short(1234567)], ['950', '9,512', '123.5K', '1.23M']);
+});

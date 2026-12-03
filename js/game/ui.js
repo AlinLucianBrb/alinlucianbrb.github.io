@@ -27,7 +27,7 @@ import { MATCH_EFFECTS } from '../content/match-effects.js';
 import { PREVIEWS } from '../content/previews.js';
 import { PLAYER_COLORS } from './render.js';
 import { relicLive } from './live-relics.js';
-import { METER_SOURCES } from '../engine/meter.js';
+import { setupMeter, renderMeterUI } from './meter-ui.js';
 
 const $ = id => document.getElementById(id);
 const setText = (el, v) => { v = String(v); if (el._v !== v) { el._v = v; el.textContent = v; } };
@@ -35,9 +35,9 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const f = x => +x.toFixed(2);
 const num = x => Math.round(x).toLocaleString();
 const cap = s => s[0].toUpperCase() + s.slice(1);
-const btns = [], rows = [];
+const btns = [];
 export const heroButton = i => btns[i];
-let meterEmpty, cb = {}, banishBtns = [];
+let cb = {}, banishBtns = [];
 
 /* Tags in words, for tooltips: relics, talents and items that name a tag work on heroes that have it. */
 const TAG_LABEL = { attack: 'Attack', trap: 'Trap', melee: 'Melee', range: 'Ranged', projectile: 'Projectile', spell: 'Spell', arcane: 'Arcane', thrown: 'Thrown',
@@ -127,19 +127,7 @@ export function initUI(callbacks) {
   bindTip($('spd'), () => ({ title: 'Game speed', lines: (cb.maxSpeed ? cb.maxSpeed() : 1) > 1 ? ['Switch between ' + (cb.maxSpeed() > 2 ? '1x, 2x and 3x' : 'normal (1x) and double (2x)') + ' speed.']
     : ['Normal speed (1x).', { text: '2x unlocks in Act ' + UNLOCKS.speed2.act + '.', color: '#ab9f8a' }] }));
   bindTip($('menuBtn'), () => ({ title: 'Menu', lines: ['Pauses the game and asks before quitting the match. Key: P to pause, Esc to resume.'] }));
-  $('meterToggle').onclick = () => {
-    const open = $('meterToggle').getAttribute?.('aria-expanded') !== 'false';
-    $('meterToggle').setAttribute('aria-expanded', String(!open)); $('meter').hidden = open;
-    cb.onLayoutChange && cb.onLayoutChange();
-  };
-  const m = $('meter'); m.textContent = '';
-  meterEmpty = el('p', 'muted', ''); m.append(meterEmpty);
-  for (let k = 0; k < HEROES.length * COOP.maxPlayers; k++) {
-    const root = el('div', 'mrow'), name = el('span'), bar = el('span', 'mbar'), fill = el('i'), val = el('span', '', '0');
-    root.hidden = true; bar.append(fill); root.append(name, bar, val); m.append(root);
-    const row = { root, name, fill, val, type: -1 }; rows.push(row);
-    bindTip(root, () => meterTip(meterG, row.type));   /* the breakdown, like a raid meter's */
-  }
+  setupMeter({ onLayoutChange: () => cb.onLayoutChange && cb.onLayoutChange(), maxRows: HEROES.length * COOP.maxPlayers, playerColors: PLAYER_COLORS });   /* meter-ui.js */
   $('reroll').onclick = () => cb.onReroll();
 }
 
@@ -283,43 +271,8 @@ export function setLineup(g) {
   HEROES.forEach((d, i) => { const pos = g.lineup.indexOf(d.id), b = btns[i]; b._inLineup = pos >= 0; b.hidden = b._wrap.hidden = pos < 0; b._up.hidden = true; b._wrap.style.order = String(Math.max(0, pos)); if (pos >= 0) setText(b._key, pos + 1); });
 }
 
-/* The meter's tooltip for one row: damage, damage per second and share, then by source, by damage type, hits and crits. */
-const METER_LABEL = { basic: 'Basic attacks', ultimate: 'Ultimate', minion: 'Minions and totems', ailment: 'Ailments (burn, poison...)', other: 'Zones and effects' };
-let meterG = null;
-function meterTip(g, type) {
-  if (!g || type < 0) return { title: 'Damage meter', lines: [] };
-  const d = HEROES[type % HEROES.length], who = (type / HEROES.length) | 0, total = g.meter.totals[type], det = g.meter.detail[type], sum = g.meter.sum() || 1;
-  const unit = g.heroes.find(h => !h.echoOf && h.type === type % HEROES.length && (h.owner || 0) === who), share = x => Math.round(x / (total || 1) * 100) + '%';
-  const dps = g.meter.time > 0 ? total / g.meter.time : 0;
-  return { title: (unit ? unit.def.name : d.name) + (coop ? ' · ' + coop.names[who] : ''), color: unit ? unit.def.color : d.color, lines: [
-    num(total) + ' damage · ' + Math.round(total / sum * 100) + '% of the team',
-    num(Math.round(dps)) + ' damage per second of waves' + (unit ? ' · ' + unit.kills + ' kills' : ''),
-    ...METER_SOURCES.filter(k => det.by[k] > 0).sort((a, b) => det.by[b] - det.by[a]).map(k => ({ text: METER_LABEL[k] + ': ' + num(det.by[k]) + ' (' + share(det.by[k]) + ')', color: '#f2b84b' })),
-    ...Object.entries(det.types).sort((a, b) => b[1] - a[1]).map(([t, v]) => ({ text: (DAMAGE_LABEL[t] || t) + ': ' + share(v), color: '#ab9f8a' })),
-    ...(det.hits ? [{ text: det.hits.toLocaleString() + ' hits, ' + Math.round(det.crits / det.hits * 100) + '% crits', color: '#ab9f8a' }] : [])] };
-}
-export function renderMeter(g) {
-  meterG = g;
-  /* Only heroes that have dealt damage appear, sorted by damage. */
-  const totals = g.meter.totals, sum = g.meter.sum(), order = [];
-  for (let i = 0; i < totals.length; i++) if (totals[i] > 0) order.push(i);
-  order.sort((a, b) => totals[b] - totals[a]);
-  meterEmpty.hidden = order.length > 0;
-  rows.forEach((r, idx) => {
-    const type = order[idx];
-    if (type === undefined) { if (!r.root.hidden) r.root.hidden = true; return; }
-    if (r.root.hidden) r.root.hidden = false;
-    const d = HEROES[type % HEROES.length], who = (type / HEROES.length) | 0;   /* co-op: whose hero it is, in their colour */
-    const unit = g.heroes.find(h => !h.echoOf && h.type === type % HEROES.length && (h.owner || 0) === who), nm = (unit ? unit.def.name : d.name) + (coop ? ' · ' + coop.names[who] : '');
-    if (r.type !== type || r.nm !== nm) {   /* an evolved hero shows its form's name */
-      r.type = type; r.nm = nm; r.name.textContent = nm; r.name.style.color = d.color;
-      r.fill.style.background = coop ? PLAYER_COLORS[who] : d.color;
-    }
-    r.fill.style.width = (totals[type] / sum * 100) + '%';
-    const dps = g.meter.time > 0 ? totals[type] / g.meter.time : 0;
-    setText(r.val, num(totals[type]) + ' · ' + num(Math.round(dps)) + '/s · ' + Math.round(totals[type] / sum * 100) + '%');
-  });
-}
+/* The damage meter (js/game/meter-ui.js). */
+export function renderMeter(g) { renderMeterUI(g, coop); }
 
 /* Where a non-relic modifier comes from: ri -1 talent, -2 item, -3 evolution. */
 const SOURCE = { '-1': 'Talent', '-2': 'Item', '-3': 'Evolution', '-4': 'Level', '-5': 'Buff', '-6': 'Effect' };

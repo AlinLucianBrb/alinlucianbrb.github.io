@@ -300,7 +300,7 @@ export function step(w) {
   updateMap(w, STEP);
   updateAbilities(w, STEP);
   updateEnemies(w, STEP);
-  if (w.phase === 'wave') { w.waveT = (w.waveT || 0) + STEP; w.meter.time += STEP; }   /* the meter's damage per second */
+  if (w.phase === 'wave') { w.waveT = (w.waveT || 0) + STEP; w.meter.addTime(STEP); }   /* the meter's damage per second */
   for (const h of w.heroes) {
     tickBuffs(w, h, STEP);
     if (h.s.focus > 0 || h.near) trackFocus(w, h, STEP);   /* Relentless */
