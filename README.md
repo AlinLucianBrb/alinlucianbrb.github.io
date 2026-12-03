@@ -250,6 +250,24 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The last old pieces in the new style (Dec 3, v0.101.1)
+- **Relic book:** no framed boxes; each relic stands on a soft shade washed with its kind's colour, its icon glowing, the
+  name in outlined pixel text; it lifts on hover. The hero and damage filters are pictures that glow when chosen; Prev,
+  Next and the sorting are gold words (the chosen sort underlined).
+- **Settings:** the keys under "Keys in a match" are white words, like the match's Keys; the setting names in the pixel font.
+- **Inventory:** Sort, Slot and Rarity are gold words with a small arrow instead of plain boxes; the labels and the
+  disenchant line in the pixel font.
+- **Hero page gear:** no slot boxes; each slot is its icon and name on a soft shade, a gold edge and gold "Empty" on hover.
+  "none" is gone (Empty already says it).
+- **In the match:** the shop's tiles and gamble are icons on a glow in their colour with the price under them (no gold
+  plates); **Paused** is a big gold word; the gamble result sits on a soft shade with a big title; the boss button is its
+  icon on a red glow with what it pays; the hero cards lose their plate edge (colour strip and selection glow kept), and
+  "Evolve · 500" above them is a gold word.
+- **Evolution choices:** no card boxes; the evolved hero's picture fades into the dark, the name big beside it; the whole
+  choice lifts on hover. No "Key 1" labels.
+- **Tooltips** everywhere: a dark shade with soft edges instead of the slate frame.
+- No SQL or rules change.
+
 ## The match in the main menu's style (Dec 3, v0.101.0)
 - The match screen now follows the main menu: no wooden, leather or iron frames and no gold plates around the HUD.
   Outlined pixel words and icons stand on soft shadows that come in from the edges of the screen: along the top, in

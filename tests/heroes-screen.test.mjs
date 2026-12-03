@@ -72,7 +72,7 @@ test('Information: five gear slots, one line each; clicking a slot lists the ite
   assert.deepEqual(byId.hrBody.children[0].children.slice(1).map(b => b.children[1].children[0]._text), ['Helm', 'Body armour', 'Legs', 'Boots', 'Trinket']);
   assert.equal(chooser(), undefined, 'no chooser until a slot is clicked');
   assert.ok(texts(slotBox('helm')).includes('2 free'));
-  assert.ok(texts(slotBox('body')).includes('none'));
+  assert.ok(texts(slotBox('body')).includes('Empty') && !texts(slotBox('body')).includes('none'), 'an empty slot says Empty once');
   assert.equal(iconBtns(open('helm')).length, 2, 'two helms to choose from');
   iconBtns(chooser())[0].onclick();                       /* the Rare helm comes first */
   assert.deepEqual(state.profile.equipment, { warrior: { helm: 'i2' } });

@@ -153,7 +153,7 @@ function renderInfo(box, h) {
     if (row) b.append(itemIcon(row)); else b.append(el('span', 'itemicon emptyslot'));
     const txt = el('span', 'slottxt'), name = el('span', 'itemname' + (row ? '' : ' empty'), row ? itemName(row) : 'Empty');
     if (row) name.style.color = itemColor(row);
-    txt.append(el('small', 'muted', SLOT_LABEL[slot]), name, el('small', 'muted', free.length ? free.length + ' free' : row ? '' : 'none'));
+    txt.append(el('small', 'muted', SLOT_LABEL[slot]), name, el('small', 'muted', free.length ? free.length + ' free' : ''));
     b.append(txt);
     if (row) { const sk = el('span', 'slotgems'); for (const g of gemsIn(row.id)) sk.append(g ? gemBadge(g, 'tiny') : el('span', 'gemicon tiny empty')); b.append(sk); }
     if (row) bindTip(b, () => { const t = itemTip(row); t.lines.push({ text: 'Click to change or remove', color: '#f2b84b' }); return t; });
