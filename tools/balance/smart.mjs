@@ -43,6 +43,7 @@ import { apply, relicPool } from '../../js/engine/commands.js';
 import { affected } from '../../js/engine/stats.js';
 import { isBossWave, waveCount } from '../../js/engine/enemies.js';
 import { relicPrice, tierOdds } from '../../js/content/match-relics.js';
+import { MATCH_EFFECTS } from '../../js/content/match-effects.js';
 
 /* Dec 2: every look ahead a quarter as long as before (seconds 60, summon 120, form 150, boss 420...), Alin's choice for
    quicker balance tests: the benchmark ran 2.8 times faster and scored about 2 points lower (-3.4 and -0.4 on the two seed
@@ -150,7 +151,7 @@ export function effectValue(w, id, p = w.players[0]) {
     case 'bloodmoney': return -2;
     case 'finetaste': return 2;
     case 'hoarder': return Math.min(8, 2 * (w.maxWave - w.wave) / 10) - 2;
-    case 'meltingpot': return 6 * n - 12;
+    case 'meltingpot': return 100 * MATCH_EFFECTS.meltingpot.perRelic * n - 12;   /* 6n - 12 at the old +6% */
     default: return 0;
   }
 }

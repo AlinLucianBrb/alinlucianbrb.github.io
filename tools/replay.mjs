@@ -16,7 +16,7 @@ import { apply } from '../js/engine/commands.js';
 import { logSetup } from '../js/engine/replay.js';
 import { HEROES, T, nextStep, stageDef } from '../js/content/data.js';
 import { heroStats } from '../js/engine/stats.js';
-import { spotsFor, swapPair, offerValue, legendaryValue, lookAhead, bestForm } from './balance/smart.mjs';
+import { spotsFor, swapPair, offerValue, legendaryValue, lookAhead, bestForm, noteStart } from './balance/smart.mjs';
 
 
 const offerName = o => (o.relic ? o.relic.name : o.id);
@@ -27,6 +27,7 @@ const pathCovered = (w, cx, cy, range) => w.path.filter(([x, y]) => ((x - cx) * 
 export function walk(log, notes = () => {}, { maxTicks = 10000000 } = {}) {
   if (log.ver !== ENGINE_VERSION) throw new Error('This replay was recorded with engine version ' + log.ver + ' (game ' + (log.game || '?') + '); this is engine version ' + ENGINE_VERSION + ', so it would not play back the same.');
   const w = createWorld({ ...logSetup(log), record: true })   /* recording: the look ahead copies the match */, cmds = log.commands; let i = 0;
+  noteStart(w);   /* the lives it started with, as the bot notes them (livesLost: Reinforced gate, Glass cannon, Last stand) */
   for (;;) {
     while (i < cmds.length && cmds[i].t <= w.tick) {
       const c = cmds[i++]; notes(w, c);

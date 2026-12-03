@@ -332,20 +332,33 @@ const TUNED = [
   { hpMult: 2.1, growth: 1.0992 },
   { hpMult: 2.5, growth: 1.0869 }
 ];
+/* Dec 3 (v0.99.3): every level's enemy health times this, measured with the balance bot so the average bot (Rare gear from
+   the previous zone, the player level of someone who beat every earlier level once, 14 paper teams) wins 80% of the time
+   (Alin's target): before it every level was won 100% of the time. Each number is about +-10% (14 teams); the differences
+   between levels of an act are partly their maps. Acts 4 and 5 are higher because of the match-effect votes and the shop.
+   The curve above still sets each wave's growth; Endless follows the last level. */
+export const LEVEL_HP = [
+  1, 4.14, 4.53, 2.86, 2.29,   /* 1-1 as it was: a new player has no gear and is level 1 (bot.test.mjs guards it) */
+  2.56, 2.48, 2.56, 1.96, 1.85,
+  2.86, 3.07, 2.56, 2.56, 2.17,
+  6.4, 5.66, 6.43, 4, 5.41,
+  6.62, 3.14, 3.18, 4, 4
+];
 export const LEVEL_WAVES = { first: 15, step: 10, max: 55 };
 export const LATER = { lastWave: 1.125, firstWave: 1.04 };
 const wavesOf = n => Math.min(LEVEL_WAVES.max, LEVEL_WAVES.first + LEVEL_WAVES.step * (n - 1));
 export const STAGES = (() => {
-  const out = [];
+  const out = [], base = [];
   for (let n = 1; n <= LEVELS; n++) {
     const waves = wavesOf(n), z = zoneOf(n);
     let hp;
     if (n <= TUNED.length) hp = TUNED[n - 1];
     else {
-      const prev = out[n - 2], last = prev.hpMult * Math.pow(prev.growth, prev.waves - 1) * LATER.lastWave, hpMult = +(prev.hpMult * LATER.firstWave).toFixed(3);
+      const prev = base[n - 2], last = prev.hpMult * Math.pow(prev.growth, prev.waves - 1) * LATER.lastWave, hpMult = +(prev.hpMult * LATER.firstWave).toFixed(3);
       hp = { hpMult, growth: +Math.pow(last / hpMult, 1 / (waves - 1)).toFixed(4) };
     }
-    out.push({ n, zone: z.n, code: levelCode(n), name: z.name, waves, ...hp });
+    base.push({ waves, ...hp });
+    out.push({ n, zone: z.n, code: levelCode(n), name: z.name, waves, ...hp, hpMult: +(hp.hpMult * (LEVEL_HP[n - 1] || 1)).toFixed(3) });
   }
   return out;
 })();

@@ -247,6 +247,24 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Enemy health for an 80% win rate; Melting pot +1% a relic (Dec 3, v0.99.3)
+
+Alin's difficulty target is now one number: the average bot wins 80% of the time on every level (the old 40/60/80% for
+weak, average and strong did not fit, since the bots are not built as players of those skills). Before this the average
+and the strong bot won 100% of the time on every level, 1-1 to 5-5.
+- Melting pot: +1% damage for every relic (6% before). By the end of a level the bot holds about 53 relics, so it was +320%
+  damage, and with Glass cannon and Adrenaline it made acts 4 and 5 need 10 to 18 times the health (4-1 at 10 times the
+  health: 14 of 14 wins with the votes, 1 of 14 without).
+- `LEVEL_HP` (data.js): every level's enemy health times a measured factor, about 2 to 4.5 in acts 1 to 3 and 3 to 6.6
+  in acts 4 and 5 (the votes and the shop). Found by playing 14 paper teams per level with the average bot (Rare gear from
+  the previous zone) at more and more health until it won 80%. 1-1 stays as it was: a new player is level 1 with no gear.
+- Check at the new health: the average bot wins 80% on average over 1-2 to 5-5 (each level 64% to 93% on 14 games).
+- The skill test (`tools/balance/skill.mjs`) plays the average and the strong bot only, aims at 80% for the average one
+  (`AIM`, `SKILL_TARGET`) and shows the strong one without a target.
+- Fixed: the replay tool did not note the lives a match started with, so the bot's "lives lost" read 0 there and it
+  disagreed with itself on Reinforced gate once lives were being lost.
+- Rules changed: ENGINE_VERSION 58. No SQL change.
+
 ## Every attack aims at the enemy furthest along; all 27 forms within 30% (Dec 3, v0.99.2)
 
 The Assassin and the Toxicologist lost to crowds, not bosses: they aimed at the toughest enemy in range (the most life left)

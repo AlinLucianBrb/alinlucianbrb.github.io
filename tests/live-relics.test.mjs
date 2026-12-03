@@ -45,7 +45,7 @@ test('Hoarder counts to the relic that counts twice; Melting pot shows its bonus
   assert.equal(boonLive(g, 'hoarder').badge, '2/3');
   assert.match(boonLive(g, 'hoarder').lines[0], /next relic you take counts twice/);
   w.players[0].melted = { name: 'Rhythm', r: 0 };
-  assert.equal(boonLive(g, 'meltingpot').badge, '+12%');
+  assert.equal(boonLive(g, 'meltingpot').badge, '+2%');
   assert.match(meltText(w.players[0].melted), /took your Legendary Rhythm/);
 });
 

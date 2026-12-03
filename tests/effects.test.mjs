@@ -89,7 +89,7 @@ test('Hoarder: relics cost 20% more, and every 3rd relic taken from then on coun
   assert.deepEqual(got, [1, 1, 2, 1, 1, 2]);
 });
 
-test('Melting pot: one relic is lost (with exactly its modifiers, and the player is told which), then +6% damage for every relic you have, kept up to date', () => {
+test('Melting pot: one relic is lost (with exactly its modifiers, and the player is told which), then +1% damage for every relic you have, kept up to date', () => {
   const w = fxWorld(), p = w.players[0], h = place(w, 'warrior', ...tilesNearPath(w, 1)[0]), base = h.s.damage;
   for (const name of ['Encore', 'Bounty Board', 'Momentum', 'Lone wolf']) giveRelic(w, p, relicDef(name), 0);
   recalc(w);
@@ -98,9 +98,9 @@ test('Melting pot: one relic is lost (with exactly its modifiers, and the player
   const left = new Set(p.relics.map(r => r.name)), lost = ['Encore', 'Bounty Board', 'Momentum', 'Lone wolf'].find(n => !left.has(n));
   assert.equal(p.mods.filter(m => m.source === lost).length, 0, 'its modifiers are gone');
   assert.equal(p.melted.name, lost, 'which one');
-  assert.ok(near(h.s.damage / base, 1 + 0.06 * 3), 'the three left');
+  assert.ok(near(h.s.damage / base, 1 + 0.01 * 3), 'the three left');
   giveRelic(w, p, relicDef('Rhythm'), 0); recalc(w);
-  assert.ok(near(h.s.damage / base, 1 + 0.06 * 4), 'a new relic counts too');
+  assert.ok(near(h.s.damage / base, 1 + 0.01 * 4), 'a new relic counts too');
   assert.equal(p.mods.filter(m => m.source === 'Melting pot').length, 1, 'one bonus, updated');
 });
 

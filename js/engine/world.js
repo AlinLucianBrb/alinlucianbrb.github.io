@@ -38,7 +38,7 @@ import { cleanPaths, pathChoice, pathDef, previewMods, syncPreview, updatePrevie
 
 export const STEP = 1 / 60;          /* seconds of game time per step */
 export const REROLL_GOLD = 0.25;
-export const ENGINE_VERSION = 57;     /* bump when a rule change would make old command logs play out differently */
+export const ENGINE_VERSION = 58;     /* bump when a rule change would make old command logs play out differently */
 
 /* Checks a lineup: up to LINEUP_SIZE different, playable heroes. Returns a clean copy, or the full roster if it is empty. */
 export function cleanLineup(lineup) {
@@ -214,7 +214,7 @@ function tickBuffs(w, h, dt) {
 
 /* Recomputes cached numbers after anything that changes modifiers (relics, talents at start), for every player. */
 export function recalc(w) {
-  meltMods(w);   /* Melting pot: +6% damage a relic, as relics come and go */
+  meltMods(w);   /* Melting pot: +1% damage a relic, as relics come and go */
   for (const p of w.players) {
     const m = p.mods;
     p.gs = {

@@ -1,9 +1,10 @@
 /* The player-skill experiment: every level played by every team of three heroes (with forms that make sense on paper) at
-   three skills, each with its own gear, against a target win rate per skill. And, for each level, the enemy health that
+   two skills, each with its own gear, against a target win rate (Dec 3, Alin: one target, 80% wins for the average bot; the
+   bots are not built to match weak, average and strong players, so the 40/60/80% per skill and the weak bot were dropped). And, for each level, the enemy health that
    would bring it closest to the targets (suggested only: nothing in the game changes).
 
-   - Skills (SKILLS in tools/bot.mjs): weak (the first bot), average (the smart bot by fixed values), strong (the smart bot
-     trying its choices ahead). Targets: SKILL_TARGET.
+   - Skills (SKILLS in tools/bot.mjs): average (the smart bot by fixed values), strong (the smart bot trying its choices
+     ahead; shown, no target). Target: SKILL_TARGET (AIM is the skill the health is set for).
    - Gear: five items of the skill's rarity (SKILL_RARITY: Common, Rare, Epic), with the bonuses that fit the hero
      (gear.mjs), at the item level the previous zone drops (itemLevelAt: its last level's; the first zone: level 1-1's).
    - Player level (talent points): the same for every skill, the account level of a player who beat every earlier level
@@ -12,8 +13,8 @@
      forms whose debuffs open enemies to a teammate's damage type (the synergy ring, js/content/synergies.js), at most one
      support or semi-support, and something that hits groups.
    - Suggested health: on a sample of the teams (every SEARCH.every-th), the level is played again with its enemy health
-     multiplied by other factors (searchHealth: a few rounds homing in on the average skill's target), and fitScale picks
-     the factor whose win rates come closest to all three targets. */
+     multiplied by other factors (searchHealth: a few rounds homing in on AIM's target), and fitScale picks the factor whose
+     win rate comes closest to it. */
 import { HEROES, STAGES } from '../../js/content/data.js';
 import { ILVL } from '../../js/content/items.js';
 import { ACCOUNT, xpNeed, runRewards, killCap } from '../../js/content/rules.js';
@@ -21,13 +22,14 @@ import { RING, DEBUFF_FROM } from '../../js/content/synergies.js';
 import { gearOf, playedDef } from './gear.mjs';
 import { roleOf } from './roles.mjs';
 
-export const SKILL_NAMES = ['weak', 'average', 'strong'];
-export const SKILL_TARGET = { weak: 40, average: 60, strong: 80 };
+export const SKILL_NAMES = ['average', 'strong'];
+export const SKILL_TARGET = { average: 80, strong: null };
+export const AIM = 'average';
 /* Rarity index (js/content/data.js RARITIES: 0 Common, 1 Uncommon, 2 Rare, 3 Epic). */
 export const SKILL_RARITY = { weak: 0, average: 2, strong: 3 };
 export const SKILL_LEVELS = STAGES.filter(s => !s.endless).map(s => s.n);
-/* The health search: every how many-th paper team it plays, the rounds, and when a level is close enough (the average of
-   the three skills' win rates within `close` of the average target). */
+/* The health search: every how many-th paper team it plays, the rounds, and when a level is close enough (AIM's win rate
+   within `close` of its target). */
 export const SEARCH = { every: 4, rounds: 3, close: 3, step: 1.6 };
 
 /* The item level a player brings to a level: what the previous zone's last level drops (the first zone: level 1-1's). */
@@ -96,10 +98,10 @@ export function skillJobs({ quick = false, teams = paperTeams(), stages = SKILL_
 
 /* Win rates by skill, in %, of a set of runs. */
 export const winRates = rs => Object.fromEntries(SKILL_NAMES.map(k => { const a = rs.filter(r => r.skill === k); return [k, a.length ? 100 * a.filter(r => r.won).length / a.length : null]; }));
-const meanWin = w => SKILL_NAMES.reduce((a, k) => a + (w[k] ?? 0), 0) / SKILL_NAMES.length;
-const MEAN_TARGET = SKILL_NAMES.reduce((a, k) => a + SKILL_TARGET[k], 0) / SKILL_NAMES.length;
+const meanWin = w => w[AIM] ?? 0;
+const MEAN_TARGET = SKILL_TARGET[AIM];
 
-/* The health factor that brings the win rates closest to the targets (least squares), from measured points
+/* The health factor that brings the win rates closest to the targets (least squares, skills with a target only), from measured points
    [{ scale, win: { weak, average, strong } }]: each skill's win rate is read between the measured factors (straight lines on
    a log scale), never beyond them. Returns { scale, predicted, error } or null. */
 export function fitScale(points) {
@@ -114,7 +116,7 @@ export function fitScale(points) {
   const lo = Math.log(P[0].scale), hi = Math.log(P[P.length - 1].scale), n = P.length > 1 ? 200 : 0;
   for (let i = 0; i <= n; i++) {
     const s = Math.exp(n ? lo + (hi - lo) * i / n : lo), predicted = Object.fromEntries(SKILL_NAMES.map(k => [k, at(k, s)]));
-    const error = SKILL_NAMES.reduce((a, k) => a + (predicted[k] - SKILL_TARGET[k]) ** 2, 0);
+    const error = SKILL_NAMES.reduce((a, k) => a + (SKILL_TARGET[k] == null ? 0 : (predicted[k] - SKILL_TARGET[k]) ** 2), 0);
     if (!best || error < best.error - 1e-9) best = { scale: s, predicted, error };
   }
   return best;

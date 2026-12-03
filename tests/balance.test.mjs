@@ -38,8 +38,8 @@ test('the experiments cover every suite, and the quick set is smaller', () => {
   const full = suites({ seeds: 2 }), quick = suites({ quick: true });
   for (const s of ['forms', 'comps', 'difficulty', 'relics', 'gear', 'skill']) assert.ok(quick.some(j => j.suite === s), s);
   const sk = full.filter(j => j.suite === 'skill');
-  assert.deepEqual([...new Set(sk.map(j => j.opts.skill))], ['weak', 'average', 'strong'], 'every level at each skill');
-  assert.equal(sk.length, 25 * 84 * 3, 'every level, every team of three heroes, three skills');
+  assert.deepEqual([...new Set(sk.map(j => j.opts.skill))], ['average', 'strong'], 'every level at each skill');
+  assert.equal(sk.length, 25 * 84 * 2, 'every level, every team of three heroes, two skills');
   assert.ok(quick.length < full.length);
   assert.ok(full.filter(j => j.suite === 'relics').every(j => j.opts.stage === RELIC_SETUP.stage));
 });
@@ -85,7 +85,7 @@ test('analysis and report work on synthetic results', () => {
   assert.ok(o.forms.find(f => f.form === 'occult').value > 0);   /* a support is credited for what its team does */
   assert.match(html, /Teams of heroes/);
   const lv3 = o.skill.find(x => x.stage === 3);
-  assert.deepEqual(lv3.cells.map(c => c.win), [0, null, 100]);
+  assert.deepEqual(lv3.cells.map(c => c.win), [null, 100], 'average (none played), strong');
   assert.match(html, /Player skill/); assert.match(html, /Suggested enemy health/);
 });
 
@@ -131,9 +131,10 @@ test('player skill: gear by skill at the item level of the previous zone, player
 
 test('the suggested enemy health: the factor whose win rates come closest to the targets', async () => {
   const { fitScale } = await import('../tools/balance/skill.mjs');
-  /* easier at lower health: at x0.5 every skill wins, at x1 none does; the targets 40/60/80 sit in between */
-  const f = fitScale([{ scale: 0.5, win: { weak: 70, average: 90, strong: 100 } }, { scale: 1, win: { weak: 10, average: 30, strong: 60 } }]);
+  /* easier at lower health: at x0.5 the average bot wins 90%, at x1 30%; its target, 80%, sits in between (the strong bot
+     has no target) */
+  const f = fitScale([{ scale: 0.5, win: { average: 90, strong: 100 } }, { scale: 1, win: { average: 30, strong: 60 } }]);
   assert.ok(f.scale > 0.5 && f.scale < 1);
-  assert.ok(Math.abs(f.predicted.average - 60) < 8 && f.predicted.weak < f.predicted.strong);
-  assert.equal(fitScale([{ scale: 1, win: { weak: 40, average: 60, strong: 80 } }]).scale, 1);
+  assert.ok(Math.abs(f.predicted.average - 80) < 3 && f.predicted.average < f.predicted.strong);
+  assert.equal(fitScale([{ scale: 1, win: { average: 80, strong: 95 } }]).scale, 1);
 });
