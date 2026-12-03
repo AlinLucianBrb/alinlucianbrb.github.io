@@ -12,10 +12,10 @@ import { T } from '../content/data.js';
 export const BEHAVIORS = {};
 export const registerBehavior = (kind, impl) => { BEHAVIORS[kind] = impl; };
 
-export function pickTarget(g, t, range) {
+export function pickTarget(g, t, range, except = null) {
   const r2 = range * range; let best = null;
   for (const e of g.enemies) {
-    if (e.dead) continue;
+    if (e.dead || e === except) continue;
     const dx = e.x - t.x, dy = e.y - t.y;
     if (dx * dx + dy * dy <= r2 && (!best || e.d > best.d)) best = e;
   }
@@ -212,8 +212,10 @@ registerBehavior('chain', {
   }
 });
 
-/* ---- Rogue forms. "The strongest, toughest enemy" is the toughest KIND in range first (boss, then brute, grunt, runner:
-   TOUGHNESS), even at 1 life left; among the same kind, the one with the most life left. ---- */
+/* ---- Rogue forms. Since Dec 3 (v0.99.2) every basic attack goes for the enemy furthest along the path: aiming at the
+   toughest left the crowds walking past (the Assassin and Toxicologist lost 3.5 waves of the climb test to it). Kept for
+   ultimates and later use: "the strongest, toughest enemy" is the toughest KIND in range first (boss, then brute, grunt,
+   runner: TOUGHNESS), even at 1 life left; among the same kind, the one with the most life left. ---- */
 export const TOUGHNESS = { boss: 4, tough: 3.5, brute: 3, summoner: 3, regener: 3, stunner: 2.5, immune: 2.5, grunt: 2, runner: 1, minion: 0 };
 export const tough = e => (e.def && e.def.boss ? TOUGHNESS.boss : TOUGHNESS[e.type] || 0);
 export function pickStrongest(g, t, range, except = null) {
@@ -228,13 +230,13 @@ export function pickStrongest(g, t, range, except = null) {
 
 /* def.bane: more damage against bosses and big enemies (TOUGHNESS 3 or more: Ironhide, Brute, Summoner, Regenerator). */
 const bane = (t, e) => (t.def.bane && tough(e) >= TOUGHNESS.brute ? 1 + t.def.bane : 1);
-/* Assassin: teleports behind the strongest, toughest enemy in range and strikes once. (The hero stays on its tile; the
+/* Assassin: teleports behind the enemy furthest along the path in range and strikes once. (The hero stays on its tile; the
    blink is drawn from t.blink.) */
 registerBehavior('assassin', {
   update(g, t, dt) {
     if (t.blink && (t.blink.t -= dt) <= 0) t.blink = null;
     if (!ready(t, dt)) return;
-    const tg = pickStrongest(g, t, t.s.range);
+    const tg = pickTarget(g, t, t.s.range);
     if (!tg) return;
     const mult = strike(g, t, tg);
     if (mult === 0) { rearm(t); charge(g, t); return; }
@@ -245,7 +247,7 @@ registerBehavior('assassin', {
     g.attack(t, tg, mult * bane(t, tg));
     const spree = upgradeOf(t, 'assassin_attack');   /* a kill strikes the next one at once */
     for (let k = 0, last = tg; spree && last.dead && k < spree.chain; k++) {
-      const next = pickStrongest(g, t, t.s.range);
+      const next = pickTarget(g, t, t.s.range);
       if (!next) break;
       g.fx?.slash(next.x, next.y, 0, Math.PI / 3, 26, 0.18, look(t, mult));
       g.attack(t, next, mult * bane(t, next)); last = next;
@@ -254,7 +256,7 @@ registerBehavior('assassin', {
   }
 });
 
-/* Toxicologist and Alchemist: two thrown projectiles at the strongest, toughest enemy in range, side by side.
+/* Toxicologist and Alchemist: two thrown projectiles at the enemy furthest along the path in range, side by side.
    The Alchemist's are one fire and one toxic concoction (`as`); the Toxicologist's are two toxic daggers. */
 function throwPair(g, t, mult, lookName, speed, types) {
   const tg = t._tg, len = Math.hypot(tg.x - t.x, tg.y - t.y) || 1, nx = -(tg.y - t.y) / len * 6, ny = (tg.x - t.x) / len * 6;
@@ -265,12 +267,12 @@ function thrower(lookName, speed, types) {
   return {
     update(g, t, dt) {
       if (!ready(t, dt)) return;
-      const tg = pickStrongest(g, t, t.s.range);
+      const tg = pickTarget(g, t, t.s.range);
       if (!tg) return;
       const mult = strike(g, t, tg);
       if (mult === 0) { rearm(t); charge(g, t); return; }
       t._tg = tg; throwPair(g, t, mult, lookName, speed, typeof types === 'function' ? types(t) : types); t._tg = null;
-      const other = upgradeOf(t, 'toxicologist_attack') && pickStrongest(g, t, t.s.range, tg);   /* a third dagger */
+      const other = upgradeOf(t, 'toxicologist_attack') && pickTarget(g, t, t.s.range, tg);   /* a third dagger, at the next one along */
       if (other) g.projs.push({ type: 'bolt', owner: t, target: other, x: t.x, y: t.y, scale: mult, color: look(t, mult), size: mult > 1 ? 7 : 5, look: lookName, speed, dx: 1, dy: 0, as: null });
       rearm(t); charge(g, t);
     }

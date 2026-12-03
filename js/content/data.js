@@ -123,20 +123,20 @@ export const HEROES = [
     desc: 'Mage (spell): fires a magic bolt at the enemy closest to your gate. Evolves into a Fire, Cold or Lightning Mage.',
     short: 'Fires a magic bolt at the enemy closest to your gate.' },
   /* The Rogue: two quick strikes and a higher crit chance; its ultimate marks every enemy, making them easier to crit.
-     Its evolutions go for "the strongest, toughest enemy": the one in range with the most life left. */
+     Its evolutions went for the toughest enemy in range until Dec 3; now, like everyone, the one furthest along the path. */
   { id: 'rogue', name: 'Rogue', archetype: 'melee', attribute: 'dexterity', kind: 'doubleswing', damageType: 'physical', color: '#4fb3a9', shape: [3, -Math.PI / 2],
     tags: ['melee', 'attack', 'physical'],
     arc: 100, stats: withEnergy({ damage: 17, range: 60, cooldown: 0.75, speed: 1 }, { strength: 4, dexterity: 10, intellect: 3, critChance: 0.1 }), ultimate: 'mark',
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
       { id: 'assassin', name: 'Assassin', color: '#9b6bd6', kind: 'assassin', ultimate: 'clones', stats: { range: 130 },
         mods: [...evolved, { stat: 'damage', type: 'more', value: 1, scope: ['all'] }], bane: 0.5,
-        short: 'Teleports behind the strongest, toughest enemy in range and strikes once, for double damage, and 50% more against bosses and big enemies.' },
+        short: 'Teleports behind the enemy furthest along the path in range and strikes once, for double damage, and 50% more against bosses and big enemies.' },
       { id: 'toxicologist', name: 'Toxicologist', color: '#a6d94a', kind: 'daggers', damageType: 'toxic', ultimate: 'poisonflask', tags: ['projectile', 'toxic'],
         stats: { range: 120 }, mods: [...evolved, always('poisonChance')], outbreak: { reach: 60, to: 2 },
-        short: 'Throws two toxic daggers at the strongest, toughest enemy in range; each one poisons. When a poisoned enemy dies, her poison jumps to the 2 enemies nearest to it.' },
+        short: 'Throws two toxic daggers at the enemy furthest along the path in range; each one poisons. When a poisoned enemy dies, her poison jumps to the 2 enemies nearest to it.' },
       { id: 'alchemist', name: 'Alchemist', color: '#ff9f43', kind: 'concoctions', damageType: 'fire', ultimate: 'oil', tags: ['projectile', 'fire', 'toxic'],
         stats: { range: 120 }, mods: [...evolved, always('burnChance'), always('poisonChance')], burst: { hook: 'alchemist_attack', radius: 35, scale: 0.35 },
-        short: 'Throws two concoctions at the strongest, toughest enemy in range that splash around it: fire that burns, then toxic that poisons.' }
+        short: 'Throws two concoctions at the enemy furthest along the path in range that splash around it: fire that burns, then toxic that poisons.' }
     ] }],
     desc: 'Rogue (melee): two quick strikes, with a higher chance of critical hits. Evolves into an Assassin, Toxicologist or Alchemist.',
     short: 'Strikes twice in quick succession, with a knack for critical hits.' },
@@ -187,7 +187,7 @@ export const HEROES = [
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
       { id: 'occult', name: 'Occult', color: '#7a4fc0', kind: 'aura', ultimate: 'doom', tags: ['aura', 'curse'],
         stats: { damage: 4, range: 110, cooldown: 0.5 }, mods: evolved, aura: { curse: 'hex', harmless: true },
-        short: 'No attack and no damage: a shadow aura Hexes every enemy inside, so they take 25% more damage from everyone and move 15% slower.' },
+        short: 'No attack and no damage: a shadow aura Hexes every enemy inside, so they take 13% more damage from everyone and move 10% slower.' },
       { id: 'summoner', name: 'Summoner', color: '#c46aff', kind: 'imps', ultimate: 'demongate', tags: ['minion'], stats: { cooldown: 1.6 }, mods: evolved,
         short: 'Each cast summons an imp (up to 3, {t:10} each) that throws small bolts at the enemies near it.' },
       { id: 'infernalist', name: 'Infernalist', color: '#ff6a3a', kind: 'hellfire', damageType: 'fire', ultimate: 'infernal', tags: ['fire', 'area'],
@@ -197,7 +197,7 @@ export const HEROES = [
     desc: 'Warlock (spell): shadow bolts that Corrupt enemies, damage over time that grows with each stack. Evolves into an Occult, Summoner or Infernalist.',
     short: 'Shadow bolts that Corrupt enemies ({p:corruptionChance}): damage over time that grows with each stack.' },
   /* The Paladin: a slower, heavier Warrior; 30% of his damage is Holy. His forms: a fallen knight who grows stronger as lives
-     are lost and can pay one to empower everyone (Heretic), a hunter of the toughest enemies (Inquisitor), and a spearman
+     are lost and can pay one to empower everyone (Heretic), a judge whose Verdict makes enemies take more from everyone (Inquisitor), and a spearman
      whose throw pins enemies against the path's corners (Crusader). Kit: js/engine/kits/paladin.js. */
   { id: 'paladin', name: 'Paladin', archetype: 'melee', attribute: 'strength', kind: 'swing', damageType: 'physical', convert: { holy: 0.3 }, color: '#e8d27a',
     shape: [6, Math.PI / 6], tags: ['melee', 'attack', 'physical', 'holy'],
@@ -207,7 +207,7 @@ export const HEROES = [
         mods: [...evolved, always('burnChance')],
         short: 'A burning shadow flail (always burns), 3% stronger for every life lost this run.' },
       { id: 'inquisitor', name: 'Inquisitor', color: '#f2e2a0', kind: 'verdict', damageType: 'holy', ultimate: 'purge', stats: { range: 100, cooldown: 0.8 }, mods: evolved,
-        short: 'A long chain flail at the toughest enemy in range; each hit adds a stack of Verdict (+5% damage taken from everything, up to 10).' },
+        short: 'A long chain flail at the enemy furthest along the path in range; each hit adds a stack of Verdict (+5% damage taken from everything, up to 10).' },
       { id: 'crusader', name: 'Crusader', color: '#d9b25a', kind: 'lunge', onPath: true, ultimate: 'spear', stats: { range: T, cooldown: 1.8, damage: 44 }, mods: evolved,
         short: 'Lunges his spear through every enemy in a line; the toughest of them takes 20% more for each other one hit. He can stand on the path.' }
     ] }],
@@ -298,11 +298,13 @@ export const heroIndex = id => HEROES.findIndex(h => h.id === id);
    Dec 3 (v0.99.1): the climb test (gear, relics and talents included) still had 11 forms outside 30%; these were moved by
    what it measured, in two rounds: Animalic 0.35, Lunar 0.52, Earthcaller 0.55, Naturist 0.2, Commander 1 (was 1.7), Gospel
    1.75, Summoner 1.25 down; Crusader 5, Totemist 1.8, Alchemist 2, Heretic 0.8, Assassin 3.3, Toxicologist 4 up. The
-   Assassin and Toxicologist climb little with more damage (their damage share doubled, their waves barely moved). */
+   Assassin and Toxicologist climb little with more damage (their damage share doubled, their waves barely moved).
+   Dec 3 (v0.99.2): every basic attack aims at the enemy furthest along (the toughest before, for the Rogue forms and the
+   Inquisitor): the Assassin back to 2.2, the Naturist 0.14, and the Occult's Hex slows 10% (15% before). */
 export const FORM_TUNING = {
-  crusader: 5, hunter: 4, toxicologist: 4, assassin: 3.3, boomeranger: 2.5, witchdoctor: 2.4, inquisitor: 2.25, alchemist: 2,
+  crusader: 5, hunter: 4, toxicologist: 4, assassin: 2.2, boomeranger: 2.5, witchdoctor: 2.4, inquisitor: 2.25, alchemist: 2,
   totemist: 1.8, gospel: 1.75, marksman: 1.6, firemage: 1.55, sentinel: 1.5, summoner: 1.25, archangel: 1.05,
-  heretic: 0.8, coldmage: 0.6, incantation: 0.6, earthcaller: 0.55, lunar: 0.52, berserker: 0.4, animalic: 0.35, naturist: 0.2
+  heretic: 0.8, coldmage: 0.6, incantation: 0.6, earthcaller: 0.55, lunar: 0.52, berserker: 0.4, animalic: 0.35, naturist: 0.14
 };
 /* Applies a tuning table to the forms (the balance tools use it to try one in memory; the game applies FORM_TUNING). */
 export function applyFormTuning(table = FORM_TUNING) {

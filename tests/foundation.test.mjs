@@ -44,7 +44,7 @@ test('curses: Hex, Doom and Verdict make an enemy take more damage (bosses half 
   e.fx.verdict = { t: 5, n: 4 };
   assert.ok(Math.abs(damageTaken(e) - (1.2 + hx)) < 1e-9, 'Verdict: +5% a stack');
   w.hit(null, e, 100); assert.ok(Math.abs(dealt(e) - 100 * (1.2 + hx)) < 1e-9, 'the damage function applies it');
-  assert.equal(tickEffects(w, e, 0.1), EFFECTS.hex.speedMult, 'Hex slows by 15%');
+  assert.equal(tickEffects(w, e, 0.1), EFFECTS.hex.speedMult, 'Hex slows by 10%');
 });
 
 test('conversion: the Paladin turns 30% of his damage into Holy; blood price adds 3% per life lost', () => {

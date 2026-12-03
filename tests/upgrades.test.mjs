@@ -162,7 +162,7 @@ test('Toxicologist: when a poisoned enemy dies, her poison jumps to the 2 enemie
   assert.equal(a.fx.poison.stacks[0].t, 1.5, 'with the time it had left');
 });
 test('Toxicologist: a third dagger at another enemy; deaths in the puddle leave a smaller one', () => {
-  const d = ({ w, h }) => { const a = onPath(w, h, 0), o = onPath(w, h, 12, 5e5); tick(w, h, 1); return [w.projs.filter(p => p.target === a).length, w.projs.filter(p => p.target === o).length]; };
+  const d = ({ w, h }) => { const a = onPath(w, h, 0), o = onPath(w, h, -12, 5e5); tick(w, h, 1); return [w.projs.filter(p => p.target === a).length, w.projs.filter(p => p.target === o).length]; };
   assert.deepEqual(both('toxicologist', 0, d), [[2, 0], [2, 1]]);
   const p = ({ w, h }) => {
     const e = onPath(w, h, 0), o = onPath(w, h, 5); ult(w, h, 60);
@@ -252,7 +252,7 @@ test('Heretic: the flail hits all around; during Heresy anyone\'s hits can burn'
 test('Inquisitor: the chain strikes a second enemy; Purge adds 5 Verdict', () => {
   const c = ({ w, h }) => { const l = [0, 8, 16].map(k => onPath(w, h, k)); once(w, h, 1); return l.filter(e => e.fx && e.fx.verdict).length; };
   assert.deepEqual(both('inquisitor', 0, c), [1, 2]);
-  const p = ({ w, h }) => { onPath(w, h, 0); const o = onPath(w, h, 8, 5e5); full(h); tick(w, h, 1); return o.fx.verdict ? o.fx.verdict.n : 0; };
+  const p = ({ w, h }) => { onPath(w, h, 0); const o = onPath(w, h, -8, 5e5); full(h); tick(w, h, 1); return o.fx.verdict ? o.fx.verdict.n : 0; };
   assert.deepEqual(both('inquisitor', 1, p), [0, 5]);
 });
 test('Crusader: the lunge reaches 50% further; Pinned doubles the damage of a wall slam', () => {

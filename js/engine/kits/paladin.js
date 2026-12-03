@@ -1,7 +1,7 @@
 /* The Paladin: a heavy hammer swing, 30% of it Holy (convert on the hero), and Consecration. At level 15:
    - Heretic: a burning shadow flail that grows stronger with every life lost this run (bloodPrice); Heresy pays a life to
      empower every hero on the map;
-   - Inquisitor: a long chain flail at the toughest enemy in range, stacking Verdict (+5% damage taken per stack, up to 10);
+   - Inquisitor: a long chain flail at the enemy furthest along the path in range, stacking Verdict (+5% damage taken per stack, up to 10);
      Purge strips armor and resistances in range and executes the weak;
    - Crusader: a spear lunge through every enemy in a line, the toughest hit harder for each one; Spear throw pushes every
      enemy in range back along the path, and the ones that slam into a corner are stunned. */
@@ -50,12 +50,12 @@ export function addVerdict(e, by = null) {
 registerBehavior('verdict', {
   update(g, t, dt) {
     if (!ready(t, dt)) return;
-    const tg = pickStrongest(g, t, t.s.range);
+    const tg = pickTarget(g, t, t.s.range);
     if (!tg) return;
     const mult = strike(g, t, tg);
     rearm(t);
     if (mult !== 0) {
-      const fork = upgradeOf(t, 'inquisitor_attack') && pickStrongest(g, t, t.s.range, tg);   /* Forked chain */
+      const fork = upgradeOf(t, 'inquisitor_attack') && pickTarget(g, t, t.s.range, tg);   /* Forked chain: the next one along */
       for (const e of fork ? [tg, fork] : [tg]) {
         g.attack(t, e, mult);
         if (!e.dead) addVerdict(e, t);

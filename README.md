@@ -247,6 +247,24 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Every attack aims at the enemy furthest along; all 27 forms within 30% (Dec 3, v0.99.2)
+
+The Assassin and the Toxicologist lost to crowds, not bosses: they aimed at the toughest enemy in range (the most life left)
+while the small ones walked past (13% and 17% of their lost lives on boss waves, about 22% for the others), and more damage
+only went into enemies the team would have killed anyway. Aiming them at the enemy furthest along the path, like the other
+forms, was worth 3.5 waves of the climb test each.
+- Every basic attack now goes for the enemy furthest along the path in range: the Assassin (and Killing spree), Toxicologist
+  (and the Third dagger), Alchemist and Inquisitor (and the Forked chain). `pickStrongest` stays for the ultimates that aim at
+  the toughest (Judgement, Conversion, Soul drain, Spear throw, Ricochet ring) and for later use. Texts updated.
+- The pairs climb further with them (wave 36.4 on average, 34 before), which lifted the forms whose value is not their own
+  damage: the Occult's Hex slows 10% (15% before; making Hexed enemies take less damage barely moved it) and the Naturist's
+  `FORM_TUNING` is 0.14 (0.2). The Assassin back to 2.2 (3.3).
+- The Occult's texts said 25% (out of date since Dec 2): now 13% more damage taken and 10% slower; Dark covenant 28%.
+- Climb test: every form within 30% of the average, from the Heretic (-24%) to the Occult (+29%); the typical gap between
+  forms 0.15 (0.18 in v0.99.1, 0.35 in v0.99.0). The Occult and Naturist were re-run alone (they are in none of the test pairs)
+  and merged with the full run.
+- Rules changed: ENGINE_VERSION 57. No SQL change.
+
 ## Balance by the climb test: 26 of 27 forms within 30% (Dec 3, v0.99.1)
 
 The climb test of v0.99.0 (gear, relics and talents included) still had 11 forms more than 30% off the average: the

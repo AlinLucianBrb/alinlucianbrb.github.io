@@ -77,12 +77,12 @@ test("the Rogue's Mark: every enemy on the map, 6 seconds, +25% crit chance and 
   assert.equal(far.fx.mark, undefined, 'gone after 6 seconds');
 });
 
-test('Assassin: teleports behind the strongest, toughest enemy in range (the most life left) and strikes it once, for double damage', () => {
+test('Assassin: teleports behind the enemy furthest along the path in range (not the toughest, since Dec 3) and strikes it once, for double damage', () => {
   const { w, h } = hero(); evolveTo(w, h, 'assassin'); noCrit(h); w.statsFor(h);
-  const weak = enemyAt(w, h.x + 40, h.y, 50, 100), tough = enemyAt(w, h.x - 90, h.y, 10, 5000), out = enemyAt(w, h.x + 400, h.y, 90, 99999);
-  assert.equal(pickStrongest(w, h, h.s.range), tough);
+  const lead = enemyAt(w, h.x + 40, h.y, 50, 1000), tough = enemyAt(w, h.x - 90, h.y, 10, 5000), out = enemyAt(w, h.x + 400, h.y, 90, 99999);
+  assert.equal(pickStrongest(w, h, h.s.range), tough, 'the toughest is still known (ultimates use it)');
   h.cd = 0; tick(w, h);
-  assert.ok(Math.abs(dealt(tough) - h.s.damage) < 1e-6); assert.equal(dealt(weak), 0); assert.equal(dealt(out), 0);
+  assert.ok(Math.abs(dealt(lead) - h.s.damage) < 1e-6); assert.equal(dealt(tough), 0); assert.equal(dealt(out), 0);
   assert.ok(h.blink, 'drawn behind its target for a moment');
   assert.ok(Math.abs(h.s.damage - 17 * (1 + h.s.dexterity * 0.01) * 1.25 * 2 * Math.sqrt(FORM_TUNING.assassin || 1)) < 1e-6, '+25% and x2 damage, after its dexterity (and its FORM_TUNING)');
   assert.ok(h.s.range > 130 * 1.25);
@@ -96,15 +96,15 @@ test('Assassin ultimate: clones strike every enemy on the map twice, instead of 
   assert.equal(h.energy, 0);
 });
 
-test('Toxicologist: two toxic daggers at the strongest enemy in range; each one poisons', () => {
+test('Toxicologist: two toxic daggers at the enemy furthest along the path in range; each one poisons', () => {
   const { w, h } = hero(); evolveTo(w, h, 'toxicologist'); noCrit(h); w.statsFor(h);
-  const tough = enemyAt(w, h.x + 80, h.y, 10, 1e6); enemyAt(w, h.x + 30, h.y, 50, 10);
+  enemyAt(w, h.x + 30, h.y, 10, 1e6); const lead = enemyAt(w, h.x + 80, h.y, 50, 1e6);
   h.cd = 0; tick(w, h);
-  assert.equal(w.projs.length, 2); assert.ok(w.projs.every(p => p.look === 'dagger' && p.target === tough));
+  assert.equal(w.projs.length, 2); assert.ok(w.projs.every(p => p.look === 'dagger' && p.target === lead));
   const types = []; w.ev.on('damage', d => types.push(d.type));
   tick(w, h, 20);
   assert.deepEqual(types.slice(0, 2), ['toxic', 'toxic']);
-  assert.equal(tough.fx.poison.stacks.length, 2, 'two poison stacks');
+  assert.equal(lead.fx.poison.stacks.length, 2, 'two poison stacks');
 });
 
 test('Toxicologist ultimate: a bottle lands where the enemy was and leaves a puddle that poisons whoever walks in, once a second', () => {

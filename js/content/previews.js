@@ -28,7 +28,7 @@ export const PREVIEWS = {
   firemage:      { convert: { fire: [0.2, 0.5] }, chance: { burnChance: [0.15, 0.4] }, desc: 'Part of the damage is fire (20% to 50%), with a chance to burn.' },
   coldmage:      { convert: { cold: [0.2, 0.5] }, chance: { freezeChance: [0.1, 0.25] }, desc: 'Part of the damage is cold (20% to 50%), with a chance to freeze.' },
   lightningmage: { convert: { lightning: [0.2, 0.5] }, chance: { shockChance: [0.15, 0.4] }, desc: 'Part of the damage is lightning (20% to 50%), with a chance to shock.' },
-  assassin:      { every: [6, 4], desc: 'Every 6th strike blinks to the toughest enemy in range (every 4th by level 14).' },
+  assassin:      { every: [6, 4], desc: 'Every 6th strike blinks to the enemy furthest along in range (every 4th by level 14).' },
   toxicologist:  { every: [4, 2], desc: 'Every 4th attack throws toxic daggers (every 2nd by level 14).' },
   alchemist:     { every: [6, 4], desc: 'Every 6th attack throws the concoctions (every 4th by level 14).' },
   animalic:      { companion: { power: [0.3, 0.6], cut: 0.2 }, desc: 'A wolf pup fights beside him, stronger with each level; his own bolts deal 20% less.' },

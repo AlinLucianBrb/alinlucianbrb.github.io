@@ -31,7 +31,7 @@ const L = {
   commander: { role: 'support', name: 'Battle standard', slot: 'ultimate', wider: 2, speed: 0.2, text: l => 'Rally reaches twice as far, and the heroes in it also attack ' + pc(l.speed) + ' faster' },
   incantation: { role: 'support', name: 'Choir', slot: 'attack', wider: 0.5, speed: 0.15, text: l => 'The aura is ' + pc(l.wider) + ' wider, and heroes inside attack and cast 30% faster instead of 15%' },
   gospel:    { role: 'support', name: 'Sermon', slot: 'attack', energy: 2, wider: 2, text: () => 'Each Psalm gives 6 energy instead of 3, to heroes twice as far away' },
-  occult:    { role: 'support', name: 'Dark covenant', slot: 'attack', hex: 0.15, wider: 0.3, text: l => 'Hexed enemies take 40% more damage from everyone instead of 25%, and the aura is ' + pc(l.wider) + ' wider' },
+  occult:    { role: 'support', name: 'Dark covenant', slot: 'attack', hex: 0.15, wider: 0.3, text: l => 'Hexed enemies take 28% more damage from everyone instead of 13%, and the aura is ' + pc(l.wider) + ' wider' },
   totemist:  { role: 'support', name: 'Spirit totems', slot: 'attack', radius: 2, bless: [{ stat: 'damage', type: 'inc', value: 0.15 }, { stat: 'speed', type: 'inc', value: 0.15 }], text: l => 'Each totem gives the heroes within ' + l.radius + ' tiles of it +15% damage and +15% attack speed' },
   /* Control forms: their slows, roots, freezes and stuns last longer. */
   sentinel:  { role: 'control', name: 'Bulwark', slot: 'ultimate', stun: 1.5, text: l => 'When the Barricade falls, the enemies it held stay stunned for ' + l.stun + ' more seconds' },
