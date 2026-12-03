@@ -112,7 +112,7 @@ async function finish(done, won) {
   const world = done;   /* the world that ended (a new run may have started by the time the server answers) */
   v.moving = null; setPaused(false);
   ui.showOver(won ? 'Level cleared!' : world.stage.endless && world.lives > 0 ? 'Run ended' : 'The gate has fallen',
-    won ? 'You beat all ' + world.maxWave + ' waves.' : world.lives > 0 && world.wave >= world.maxWave && !world.stage.endless ? 'The final boss got through.' : 'You reached wave ' + world.wave + (world.stage.endless ? '.' : ' of ' + world.maxWave + '.'), 'Saving your run…', won && stageN < STAGES.length && !hooks.coop);
+    won ? '' : world.lives > 0 && world.wave >= world.maxWave && !world.stage.endless ? 'The final boss got through.' : 'You reached wave ' + world.wave + (world.stage.endless ? '.' : ' of ' + world.maxWave + '.'), 'Saving your run…', won && stageN < STAGES.length && !hooks.coop);
   ui.renderSummary(w);
   let msg = '';
   const log = exportLog(world);

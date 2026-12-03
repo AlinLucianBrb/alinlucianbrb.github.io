@@ -74,6 +74,7 @@ tools/build-sql.mjs        builds the two SQL files from sql/ and js/content: np
 tools/maps.mjs             designs the preset maps (js/content/maps.js): npm run maps
 tools/evo-check.mjs        browser check of evolved forms in a match (Playwright); capture-attack.mjs records an attack;
                            meter-check.mjs screenshots the damage meter in a match
+                           match-check.mjs screenshots the match HUD and its windows (relic, evolve, keys, result)
 tools/rules-sql.mjs        writes the database's rule_* functions from js/content/rules.js (used by build-sql)
 sql/                       the database, in parts (tables, functions, permissions); edit these, not the built files
 .github/workflows/test.yml runs the tests on GitHub on every push
@@ -248,6 +249,37 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## The match in the main menu's style (Dec 3, v0.101.0)
+- The match screen now follows the main menu: no wooden, leather or iron frames and no gold plates around the HUD.
+  Outlined pixel words and icons stand on soft shadows that come in from the edges of the screen: along the top, in
+  from the top corners and rising from the bottom, like the menu's bottom row.
+  - **Top:** Level, Wave and Lives as words with big numbers.
+  - **Shop:** the title, the gold big, and **Relic** a glowing violet word (relics keep their colour).
+  - **? and Menu** are words; the Quit question too, Quit in red and Resume in gold.
+  - **Bottom:** no box around the heroes; **Start** a big glowing gold word, **AUTO** (green when on) and the speed
+    words under it. Zoom (+ − Fit) words down the left edge.
+  - The selected hero's details and the damage meter sit on a soft dark shade instead of a frame.
+  - Every button hovers like the menu: it lifts, grows a little, glows and turns gold.
+- The match's windows (choosing a relic or an evolution, Keys, the result, a new act): the board darkened, the title big
+  outlined gold text, the main button a glowing gold word (Next level, Close, Continue), the rest frameless words. On the
+  result, Retry, Save replay and Back to menu sit in one row under Next level. The keys in Keys are gold words.
+- Buttons and text are easy to tell apart: **what can be clicked is gold**, and most buttons have an icon (Relic, Menu,
+  Start, Next level, Back to menu, Reroll); **what is only read is white**. Words that an icon already says are gone:
+  Level, Wave and Lives are their icon and number, the shop is the coin and the gold, without "Shop" or "Gold" (the words
+  stay in the tooltips). AUTO has a small light, green when on. The keys in Keys are white, since they are not buttons.
+  A cleared level no longer repeats "You beat all 15 waves." under "Level cleared!".
+- **Choosing a relic** is fully in the new style: no card boxes. Each relic is its icon, big, glowing in its rarity's
+  colour, with the name, the rarity and what it does under it; the whole relic is the button and lifts on hover. No
+  "Key 1" labels (the keys are in Keys). Your gold is the coin and the number; the odds and "Keep playing while choosing"
+  (now a small light like AUTO) in the pixel font.
+- **The result** is fully in the new style: the heroes in the pixel font without lines (name in the hero's colour, the
+  numbers in white), and the match in numbers as icons and values (kills, bosses, lives, relics, gold, time; the names
+  are the tooltips).
+- The board behind a window (relic, evolution, Keys, result) is softly blurred, so the window is the only thing to read.
+- Hero cards, evolution cards and relic chips keep their own look: they are the content.
+- `tools/match-check.mjs` screenshots the match and each of its windows.
+- No SQL or rules change.
 
 ## The damage meter's breakdown on hover (Dec 3, v0.100.1)
 - Hovering a hero on the damage meter opens its breakdown in a slate box that follows the mouse like the other tooltips (by

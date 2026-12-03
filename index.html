@@ -1479,6 +1479,182 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 /* the bar ("ember"): dark glass tinted by the colour, with a bright leading edge */
 #meterPanel .mbx > .mfill{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 18%,#0d0a07),color-mix(in srgb,var(--c) 45%,#0d0a07) calc(100% - 4px),var(--c) calc(100% - 4px));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--c) 50%,transparent)}
 @media (prefers-reduced-motion:reduce){#meterPanel .mstage .mrow,#meterPanel .mfill{transition:none}}
+
+/* ===== The match in the main menu's style (v0.101.0): no wooden, leather or iron frames and no gold plates around the HUD.
+   Outlined pixel text and icons on soft shadows that come in from the screen's edges and corners; the main action (Start)
+   a glowing gold word, the rest frameless words; one eased hover (lift, glow, gold). Hero cards and relic chips keep
+   their own look: they are the content. */
+#screen-play{--ink:#1a1008;--ol:1px 0 0 var(--ink),-1px 0 0 var(--ink),0 1px 0 var(--ink),0 -1px 0 var(--ink),0 2px 3px rgba(0,0,0,.8);
+  --ol2:1px 0 0 var(--ink),-1px 0 0 var(--ink),0 1px 0 var(--ink),0 -1px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 2px 0 var(--ink),0 -2px 0 var(--ink),0 3px 4px rgba(0,0,0,.7)}
+/* the shadows: along the top edge, rising from the bottom edge, and in from the top left (the shop) and top right (Menu) */
+#screen-play .hud-layer{isolation:isolate}
+#screen-play .hud-layer::before,#screen-play .hud-layer::after{content:'';position:absolute;left:0;right:0;pointer-events:none;z-index:-1}
+#screen-play .hud-layer::before{top:0;height:300px;background:radial-gradient(ellipse 330px 290px at 0 0,rgba(10,8,5,.78),rgba(10,8,5,.45) 55%,transparent 100%),
+    radial-gradient(ellipse 240px 120px at 100% 0,rgba(10,8,5,.7),rgba(10,8,5,.35) 55%,transparent 100%),
+    linear-gradient(rgba(10,8,5,.55),rgba(10,8,5,.22) 70px,transparent 110px)}
+#screen-play .hud-layer::after{bottom:0;height:190px;background:linear-gradient(transparent,rgba(10,8,5,.5) 45%,rgba(10,8,5,.84))}
+/* the frames go */
+#screen-play :is(#hud,#shopCard,#hudBottom,#meterPanel,#heroPanel,#menuConfirm,#coopBar,#fxBar){border:none;border-image:none;border-radius:0;background:none;box-shadow:none}
+#screen-play :is(.goldbox,.actions){border:none}
+/* the top: Level, Wave and Lives as outlined pixel words, the numbers big */
+#screen-play #hud{top:6px;gap:26px;padding:0 6px}
+#screen-play #hud .sep{display:none}
+#screen-play #hud .stat{text-shadow:var(--ol)}
+#screen-play #hud .stat small{color:#e9d8b4}
+#screen-play #hud .stat small .ico{filter:drop-shadow(0 0 1px #000)}
+#screen-play #hud .stat b{font-size:27px;line-height:30px;color:#fff3d6;text-shadow:var(--ol2)}
+/* the shop: a title, the gold big, and Relic as a glowing violet word (relics keep their colour) */
+#screen-play #shopCard{top:10px;left:8px;padding:6px 8px;gap:8px}
+#screen-play #shopCard .drawtitle{font-size:18px;color:#ffd866;text-shadow:var(--ol)}
+#screen-play #shopCard .goldbox{text-shadow:var(--ol)}
+#screen-play #shopCard .goldbox b{color:#ffe08a;text-shadow:var(--ol2),0 0 12px rgba(255,200,90,.35)}
+#screen-play #shopCard .goldbox small.gl{color:#e9d8b4}
+#screen-play #shopCard .goldbox .ico{filter:drop-shadow(0 0 1px #000)}
+#screen-play #shopCard #relic{width:auto;align-self:flex-start;border:none;border-image:none;background:none;padding:2px 4px;font-size:27px;line-height:30px;color:#d9bcff;
+  text-shadow:var(--ol2),0 0 14px rgba(181,140,240,.55);transition:transform .12s,color .12s}
+#screen-play #shopCard #relic:hover:not(:disabled){transform:translateY(-3px) scale(1.06);color:#f0e2ff;filter:drop-shadow(0 0 6px rgba(200,160,255,.6))}
+#screen-play #shopCard #relic.poor{opacity:.55}
+/* top right: ? and Menu as words; the Quit question the same, Quit red, Resume gold */
+#screen-play #hudTopRight{top:8px;right:12px;gap:14px}
+#screen-play :is(#keysBtn,#menuBtn,#quitYes,#resumeBtn,#camIn,#camOut,#camFit,#auto,#spd){border:none;border-image:none;background:none;box-shadow:none;min-width:0;padding:2px 6px;
+  font-family:var(--pixel);font-size:18px;line-height:20px;color:#fff3d6;text-shadow:var(--ol);transition:transform .12s,color .12s}
+#screen-play :is(#keysBtn,#menuBtn,#quitYes,#resumeBtn,#camIn,#camOut,#camFit,#auto,#spd)::after{display:none}
+#screen-play :is(#keysBtn,#menuBtn,#quitYes,#resumeBtn,#camIn,#camOut,#camFit,#auto,#spd):hover:not(:disabled){transform:translateY(-3px) scale(1.08);color:#ffe08a;filter:drop-shadow(0 0 6px rgba(255,224,138,.6))}
+#screen-play #menuBtn{font-size:27px;line-height:30px;text-shadow:var(--ol2)}
+#screen-play #keysBtn{font-size:27px;line-height:30px;text-shadow:var(--ol2);color:#d8ccb4}
+#screen-play #menuConfirm{gap:14px;padding:4px 10px;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(10,8,5,.75),transparent 85%)}
+#screen-play #menuConfirm .q{font-size:18px;color:#fff3d6;text-shadow:var(--ol)}
+#screen-play #quitYes{color:#ff9a6a}
+#screen-play #resumeBtn{color:#ffd866;text-shadow:var(--ol),0 0 12px rgba(255,200,90,.5)}
+/* the selected hero's details: a dark shade with soft edges instead of the leather frame */
+#screen-play #heroPanel{background:rgba(10,8,5,.84);box-shadow:0 0 24px 16px rgba(10,8,5,.8)}
+/* zoom: words down the left edge */
+#screen-play #hudCam{left:8px;bottom:12px;gap:0;align-items:flex-start}
+#screen-play :is(#camIn,#camOut){font-family:inherit;font-weight:700;font-size:30px;line-height:30px;min-width:32px}   /* the pixel font has no minus sign */
+/* the bottom: no box around the heroes; Start a big glowing gold word, Auto and the speed words under it */
+#screen-play #hudBottom{bottom:6px;padding:0;gap:12px;align-items:center}
+#screen-play #hudBottom .actions{width:auto;padding:0;gap:2px;align-items:center}
+#screen-play #go{border:none;border-image:none;background:none;box-shadow:none;width:auto;padding:0 8px;overflow:visible;font-family:var(--pixel);font-size:36px;line-height:40px;color:#ffd866;
+  text-shadow:var(--ol2),0 0 16px rgba(255,200,90,.55);transition:transform .12s,color .12s}
+#screen-play #go::after{display:none}
+#screen-play #go:hover:not(:disabled){transform:translateY(-3px) scale(1.08);color:#fff0a8;filter:drop-shadow(0 0 6px rgba(255,224,138,.6))}
+#screen-play #go:disabled{opacity:.45;filter:grayscale(.5)}
+#screen-play #hudBottom .waverow{display:flex;gap:6px;justify-content:center}
+#screen-play #auto{flex:none;color:#e0907f}
+#screen-play #auto.on{color:#a8f08a;text-shadow:var(--ol),0 0 10px rgba(140,230,120,.6)}
+#screen-play #auto.on::after{display:none}
+#screen-play #spd{width:auto}
+#screen-play #spd.on{color:#ffd866;text-shadow:var(--ol),0 0 10px rgba(255,200,90,.6)}
+/* the damage meter: its own shade, no frame; the tabs were already words */
+#screen-play #meterPanel{right:8px;bottom:8px;background:radial-gradient(ellipse 75% 80% at 50% 55%,rgba(10,8,5,.6),rgba(10,8,5,.35) 70%,transparent)}
+#screen-play #meterPanel .mhead{border:none;background:none;box-shadow:inset 0 -1px 0 rgba(255,216,102,.25)}
+#screen-play #meterPanel button.mtab{text-shadow:var(--ol)}
+/* the match's windows (relic and evolution choices, Keys, the result, a new act): the board darkened, the title big
+   outlined gold text on a faint halo, the main button a glowing gold word, the rest frameless words. Cards keep their look. */
+#screen-play .overlay{background:radial-gradient(ellipse 70% 70% at 50% 50%,rgba(10,8,5,.78),rgba(10,8,5,.9))}
+#screen-play .overlay.live{background:radial-gradient(ellipse 70% 70% at 50% 50%,rgba(10,8,5,.45),rgba(10,8,5,.7))}
+#screen-play .overlay.milestone{background:radial-gradient(ellipse 70% 70% at 50% 50%,rgba(10,8,5,.86),rgba(10,8,5,.96))}
+#screen-play .overlay h2{margin:0 0 4px;padding:6px 40px;font-size:36px;line-height:45px;color:#ffd866;
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(10,8,5,.55),transparent 80%);text-shadow:var(--ol2),0 0 18px rgba(255,200,90,.35)}
+#screen-play #overText:empty{display:none}
+#screen-play .overlay :is(#overText,#subMsg,#pickOdds,#evoGold,#voteHint,.pickopt){text-shadow:0 1px 2px #000}
+#screen-play .overlay :is(#overNext,#msOk,#keysClose,#reroll,#evoCancel,#newRun,#overReplay,#overMenu){border:none;border-image:none;background:none;box-shadow:none;overflow:visible;padding:2px 10px;
+  font-family:var(--pixel);font-size:18px;line-height:20px;color:#fff3d6;text-shadow:var(--ol);transition:transform .12s,color .12s}
+#screen-play .overlay :is(#overNext,#msOk,#keysClose,#reroll,#evoCancel,#newRun,#overReplay,#overMenu)::after{display:none}
+#screen-play .overlay :is(#overNext,#msOk,#keysClose,#reroll,#evoCancel,#newRun,#overReplay,#overMenu):hover:not(:disabled){transform:translateY(-3px) scale(1.08);color:#ffe08a;filter:drop-shadow(0 0 6px rgba(255,224,138,.6))}
+#screen-play .overlay :is(#overNext,#msOk,#keysClose){font-size:27px;line-height:32px;color:#ffd866;text-shadow:var(--ol2),0 0 14px rgba(255,200,90,.5)}
+#screen-play .overlay :is(#overNext,#msOk,#keysClose):hover:not(:disabled){color:#fff0a8}
+#screen-play .overlay #reroll:disabled{opacity:.5}
+#screen-play .overlay .pickgold{color:#fff3d6;text-shadow:var(--ol)}
+#screen-play .overrow{display:flex;gap:28px;justify-content:center;margin-top:4px}
+#screen-play .overrow [hidden]{display:none}
+#screen-play #keysBox .keylist{border:none;border-image:none;box-shadow:none;background:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(10,8,5,.72),rgba(10,8,5,.5) 70%,rgba(10,8,5,.18))}
+#screen-play .oversum th{color:#e9d8b4;border-bottom-color:rgba(255,216,102,.3)}
+#screen-play .milestone .msunlocks .msu{background:rgba(10,8,5,.5);box-shadow:none}
+#screen-play #keysBox .keyrow{grid-template-columns:190px 1fr}
+#screen-play #keysBox .keyrow kbd{background:none;border:none;padding:2px 8px;font-size:18px;line-height:22px;text-align:right;color:#ffd866;text-shadow:var(--ol)}
+#screen-play .milestone h2{margin-top:8px}
+/* Buttons and text apart (v0.101.0): what you can click is gold and has an icon (or is a symbol: ? + −); what you read is
+   white and has no label words where an icon already says it (Level, Wave, Lives, Shop, Gold: the words are in the tooltip). */
+#screen-play #hud .stat small{display:flex;align-items:center}
+#screen-play #hud .stat .lbl,#screen-play #shopCard .drawtitle,#screen-play #shopCard .goldbox small.gl{display:none}
+#screen-play #hud{gap:30px}
+#screen-play #hud .stat{flex-direction:row;align-items:center;gap:6px}
+#screen-play #hud .stat small .ico{width:28px;height:28px;margin:0}
+#screen-play #shopCard{gap:10px}
+#screen-play #shopCard .goldbox{align-items:center}
+#screen-play #shopCard .goldbox .ico{width:28px;height:28px}
+#screen-play #shopCard .goldbox b{color:#fff3d6;text-shadow:var(--ol2)}
+#screen-play :is(#relic,#menuBtn,#go,#overNext,#overMenu,#reroll)::before{content:'';flex:none;width:28px;height:28px;margin-right:8px;background:center/28px 28px no-repeat;image-rendering:pixelated;
+  filter:drop-shadow(0 0 1px #000) drop-shadow(0 3px 0 rgba(0,0,0,.45))}
+#screen-play :is(#relic,#menuBtn,#go,#overNext,#overMenu,#reroll){display:inline-flex;align-items:center}
+#screen-play #relic::before{background-image:url(assets/icon_relics.png)}
+#screen-play #menuBtn::before{background-image:url(assets/icon_settings.png)}
+#screen-play #go::before{width:36px;height:36px;background-image:url(assets/icon_play.png);background-size:36px 36px}
+#screen-play #overNext::before{background-image:url(assets/icon_play.png)}
+#screen-play #overMenu::before{background-image:url(assets/icon_play.png);transform:scaleX(-1)}
+#screen-play #reroll::before{background-image:url(assets/icon_shop_gamble.png)}
+/* every button gold; the hover makes it brighter */
+#screen-play :is(#keysBtn,#menuBtn,#quitYes,#camIn,#camOut,#camFit,#spd){color:#ffd866}
+#screen-play .overlay :is(#reroll,#evoCancel,#newRun,#overReplay,#overMenu){color:#ffd866}
+#screen-play #shopCard #relic{color:#ffd866;text-shadow:var(--ol2),0 0 14px rgba(255,200,90,.45)}
+#screen-play #shopCard #relic:hover:not(:disabled){color:#fff0a8;filter:drop-shadow(0 0 6px rgba(255,224,138,.6))}
+#screen-play #quitYes{color:#ff9a6a}
+/* Auto: a light that is on or off, so it reads as a switch */
+#screen-play #auto{display:inline-flex;align-items:center;gap:6px;color:#ffd866}
+#screen-play #auto::before{content:'';width:12px;height:12px;background:#3a2a1c;box-shadow:0 0 0 2px var(--ink),inset 0 0 0 2px #7a5a3a}
+#screen-play #auto.on{color:#ffd866}
+#screen-play #auto.on::before{background:#8be28b;box-shadow:0 0 0 2px var(--ink),0 0 8px #8be28b}
+/* the keys in Keys are read, not clicked: white */
+#screen-play #keysBox .keyrow kbd{color:#fff3d6}
+/* Choosing a relic, fully in the new style (v0.101.0): no card boxes. Each relic is its icon, big, on a glow in its rarity's
+   colour, with the name, the rarity and what it does under it; the whole relic is the button, and it lifts and glows on
+   hover like the menu's buttons. No "Key 1" labels (the keys are in Keys). The odds and the checkbox in the pixel font. */
+#screen-play #pick .choices{gap:36px;align-items:stretch}
+#screen-play #pick .card{width:280px;gap:0;align-items:center}
+#screen-play #pick .choose.relicard{border:none;border-image:none;background:none;box-shadow:none;filter:none;padding:0 6px 8px;height:auto;flex:1;width:100%;gap:4px;align-items:center;text-align:center;
+  transition:transform .12s;cursor:pointer}
+#screen-play #pick .choose.relicard::after{display:none}
+#screen-play #pick .choose.relicard::before{content:'';position:absolute;left:50%;top:0;width:150px;height:130px;transform:translateX(-50%);pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,color-mix(in srgb,var(--rc) 45%,transparent),color-mix(in srgb,var(--rc) 12%,transparent) 55%,transparent 75%);transition:opacity .12s;opacity:.75}
+#screen-play #pick .choose.relicard{isolation:isolate}
+#screen-play #pick .choose.relicard .relicico.top{width:96px;height:96px;margin:16px auto 6px;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 14px color-mix(in srgb,var(--rc) 70%,transparent)) drop-shadow(0 4px 0 rgba(0,0,0,.45));transition:transform .12s}
+#screen-play #pick .choose.relicard .pickkey{display:none}
+#screen-play #pick .choose.relicard .relicname{font-family:var(--pixel);font-size:27px;line-height:30px;color:#fff3d6;text-shadow:var(--ol2);transition:color .12s}
+#screen-play #pick .choose.relicard .rar{font-family:var(--pixel);font-size:18px;line-height:20px;text-shadow:var(--ol)}
+#screen-play #pick .choose.relicard small:not(.rar):not(.pickkey){color:#f0e6d2;font-size:15px;line-height:1.35;text-shadow:0 1px 2px #000}
+#screen-play #pick .choose.relicard .aff{color:#c9bca0}
+#screen-play #pick .choose.relicard .aff.warn{color:#ff9a6a}
+#screen-play #pick .choose.relicard:hover:not(:disabled){transform:translateY(-4px)}
+#screen-play #pick .choose.relicard:hover:not(:disabled)::before{opacity:1}
+#screen-play #pick .choose.relicard:hover:not(:disabled) .relicico.top{transform:scale(1.08)}
+#screen-play #pick .choose.relicard:hover:not(:disabled) .relicname{color:#ffe08a}
+#screen-play #pick .card .linkbtn{font-family:var(--pixel);font-size:18px;color:#ffd866;text-decoration:none;text-shadow:var(--ol)}
+#screen-play #pick .pickbar{gap:30px;margin-top:6px}
+#screen-play #pick .pickgold{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:27px;line-height:30px}
+#screen-play #pick .pickgold::before{content:'';width:28px;height:28px;background:url(assets/icon_gold.png) center/28px 28px no-repeat;image-rendering:pixelated;filter:drop-shadow(0 0 1px #000)}
+#screen-play #pick #pickOdds{font-family:var(--pixel);font-size:18px;color:#c9bca0;text-shadow:var(--ol)}
+#screen-play #pick #pickOdds span{text-shadow:var(--ol)}
+#screen-play .pickopt{font-family:var(--pixel);font-size:18px;color:#e9d8b4;text-shadow:var(--ol)}
+#screen-play .pickopt input{appearance:none;-webkit-appearance:none;margin:0 4px 0 0;width:12px;height:12px;background:#3a2a1c;box-shadow:0 0 0 2px var(--ink),inset 0 0 0 2px #7a5a3a;cursor:pointer}
+#screen-play .pickopt input:checked{background:#8be28b;box-shadow:0 0 0 2px var(--ink),0 0 8px #8be28b}
+/* The result, fully in the new style: the board darker; the heroes in the pixel font without lines, each with a bar of its
+   share of the damage; the match in numbers as icons and values (the names are the tooltips). */
+#screen-play #over{background:radial-gradient(ellipse 70% 70% at 50% 50%,rgba(10,8,5,.88),rgba(10,8,5,.95))}
+#screen-play .oversum{gap:18px}
+#screen-play .oversum table{border-collapse:separate;border-spacing:0 6px;min-width:min(560px,92vw);font-family:var(--pixel);font-size:18px;line-height:22px;color:#fff3d6;text-shadow:var(--ol)}
+#screen-play .oversum th{border:none;color:#ab9f8a;font-weight:400;padding:0 14px 2px}
+#screen-play .oversum td{padding:2px 14px;background:rgba(10,8,5,.35)}
+#screen-play .oversum td:first-child{display:flex;align-items:center;gap:8px;font-size:27px;line-height:30px}
+#screen-play .oversum td img{width:36px;height:36px;margin:0}
+#screen-play .oversum .facts{gap:28px;font-family:var(--pixel);font-size:18px;line-height:22px;color:#fff3d6;text-shadow:var(--ol)}
+#screen-play .oversum .facts span{display:inline-flex;align-items:center;gap:6px}
+#screen-play .oversum .facts img{width:26px;height:26px;image-rendering:pixelated;filter:drop-shadow(0 0 1px #000)}
+#screen-play .oversum .facts b{color:#fff3d6;font-weight:400;font-size:27px;line-height:30px}
+#screen-play #over #overText{font-family:var(--pixel);font-size:18px;color:#e9d8b4;text-shadow:var(--ol)}
+#screen-play #over #subMsg{font-family:var(--pixel);font-size:18px;color:#ab9f8a;text-shadow:var(--ol);margin:4px 0 0}
+/* the board behind a window is softly blurred, so the window reads as the only thing on screen */
+#screen-play .overlay:not(.live){backdrop-filter:blur(3px)}
 </style>
 </head>
 <body>
@@ -1654,9 +1830,9 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
   <div class="hud-layer">
     <!-- Top middle: level, wave and lives. -->
     <div id="hud" class="glass">
-      <span class="stat"><small><img class="ico pix" src="assets/icon_level.png" alt="">Level</small><b id="stage"></b></span>
-      <span class="stat"><small><img class="ico pix" src="assets/icon_wave.png" alt="">Wave</small><b id="wave"></b></span>
-      <span class="stat"><small><img class="ico pix" src="assets/icon_lives.png" alt="">Lives</small><b id="lives"></b></span>
+      <span class="stat" title="Level"><small><img class="ico pix" src="assets/icon_level.png" alt="Level"><span class="lbl">Level</span></small><b id="stage"></b></span>
+      <span class="stat" title="Wave"><small><img class="ico pix" src="assets/icon_wave.png" alt="Wave"><span class="lbl">Wave</span></small><b id="wave"></b></span>
+      <span class="stat" title="Lives"><small><img class="ico pix" src="assets/icon_lives.png" alt="Lives"><span class="lbl">Lives</span></small><b id="lives"></b></span>
     </div>
     <!-- Under it: the map's effect and the match effects chosen so far. -->
     <div id="fxBar" hidden></div>
@@ -1731,9 +1907,11 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
     <p class="muted" id="subMsg"></p>
     <div class="lootrow" id="lootRow" hidden></div>
     <button class="go" id="overNext" hidden>Next level</button>
-    <button id="newRun">Retry level</button>
-    <button id="overReplay" hidden title="Downloads this match as a file (every command you gave), for the balance bot to learn from">Save replay</button>
-    <button id="overMenu">Back to menu</button>
+    <div class="overrow">
+      <button id="newRun">Retry level</button>
+      <button id="overReplay" hidden title="Downloads this match as a file (every command you gave), for the balance bot to learn from">Save replay</button>
+      <button id="overMenu">Back to menu</button>
+    </div>
   </div>
   <div class="overlay milestone" id="milestone" hidden role="dialog">
     <img class="msart pix" id="msArt" alt="">

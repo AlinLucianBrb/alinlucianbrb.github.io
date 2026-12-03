@@ -559,7 +559,7 @@ export function updatePick(g) {
   setText($('reroll'), g.rerolls > 0 ? 'Reroll all · ' + g.rerolls + ' free' : 'Reroll all · ' + rc + ' gold');
   $('reroll').hidden = false; $('reroll').disabled = poorR; $('reroll').classList.toggle('poor', poorR);
   $('reroll').title = g.rerolls > 0 ? 'New offers (free)' : 'New offers for ' + rc + ' gold';
-  setText($('pickGold'), 'Gold ' + g.gold);
+  setText($('pickGold'), String(g.gold)); $('pickGold').title = 'Your gold';
   banishBtns.forEach(b => { setText(b, 'Banish · ' + g.banishes + ' left'); b.disabled = !(g.banishes > 0); b.hidden = !(g.banishes > 0); });
 }
 const odd = x => (Math.round(x * 1000) / 10) + '%';   /* odds with one decimal */
@@ -653,11 +653,12 @@ export function renderSummary(g) {
     }
     box.append(table);
   }
-  const facts = el('div', 'facts'), fact = (label, value) => { const s = el('span', '', label + ' '); s.append(el('b', '', String(value))); facts.append(s); };
+  /* the match in numbers: each an icon and its value; the name is the tooltip */
+  const facts = el('div', 'facts'), fact = (label, icon, value) => { const s = el('span'); s.title = label; s.append(spriteImg(icon, 'pix'), el('b', '', String(value))); facts.append(s); };
   const secs = Math.round(g.tick / 60);
-  fact('Kills', g.kills); fact('Bosses', g.bossKills); fact('Lives left', g.lives); fact('Relics', g.relics.length);
-  if (g.legendary) fact('Ultimate relic', LEGENDARIES[g.legendary].name);
-  fact('Gold left', g.gold); fact('Time', Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'));
+  fact('Kills', 'icon_kills', g.kills); fact('Bosses', 'icon_shop_boss', g.bossKills); fact('Lives left', 'icon_lives', g.lives); fact('Relics', 'icon_relics', g.relics.length);
+  if (g.legendary) fact('Ultimate relic', 'icon_ultimate', LEGENDARIES[g.legendary].name);
+  fact('Gold left', 'icon_gold', g.gold); fact('Time', 'icon_duration', Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'));
   box.append(facts);
 }
 export const hideOver = () => { $('over').hidden = true; hideMilestone(); const fm = $('formMoment'); if (fm) fm.hidden = true; };

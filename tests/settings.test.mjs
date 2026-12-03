@@ -68,5 +68,5 @@ test('the end of a match: each of your heroes with its damage, share and kills, 
   const [table, facts] = byId.overSummary.children, rows = table.children.slice(1);
   assert.deepEqual(rows.map(r => r.children.slice(1).map(c => c._text)), [['7', '700', '70%', '9'], ['7', '300', '30%', '4']], 'only your heroes, most damage first');
   assert.deepEqual(rows.map(r => r.children[0].children[1]._text), ['Mage', 'Warrior']);
-  assert.deepEqual(facts.children.map(s => s._text + s.children[0]._text), ['Kills 13', 'Bosses 1', 'Lives left 18', 'Relics 2', 'Ultimate relic Full moon', 'Gold left 420', 'Time 2:05']);
+  assert.deepEqual(facts.children.map(s => s.title + ' ' + s.children[1]._text), ['Kills 13', 'Bosses 1', 'Lives left 18', 'Relics 2', 'Ultimate relic Full moon', 'Gold left 420', 'Time 2:05'], 'an icon and the value, the name as its tooltip');
 });
