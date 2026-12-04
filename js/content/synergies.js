@@ -63,11 +63,11 @@ const or = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' or ' + l.at(-1) : 
 const and = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0] || '');
 /* Who puts any of these debuffs on enemies, by name, without `self`. */
 export const whoSetsUp = (ids, self = null) => and([...new Set(ids.flatMap(id => DEBUFF_FROM[id] || []))].filter(f => f !== self).map(f => NAMES[f]));
-/* "+25% Physical damage to Frozen or Slowed enemies (Cold Mage, Lunar and Totemist set it up)" */
+/* "+25% Physical damage to Frozen or Slowed enemies (from Cold Mage, Totemist and Lunar Druid)" */
 export function ringLine(type, self = null) {
   const ids = RING[type]; if (!ids) return '';
   const who = whoSetsUp(ids, self);
-  return '+' + Math.round(RING_MORE * 100) + '% ' + DAMAGE_LABEL[type] + ' damage to ' + or(ids.map(id => DEBUFF_LABEL[id])) + ' enemies' + (who ? ' (' + who + ' set' + (who.includes(' and ') ? '' : 's') + ' it up)' : '');
+  return '+' + Math.round(RING_MORE * 100) + '% ' + DAMAGE_LABEL[type] + ' damage to ' + or(ids.map(id => DEBUFF_LABEL[id])) + ' enemies' + (who ? ' (from ' + who + ')' : '');
 }
 /* What a hero or form's own debuffs open enemies to, short: ["Burning → +25% Cold", ...]. */
 export function setsUpLines(id) {

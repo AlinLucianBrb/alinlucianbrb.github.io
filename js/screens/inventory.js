@@ -81,7 +81,7 @@ function render() {
     grid.append(cell);
   }
   $('invEmpty').hidden = items().length > 0;
-  $('invEmpty').textContent = items().length ? '' : 'No items yet. Every win drops one, every boss you defeat drops one, and losses can too.';
+  $('invEmpty').textContent = items().length ? '' : 'No items yet. Wins and bosses drop them.';
   renderPager(list.length, pages);
   renderBar();
 }

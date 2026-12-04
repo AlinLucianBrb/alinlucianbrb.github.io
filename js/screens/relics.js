@@ -13,11 +13,12 @@ import { bookEntries, filterBook, KINDS } from '../game/relic-book.js';
 import { el } from './loadout.js';
 
 const $ = id => document.getElementById(id);
+/* short: the kind on a card, one word so the line never wraps and pushes the text out */
 const KIND = {
-  relic: { ...SOURCES.relic, color: '#e8d9b0', tab: 'Relics', about: 'Bought with gold in a match. Copies stack.' },
-  legendary: { ...SOURCES.legendary, tab: 'Legendary', about: 'A rare offer (about 1 in 100). Once a match.' },
-  ultimate: { ...SOURCES.ultimate, tab: 'Ultimate', about: 'Free after the middle boss, for an evolved hero.' },
-  boon: { ...SOURCES.boon, tab: 'Boons', about: 'Voted after waves 15, 30 and 45 (act 4 on).' }
+  relic: { ...SOURCES.relic, short: 'Relic', color: '#e8d9b0', tab: 'Relics', about: 'Bought with gold in a match. Copies stack.' },
+  legendary: { ...SOURCES.legendary, short: 'Legendary', tab: 'Legendary', about: 'A rare offer (about 1 in 100). Once a match.' },
+  ultimate: { ...SOURCES.ultimate, short: 'Ultimate', tab: 'Ultimate', about: 'Free after the middle boss, for an evolved hero.' },
+  boon: { ...SOURCES.boon, short: 'Boon', tab: 'Boons', about: 'Voted after waves 15, 30 and 45 (act 4 on).' }
 };
 const SORTS = [['kind', 'Book order'], ['group', 'By group'], ['name', 'By name']];
 let bound = false, entries = null, view = { kind: 'all', hero: null, type: null, sort: 'kind' }, page = 0;
@@ -33,7 +34,7 @@ function iconOf(e) {
 function card(e) {
   const k = KIND[e.kind], c = el('div', 'rbcard'); c.style.setProperty('--rc', k.color);
   const head = el('div', 'rbhead'), names = el('div', 'rbnames');
-  names.append(el('b', '', e.name), el('small', 'rbkind', k.label + (e.kind === 'ultimate' ? ' · ' + e.group : e.group && e.group !== 'Stats' ? ' · ' + e.group : '')));
+  names.append(el('b', '', e.name), el('small', 'rbkind', k.short + (e.kind === 'ultimate' ? ' · ' + e.group : e.group && e.group !== 'Stats' ? ' · ' + e.group : '')));
   head.append(spriteImg(iconOf(e), 'pix rbico'), names);
   c.append(head, el('small', 'rbdesc', e.desc));
   if (e.bad) c.append(el('small', 'rbbad', e.bad));

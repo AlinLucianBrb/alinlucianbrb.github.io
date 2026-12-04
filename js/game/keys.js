@@ -1,7 +1,7 @@
 /* Every key of a match, for the Keys window (H or ? in a match) and the Settings screen. The keys themselves are handled in
    game.js: change both together. */
 export const KEYS = [
-  ['1, 2, 3', 'Choose a hero; in a choice window, that card (0: none)'],
+  ['1, 2, 3', 'Pick a hero, or a card in a choice (0: none)'],
   ['Click a tile', 'Place the chosen hero there'],
   ['Space or R', 'Buy a relic'],
   ['E', 'Evolve the selected hero'],

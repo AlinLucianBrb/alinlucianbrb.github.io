@@ -48,7 +48,7 @@ export function renderGems(box, ctx) {
   const top = el('div', 'gemtop');
   const stone = el('div', 'craftcard gemstone'), sh = el('div', 'mathead');
   sh.append(spriteImg('icon_stone', 'pix maticon big'), el('b', '', String(stones)));
-  stone.append(sh, el('span', '', 'Rough Stone'), el('small', 'muted', 'From bosses and won levels; more in later acts.'), el('small', 'muted', 'Gold: ' + (p.gold || 0).toLocaleString()));
+  stone.append(sh, el('span', '', 'Rough Stone'), el('small', 'muted', 'From bosses and wins'), el('small', 'muted', 'Gold: ' + (p.gold || 0).toLocaleString()));
   bindTip(stone, () => ({ title: 'Rough Stone', color: '#c9b9a0', tag: 'Gem material', lines: [GEM_CRAFT.stones + ' make 1 gem.'], foot: 'Dropped by bosses and wins' }));
   top.append(stone);
 
@@ -62,7 +62,7 @@ export function renderGems(box, ctx) {
     const cost = el('div', 'craftcost'), problem = gemCraftProblem(p, bag.length), go = el('button', 'craftgo', 'Craft');
     cost.append(spriteImg('icon_stone', 'pix maticon'), el('span', '', String(GEM_CRAFT.stones)), spriteImg('icon_gold', 'pix maticon'), el('span', '', String(GEM_CRAFT.gold)));
     go.disabled = busy || !!problem; go.onclick = () => craft(f, ctx);
-    card.append(el('b', 'gemfamname', fam.name), el('small', 'muted', 'One of these, at random:'), kinds, cost, go, el('small', 'muted craftwhy', problem));
+    card.append(el('b', 'gemfamname', fam.name), el('small', 'muted', 'One at random:'), kinds, cost, go, el('small', 'muted craftwhy', problem));
     top.append(card);
   }
 
@@ -71,7 +71,7 @@ export function renderGems(box, ctx) {
     const nm = el('b', '', gemName(made)); nm.style.color = gemRarityColor(made);
     const line = el('small', '', gemLine(made)); line.style.color = gemRarityColor(made);
     last.append(el('small', 'muted', 'You made'), gemBadge(made, 'big'), nm, line);
-  } else last.append(el('small', 'muted', 'Three gems of the same type and rarity combine into one of the next rarity.'));
+  } else last.append(el('small', 'muted', '3 alike make 1 of the next rarity'));
   top.append(last);
   box.append(top);
 

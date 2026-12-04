@@ -250,6 +250,19 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Shorter text on the menu screens; Relic book cards no longer cut their text (Dec 4, v0.102.1)
+- **Relic book:** many Legendary cards and Dark covenant cut off their text, and Giants drew two lines on top of each
+  other. The kind line was "Legendary relic · Ultimates and energy" and wrapped onto a second line. Cards now say just the
+  kind (Relic, Legendary, Ultimate, Boon), and the long group names are shorter everywhere: Ultimates and energy → Energy,
+  Crits and hits → Crits, Gold and growth → Gold, Risk and reward → Risk. Pestilence and Dark covenant are shorter.
+- **Filler gone** ("now and later", "from now on", "so ultimates come sooner", "Copies add up", "rolled when it is put
+  on"): Melting pot, Fine taste, Hoarder, Giants, Battle focus, Four-leaf clover, Compound interest, Embers.
+- **Screens:** the empty Inventory line, the Gems tab's notes, the Settings key for 1, 2, 3 and the hero page's Combos line
+  ("from Cold Mage, Totemist and Lunar Druid") are shorter.
+- No rule or number changed. **SQL: unchanged.**
+- `tools/text-check.mjs <out> [minChars]` opens every screen outside a match (and its tabs), screenshots it, lists the
+  longest texts and the Relic book cards whose text is cut off or runs into the card's foot.
+
 ## Short tooltips, one template for all (Dec 4, v0.102.0)
 - **One tooltip template** (`js/core/tooltip.js`): the name in its colour, a grey tag saying what it is ("Uncommon relic",
   "Ground effect", "Main attribute"), a few short effect lines, then the price in gold, grey hints (keys, "Click to equip")

@@ -56,10 +56,10 @@ export const MATCH_RELICS = [
   R('Pestilence', 'Debuffs', legacy('Plague'), [fx('pestilence', 2)], { needs: ['dot'] }),
   R('Embers', 'Debuffs', 'icon_dmg_fire', [fx('embers', 1)], { needs: ['dot'] }),
   /* Crits and hits. */
-  R('Chain reaction', 'Crits and hits', legacy('Chain reaction'), [fx('chainHit', 0.25)]),
-  R('Momentum', 'Crits and hits', legacy('Momentum'), [fx('momentum', 0.01)]),
-  R('Opening Volley', 'Crits and hits', 'icon_talent_marksman', [fx('opening', 0.4)]),
-  R('Precision', 'Crits and hits', legacy('Overload'), [fx('critChance', 0.25), fx('overload', 2)],
+  R('Chain reaction', 'Crits', legacy('Chain reaction'), [fx('chainHit', 0.25)]),
+  R('Momentum', 'Crits', legacy('Momentum'), [fx('momentum', 0.01)]),
+  R('Opening Volley', 'Crits', 'icon_talent_marksman', [fx('opening', 0.4)]),
+  R('Precision', 'Crits', legacy('Overload'), [fx('critChance', 0.25), fx('overload', 2)],
     { desc: k => '+' + +(25 * k).toFixed(1) + '% crit chance, and each 1% of crit chance above 100% gives +' + +(2 * k).toFixed(2) + '% crit damage' }),
   /* Basic attacks (v0.90). */
   R('Rhythm', 'Basic attacks', 'icon_talent_might', [fx('rhythm', 0.06)]),
@@ -69,20 +69,20 @@ export const MATCH_RELICS = [
   R('Lone wolf', 'Placement', legacy('Lone wolf'), [fx('lone', 1)]),
   R('Brotherhood', 'Placement', legacy('Brotherhood'), [fx('brother', 0.25)]),
   R('Thick of battle', 'Placement', 'icon_talent_tempo', [fx('crowd', 0.05)]),
-  /* Ultimates and energy. */
-  R('Overflow', 'Ultimates and energy', legacy('Overflow'), [fx('overflow', 15)]),
-  R('Afterglow', 'Ultimates and energy', 'icon_talent_energy', [fx('afterglow', 0.5)]),
-  R('Battery', 'Ultimates and energy', 'icon_energy', [{ stat: 'energyPerSecond', type: 'inc', value: 0.4, scope: ['all'] }, fx('battery', 0.15)],
+  /* Energy: ultimates and energy. */
+  R('Overflow', 'Energy', legacy('Overflow'), [fx('overflow', 15)]),
+  R('Afterglow', 'Energy', 'icon_talent_energy', [fx('afterglow', 0.5)]),
+  R('Battery', 'Energy', 'icon_energy', [{ stat: 'energyPerSecond', type: 'inc', value: 0.4, scope: ['all'] }, fx('battery', 0.15)],
     { desc: k => 'Energy fills ' + +(40 * k).toFixed(1) + '% faster, but normal attacks deal ' + +(15 * k).toFixed(1) + '% less' }),
-  R('Encore', 'Ultimates and energy', 'icon_talent_sorcery', [fx('encore', 1)]),
-  R('Charged strikes', 'Ultimates and energy', 'icon_ultimate', [fx('charged', 0.03)]),
+  R('Encore', 'Energy', 'icon_talent_sorcery', [fx('encore', 1)]),
+  R('Charged strikes', 'Energy', 'icon_ultimate', [fx('charged', 0.03)]),
   /* Your build. */
   R('Far sight', 'Your build', legacy('Long barrels'), [{ stat: 'range', type: 'more', value: 0.3, scope: ['all'] }, fx('farSight', 0.5)],
     { desc: k => '+' + +(30 * k).toFixed(1) + '% range, and hits on enemies in the outer third of the range deal +' + +(50 * k).toFixed(1) + '%' }),
   /* Risk and reward. */
-  R('Last stand', 'Risk and reward', legacy('Last stand'), [fx('lastStand', 0.05)]),
+  R('Last stand', 'Risk', legacy('Last stand'), [fx('lastStand', 0.05)]),
   /* Gold and growth. */
-  R('Bounty Board', 'Gold and growth', 'icon_talent_fortune', [g('bountyBoard', 0.5)])
+  R('Bounty Board', 'Gold', 'icon_talent_fortune', [g('bountyBoard', 0.5)])
 ];
 const BY_NAME = new Map(MATCH_RELICS.map(r => [r.name, r]));
 /* A relic by name: a match relic, or one of the old ones (starting relics in old saved runs and the balance tools). */
