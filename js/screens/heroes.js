@@ -7,13 +7,13 @@
 import { bus } from '../core/bus.js';
 import { state } from '../core/state.js';
 import { bindTip } from '../core/tooltip.js';
-import { HEROES, STAT_LABELS, ATTRIBUTES, ATTRIBUTE_EFFECTS, EVOLVE_LEVEL, evolvedDef } from '../content/data.js';
+import { HEROES, STAT_LABELS, ATTRIBUTES, ATTRIBUTE_EFFECTS, EVOLVE_LEVEL, EVOLVE_COST, evolvedDef } from '../content/data.js';
 import { SLOTS, SLOT_LABEL, itemMods, itemName, itemColor, itemBonusLines } from '../content/items.js';
 import { DAMAGE_LABEL } from '../content/combat.js';
 import { ULTIMATES, ultDesc } from '../engine/ultimates.js';
 import { liveText, liveParts, CHANGED_COLOR } from '../content/live-text.js';
 import { heroStats, attributeDamage } from '../engine/stats.js';
-import { spriteImg, heroPortrait, heroFrame, heroAbilities, heroBand } from '../game/sprites.js';
+import { spriteImg, heroPortrait, heroFrame, heroAbilities, cardPicture, attackIcon, ultimateIcon } from '../game/sprites.js';
 import { PREVIEWS } from '../content/previews.js';
 import { pathChoice, pathDef } from '../engine/preview.js';
 import { savePaths } from '../services/api.js';
@@ -195,42 +195,78 @@ function renderInfo(box, h) {
   box.append(gear, pic, stats);
 }
 
-/* Evolutions tab: the base hero, then its forms side by side, each with its three level-30 upgrades (attack, passive, ultimate). */
+/* Evolutions tab, read left to right like a tree: the base hero's picture, a gold branch marked with the level and price of
+   evolving, then one row per form: its picture, name, a line on its attack, its attack and ultimate icons and Choose path;
+   an arrow marked Level 30, then its three upgrades (one is picked in a match) as icons with their names. Everything else
+   (the attack, the ultimate, the preview before level 15, what an upgrade does) is in the tooltips. */
+const AILMENT_ICON = { bleed: 'icon_ail_bleed_s', burn: 'icon_ail_burn_s', corruption: 'icon_ail_corruption_s', freeze: 'icon_ail_freeze_s', poison: 'icon_ail_poison_s',
+  root: 'icon_ail_root_s', shock: 'icon_ail_shock_s', chill: 'icon_chill', slow: 'icon_chill' };
+/* An upgrade's icon: the form's attack or ultimate icon; a passive shows the ailment it works with. */
+export function upgradeIcon(up, def) {
+  if (up.slot === 'attack') return attackIcon(def);
+  if (up.slot === 'ultimate') return ultimateIcon(def);
+  const a = (up.vs || up.per || [])[0] || (up.boost || up.extraStack || {}).ailment;
+  return AILMENT_ICON[a] || 'icon_damage';
+}
+/* A hero's or form's full picture, turned to look right (into the tree), on a glow in its colour. */
+function evoArt(def, cls) {
+  const cp = cardPicture(def), art = el('div', 'evoart2 ' + cls), img = spriteImg(cp.name, 'pix');
+  art.style.setProperty('--hc', def.color); if (cp.flip) img.classList.add('flip');
+  art.append(img); return art;
+}
+/* The attack and ultimate icons, each with its tooltip. */
+function evoAbilities(def, base) {
+  const box = el('div', 'evoabil'), s = heroStats(def, []), u = ULTIMATES[def.ultimate];
+  const atk = el('span', 'ab'); atk.append(spriteImg(attackIcon(def), 'pix'));
+  bindTip(atk, () => ({ title: 'Basic attack', color: def.color, tag: DAMAGE_LABEL[def.damageType] + ' damage', lines: [liveText(def.short, null, s)] }));
+  box.append(atk);
+  if (u) {
+    const ult = el('span', 'ab'); ult.append(spriteImg(ultimateIcon(def), 'pix'));
+    bindTip(ult, () => ({ title: u.name, color: def.color, tag: 'Ultimate', lines: [ultDesc(u, s)] }));
+    box.append(ult);
+  }
+  return box;
+}
 function renderEvolutions(box, h) {
-  const tree = el('div', 'evotree'), root = el('div', 'evonode root'), u = ULTIMATES[h.ultimate];
-  root.style.setProperty('--hc', h.color);
-  /* each card's top is a hero card like in a match: the hero, the name, the attack and ultimate icons */
-  root.append(heroBand(h, h.name, DAMAGE_LABEL[h.damageType] + ' damage'), el('p', '', liveText(h.short, null, heroStats(h, []))));
-  if (u) root.append(el('small', '', 'Ultimate: ' + u.name));
-  tree.append(root);
+  const tree = el('div', 'evo2'), base = el('div', 'evo2base');
+  base.style.setProperty('--hc', h.color);
+  const bname = el('b', 'evo2name', h.name); bname.style.color = h.color;
+  base.append(evoArt(h, 'big'), bname, el('small', 'evo2sub', DAMAGE_LABEL[h.damageType]), evoAbilities(h));
+  tree.append(base);
   for (const step of h.evolutions) {
-    tree.append(el('div', 'evolink', 'Level ' + step.level + ' · ' + step.cost + ' gold'));
-    const row = el('div', 'evorow');
+    const fork = el('div', 'evo2fork'), mark = el('div', 'evo2mark');
+    mark.append(el('b', '', 'Level ' + step.level)); const cost = el('span', 'evo2cost'); cost.append(spriteImg('icon_gold', 'pix'), el('span', '', String(step.cost))); mark.append(cost);
+    mark.title = 'Evolve at level ' + step.level + ' for ' + step.cost + ' gold, in a match';
+    fork.append(mark); tree.append(fork);
+    const forms = el('div', 'evo2forms');
     for (const c of step.choices) {
-      const d = evolvedDef(h, c), cu = ULTIMATES[d.ultimate], n = el('div', 'evonode');
-      n.style.setProperty('--hc', d.color);
-      n.append(heroBand(d, c.name, DAMAGE_LABEL[d.damageType] + ' damage' + (d.attribute !== h.attribute ? ' · ' + STAT_LABELS[d.attribute] : '')), el('p', '', liveText(d.short, null, heroStats(d, []))));
-      if (cu) n.append(el('small', '', 'Ultimate: ' + cu.name + ': ' + ultDesc(cu, heroStats(d, []))));
-      if (PREVIEWS[c.id]) n.append(el('small', 'preview', 'Before level ' + EVOLVE_LEVEL + ': ' + PREVIEWS[c.id].desc));
-      /* The second evolution: one of three upgrades. */
-      const ups = el('div', 'evoups');
-      ups.append(el('small', 'muted', 'Level ' + UPGRADE_LEVEL + ' · ' + step.cost + ' gold'));
+      const d = evolvedDef(h, c), row = el('div', 'evo2row'), info = el('div', 'evo2info'), open = pathsUnlocked(), chosen = activePaths()[h.id] === c.id;
+      row.style.setProperty('--hc', d.color); row.classList.toggle('chosen', chosen);
+      const art = evoArt(d, '');
+      bindTip(art, () => ({ title: c.name, color: d.color, tag: DAMAGE_LABEL[d.damageType] + ' damage' + (d.attribute !== h.attribute ? ' · ' + STAT_LABELS[d.attribute] : ''),
+        lines: [liveText(d.short, null, heroStats(d, []))], foot: PREVIEWS[c.id] ? 'With this path, before level ' + EVOLVE_LEVEL + ': ' + PREVIEWS[c.id].desc : '' }));
+      const name = el('b', 'evo2name', c.name); name.style.color = d.color;
+      const pb = el('button', 'pathbtn', !open ? 'Paths in Act ' + UNLOCKS.paths.act : chosen ? '✓ Your path' : 'Choose path');
+      pb.disabled = !open; pb.onclick = () => setPath(h.id, chosen ? null : c.id);
+      pb.title = !open ? 'Paths unlock in Act ' + UNLOCKS.paths.act : chosen ? 'Click to clear the path' : 'Become a ' + c.name + ' in your matches' + (PREVIEWS[c.id] ? '; before level ' + EVOLVE_LEVEL + ': ' + PREVIEWS[c.id].desc : '');
+      const top = el('div', 'evo2top'); top.append(name, evoAbilities(d));
+      info.append(top, el('small', 'evo2sub', DAMAGE_LABEL[d.damageType] + (d.attribute !== h.attribute ? ' · ' + STAT_LABELS[d.attribute] : '')), el('p', 'evo2line', liveText(d.short, null, heroStats(d, []))), pb);
+      const arrow = el('div', 'evo2arrow'), at = el('div', 'evo2at'), upCost = el('span', 'evo2cost');   /* the second evolution: its level and price (nextStep, js/content/data.js) */
+      upCost.append(spriteImg('icon_gold', 'pix'), el('span', '', String(EVOLVE_COST))); at.append(el('b', '', 'Level ' + UPGRADE_LEVEL), upCost); arrow.append(at);
+      arrow.title = 'At level ' + UPGRADE_LEVEL + ', for ' + EVOLVE_COST + ' gold, a ' + c.name + ' picks one of these upgrades, in a match';
+      const ups = el('div', 'evo2ups');
       for (const up of UPGRADES[c.id]) {
-        const line = el('small', 'evoup2' + (up.slot === 'passive' ? ' passive' : '')), who = up.slot === 'passive' ? passiveSetup(up, c.id) : '';
-        line.append(el('b', '', up.name + ' '), el('span', 'muted', '(' + SLOT_NAME[up.slot].toLowerCase() + ') '), el('span', '', up.short));
-        if (who) bindTip(line, () => ({ title: up.name, color: '#8be28b', tag: 'Passive', lines: [up.short], foot: who }));
-        ups.append(line);
+        const chip = el('div', 'evo2up' + (up.slot === 'passive' ? ' passive' : '')), ic = el('span', 'ab'), who = up.slot === 'passive' ? passiveSetup(up, c.id) : '';
+        ic.append(spriteImg(upgradeIcon(up, d), 'pix'));
+        chip.append(ic, el('b', '', up.name), el('small', '', SLOT_NAME[up.slot]));
+        chip.tabIndex = 0;
+        bindTip(chip, () => ({ title: up.name, color: d.color, tag: SLOT_NAME[up.slot] + ' upgrade · ' + c.name, lines: [up.short], foot: who || '' }));
+        ups.append(chip);
       }
-      n.append(ups);
-      const open = pathsUnlocked(), chosen = activePaths()[h.id] === c.id;
-      const pb = el('button', 'pathbtn', !open ? 'Paths unlock in Act ' + UNLOCKS.paths.act : chosen ? 'Chosen path ✓ (click to clear)' : 'Choose this path');
-      pb.disabled = !open;
-      n.classList.toggle('chosen', chosen);
-      pb.onclick = () => setPath(h.id, chosen ? null : c.id);
-      n.append(pb);
-      row.append(n);
+      row.append(art, info, arrow, ups);
+      forms.append(row);
     }
-    tree.append(row);
+    tree.append(forms);
   }
   box.append(tree);
 }

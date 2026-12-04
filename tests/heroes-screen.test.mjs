@@ -103,30 +103,32 @@ test('Evolutions tab: paths are locked until act 2; a path saved before is kept 
   state.profile.levels_cleared = 4; state.profile.paths = { ranger: 'hunter' };
   byId.hrTabs.children[1].onclick();
   const tree = byId.hrBody.children[0], b = find(tree.children[2].children[2], n => n.className === 'pathbtn');
-  assert.equal(b._text, 'Paths unlock in Act 2'); assert.equal(b.disabled, true);
-  assert.equal(tree.children[1]._text, 'Level 15 · 500 gold');
+  assert.equal(b._text, 'Paths in Act 2'); assert.equal(b.disabled, true); assert.equal(b.title, 'Paths unlock in Act 2');
   assert.deepEqual(state.profile.paths, { ranger: 'hunter' });
   state.profile.levels_cleared = 5; state.profile.paths = {};
 });
 
-test('Evolutions tab: the base hero, then its three forms', () => {
+test('Evolutions tab: a tree, the base hero, the level and price, then a row per form with its three upgrades', () => {
   byId.hrTabs.children[1].onclick();
-  const tree = byId.hrBody.children[0];
-  assert.equal(tree.className, 'evotree');
-  const band = n => n.children[0];   /* each card's top is a hero card: picture, name, damage, icons */
-  assert.equal(band(tree.children[0]).className, 'heroband'); assert.equal(band(tree.children[0]).children[1]._text, 'Hunter');
-  assert.equal(tree.children[1]._text, 'Level 15 · 500 gold');
-  assert.deepEqual(tree.children[2].children.map(n => band(n).children[1]._text), ['Ranger', 'Boomerang', 'Poacher']);
-  assert.ok(tree.children[2].children.every(n => band(n).children[3].className === 'habil'), 'with the attack and ultimate icons');
-  assert.ok(texts(tree).some(t => /^Ultimate: /.test(t)));
-  assert.ok(texts(tree).some(t => /^Before level 15: Every 5th arrow flies through/.test(t)), 'each form says what its preview does');
+  const tree = byId.hrBody.children[0], [base, fork, forms] = tree.children;
+  assert.equal(tree.className, 'evo2');
+  assert.equal(base.children[0].className, 'evoart2 big', 'the hero, big'); assert.equal(base.children[1]._text, 'Hunter');
+  assert.equal(fork.children[0].children[0]._text, 'Level 15'); assert.equal(textOf(fork.children[0].children[1]), '500', 'the price, with a coin');
+  const rows = forms.children, name = r => r.children[1].children[0].children[0]._text;
+  assert.deepEqual(rows.map(name), ['Ranger', 'Boomerang', 'Poacher']);
+  assert.ok(rows.every(r => r.children[1].children[0].children[1].className === 'evoabil' && r.children[1].children[0].children[1].children.length === 2), 'with the attack and ultimate icons');
+  assert.ok(rows.every(r => r.children[2].children[0].children[0]._text === 'Level 30' && textOf(r.children[2].children[0].children[1]) === '500'), 'an arrow to level 30, with its price');
+  assert.ok(rows.every(r => r.children[3].children.length === 3 && r.children[3].children.every(u => /^evo2up/.test(u.className))), 'three upgrades each');
+  assert.ok(rows.every(r => r.children[3].children.map(u => u.children[2]._text).join() === 'Basic attack,Passive,Ultimate'));
+  const pb = find(rows[0], n => n.className === 'pathbtn');
+  assert.equal(pb._text, 'Choose path'); assert.match(pb.title, /before level 15: Every 5th arrow flies through/, 'the preview is in the button’s tooltip');
 });
 
 test('choosing a path on the Evolutions tab saves it; clicking it again clears it', async () => {
   const tree = () => byId.hrBody.children[0], btn = i => find(tree().children[2].children[i], n => n.className === 'pathbtn');
   btn(2).onclick(); await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(pathSaves.at(-1), { ranger: 'hunter' }); assert.deepEqual(state.profile.paths, { ranger: 'hunter' });
-  assert.match(btn(2)._text, /Chosen path/); assert.ok(tree().children[2].children[2]._cls.has('chosen'));
+  assert.match(btn(2)._text, /Your path/); assert.ok(tree().children[2].children[2]._cls.has('chosen'));
   btn(2).onclick(); await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(pathSaves.at(-1), {}); assert.deepEqual(state.profile.paths, {});
 });
