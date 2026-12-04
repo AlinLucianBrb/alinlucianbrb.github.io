@@ -8,7 +8,8 @@ import { installFakeDom } from './fake-dom.mjs';
 const dom = installFakeDom(), calls = [];
 let fail = '';
 mock.module(new URL('../js/services/api.js', import.meta.url).href, { namedExports: {
-  getGems: async () => ({ gems: [] }), craftGem: async () => ({}), combineGems: async () => ({}), socketGem: async () => ({ gems: [] }),
+  getGems: async () => ({ gems: [] }), craftGem: async () => ({}),
+  combineGems: async ids => { calls.push(['combine', ids]); return { gem: { id: 'big', gem_type: 'fire', stat: 'fireDamage', rarity: 1, ilvl: 20 } }; }, socketGem: async () => ({ gems: [] }),
   getItems: async () => ({ items: [] }), sellItem: async () => ({}), saveLoadout: async () => ({}), rerollDrop: async () => ({}),
   disenchantItems: async ids => { calls.push(['disenchant', ids]); return fail ? { error: fail } : { profile: { materials: [3 * ids.length, 0, 0, 0] } }; },
   convertMaterial: async (r, n) => { calls.push(['convert', r, n]); return { profile: { materials: [1, n, 0, 0] } }; },
@@ -25,6 +26,8 @@ const tabBtn = id => Object.assign(document.createElement('button'), { dataset: 
 document.getElementById('invTabs').children.push(tabBtn('items'), tabBtn('craft'));
 const findAll = (root, pred, out = []) => { if (pred(root)) out.push(root); root.children.forEach(c => findAll(c, pred, out)); return out; };
 const btns = (root, re) => findAll(root, e => e.tag === 'button' && re.test(e._text));
+const titled = (root, re) => findAll(root, e => e.tag === 'button' && re.test(e.title || ''));
+const ofClass = (root, c) => findAll(root, e => (e.className || '').split(' ').includes(c));
 const texts = root => findAll(root, e => !!e._text).map(e => e._text).join(' | ');
 const tick = () => new Promise(r => setTimeout(r, 0));
 const item = (id, rarity, type = 'helm') => ({ id, item_type: type, rarity, bonuses: ['Keen edge'], bonus_ranks: [1], ilvl: 10 });
@@ -112,19 +115,50 @@ test('disenchanting: one item, or every unworn one of a rarity, each after a sec
 test('Crafting tab: convert, choose, craft, and see what came out', async () => {
   state.profile = { levels_cleared: 5, gold: 100, equipment: {}, materials: [12, 0, 0, 0] }; state.items = [];
   await inventory.mount(null, { tab: 'craft' });
-  const box = byId.invCraft, conv = () => findAll(box, e => e.className === 'convert');
-  assert.deepEqual(conv().map(b => [b._text, b.disabled]), [['5 → 1 Dust', false], ['All', false], ['5 → 1 Essence', true], ['All', true], ['5 → 1 Core', true], ['All', true]]);
+  const box = byId.invCraft, conv = () => ofClass(box, 'convert'), mat = i => ofClass(box, 'matpick')[i];
+  assert.deepEqual(conv().map(b => [b._text, b.disabled]), [['5 → 1', false], ['All', false], ['5 → 1', true], ['All', true], ['5 → 1', true], ['All', true]]);
+  assert.equal(conv()[0].title, 'Turn 5 Scrap into 1 Dust');
   conv()[1].onclick(); await tick();
   assert.deepEqual(calls.at(-1), ['convert', 0, 2]); assert.deepEqual(state.profile.materials, [1, 2, 0, 0]);
   state.profile.materials = [9, 0, 0, 0]; await inventory.mount(null, { tab: 'craft' });
-  btns(box, /^Melee$/)[0].onclick(); assert.match(texts(box), /Common Great Helm/); assert.match(texts(box), /Item level 15 · 1\+ bonuses/);
-  btns(box, /^Rare$/)[0].onclick(); assert.equal(btns(box, /^Craft$/)[0].disabled, true); assert.match(texts(box), /Needs 9 Essence \(you have 0\)/);
-  btns(box, /^Common$/)[0].onclick(); fail = 'not enough gold'; btns(box, /^Craft$/)[0].onclick(); await tick();
+  assert.equal(ofClass(box, 'matpick').length, MATERIALS.length, 'one material per rarity, each a button');
+  assert.equal(ofClass(box, 'slotpick').length, SLOTS.length); assert.equal(ofClass(box, 'kindpick').length, KINDS.length);
+  titled(box, /^Melee/)[0].onclick(); assert.match(texts(box), /Common Great Helm/); assert.match(texts(box), /Item level 15 · 1\+ bonuses/);
+  assert.ok(ofClass(box, 'kindpick').find(b => b.title.startsWith('Melee')).className.includes('on'), 'the chosen kind lights up');
+  mat(2).onclick(); assert.ok(mat(2).className.includes('on'), 'picking a material picks the rarity');
+  assert.equal(btns(box, /^Craft$/)[0].disabled, true); assert.match(texts(box), /Needs 9 Essence \(you have 0\)/);
+  mat(0).onclick(); fail = 'not enough gold'; btns(box, /^Craft$/)[0].onclick(); await tick();
   assert.match(byId.invMsg._text, /Could not craft: not enough gold/); assert.equal(state.items.length, 0);
+  assert.ok(!texts(box).includes('You made'), 'nothing made yet: no last item');
   fail = ''; btns(box, /^Craft$/)[0].onclick(); await tick();
   assert.deepEqual(calls.at(-1), ['craft', 0, 'helm', 'melee']);
   assert.deepEqual(state.items.map(i => i.id), ['new']); assert.equal(state.profile.gold, 75); assert.match(texts(box), /You made/); assert.match(byId.invMsg._text, /Made: Common Great Helm/);
   assert.equal(btns(box, /^Craft$/)[0].disabled, true, 'nothing left to craft with');
+});
+
+test('Gems tab: a click puts a gem and two alike on the bench (same stat first, free ones first); Combine makes one', async () => {
+  const { autoPick } = await import('../js/screens/gems.js');
+  const gem = (id, type, stat, rarity = 0, extra = {}) => ({ id, gem_type: type, stat, rarity, ilvl: 10, item: null, ...extra });
+  const bag = [gem('a', 'fire', 'fireDamage'), gem('b', 'fire', 'firePen'), gem('c', 'fire', 'fireDamage', 0, { item: 'x' }), gem('d', 'fire', 'fireDamage'),
+    gem('e', 'fire', 'fireDamage', 1), gem('f', 'cold', 'coldDamage')];
+  assert.deepEqual(autoPick(bag[0], bag), ['a', 'd', 'c'], 'same stat first, a socketed one after the free ones');
+  assert.deepEqual(autoPick(bag[1], bag), ['b', 'a', 'd'], 'no other with its stat: the free ones of its type and rarity');
+  assert.equal(autoPick(bag[5], bag).length, 1, 'no other cold gem');
+  state.profile = { levels_cleared: 5, gold: 100, equipment: {}, materials: [0, 0, 0, 0], stones: 0 }; state.items = []; state.gems = bag;
+  await inventory.mount(null, { tab: 'gems' });
+  const box = byId.invGems, cells = () => ofClass(box, 'invcell').filter(c => c.className.includes('full'));
+  const go = () => btns(box, /^Combine$/)[0], socks = () => ofClass(box, 'fusesock');
+  assert.equal(socks().length, 3); assert.equal(go().disabled, true); assert.match(texts(box), /3 alike make 1 of the next rarity/);
+  cells().find(c => c.attrs['aria-label'] === 'Common Ruby').onclick();
+  assert.equal(go().disabled, false, 'three Common Rubies on the bench');
+  assert.equal(cells().filter(c => c._cls.has('picked')).length, 3); assert.ok(cells().some(c => c._cls.has('dim')), 'the others are dimmed');
+  assert.match(texts(box), /1 of them is in an item: combining takes it out/);
+  socks()[2].onclick(); assert.equal(go().disabled, true, 'one taken off'); assert.match(texts(box), /Needs 1 more Common Ruby/);
+  socks()[1].onclick(); socks()[0].onclick(); assert.equal(cells().filter(c => c._cls.has('picked')).length, 0);
+  cells().find(c => c.attrs['aria-label'] === 'Common Ruby').onclick(); go().onclick(); await tick();
+  assert.equal(calls.at(-1)[0], 'combine'); assert.equal(calls.at(-1)[1].length, 3);
+  assert.ok(state.gems.some(g => g.id === 'big') && state.gems.length === 4, 'three became one');
+  assert.match(byId.invMsg._text, /Combined into Uncommon Ruby/);
 });
 
 test('Inventory: sort and filter, a page of 40 at a time, and New on items that came since the last visit', async () => {

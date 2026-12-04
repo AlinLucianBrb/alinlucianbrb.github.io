@@ -75,6 +75,7 @@ tools/maps.mjs             designs the preset maps (js/content/maps.js): npm run
 tools/evo-check.mjs        browser check of evolved forms in a match (Playwright); capture-attack.mjs records an attack;
                            meter-check.mjs screenshots the damage meter in a match
                            match-check.mjs screenshots the match HUD and its windows (relic, evolve, keys, result)
+                           craft-check.mjs screenshots the Inventory's Crafting and Gems tabs
 tools/rules-sql.mjs        writes the database's rule_* functions from js/content/rules.js (used by build-sql)
 sql/                       the database, in parts (tables, functions, permissions); edit these, not the built files
 .github/workflows/test.yml runs the tests on GitHub on every push
@@ -249,6 +250,21 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## Crafting and Gems laid out as a forge and a jeweller's bench (Dec 4, v0.103.0)
+- **Crafting** has no boxes or rows of plate buttons now. Left: the four materials with their counts in their rarity
+  colour; clicking one picks the rarity of the item to make (the Rarity row is gone), and the gold "5 → 1" and "All"
+  between two materials turn one into the next. Middle: the item to make, big, glowing in its rarity colour, with its name
+  and item level; under it first the kind of set (General, Melee, Projectile, Spell, Minion, as icons), then the slot (the
+  five item pictures of that set), the chosen one lit with a gold line; then the price and a big gold Craft. Right: the last item made with its
+  bonuses (nothing there until you make one). Your gold sits under the materials.
+- **Gems:** the bag is on the left (10 x 6 a page), and the right side has your Rough Stone and gold, the two gem
+  families (their picture, the four gems they can make, the price, Craft) and a combine bench: three sockets, an arrow
+  and the gem they make. Clicking a gem in the bag puts it on the bench **together with two more of the same type and
+  rarity** (the same stat first, then ones not in an item), so combining is one click and Combine. Click a gem on the bench
+  to take it off. The gem just made glows in the bag.
+- `tools/craft-check.mjs` screenshots both tabs (and a crafted item) at any window size and reports scroll bars.
+- No rule or number changed. **SQL: unchanged.**
 
 ## Shorter text on the menu screens; Relic book cards no longer cut their text (Dec 4, v0.102.1)
 - **Relic book:** many Legendary cards and Dark covenant cut off their text, and Giants drew two lines on top of each
