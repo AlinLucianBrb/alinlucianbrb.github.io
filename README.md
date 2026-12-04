@@ -252,6 +252,16 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Attack and ultimate tooltips on the hero screens (Dec 4, v0.104.1)
+- Heroes and Pick your heroes: hovering the attack icon shows the basic attack, and the ultimate icon shows the
+  ultimate (name, what it does, energy). Before, the whole card showed the basic attack, even over the ultimate icon.
+- The card itself now shows the hero: role and attribute, damage, range and speed, damage type, and what a click does.
+- The same tooltips are on the icons of the Evolutions tab and of the evolve choice in a match. They come from one module
+  (`js/game/ability-tips.js`).
+- A tooltip inside another one (an icon on a card) now wins while the pointer is on it. Moving back onto the card shows
+  the card's tooltip again, instead of hiding it.
+- No SQL or rules changed.
+
 ## The Evolutions tab as a tree (Dec 4, v0.104.0)
 - The hero page's **Evolutions** tab no longer shows three cards full of small text. It reads left to right like a tree:
   the hero, big; a gold branch marked **Level 15** and the price; then one row per form: its picture (in its colour),

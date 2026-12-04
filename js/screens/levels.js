@@ -9,10 +9,9 @@ import { SLOTS } from '../content/items.js';
 import { UNLOCKS, unlocksOf } from '../content/unlocks.js';
 import { MAP_EFFECTS, MAP_EFFECT_OF } from '../content/map-effects.js';
 import { el, cap, gearCount, ensureItems, saveNow, sqlHint, activePaths, pathsUnlocked } from './loadout.js';
-import { heroFrame, heroAbilities } from '../game/sprites.js';
+import { heroFrame } from '../game/sprites.js';
+import { abilityIcons, heroTip } from '../game/ability-tips.js';
 import { pathChoice } from '../engine/preview.js';
-import { heroStats } from '../engine/stats.js';
-import { liveText } from '../content/live-text.js';
 import { zoneItemLevels, levelDropText, endlessDropText, ENDLESS_ITEMS } from '../content/level-drops.js';
 import { WORLD, ZONE_PATH, ENDLESS_SPOT, ZONE_ART, WORLD_ART, bandPolygon, zoneColor, roadPath } from '../content/world-map.js';
 import { isBossWave } from '../content/rules.js';
@@ -203,8 +202,8 @@ function renderPick() {
     const foot = el('div', 'pickfoot'); foot.append(gear, el('span', 'pickmark', on ? '✓ ' + (lineup.indexOf(h.id) + 1) : 'Add'));
     const info = el('small', 'muted', 'Gear ' + gearCount(h.id) + ' / ' + SLOTS.length + (c ? ' · ' : ''));
     if (c) info.append(el('span', 'pathline', 'Path: ' + c.name));
-    card.append(heroFrame(h), head, info, foot, heroAbilities(h));   /* like the hero cards in a match */
-    bindTip(card, () => ({ title: h.name, color: h.color, tag: 'Basic attack', lines: [liveText(h.short, null, heroStats(h, []))] }));
+    card.append(heroFrame(h), head, info, foot, abilityIcons(h));   /* like the hero cards in a match */
+    bindTip(card, () => heroTip(h, cap(h.archetype) + ' · ' + STAT_LABELS[h.attribute], on ? 'Click to remove' : 'Click to add'));
     card.onclick = () => toggle(h.id);
     card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault?.(); toggle(h.id); } };
     grid.append(card);

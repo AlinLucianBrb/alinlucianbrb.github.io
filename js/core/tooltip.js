@@ -48,14 +48,22 @@ function place(x, y) {
   t.style.top = Math.max(4, y + 16 + r.height > vh ? y - r.height - 10 : y + 16) + 'px';
 }
 export const hideTip = () => { if (tip) tip.hidden = true; };
+/* A tooltip inside another one's element (an ability icon on a hero card): the inner one wins while the pointer is on it,
+   and moving off it back onto the card shows the card's again. */
+const owner = e => (e.target && e.target.closest ? e.target.closest('[data-tip]') : null);
 export function bindTip(el, getContent) {
   if (el.setAttribute) el.setAttribute('data-tip', '');
+  el._tipGet = getContent;
+  const mine = e => { const o = owner(e); return !o || o === el; };
   const show = e => { render(getContent()); place(e.clientX || 0, e.clientY || 0); };
   el.addEventListener('pointerenter', show);
-  el.addEventListener('pointerdown', show);
+  el.addEventListener('pointerdown', e => { if (mine(e)) show(e); });
   el.addEventListener('pointermove', e => { if (tip && !tip.hidden) place(e.clientX, e.clientY); });
-  el.addEventListener('click', () => setTimeout(() => { if (tip && !tip.hidden) render(getContent()); }, 0));
-  el.addEventListener('pointerleave', hideTip);
+  el.addEventListener('click', e => setTimeout(() => { if (tip && !tip.hidden && mine(e)) render(getContent()); }, 0));
+  el.addEventListener('pointerleave', e => {
+    const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-tip]') : null;
+    if (to && to !== el && to._tipGet && to.contains(el)) { render(to._tipGet()); place(e.clientX || 0, e.clientY || 0); } else hideTip();
+  });
   el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); render(getContent()); place(r.left, r.bottom); });
   el.addEventListener('blur', hideTip);
 }

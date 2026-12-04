@@ -1,6 +1,7 @@
 /* The Heroes, Inventory and level screens against a fake page and a fake server: hero pages with Information and
    Evolutions tabs, equipping items, the inventory grid, and choosing heroes after picking a level. */
-import { HEROES, STAGES } from '../js/content/data.js';
+import { HEROES, STAGES, evolvedDef } from '../js/content/data.js';
+import { ULTIMATES } from '../js/engine/ultimates.js';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeDom, textOf } from './fake-dom.mjs';
@@ -44,6 +45,11 @@ test('Heroes: one card per playable hero; clicking opens its page on the Informa
   assert.equal(byId.hrGrid.children.length, HEROES.length, 'one card per playable hero');
   assert.equal(byId.hrPage.hidden, true);
   assert.ok(texts(byId.hrGrid.children[0]).includes('Melee · Strength'));
+  /* the attack and ultimate icons have their own tooltips; the card's own is about the hero */
+  const card = byId.hrGrid.children[0], [atk, ult] = card.children.find(c => c.className === 'habil').children;
+  assert.equal(atk._tipGet().title, 'Basic attack');
+  assert.equal(ult._tipGet().tag, 'Ultimate'); assert.equal(ult._tipGet().title, ULTIMATES[HEROES[0].ultimate].name);
+  assert.equal(card._tipGet().title, HEROES[0].name);
   byId.hrGrid.children[0].onclick();
   assert.equal(byId.hrPage.hidden, false); assert.equal(byId.hrList.hidden, true); assert.equal(byId.hrTitle._text, 'Warrior');
   assert.equal(byId.hrTabs.children[0]._cls.has('on'), true);
@@ -248,4 +254,13 @@ test('the items on the result screen: Epic ones first and big, with the name and
   assert.equal(big.className, 'bigdrop'); assert.ok(texts(big).includes('Epic item!'));
   assert.ok(texts(big).some(t => /Item level 30/.test(t)), 'its bonuses written out');
   assert.equal(small.className, 'invcell full'); assert.equal(row.children.length, 2);
+});
+
+test('ability tooltips: every hero and form has a basic attack and an ultimate tooltip with its numbers', async () => {
+  const { attackTip, ultimateTip } = await import('../js/game/ability-tips.js');
+  for (const h of HEROES) for (const def of [h, ...(h.evolutions || []).flatMap(st => st.choices.map(c => evolvedDef(h, c)))]) {
+    const a = attackTip(def), u = ultimateTip(def);
+    assert.equal(a.title, 'Basic attack'); assert.ok(a.lines.length >= 2 && /Damage \d/.test(a.lines.at(-1)), def.id + ': ' + a.lines.at(-1));
+    assert.equal(u.tag, 'Ultimate', def.id); assert.ok(u.lines[0] && !/undefined|NaN/.test(u.lines[0] + a.lines.join('')), def.id);
+  }
 });

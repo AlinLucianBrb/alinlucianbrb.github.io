@@ -13,7 +13,8 @@ import { DAMAGE_LABEL } from '../content/combat.js';
 import { ULTIMATES, ultDesc } from '../engine/ultimates.js';
 import { liveText, liveParts, CHANGED_COLOR } from '../content/live-text.js';
 import { heroStats, attributeDamage } from '../engine/stats.js';
-import { spriteImg, heroPortrait, heroFrame, heroAbilities, cardPicture, attackIcon, ultimateIcon } from '../game/sprites.js';
+import { spriteImg, heroPortrait, heroFrame, cardPicture, attackIcon, ultimateIcon } from '../game/sprites.js';
+import { abilityIcons, attackTip, heroTip } from '../game/ability-tips.js';
 import { PREVIEWS } from '../content/previews.js';
 import { pathChoice, pathDef } from '../engine/preview.js';
 import { savePaths } from '../services/api.js';
@@ -69,8 +70,8 @@ function renderList() {
     card.style.setProperty('--hc', h.color);
     head.append(el('b', '', h.name), el('small', 'muted', cap(h.archetype) + ' · ' + STAT_LABELS[h.attribute]));
     const n = gearCount(h.id), c = pathOf(h.id);
-    card.append(heroFrame(h), head, el('small', 'muted', 'Gear ' + n + ' / ' + SLOTS.length), ...(c ? [el('small', 'pathline', 'Path: ' + c.name)] : []), heroAbilities(h));
-    bindTip(card, () => ({ title: h.name, color: h.color, tag: 'Basic attack', lines: [liveText(h.short, null, heroStats(h, []))] }));
+    card.append(heroFrame(h), head, el('small', 'muted', 'Gear ' + n + ' / ' + SLOTS.length), ...(c ? [el('small', 'pathline', 'Path: ' + c.name)] : []), abilityIcons(h));
+    bindTip(card, () => heroTip(h, cap(h.archetype) + ' · ' + STAT_LABELS[h.attribute], 'Click to open'));
     card.onclick = () => { hero = h; tab = 'info'; render(); };
     grid.append(card);
   }
@@ -168,7 +169,7 @@ function renderInfo(box, h) {
   pic.append(art);
   const c = pathOf(h.id);
   if (c) { const pl = el('p', 'hdesc pathline', 'Path: ' + c.name); bindTip(pl, () => ({ title: c.name, tag: 'Path · before level ' + EVOLVE_LEVEL, lines: [PREVIEWS[c.id].desc] })); pic.append(pl); }
-  bindTip(art, () => ({ title: h.name, color: h.color, tag: 'Basic attack', lines: [liveText(h.short, null, heroStats(h, []))] }));
+  bindTip(art, () => attackTip(h));
   /* Stats, with the equipped items included (gear that does not fit the hero counts as its general version). */
   const worn = wornItems()[h.id], s = heroStats(asPlayed(h), itemMods(worn ? { [h.id]: worn } : {}, wearer(h)));
   stats.append(el('h3', '', 'Stats' + (worn ? ' (with gear)' : '')));
@@ -215,18 +216,7 @@ function evoArt(def, cls) {
   art.append(img); return art;
 }
 /* The attack and ultimate icons, each with its tooltip. */
-function evoAbilities(def, base) {
-  const box = el('div', 'evoabil'), s = heroStats(def, []), u = ULTIMATES[def.ultimate];
-  const atk = el('span', 'ab'); atk.append(spriteImg(attackIcon(def), 'pix'));
-  bindTip(atk, () => ({ title: 'Basic attack', color: def.color, tag: DAMAGE_LABEL[def.damageType] + ' damage', lines: [liveText(def.short, null, s)] }));
-  box.append(atk);
-  if (u) {
-    const ult = el('span', 'ab'); ult.append(spriteImg(ultimateIcon(def), 'pix'));
-    bindTip(ult, () => ({ title: u.name, color: def.color, tag: 'Ultimate', lines: [ultDesc(u, s)] }));
-    box.append(ult);
-  }
-  return box;
-}
+const evoAbilities = def => { const box = abilityIcons(def); box.className = 'evoabil'; return box; };
 function renderEvolutions(box, h) {
   const tree = el('div', 'evo2'), base = el('div', 'evo2base');
   base.style.setProperty('--hc', h.color);

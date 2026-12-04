@@ -28,6 +28,7 @@ import { PREVIEWS } from '../content/previews.js';
 import { PLAYER_COLORS } from './render.js';
 import { relicLive } from './live-relics.js';
 import { setupMeter, renderMeterUI } from './meter-ui.js';
+import { abilityIcons, statLine } from './ability-tips.js';   /* statLine: damage, range and speed, for the hero tooltips */
 
 const $ = id => document.getElementById(id);
 const setText = (el, v) => { v = String(v); if (el._v !== v) { el._v = v; el.textContent = v; } };
@@ -64,12 +65,6 @@ export function ailmentLine(d, s) {
   return out.join(', ');
 }
 
-/* Short stat line for a hero tooltip, using its current stats (relics and talents included). */
-function statLine(d, s) {
-  const dmg = s.spread > 0 ? f(s.damage * (1 - s.spread)) + '–' + f(s.damage * (1 + s.spread)) : f(s.damage), range = Math.round(s.range);   /* min–max per hit */
-  if (d.dps) return 'Damage ' + dmg + '/s, up to ' + f(s.damage * 4) + '/s · Range ' + range;
-  return 'Damage ' + dmg + ' · Range ' + range + ' · ' + f((s[d.rate || 'speed'] || 1) / s.cooldown) + (d.rate === 'castSpeed' ? ' casts/s' : ' attacks/s');
-}
 
 /* One star per evolution before a hero's name; and what its upgrade does, as a tooltip line for the ability it changes. */
 const stars = h => (h.tier ? '★'.repeat(h.tier) + ' ' : '');
@@ -460,7 +455,7 @@ export function showEvoPick(g, h) {
     b.style.setProperty?.('--hc', color);
     const ult = u ? el('small', 'aff', 'Ultimate: ' + u.name) : null;
     if (u) bindTip(b, () => ({ title: c.name, color, tag: DAMAGE_LABEL[c.damageType || d.damageType] + ' damage · +25% to all stats', lines: [{ parts: [{ text: u.name + ': ' }, ...tipParts(u.desc, h.s, heroStats(h.def, [])).parts] }] }));
-    b.append(key, pic, nm, el('small', '', liveText(c.short, h.s)), ...(ult ? [ult] : []), heroAbilities(form));
+    b.append(key, pic, nm, el('small', '', liveText(c.short, h.s)), ...(ult ? [ult] : []), abilityIcons(form));
     b.disabled = g.gold < cost;
     b.onclick = () => cb.onEvolveChoice(i);
     card.append(b); box.append(card);
