@@ -7,7 +7,8 @@ import { apply } from '../engine/commands.js';
 import { exportLog, resume } from '../engine/replay.js';
 import { replayFile } from './replay-file.js';
 import { heroStats } from '../engine/stats.js';
-import { draw, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, addImpact, boltImpacts } from './render.js';
+import * as juice from './juice.js';
+import { draw, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, addImpact, boltImpacts } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
@@ -65,11 +66,14 @@ function newRun(resumeLog = null) {
     : createGuest({ world, transport: c.transport, me, onDesync: () => netBanner('Out of step with the host: what you see may differ a little.') });
   coopInfo = c ? { names: c.config.players.map(p => p.name), me, host: !!c.isHost, direct: c.transport.direct || null } : null; netDead = false; netBanner('');
   w.ev.on('end', ({ won }) => finish(current, won));
-  w.ev.on('crit', ({ enemy }) => { if (w.fx && !calm()) addImpact(v.vfx, 'fx_crit', enemy, 0.75, 0.45); });   /* a burst of hot streaks on critical hits */
-  w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) addImpact(v.vfx, 'fx_impact_physical', enemy, 0.9, 0.35); });
-  w.ev.on('explode', ({ zone }) => { if (w.fx) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); });
+  w.ev.on('crit', ({ enemy }) => { if (w.fx && !calm()) { addImpact(v.vfx, 'fx_crit', enemy, 0.75, 0.45); } });   /* a burst of hot streaks on critical hits */
+  w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) { addImpact(v.vfx, 'fx_impact_physical', enemy, 0.9, 0.35); const b = bodyOf(enemy); juice.onKill(enemy, b.lift, b.h, b.face, v.speed); } });
+  w.ev.on('explode', ({ zone }) => { if (w.fx) { addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
+  /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates ring out and shake */
+  w.ev.on('damage', ({ enemy, kind }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy); });
+  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) juice.onUltimate(hero, hero.def.color || '#ffd84a', v.speed); });
   w.ev.on('moonfall', ({ zone }) => { if (w.fx) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });
-  pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; v.vfx.anims.length = 0; v.swings.clear(); v.needFit = true;
+  pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; v.vfx.anims.length = 0; juice.clear(); v.swings.clear(); v.needFit = true;
   if (!c && !resumeLog && playOnPickSaved()) apply(world, { type: 'playOnPick', on: true });
   if (!c && !resumeLog && getPrefs().auto) apply(world, { type: 'auto', on: true });   /* Settings: Auto-start on */
   if (!c) v.speed = Math.min(topSpeed(), getPrefs().speed);   /* Settings: the speed to start at */   /* logged, so the replay plays the same way */
@@ -224,14 +228,16 @@ function frame(now) {
   }
   if (net && net.isHost) { net.setSpeed(v.speed); net.flush(); }
   if (hidden) return;
-  try { render(running ? real * v.speed : 0); } catch (err) { if (!drawErr) { drawErr = true; console.error('Drawing failed (the game keeps running):', err); } }
+  try { render(running ? real * v.speed : 0, real); } catch (err) { if (!drawErr) { drawErr = true; console.error('Drawing failed (the game keeps running):', err); } }
 }
-function render(dt) {
+function render(dt, real = 0) {
   updatePending();
   if (v.selected && !w.heroes.includes(v.selected)) { v.selected = v.moving = null; ui.renderInspector(w, v); }
   v.placing = canPlace(v.sel);
   tickBeams(v.vfx, dt); tickSlashes(v.vfx, dt); tickAnims(v.vfx, dt); if (w.fx) boltImpacts(w, v);
-  draw(ctx, w, v);
+  juice.tick(dt, real); v.frameDt = dt;
+  const [sx, sy] = juice.shakeOffset(); v.cam.x += sx; v.cam.y += sy;   /* the screen shake moves the camera for this frame only */
+  try { draw(ctx, w, v); } finally { v.cam.x -= sx; v.cam.y -= sy; }
   ui.renderHUD(w, v);
   syncModal();
   if (v.needFit) { v.needFit = false; fitToScreen(); }

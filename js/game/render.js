@@ -6,6 +6,7 @@ import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
+import { drawHitFlash, drawJuice } from './juice.js';
 import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
 
 const MAP_W = COLS * T, MAP_H = ROWS * T;
@@ -190,6 +191,8 @@ function shotFrom(u, toX) {
   const k = T * A.tiles / A.height, right = toX > u.x, sign = right === (A.attack.swings === 'right') ? 1 : -1;
   return { x: u.x + sign * (A.muzzle[0] - A.foot[0]) * k, y: u.y + HERO_FOOT, lift: (A.foot[1] - A.muzzle[1]) * k };
 }
+/* What juice.js needs to burst an enemy: the middle of its body and its height (upright px), and the way it faces. */
+export const bodyOf = e => ({ lift: bodyLift(e), h: enemyHeight(e.type, T) || (ENEMY_ART[e.type] ? ENEMY_ART[e.type].s : 24), face: (FACING.get(e) || { f: -1 }).f });
 function bodyLift(e) { const h = enemyHeight(e.type, T); if (h) return h * 0.5; const look = ENEMY_ART[e.type]; return look ? look.s * 0.44 : (e.def && e.def.radius) || 12; }
 /* A hero's bolt or arrow is drawn leaving its staff, bow or hand and arriving at the middle of its target's body: the
    engine flies it from the hero's tile to the target's feet, and the drawing eases from one to the other along the way. */
@@ -689,8 +692,10 @@ export const PLAYER_COLORS = ['#4aa3ff', '#ff9a3c', '#7ad85b', '#e06bff'];
 
 /* Everything is drawn into the picture (camera.js): the board and lines straight in it, and each unit, ring and effect in
    world coordinates around its own point with at() (sprites.js), so it gets the perspective of where it stands. */
+let frameDt = 0;   /* this frame's game seconds, for the hit flashes (juice.js) */
 export function draw(ctx, g, v) {
   const { dpr, cam } = v, m = [dpr * cam.z, 0, 0, dpr * cam.z, dpr * cam.x, dpr * cam.y];
+  frameDt = v.frameDt || 0;
   setView(cam.ox, cam.oy);                     /* where the camera is over the board (camera.js) */
   ctx.setTransform(...m); setPicture(m);
   ctx.imageSmoothingEnabled = false;           /* sharp pixel art at any zoom */
@@ -805,6 +810,7 @@ export function draw(ctx, g, v) {
     }
     else drawSprite(ctx, a.name, a.x, a.y, a.s, 0, f, a.frames);
   });
+  drawJuice(ctx, m);   /* chunks, glints, puffs and rings (juice.js) */
 }
 
 /* The map's effect on the ground: brambles on the tiles that cannot be used, the Ley tiles' glow, the mud on the road, fog. */
@@ -863,6 +869,7 @@ function drawEnemy(ctx, e) {
   const look = ENEMY_ART[e.type], face = enemyFace(e), anim = drawEnemyArt(ctx, e.type, e.d, e.x, e.y, face, T);
   const art = anim || (look && drawSprite(ctx, frameOf('enemy_' + e.type, (e.d / 9 | 0) % 2 === 1), e.x, e.y - look.s * 0.44, look.s));
   if (art) {
+    if (anim) drawHitFlash(ctx, e, face, T, frameDt);   /* white for a moment when hit (juice.js) */
     if (isShielded(e)) shieldRing(ctx, e.x, e.y - enemyHeight(e.type, T) * unsquash() / 2, enemyHeight(e.type, T) * 0.62);   /* its minions protect it */
     const top = anim ? e.y - enemyHeight(e.type, T) * unsquash() + 2 : e.y - look.s * 0.94 + look.s * look.top, f = e.hp / e.max, bw = Math.max(22, e.def.radius * 2.2);
     ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(e.x - bw / 2 - 1, top - 7, bw + 2, 6);

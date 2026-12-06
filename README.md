@@ -252,6 +252,24 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Game feel: hit flashes, spirit deaths, ultimate rings and a little screen shake (Dec 6, v0.105.0)
+
+New screen-only effects drawn by code, `js/game/juice.js`, on top of the sprite effects. They follow the effect art's
+look (`assets/fx_*.png`): every piece is a tiny pixel sprite baked once, shaded in three or four tones with an outline
+in a dark shade of its own colour (never black), glints are the four-pointed stars of the hit and crit art, and pieces
+shrink a pixel at a time and change in steps (about 12 pictures a second) instead of fading.
+- Hit flash: an enemy shows in warm white for a moment when a hit lands (not from damage over time), at most every 0.3 s
+  for the same enemy, so volleys do not make it flicker.
+- Enemy deaths, "Spirit" (Alin's pick of three): the enemy's last picture in pale gold rises and thins out, a gold ring
+  runs out on the ground and glints drift up. The other two looks stay in the code (`JUICE.death`: `shatter`, shaded
+  chunks of the enemy's colours that fall and bounce; `impact`, shatter with a big glint and a small shake).
+- Ultimates: two rings in the hero's colour run out over the ground and glints spring up round the hero.
+- Screen shake: small, for ultimates, explosions and the death of a brute or boss; weaker when sped up.
+- Fewer pieces at x2 and x3 and in big fights; Settings, Effects: Fewer turns all of it off.
+- `tools/capture-juice.mjs`: records the effects in a match at x1 and x3, stepping the page's clock 1/30 s a picture
+  so the GIFs are smooth.
+- No rules or SQL changed.
+
 ## Attack and ultimate tooltips on the hero screens (Dec 4, v0.104.1)
 - Heroes and Pick your heroes: hovering the attack icon shows the basic attack, and the ultimate icon shows the
   ultimate (name, what it does, energy). Before, the whole card showed the basic attack, even over the ultimate icon.
