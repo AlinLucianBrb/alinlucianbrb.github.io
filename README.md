@@ -252,6 +252,27 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Game feel, part 2: damage types, ailments, big moments, coins and lives (Dec 6, v0.106.0)
+
+More code-drawn effects in the same pixel style (`js/game/juice.js`); how each damage type and ailment looks is a table,
+`js/game/juice-looks.js` (add a line there for a new one).
+- Damage types: where a hit lands, a little spray of its type: fire embers, cold shards, toxic bubbles, lightning sparks,
+  holy and arcane glints, shadow wisps, steel glints for physical (with the hit flash, at most every 0.3 s an enemy).
+- Spirit deaths take the colour of the blow that killed (gold for physical, orange for fire, pale blue for cold...) and
+  throw that type's spray; a boss's death adds a second, wider ring.
+- Ailments on the enemy's body: flames while burning, bubbles while poisoned or corrupted, drops while bleeding or oiled,
+  frost while chilled, sparks while shocked, wisps while hexed or doomed, glints for Verdict and Purge; a frozen enemy
+  wears an icy tint and a stunned one has stars going round its head.
+- Big moments: a column of gold light, a ring and glints when a hero levels up; a wide column in the new form's colour,
+  two rings, a fountain of glints and a short shake when it evolves; a boss walks in with a dark red ring, dust and a
+  shake; "Wave N cleared" rises in the middle of the board in the menu's outlined pixel letters.
+- Gold and lives: a coin pops off every kill and flies to the gold counter, which jumps as it lands (fewer coins when sped
+  up); when an enemy gets through, the screen's edge flashes red in stepped bands and the lives shake red.
+- All of it is off with Settings, Effects: Fewer (the wave banner still shows, without moving).
+- `tools/capture-juice.mjs`: DEMO=1 records the whole screen and plays a level-up, an evolution, a lost life and a wave
+  clear; LIGHT=1 records a smaller window with fewer pictures, to run while the game is being played.
+- No rules or SQL changed.
+
 ## Game feel: hit flashes, spirit deaths, ultimate rings and a little screen shake (Dec 6, v0.105.0)
 
 New screen-only effects drawn by code, `js/game/juice.js`, on top of the sprite effects. They follow the effect art's

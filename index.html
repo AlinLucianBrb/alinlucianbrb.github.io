@@ -1697,6 +1697,18 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 /* 6. Paused: a big gold word, like the titles */
 #screen-play #pauseBanner{border:none;border-image:none;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(10,8,5,.6),transparent 80%);box-shadow:none;padding:10px 60px;
   font-size:45px;line-height:54px;color:#ffd866;text-shadow:var(--ol2),0 0 18px rgba(255,200,90,.4)}
+/* Game feel (js/game/juice.js): a wave cleared, in outlined pixel letters on a soft shade, rising in steps; the gold
+   counter jumps when a coin lands; the lives shake red when an enemy gets through. */
+#screen-play #waveBanner{position:absolute;top:24%;left:50%;transform:translate(-50%,0);pointer-events:none;padding:8px 56px;white-space:nowrap;
+  font-family:var(--pixel);font-size:32px;line-height:40px;color:#ffe08a;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(10,8,5,.55),transparent 80%);
+  text-shadow:var(--ol2),0 0 14px rgba(255,200,90,.35)}
+#waveBanner.show{animation:waveBanner 1.7s steps(12) forwards}
+@keyframes waveBanner{0%{opacity:0;transform:translate(-50%,10px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1;transform:translate(-50%,-6px)}100%{opacity:0;transform:translate(-50%,-14px)}}
+#gold.bump{animation:goldBump .25s steps(3)}
+@keyframes goldBump{0%{transform:scale(1.25);color:#fff3c0}100%{transform:scale(1)}}
+#lives.hurt{animation:livesHurt .4s steps(6)}
+@keyframes livesHurt{0%,100%{transform:translateX(0);color:inherit}20%{transform:translateX(-3px);color:#ff5a48}40%{transform:translateX(3px);color:#ff5a48}60%{transform:translateX(-2px);color:#ff5a48}80%{transform:translateX(2px)}}
+body.calm #waveBanner.show,body.calm #gold.bump,body.calm #lives.hurt{animation:none}
 /* 7. The gamble result (and the match effect news): its icon and words on a soft shade */
 #screen-play :is(#gambleToast,#fxToast){border:none;border-image:none;border-left:none;border-radius:0;background:radial-gradient(ellipse 60% 70% at 50% 50%,rgba(10,8,5,.82),rgba(10,8,5,.5) 70%,transparent);box-shadow:none;padding:12px 40px;text-shadow:0 1px 2px #000}
 #screen-play :is(#gambleToast,#fxToast) .gt b{font-size:27px;line-height:30px;text-shadow:var(--ol2)}
@@ -2092,6 +2104,7 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
     </div>
     <div id="tileHint" class="glass" hidden></div>
     <div id="pauseBanner" class="glass" hidden>Paused</div>
+    <div id="waveBanner" hidden></div>
   </div>
   <div class="overlay" id="keysBox" hidden role="dialog" aria-labelledby="keysTitle">
     <h2 id="keysTitle">Keys</h2>

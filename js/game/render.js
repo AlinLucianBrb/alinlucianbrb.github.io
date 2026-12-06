@@ -6,7 +6,7 @@ import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
-import { drawHitFlash, drawJuice } from './juice.js';
+import { drawEnemyFx, drawJuice } from './juice.js';
 import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
 
 const MAP_W = COLS * T, MAP_H = ROWS * T;
@@ -869,7 +869,7 @@ function drawEnemy(ctx, e) {
   const look = ENEMY_ART[e.type], face = enemyFace(e), anim = drawEnemyArt(ctx, e.type, e.d, e.x, e.y, face, T);
   const art = anim || (look && drawSprite(ctx, frameOf('enemy_' + e.type, (e.d / 9 | 0) % 2 === 1), e.x, e.y - look.s * 0.44, look.s));
   if (art) {
-    if (anim) drawHitFlash(ctx, e, face, T, frameDt);   /* white for a moment when hit (juice.js) */
+    if (anim) drawEnemyFx(ctx, e, face, T, frameDt);   /* frozen tint, stun stars, the hit flash (juice.js) */
     if (isShielded(e)) shieldRing(ctx, e.x, e.y - enemyHeight(e.type, T) * unsquash() / 2, enemyHeight(e.type, T) * 0.62);   /* its minions protect it */
     const top = anim ? e.y - enemyHeight(e.type, T) * unsquash() + 2 : e.y - look.s * 0.94 + look.s * look.top, f = e.hp / e.max, bw = Math.max(22, e.def.radius * 2.2);
     ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(e.x - bw / 2 - 1, top - 7, bw + 2, 6);
