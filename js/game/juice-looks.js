@@ -41,3 +41,9 @@ export const AIL_LOOK = {
 };
 /* The tint a frozen enemy wears, and the stars round a stunned one's head. */
 export const FROZEN = '#bfe6ff', STUN_STARS = '#ffe08a';
+
+/* The colours of single moments: a finishing blow, a summoner calling, a shield breaking, kit moments, a hero landing. */
+export const MOMENT = {
+  execute: '#ff5a48', summon: '#8a4cc8', shield: '#c8a0ff', slam: '#c8b48c', sanctuary: '#ffe08a', heresy: '#d04a3a', heresyPaid: '#ff8a3d',
+  tectonic: '#9a7a50', trap: '#d8d8d0', land: '#bfae8c', heroStun: '#ffe08a'
+};

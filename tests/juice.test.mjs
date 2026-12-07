@@ -84,3 +84,37 @@ test('level-ups, evolutions, coins and lost lives make their pieces', () => {
   tick(1, 1); assert.equal(_juice().st.hurt, 0);
   clear();
 });
+
+import { onExecute, onSummon, onSlam, onSanctuary, onHeresy, onTectonic, onTrap, watchHeroes } from '../js/game/juice.js';
+
+test('single moments make their pieces: executes, summons, kit moments', () => {
+  const kinds = () => new Set(_juice().parts.map(p => p.kind));
+  clear(); onExecute(enemy('grunt'), 20, 50, 1); assert.ok(kinds().has('slash'));
+  clear(); onSummon(enemy('boss'), [enemy('runner'), enemy('runner')], 1); assert.ok(kinds().has('ring') && kinds().has('puff'));
+  clear(); onSlam(enemy('grunt'), 20, 1); assert.ok(_juice().st.shake > 0);
+  clear(); onSanctuary(100, 100, 0, 0, 1); assert.ok(kinds().has('pillar'));
+  clear(); onHeresy([{ x: 0, y: 0 }, { x: 40, y: 0 }], false, 1); assert.equal(_juice().parts.filter(p => p.kind === 'ring').length, 2);
+  clear(); onTectonic({ x: 0, y: 0 }, 90, 1); assert.ok(kinds().has('chunk'));
+  clear(); onTrap(0, 0, 1); assert.ok(kinds().has('glint'));
+  clear();
+});
+
+test('a summoner losing its last minion bursts its shield once', () => {
+  clear();
+  const minion = { dead: false }, s = { ...enemy('boss'), brood: [minion] }, body = () => ({ lift: 30, h: 70 });
+  watch([s], 1 / 60, 1, body); const before = _juice().parts.length;
+  minion.dead = true; watch([s], 1 / 60, 1, body);
+  assert.ok(_juice().parts.some(p => p.kind === 'shard'));
+  const after = _juice().parts.length; watch([s], 1 / 60, 1, body);
+  assert.ok(after > before && _juice().parts.length === after, 'only once');
+  clear();
+});
+
+test('a hero landing on a tile kicks up dust once; moving lands again', () => {
+  clear();
+  const h = { x: 20, y: 20, cx: 0, cy: 0 };
+  watchHeroes([h], 1); const n = _juice().parts.length; assert.ok(n > 0);
+  watchHeroes([h], 1); assert.equal(_juice().parts.length, n);
+  h.cx = 2; watchHeroes([h], 1); assert.ok(_juice().parts.length > n);
+  clear();
+});

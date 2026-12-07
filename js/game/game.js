@@ -75,6 +75,16 @@ function newRun(resumeLog = null) {
   w.ev.on('evolve', ({ hero }) => { if (!calm() && !hero.echoOf) juice.onEvolve(hero, hero.def.color || '#ffd84a', v.speed); });
   w.ev.on('escape', () => { if (w.fx && !calm()) { juice.onEscape(); bump('lives', 'hurt'); } });
   w.ev.on('waveClear', ({ wave }) => { if (w.fx) banner('Wave ' + wave + ' cleared'); });
+  w.ev.on('waveStart', ({ wave }) => { if (w.fx) banner(wave === w.maxWave ? 'Final wave' : 'Wave ' + wave, wave === w.maxWave ? 'final' : 'start'); });
+  /* single moments (juice.js): a finishing blow, a summoner calling, kit moments */
+  const fxOn = () => w.fx && !calm();
+  w.ev.on('execute', ({ enemy }) => { if (fxOn()) { const b = bodyOf(enemy); juice.onExecute(enemy, b.lift, b.h, v.speed); } });
+  w.ev.on('summon', ({ enemy }) => { if (fxOn()) juice.onSummon(enemy, enemy.brood, v.speed); });
+  w.ev.on('slam', ({ enemy }) => { if (fxOn()) juice.onSlam(enemy, bodyOf(enemy).lift, v.speed); });
+  w.ev.on('sanctuary', ({ enemy }) => { if (fxOn()) { const s = w.path[0]; juice.onSanctuary(enemy.x, enemy.y, (s[0] + 0.5) * T, (s[1] + 0.5) * T, v.speed); } });
+  w.ev.on('heresy', ({ paid }) => { if (fxOn()) juice.onHeresy(w.heroes, paid, v.speed); });
+  w.ev.on('tectonic', ({ hero }) => { if (fxOn()) juice.onTectonic(hero, hero.s.range || 90, v.speed); });
+  w.ev.on('trap', ({ zone }) => { if (fxOn()) juice.onTrap(zone.x, zone.y, v.speed); });
   w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) juice.onUltimate(hero, hero.def.color || '#ffd84a', v.speed); });
   w.ev.on('moonfall', ({ zone }) => { if (w.fx) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });
   pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; v.vfx.anims.length = 0; juice.clear(); v.swings.clear(); v.needFit = true;
@@ -118,9 +128,9 @@ function peerGone(uid) {
 function bump(id, cls) { const e = $(id); if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
 /* A short line in the middle of the board (a wave cleared), in the menu's outlined pixel letters; it rises and goes. */
 let bannerT = 0;
-function banner(text) {
+function banner(text, kind = '') {
   const b = $('waveBanner'); if (!b) return;
-  b.textContent = text; b.hidden = false; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  b.textContent = text; b.hidden = false; b.className = kind; void b.offsetWidth; b.classList.add('show');
   clearTimeout(bannerT); bannerT = setTimeout(() => { b.hidden = true; }, 1700);
 }
 function netBanner(text) { const b = $('netBanner'); if (b) { b.textContent = text; b.hidden = !text; } }
@@ -249,7 +259,7 @@ function render(dt, real = 0) {
   v.placing = canPlace(v.sel);
   tickBeams(v.vfx, dt); tickSlashes(v.vfx, dt); tickAnims(v.vfx, dt); if (w.fx) boltImpacts(w, v);
   juice.tick(dt, real); v.frameDt = dt;
-  if (w.fx && !calm()) juice.watch(w.enemies, dt, v.speed, bodyOf);   /* ailments on the enemies, bosses arriving */
+  if (w.fx && !calm()) { juice.watch(w.enemies, dt, v.speed, bodyOf); juice.watchHeroes(w.heroes, v.speed); }   /* ailments, bosses arriving, shields breaking; heroes landing or stunned */
   if (juice.coinsFlying()) { const g = $('gold'), c = ctx.canvas; if (g && c && g.getBoundingClientRect && c.getBoundingClientRect) { const a = g.getBoundingClientRect(), r = c.getBoundingClientRect(), k = c.width / (r.width || 1); juice.setGoldAt((a.left + a.width / 2 - r.left) * k, (a.top + a.height / 2 - r.top) * k); } }
   if (juice.takeCoins()) bump('gold', 'bump');
   const [sx, sy] = juice.shakeOffset(); v.cam.x += sx; v.cam.y += sy;   /* the screen shake moves the camera for this frame only */

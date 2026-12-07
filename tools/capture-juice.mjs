@@ -13,7 +13,7 @@ const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath
 const errs = [];
 for (const style of styles) {
   const page = await browser.newPage({ viewport: { width: VW, height: VH } });
-  page.on('pageerror', e => errs.push(style + ': ' + e.message));
+  page.on('pageerror', e => errs.push(style + ': ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/supabase|offline|Failed to load resource/i.test(m.text())) errs.push(style + ' console: ' + m.text()); });
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/, r => r.fulfill({ contentType: 'text/javascript', body: 'export function createClient(){ return { rpc: async () => ({ data: null, error: { message: "offline" } }), auth: { getSession: async () => ({ data: {} }) }, from: () => ({}) }; }' }));
   await page.goto(process.env.GAME_URL || 'http://localhost:8765/index.html'); await page.waitForTimeout(400);
   await page.evaluate(async ({ lineup, stage }) => {
@@ -47,13 +47,26 @@ for (const style of styles) {
   for (const sp of [1, 3]) {
     await page.evaluate(async sp => { (await import('./js/game/game.js'))._debug().view.speed = sp; }, sp);
     for (let i = 0; i < FRAMES; i++) {
-      if (DEMO && sp === 1) await page.evaluate(async i => {   /* the moments, at set pictures */
+      if (DEMO && sp === 1) await page.evaluate(async ([i, process_demo]) => {   /* the moments, at set pictures */
         const d = (await import('./js/game/game.js'))._debug(), w = d.world, { apply } = await import('./js/engine/commands.js'), h = window.__late;
         if (i === 15 && h) w.ev.emit('levelUp', { hero: h, level: h.level + 1 });
         if (i === 45 && h) { h.level = 15; apply(w, { type: 'evolve', id: h.id, choice: 1 }); }
         if (i === 62) { const e = w.enemies.find(e => !e.dead); if (e) e.d = 1e9; }   /* one walks off the end of the road */
         if (i === 72) w.ev.emit('waveClear', { wave: w.wave });
-      }, i);
+        if (process_demo === '2') {   /* DEMO=2: the single moments, one after another, on the nearest enemy */
+          const h0 = w.heroes[0], h1 = w.heroes[1], e = w.enemies.filter(e => !e.dead).sort((a, b) => Math.hypot(a.x - h0.x, a.y - h0.y) - Math.hypot(b.x - h0.x, b.y - h0.y))[0];
+          if (e && i === 4) w.ev.emit('execute', { hero: h0, enemy: e });
+          if (e && i === 12) w.ev.emit('slam', { hero: h0, enemy: e });
+          if (e && i === 20) { e.brood = w.enemies.filter(o => o !== e && !o.dead).slice(0, 2); w.ev.emit('summon', { enemy: e }); }
+          if (i === 28) w.ev.emit('heresy', { hero: h0, paid: false });
+          if (i === 36) w.ev.emit('tectonic', { hero: h1 });
+          if (e && i === 44) w.ev.emit('trap', { zone: { x: e.x, y: e.y } });
+          if (e && i === 52) w.ev.emit('sanctuary', { hero: h0, enemy: e });
+          if (i === 58) h0.stun = 1.5;
+          if (i === 66) { const free = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [0, 2]].map(([a, b]) => [h1.cx + a, h1.cy + b]).find(([x, y]) => apply(w, { type: 'move', id: h1.id, cx: x, cy: y }).ok); }
+          if (i === 76) w.ev.emit('waveStart', { wave: w.maxWave });
+        }
+      }, [i, process.env.DEMO]);
       await page.clock.runFor(33); t += 33; shots.push({ sp, t, b: await page.screenshot({ clip, ...shotOpts }) });
     }
   }

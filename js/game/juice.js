@@ -11,7 +11,8 @@
    Particles hang from a point on the ground (wx, wy) and move in world px around it: ox sideways, oz up, od in depth. */
 import { project, scaleAt, TILT } from './camera.js';
 import { get as sprite, ENEMY_ANIM, unsquash } from './sprites.js';
-import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS } from './juice-looks.js';
+import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT } from './juice-looks.js';
+import { isShielded } from '../engine/enemy-abilities.js';
 
 /* Which death burst is used: 'shatter' (shaded chunks of the enemy that fall and bounce), 'spirit' (a golden silhouette
    that breaks up into rising glints, Alin's pick, Dec 6) or 'impact' (shatter with a big glint and a little shake). */
@@ -24,6 +25,10 @@ const flashes = new WeakMap();   /* enemy -> seconds of flash left; it can flash
 const FLASH = 0.06, AGAIN = 0.3;
 const lastType = new WeakMap();   /* enemy -> the damage type of the last hit on it (its death takes that colour) */
 const seen = new WeakSet();       /* bosses whose arrival was shown */
+const shielded = new WeakMap();   /* summoner -> whether its minions guarded it last frame (the shield breaking shows) */
+const standing = new WeakMap();   /* hero -> the tile it stood on last frame (placing and moving show a landing) */
+const stunnedHeroes = [];         /* heroes stunned this frame: stars go round their heads */
+const HERO_TOP = 66;              /* how high above its tile a hero's head is, world px */
 
 /* ---- colours ---- */
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -114,6 +119,17 @@ function pillar(c, w, h) {
       if (y < h * 0.3 && (y + x) % 2) continue;   /* the top breaks up */
       const d = Math.abs(x - m);
       put(x + 1, y, x < 0 || x >= w ? r.line : d < 0.6 ? '#ffffff' : d < 1.6 ? r.hi : r.base);
+    }
+  });
+}
+/* A finishing slash: a blade-shaped streak from top right to bottom left, len art px long, white along its edge. */
+function slash(c, len) {
+  return bake('slash' + c + len, len + 6, len + 6, put => {
+    const r = ramp(c), band = ['#ffffff', r.hi, r.base, r.lo];   /* across the blade: a white edge, then the colour darkening */
+    for (let i = 0; i < len; i++) {
+      const x = len + 2 - i, y = i + 2, w = i < 2 || i > len - 3 ? 2 : 4;   /* thin at both ends */
+      for (let k = 0; k < w; k++) put(x + k, y, band[k]);   /* a solid band, white on the cutting side */
+      put(x - 1, y, r.line); put(x + w, y, r.line);
     }
   });
 }
@@ -282,6 +298,7 @@ export function watch(enemies, dt, speed, body) {
   for (const e of enemies) {
     if (e.dead) continue;
     if (e.def && e.def.boss && !seen.has(e)) { seen.add(e); onBossArrive(e, body(e).h, speed); }
+    if (e.brood) { const now = isShielded(e); if (shielded.get(e) && !now) { const b = body(e); onShieldBreak(e, b.lift, b.h, speed); } shielded.set(e, now); }
     if (!room || !e.fx) continue;
     let b = null;
     for (const id in e.fx) {
@@ -292,7 +309,73 @@ export function watch(enemies, dt, speed, body) {
     }
   }
 }
-export function clear() { for (const p of parts) pool.push(p); parts.length = 0; st.shake = 0; st.hurt = 0; st.coinsIn = 0; }
+/* A finishing blow: a red slash across the body and a glint where it ends. */
+export function onExecute(e, lift, h, speed) {
+  add({ kind: 'slash', wx: e.x, wy: e.y, oz: lift, ttl: 4 * STEP, len: Math.round(h / ART * 0.85), c: MOMENT.execute });
+  add({ kind: 'glint', wx: e.x, wy: e.y, oz: lift - h * 0.25, ox: -h * 0.25, ttl: 3 * STEP, a: 3, shrink: true, c: '#ffd0a0' });
+  shakeBy(0.1, speed);
+}
+/* An enemy summoner calls its minions: a violet ring at its feet and a puff where each one appears. */
+export function onSummon(e, brood, speed) {
+  add({ kind: 'ring', wx: e.x, wy: e.y, ttl: 5 * STEP, r0: 10, r1: 60, c: MOMENT.summon });
+  for (const m of (brood || []).slice(0, budget(6, speed))) add({ kind: 'puff', wx: m.x, wy: m.y, oz: 4, vz: 10, drag: 2, ttl: 5 * STEP, n: 3, c: MOMENT.summon });
+}
+/* Its last minion falls: the violet bubble round the summoner bursts into shards. */
+function onShieldBreak(e, lift, h, speed) {
+  add({ kind: 'ring', wx: e.x, wy: e.y, ttl: 4 * STEP, r0: h * 0.4, r1: h * 0.9, c: MOMENT.shield });
+  const n = budget(10, speed);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'shard', wx: e.x, wy: e.y, ox: Math.cos(a) * h * 0.4, oz: lift + Math.sin(a) * h * 0.4, vx: Math.cos(a) * 90, vz: Math.sin(a) * 90 + 40, g: 300, ttl: 5 * STEP, n: 2, c: MOMENT.shield }); }
+}
+/* The Crusader pins an enemy against a wall: a heavy glint, dust and a jolt. */
+export function onSlam(e, lift, speed) {
+  add({ kind: 'glint', wx: e.x, wy: e.y, oz: lift, ttl: 3 * STEP, a: 4, shrink: true, c: '#fff0c0' });
+  const n = budget(5, speed);
+  for (let i = 0; i < n; i++) add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-12, 12), oz: rnd(4, lift), vx: rnd(-40, 40), vz: rnd(10, 30), drag: 3, ttl: 5 * STEP, n: 3, c: MOMENT.slam });
+  shakeBy(0.2, speed);
+}
+/* Sanctuary sends an enemy back to the start: a column of holy light where it was, a ring where it lands. */
+export function onSanctuary(x, y, sx, sy, speed) {
+  add({ kind: 'pillar', wx: x, wy: y, ttl: 5 * STEP, w: 5, hgt: 90, c: MOMENT.sanctuary });
+  const n = budget(6, speed);
+  for (let i = 0; i < n; i++) add({ kind: 'glint', wx: x, wy: y, ox: rnd(-12, 12), oz: rnd(0, 40), vz: rnd(50, 90), drag: 1.5, ttl: rnd(5, 8) * STEP, a: 1 + (i % 2), c: MOMENT.sanctuary });
+  add({ kind: 'ring', wx: sx, wy: sy, ttl: 4 * STEP, t: -2 * STEP, r0: 8, r1: 40, c: MOMENT.sanctuary });
+}
+/* Heresy: every hero takes the buff, so each one flares red (orange when paid in life). */
+export function onHeresy(heroes, paid, speed) {
+  const c = paid ? MOMENT.heresyPaid : MOMENT.heresy;
+  for (const h of heroes) {
+    add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 4 * STEP, r0: 8, r1: 34, c });
+    for (let i = 0; i < budget(3, speed); i++) add({ kind: 'flame', wx: h.x, wy: h.y, ox: rnd(-12, 12), oz: rnd(10, 40), vz: rnd(40, 70), drag: 1, ttl: rnd(4, 6) * STEP, n: 2, c });
+  }
+}
+/* Tectonic: the ground round the Earthcaller heaves: a brown ring, rocks thrown up, a shake. */
+export function onTectonic(h, range, speed) {
+  add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 5 * STEP, r0: 12, r1: range, c: MOMENT.tectonic });
+  const n = budget(10, speed);
+  for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), d = rnd(range * 0.3, range * 0.9); add({ kind: 'chunk', wx: h.x + Math.cos(a) * d, wy: h.y + Math.sin(a) * d, oz: 2, vx: rnd(-20, 20), vz: rnd(90, 160), g: 520, bounce: 1, ttl: rnd(0.45, 0.65), n: 2 + (i % 2), c: i % 2 ? '#6a5236' : '#9a8058' }); }
+  shakeBy(0.25, speed);
+}
+/* A trap snaps shut: steel glints spring out of it. */
+export function onTrap(x, y, speed) {
+  const n = budget(4, speed);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + 0.4; add({ kind: 'glint', wx: x, wy: y, oz: 6, vx: Math.cos(a) * 60, vd: Math.sin(a) * 40, vz: rnd(30, 60), drag: 4, ttl: 3 * STEP, a: 2, c: MOMENT.trap }); }
+}
+/* A hero put down on a tile (placed or moved): dust kicked up round its feet and a ring. */
+function onLand(h, speed) {
+  add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 4 * STEP, r0: 10, r1: 30, c: MOMENT.land });
+  const n = budget(5, speed);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'puff', wx: h.x, wy: h.y, ox: Math.cos(a) * 12, od: Math.sin(a) * 8, oz: 2, vx: Math.cos(a) * 30, vd: Math.sin(a) * 20, vz: 8, drag: 3, ttl: 5 * STEP, n: 2, c: MOMENT.land }); }
+}
+/* Every frame, over the heroes: a landing when one stands on a new tile; stars while stunned (drawJuice). */
+export function watchHeroes(heroes, speed) {
+  stunnedHeroes.length = 0;
+  for (const h of heroes) {
+    const at = h.cx + ',' + h.cy, was = standing.get(h);
+    if (was !== at) { standing.set(h, at); onLand(h, speed); }
+    if (h.stun > 0) stunnedHeroes.push(h);
+  }
+}
+export function clear() { for (const p of parts) pool.push(p); parts.length = 0; st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
 
 /* ---- time ---- */
 /* dt: game seconds this frame (already times the speed); real: seconds of real time (the shake fades in real time) */
@@ -360,7 +443,7 @@ function blit(ctx, img, px, py, u) {
 }
 /* The particles, after the units. m = the picture's transform. */
 export function drawJuice(ctx, m) {
-  if (!parts.length && !st.hurt) return;
+  if (!parts.length && !st.hurt && !stunnedHeroes.length) return;
   ctx.save(); ctx.setTransform(...m); ctx.imageSmoothingEnabled = false;
   for (const p of parts) {
     if (p.t < 0) continue;
@@ -396,6 +479,11 @@ export function drawJuice(ctx, m) {
         blit(ctx, ring(p.c, Math.max(4, R), left <= 1), X, Y, u);
         break;
       }
+      case 'slash': {   /* drawn in, then thinning away: its length grows over two pictures */
+        const len = Math.max(4, Math.round(p.len * Math.min(1, (step + 1) / 2) / 2) * 2);
+        if (left > 1 || step % 2 === 0) blit(ctx, slash(p.c, len), px, py, u);
+        break;
+      }
       case 'flame': blit(ctx, flame(p.c, Math.max(1, Math.min(p.n, left))), px, py, u); break;   /* shrinks over its last pictures */
       case 'shard': blit(ctx, shard(p.c, Math.max(1, Math.min(p.n, left))), px, py, u); break;
       case 'bubble': blit(ctx, left <= 1 ? glint(p.c, 1) : bubble(p.c, p.n), px, py, u); break;   /* pops in its last picture */
@@ -420,6 +508,10 @@ export function drawJuice(ctx, m) {
         break;
       }
     }
+  }
+  for (const h of stunnedHeroes) {   /* a stunned hero: three glints going round above its head, a step at a time */
+    const [X, Y] = project(h.x, h.y), s = scaleAt(h.y), turn = Math.floor(st.clock / STEP) * 0.5;
+    for (let i = 0; i < 3; i++) { const a = turn + i * 2.094; blit(ctx, glint(MOMENT.heroStun, 1), X + Math.cos(a) * 11 * s, Y - HERO_TOP * s + Math.sin(a) * 4 * s, ART * s); }
   }
   if (st.hurt > 0) {   /* a life lost: the screen's edge in stepped red bands, three pictures */
     ctx.setTransform(1, 0, 0, 1, 0, 0);

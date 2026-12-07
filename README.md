@@ -252,6 +252,22 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Game feel, part 3: the moments that had no effect, wave banners (Dec 7, v0.107.0)
+
+The events the game already sent but nothing showed now have an effect (`js/game/juice.js`; their colours in `MOMENT`,
+`js/game/juice-looks.js`):
+- Execute: a red and white blade slash across the enemy and a glint where it ends.
+- An enemy summoner calls its minions: a violet ring at its feet and a puff where each one appears; when its last minion
+  falls, the violet shield bursts into shards.
+- Kit moments: the Crusader pinning an enemy against a wall (a heavy glint, dust, a jolt); Sanctuary (a column of holy
+  light where the enemy was, a ring where it lands at the start); Heresy (every hero flares red, orange when paid in
+  life); Tectonic (a brown ring round the Earthcaller, rocks thrown up, a shake); a trap snapping shut (steel glints).
+- Heroes: dust and a ring when one is placed or moved; three stars going round its head while an enemy has it stunned.
+- Wave banners: "Wave N" (smaller, quicker) when a wave starts and "Final wave" (bigger, in red-orange) on the last one,
+  next to "Wave N cleared".
+- `tools/capture-juice.mjs`: DEMO=2 plays each of these moments in turn; drawing errors are reported too.
+- No rules or SQL changed.
+
 ## Game feel, part 2: damage types, ailments, big moments, coins and lives (Dec 6, v0.106.0)
 
 More code-drawn effects in the same pixel style (`js/game/juice.js`); how each damage type and ailment looks is a table,
