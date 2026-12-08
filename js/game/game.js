@@ -27,6 +27,8 @@ import { worldOptions } from '../net/session.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
+const top = $('fxTop'), tctx = top && top.getContext ? top.getContext('2d') : null;   /* the effects layer over the panels (juice.drawScreen) */
+let topDirty = false, gambleFx = null;
 const MAP_W = COLS * T, MAP_H = ROWS * T;
 const MAX_CATCHUP = 1800;       /* never simulate more than 30 minutes of missed time */
 
@@ -82,9 +84,9 @@ function newRun(resumeLog = null) {
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
   w.ev.on('damage', ({ hero, enemy, kind, type }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share); });
   w.ev.on('legendary', ({ player }) => { if (w.fx && !calm() && player === (coopInfo ? coopInfo.me : 0)) juice.onLegendary(w.heroes.filter(h => (h.owner || 0) === player), v.speed); });
-  w.ev.on('gamble', ({ player, result }) => { if (!calm() && player === (coopInfo ? coopInfo.me : 0)) { juice.onGamble(result.id); if (result.id === 'jackpot') bump('gold', 'bump'); } });
+  w.ev.on('gamble', ({ player, result }) => { if (!calm() && player === (coopInfo ? coopInfo.me : 0)) { gambleFx = result.id; } });   /* shown out of the result box once it is up (render) */
   w.ev.on('lifeRefund', () => { if (w.fx && !calm()) { bump('lives', 'saved'); banner('Second Chance', 'start'); } });
-  w.ev.on('prize', ({ enemy, gold }) => { if (w.fx && !calm() && gold > 0) juice.onPrize(enemy, bodyOf(enemy).lift, v.speed); });
+  w.ev.on('prize', ({ enemy, gold }) => { if (w.fx && !calm() && gold > 0) { juice.onPrize(enemy, bodyOf(enemy).lift, v.speed); banner('Boss prize +' + gold + ' gold', 'start'); } });
   w.ev.on('levelUp', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) juice.onLevelUp(hero, v.speed); });
   w.ev.on('evolve', ({ hero }) => { if (!calm() && !hero.echoOf) juice.onEvolve(hero, hero.def.color || '#ffd84a', v.speed); });
   w.ev.on('escape', () => { if (w.fx && !calm()) { juice.onEscape(); bump('lives', 'hurt'); } });
@@ -277,10 +279,20 @@ function render(dt, real = 0) {
   v.trails = !!w.fx && !calm();
   if (w.fx && !calm()) { juice.watch(w.enemies, dt, v.speed, bodyOf); juice.watchHeroes(w.heroes, v.speed); }
   { const l = $('lives'); if (l && l.classList) l.classList.toggle('low', w.lives <= 3 && w.lives > 0 && w.phase !== 'over'); }   /* few lives left: it pulses red */   /* ailments, bosses arriving, shields breaking; heroes landing or stunned */
+  if (gambleFx) {   /* the gamble's burst comes out of its result box */
+    const t = $('gambleToast');
+    if (t && !t.hidden && t.getBoundingClientRect && cv.getBoundingClientRect) {
+      const a = t.getBoundingClientRect(), r = cv.getBoundingClientRect(), k = cv.width / (r.width || 1);
+      juice.onGamble(gambleFx, [(a.left + a.width / 2 - r.left) * k, (a.top + a.height / 2 - r.top) * k, a.width / 2 * k, a.height / 2 * k], Math.max(2, Math.round(3 * k)));
+      if (gambleFx === 'jackpot') bump('gold', 'bump');
+      gambleFx = null;
+    } else if (!t || !t.getBoundingClientRect) { juice.onGamble(gambleFx); gambleFx = null; }
+  }
   if (juice.coinsFlying()) { const g = $('gold'), c = ctx.canvas; if (g && c && g.getBoundingClientRect && c.getBoundingClientRect) { const a = g.getBoundingClientRect(), r = c.getBoundingClientRect(), k = c.width / (r.width || 1); juice.setGoldAt((a.left + a.width / 2 - r.left) * k, (a.top + a.height / 2 - r.top) * k); } }
   if (juice.takeCoins()) bump('gold', 'bump');
   const [sx, sy] = juice.shakeOffset(); v.cam.x += sx; v.cam.y += sy;   /* the screen shake moves the camera for this frame only */
   try { draw(ctx, w, v); } finally { v.cam.x -= sx; v.cam.y -= sy; }
+  if (tctx) { if (topDirty) tctx.clearRect(0, 0, top.width, top.height); topDirty = juice.drawScreen(tctx); }
   ui.renderHUD(w, v);
   syncModal();
   if (v.needFit) { v.needFit = false; fitToScreen(); }
@@ -343,6 +355,7 @@ function resize() {
   const dpr = Math.min(2, globalThis.devicePixelRatio || 1), pw = Math.round(r.width * dpr), ph = Math.round(r.height * dpr);
   v.cw = r.width; v.ch = r.height; v.dpr = dpr;
   if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+  if (top && (top.width !== pw || top.height !== ph)) { top.width = pw; top.height = ph; }
   fitToScreen(v.cam.touched);   /* a moved or zoomed camera keeps its zoom and place; the picture is re-pinned */
 }
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(cv);

@@ -400,20 +400,26 @@ export function onLegendary(heroes, speed) {
   }
   shakeBy(0.3, speed);
 }
-/* Pieces drawn on the screen itself (canvas px), round the gold counter: the gamble's results. */
+/* Pieces drawn on the screen itself (canvas px), over the panels (drawScreen): the gamble's results. */
 function onScreen(p) { const q = add({ ...p, wx: 0, wy: 0, screen: true }); return q; }
-/* The gamble: a jackpot rains coins into the gold counter, a relic bursts gold glints out of it, nothing gives a grey
-   puff and a curse a violet one. id: the outcome (js/content/shop.js OUTCOMES). */
-export function onGamble(id) {
-  const g = st.gold || [80, 40];
-  if (id === 'jackpot') for (let i = 0; i < 10; i++) onScreen({ kind: 'coin', fly: -i * 0.04, sx: g[0] + rnd(-160, 160), sy: g[1] + rnd(120, 260), u: 3, ttl: 99 });
-  else if (id === 'relic' || id === 'two') for (let i = 0; i < (id === 'two' ? 12 : 7); i++) { const a = rnd(0, Math.PI * 2), sp = rnd(120, 260); onScreen({ kind: 'glint', sx: g[0], sy: g[1], vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 4, ttl: rnd(5, 8) * STEP, a: 1 + (i % 3), c: REWARD.gambleWin }); }
-  else for (let i = 0; i < 4; i++) onScreen({ kind: 'puff', sx: g[0] + rnd(-30, 30), sy: g[1] + rnd(-10, 10), vy: rnd(-40, -15), ttl: 5 * STEP, n: 3, c: id === 'curse' ? REWARD.curse : REWARD.gambleLoss });
+/* The gamble, out of its result box (box: [centre x, centre y, half width, half height] in canvas px; u: a pixel's size):
+   a jackpot throws a shower of coins out of it that fly into the gold counter, a relic (two: more, and white) bursts gold
+   glints out all round it, nothing lets grey puffs off it and a curse violet ones. id: js/content/shop.js OUTCOMES. */
+export function onGamble(id, box, u = 3) {
+  const [x, y, hw, hh] = box || [...(st.gold || [80, 40]), 40, 20], edge = () => { const a = rnd(0, Math.PI * 2); return [a, x + Math.cos(a) * hw, y + Math.sin(a) * hh]; };
+  if (id === 'jackpot') {
+    for (let i = 0; i < 16; i++) { const [a, sx, sy] = edge(), sp = rnd(160, 320) * u / 3; onScreen({ kind: 'glint', sx, sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 5, ttl: rnd(4, 7) * STEP, a: 1 + (i % 3), u, c: i % 2 ? REWARD.gambleWin : GOLD }); }
+    for (let i = 0; i < 14; i++) onScreen({ kind: 'coin', fly: -0.15 - i * 0.05, sx: x + rnd(-hw, hw), sy: y + hh + rnd(4, 30) * u / 3, u: u + 1, ttl: 99 });
+  } else if (id === 'relic' || id === 'two') {
+    for (let i = 0; i < (id === 'two' ? 26 : 16); i++) { const [a, sx, sy] = edge(), sp = rnd(140, 300) * u / 3; onScreen({ kind: 'glint', sx, sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 4, ttl: rnd(6, 10) * STEP, a: 1 + (i % 3), u, c: id === 'two' && i % 2 ? '#ffffff' : REWARD.gambleWin }); }
+  } else for (let i = 0; i < 9; i++) { const [, sx, sy] = edge(); onScreen({ kind: 'puff', sx, sy, vx: rnd(-20, 20) * u / 3, vy: rnd(-50, -20) * u / 3, ttl: rnd(6, 9) * STEP, n: 3, u, c: id === 'curse' ? REWARD.curse : REWARD.gambleLoss }); }
 }
-/* A boss's prize paid: a fountain of coins off it, each flying to the gold counter, and a glint. */
+/* A boss's prize paid: a gold ring and a big glint where it fell, and a fountain of coins that fly to the gold counter. */
 export function onPrize(e, lift, speed) {
-  add({ kind: 'glint', wx: e.x, wy: e.y, oz: lift, ttl: 3 * STEP, a: 4, shrink: true, c: GOLD });
-  for (let i = 0; i < 8; i++) add({ kind: 'coin', wx: e.x, wy: e.y, oz: lift, vx: rnd(-60, 60), vz: rnd(110, 180), g: 420, ttl: 99, t: -i * STEP * 0.5 });
+  add({ kind: 'ring', wx: e.x, wy: e.y, ttl: 6 * STEP, r0: 12, r1: 90, c: GOLD });
+  add({ kind: 'pillar', wx: e.x, wy: e.y, ttl: 6 * STEP, w: 7, hgt: 90, c: REWARD.win });
+  add({ kind: 'glint', wx: e.x, wy: e.y, oz: lift, ttl: 4 * STEP, a: 4, shrink: true, c: '#ffffff' });
+  for (let i = 0; i < 16; i++) add({ kind: 'coin', wx: e.x, wy: e.y, oz: lift, vx: rnd(-90, 90), vd: rnd(-40, 40), vz: rnd(120, 220), g: 420, ttl: 99, t: -i * STEP * 0.35 });
 }
 /* The level won: a column of gold light and a fountain of glints on every hero. (Lost: game.js greys the board.) */
 export function onWin(heroes) {
@@ -502,23 +508,7 @@ export function drawJuice(ctx, m) {
   ctx.save(); ctx.setTransform(...m); ctx.imageSmoothingEnabled = false;
   for (const p of parts) {
     if (p.t < 0) continue;
-    if (p.screen && p.fly === undefined) {   /* on the screen itself (the gamble), in canvas px, 3 px a pixel */
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const step = Math.floor(p.t / STEP), left = Math.max(1, Math.round(p.ttl / STEP)) - step;
-      if (p.kind === 'glint') blit(ctx, glint(p.c, Math.max(1, Math.min(p.a, step + 1, left))), p.sx, p.sy, 3);
-      else if (p.kind === 'puff') blit(ctx, puff(p.c, Math.max(1, Math.min(p.n, left))), p.sx, p.sy, 3);
-      ctx.setTransform(...m);
-      continue;
-    }
-    if (p.kind === 'coin' && p.fly !== undefined) {   /* flying to the counter, in canvas px: an arc that speeds up */
-      if (p.fly < 0) continue;
-      const k = p.fly / COIN_FLY, e = k * k, to = st.gold || [p.sx, -40];
-      const x = p.sx + (to[0] - p.sx) * e, y = p.sy + (to[1] - p.sy) * e - Math.sin(k * Math.PI) * 40;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      blit(ctx, coin(Math.floor(p.fly / 0.06) % 3), x, y, p.u);
-      ctx.setTransform(...m);
-      continue;
-    }
+    if (p.screen || p.fly !== undefined) continue;   /* on the screen itself: drawScreen, over the panels */
     const [X, Y] = project(p.wx, p.wy), s = scaleAt(p.wy), u = ART * s;
     const step = Math.floor(p.t / STEP), steps = Math.max(1, Math.round(p.ttl / STEP)), left = steps - step;   /* pictures shown, pictures left */
     const px = X + p.ox * s, py = Y + (p.od * TILT - p.oz) * s;
@@ -591,5 +581,28 @@ export function drawJuice(ctx, m) {
     });
   }
   ctx.restore();
+}
+/* The pieces on the screen itself, on the layer over the panels (game.js #fxTop, already cleared): the gamble's bursts
+   and coins on their way to the gold counter (so they reach it instead of going under the shop). Says if it drew any. */
+export function drawScreen(ctx) {
+  let any = false;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  for (const p of parts) {
+    if (p.screen && p.fly === undefined) {
+      if (p.t < 0) continue;
+      const step = Math.floor(p.t / STEP), left = Math.max(1, Math.round(p.ttl / STEP)) - step, u = p.u || 3;
+      if (p.kind === 'glint') blit(ctx, glint(p.c, Math.max(1, Math.min(p.a, step + 1, left))), p.sx, p.sy, u);
+      else if (p.kind === 'puff') blit(ctx, puff(p.c, Math.max(1, Math.min(p.n, step < 2 ? p.n - 1 + step : left))), p.sx, p.sy, u);
+      any = true;
+    } else if (p.kind === 'coin' && p.fly !== undefined) {   /* flying to the counter: an arc that speeds up */
+      if (p.fly < 0) continue;
+      const k = p.fly / COIN_FLY, e = k * k, to = st.gold || [p.sx, -40];
+      const x = p.sx + (to[0] - p.sx) * e, y = p.sy + (to[1] - p.sy) * e - Math.sin(k * Math.PI) * 40;
+      blit(ctx, coin(Math.floor(p.fly / 0.06) % 3), x, y, p.u);
+      any = true;
+    }
+  }
+  ctx.restore();
+  return any;
 }
 export const _juice = () => ({ parts, st });

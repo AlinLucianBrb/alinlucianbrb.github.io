@@ -124,10 +124,11 @@ import { trail, onLegendary, onGamble, onPrize, onWin } from '../js/game/juice.j
 test('rewards, the win and trails make their pieces; a blocked hit clinks instead of spraying', () => {
   const kinds = () => new Set(_juice().parts.map(p => p.kind));
   clear(); onLegendary([{ x: 0, y: 0 }, { x: 40, y: 0 }], 1); assert.equal(_juice().parts.filter(p => p.kind === 'pillar').length, 2);
-  clear(); onGamble('jackpot'); assert.equal(_juice().parts.filter(p => p.kind === 'coin').length, 10);
+  clear(); onGamble('jackpot', [400, 120, 120, 30], 3); assert.equal(_juice().parts.filter(p => p.kind === 'coin').length, 14);
+  assert.ok(_juice().parts.every(p => p.screen), 'drawn over the panels');
   clear(); onGamble('relic'); assert.ok(kinds().has('glint'));
   clear(); onGamble('nothing'); assert.ok(kinds().has('puff'));
-  clear(); onPrize(enemy('boss', true), 30, 1); assert.equal(_juice().parts.filter(p => p.kind === 'coin').length, 8);
+  clear(); onPrize(enemy('boss', true), 30, 1); assert.equal(_juice().parts.filter(p => p.kind === 'coin').length, 16); assert.ok(kinds().has('ring'));
   clear(); onWin([{ x: 0, y: 0 }]); assert.ok(kinds().has('pillar'));
   clear(); const shot = {}; for (let i = 0; i < 10; i++) trail(shot, 0, 0, 10, 'fire', 1 / 60, 1);
   assert.ok(_juice().parts.length >= 4 && kinds().has('trail'));

@@ -51,8 +51,8 @@ for (const style of styles) {
         const d = (await import('./js/game/game.js'))._debug(), w = d.world, { apply } = await import('./js/engine/commands.js'), h = window.__late;
         if (i === 15 && h) w.ev.emit('levelUp', { hero: h, level: h.level + 1 });
         if (i === 45 && h) { h.level = 15; apply(w, { type: 'evolve', id: h.id, choice: 1 }); }
-        if (i === 62 && process_demo !== '3') { const e = w.enemies.find(e => !e.dead); if (e) e.d = 1e9; }   /* one walks off the end of the road */
-        if (i === 72 && process_demo !== '3') w.ev.emit('waveClear', { wave: w.wave });
+        if (i === 62 && !['3', '4'].includes(process_demo)) { const e = w.enemies.find(e => !e.dead); if (e) e.d = 1e9; }   /* one walks off the end of the road */
+        if (i === 72 && !['3', '4'].includes(process_demo)) w.ev.emit('waveClear', { wave: w.wave });
         if (process_demo === '3') {   /* DEMO=3: rewards, few lives, the win (trails and blocked hits come by themselves) */
           const h0 = w.heroes[0], e = w.enemies.filter(e => !e.dead).sort((a, b) => Math.hypot(a.x - h0.x, a.y - h0.y) - Math.hypot(b.x - h0.x, b.y - h0.y))[0];
           if (i === 4) w.ev.emit('legendary', { player: 0, id: 'x' });
@@ -62,6 +62,12 @@ for (const style of styles) {
           if (e && i === 52) w.ev.emit('prize', { enemy: e, gold: 300 });
           if (i === 62) { w.lives = 3; w.ev.emit('lifeRefund', {}); }
           if (i === 76) w.ev.emit('end', { won: true });
+        }
+        if (process_demo === '4') {   /* DEMO=4: the real shop commands (gambles with a set outcome, a summoned boss paid) */
+          const p = w.players[0], roll = x => { const r = w.rng.shop, n = r.next; r.next = () => { r.next = n; return x; }; p.gambles = 0; p.gambleN = 0; apply(w, { type: 'gamble' }); };
+          if (i === 4) roll(0.1); if (i === 26) roll(0.8); if (i === 48) roll(0.5);
+          if (i === 60) { w.bossNext = 0; apply(w, { type: 'summonBoss' }); }
+          if (i === 61) { const h0 = w.heroes[0], b = w.enemies.find(e => e.prize), o = w.enemies.filter(e => !e.dead && !e.prize).sort((a, c) => Math.hypot(a.x - h0.x, a.y - h0.y) - Math.hypot(c.x - h0.x, c.y - h0.y))[0]; if (b) { b.hp = 1; if (o) { b.d = o.d; b.x = o.x; b.y = o.y; } } }
         }
         if (process_demo === '2') {   /* DEMO=2: the single moments, one after another, on the nearest enemy */
           const h0 = w.heroes[0], h1 = w.heroes[1], e = w.enemies.filter(e => !e.dead).sort((a, b) => Math.hypot(a.x - h0.x, a.y - h0.y) - Math.hypot(b.x - h0.x, b.y - h0.y))[0];

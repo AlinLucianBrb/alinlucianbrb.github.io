@@ -252,6 +252,18 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The gamble and boss prize effects show (Dec 8, v0.108.1)
+
+- The gamble's effects were drawn on the board under the Shop panel, so they could not be seen. Effects on the screen
+  itself now have their own layer over the panels (`#fxTop`, `drawScreen` in `js/game/juice.js`), and the gamble's
+  burst comes out of its result box: a jackpot throws coins that fly into the gold, a relic bursts gold sparkles (two
+  relics: more, with white), nothing and a curse let grey or violet puffs off it.
+- Coins flying to the gold are drawn on that layer too, so they reach the counter instead of going under the panel.
+- Boss prize: it looked like an ordinary kill coin. Now a gold ring, a short column of light, a fountain of 16 coins and a
+  "Boss prize +N gold" banner.
+- `tools/capture-juice.mjs`: DEMO=4 uses the real shop commands (gambles with set outcomes, a summoned boss killed).
+- No rules or SQL changed.
+
 ## Game feel, part 4: rewards, the end, few lives, projectile trails, blocked hits (Dec 8, v0.108.0)
 
 The last effects on the list (`js/game/juice.js`; colours in `TRAIL`, `BLOCKED` and `REWARD`, `js/game/juice-looks.js`):
