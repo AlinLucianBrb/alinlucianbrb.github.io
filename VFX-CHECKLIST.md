@@ -1,6 +1,6 @@
-# Effects checklist (Dec 8, v0.109.0)
+# Effects checklist (Dec 8, v0.110.0)
 
-Every effect in a match, what makes it happen and what you should see. "Calm effects" in the options turns off the ones marked *(calm: off)*.
+Every effect in a match and on the screens around it, what makes it happen and what you should see. "Calm effects" in the options turns off the ones marked *(calm: off)*.
 
 **Checked by me:** `tools/vfx-audit.mjs` played every base hero and all 27 forms in real matches (enemies with 20x life so each hero attacks, ultimates filled every 2 s).
 - No drawing errors and no missing pictures in any of the 12 matches.
@@ -105,6 +105,7 @@ The moments marked *(demo)* happen too rarely to come up in those matches. I set
 - [ ] **Wave banners**:
   - "Wave N" when a wave starts
   - "Final wave" (big, red-orange) on the last one
+  - "Cursed wave" (violet) after the gamble cursed it *(demo)*; that wave's enemies glow violet and give off violet wisps
   - "Wave N cleared"
 - [ ] **Lost life**: the screen's edge flashes red and the lives number shakes. *(calm: off)*
 - [ ] **Few lives**: the lives number pulses red at 3 or fewer.
@@ -122,5 +123,20 @@ The moments marked *(demo)* happen too rarely to come up in those matches. I set
 - [ ] **Wave's pay**: "+N" rises next to your gold when a wave is cleared (wave gold plus interest).
 - [ ] **Legendary relic** *(demo)*: a tall orange-gold column and a ring on each of your heroes, a small shake.
 
+## The result screen
+- [ ] **Loot chest** (win or loss with items or Rough Stone): the chest wobbles, stretches up, slams down and opens. A column of light, a ring and glints come out in the colour of the best item, then the items pop out one by one. Click the chest to skip. *(calm: simply open)*
+- [ ] **Level up**: a gold "Level N!" springs up under the title with glints. *(calm: no animation)*
+- [ ] **Title**: "Level cleared!" bounces in and bursts into glints; a lost match's title drops in. *(calm: off)*
+
+## Outside the match *(calm: off)*
+- [ ] **Crafting, 5 → 1**: glints fly from the material into the next one, which flashes.
+- [ ] **Crafting an item**: sparks off the forge, glints fly to the new item on the right, a column of light and a flash in its rarity's colour.
+- [ ] **Gems**: a new gem sparkles; Combine sends glints from the three gems into the new one; putting a gem into a socket (hero page) sparkles on the socket.
+- [ ] **Talents**: the taken talents light up one after another in the track's colour; filling a track sends up a column of light.
+- [ ] **Achievement claimed**: a gold burst and coins thrown up from the Claim button (violet glints too when it gives a title).
+- [ ] **Evolution path chosen** (Heroes, Evolutions): a column of light, a ring and glints on the form's picture.
+- [ ] **Sell**: coins thrown up from the item. **Disenchant**: the item breaks into shards in its rarity's colour.
+
 ## Not checked
+- **Socketing a gem** was not recorded (the code is the same as a new gem's sparkle).
 - **Co-op:** I did not test effects with two players (on the second player's screen).

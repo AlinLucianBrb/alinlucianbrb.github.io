@@ -14,6 +14,8 @@ import { itemName } from '../content/items.js';
 import { UNLOCKS } from '../content/unlocks.js';
 import { spriteImg } from '../game/sprites.js';
 import { el, gems, itemById, wornBy, sqlHint } from './loadout.js';
+import { burst, streak, light, spot, pulse } from '../game/ui-fx.js';
+const q = s => (typeof document !== 'undefined' && document.querySelector ? document.querySelector(s) : null), later = f => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => f()) : f());   /* the effect plays on the redrawn screen */
 
 const COLS = 10, ROWS = 6, PAGE = COLS * ROWS;
 let picked = [], made = null, busy = false, page = 0;
@@ -150,16 +152,24 @@ async function craft(family, ctx) {
   const { profile, gem, error } = await craftGem(family);
   busy = false;
   if (error || !profile || !gem) ctx.say('Could not craft: ' + (error || 'no connection') + sqlHint(error));
-  else { state.profile = { ...state.profile, ...profile }; state.gems = [gem, ...gems()]; made = gem; ctx.say('Made: ' + gemName(gem) + ' (' + gemLine(gem) + ').'); }
+  else { state.profile = { ...state.profile, ...profile }; state.gems = [gem, ...gems()]; made = gem; ctx.say('Made: ' + gemName(gem) + ' (' + gemLine(gem) + ').');
+    later(() => { const c = q('.justmade'); if (c) { burst(c, gemRarityColor(gem), { n: 12, a: 3, sparks: 4 }); pulse(c, 'made'); } });   /* the new gem sparkles in its rarity's colour */
+  }
   ctx.changed();
 }
 async function combine(ctx) {
-  const ids = [...picked];
+  const ids = [...picked], socks = typeof document !== 'undefined' && document.querySelectorAll ? [...document.querySelectorAll('.fusesock')].map(spot) : [];
   busy = true; ctx.changed();
   const { gem, error } = await combineGems(ids);
   busy = false;
   if (error || !gem) ctx.say('Could not combine: ' + (error || 'no connection') + sqlHint(error));
-  else { state.gems = [gem, ...gems().filter(g => !ids.includes(g.id))]; picked = []; made = gem; ctx.say('Combined into ' + gemName(gem) + ' (' + gemLine(gem) + ').'); }
+  else { state.gems = [gem, ...gems().filter(g => !ids.includes(g.id))]; picked = []; made = gem; ctx.say('Combined into ' + gemName(gem) + ' (' + gemLine(gem) + ').');
+    later(() => {   /* the gems on the bench fly together into the new one, which flashes */
+      const c = q('.justmade'), col = gemRarityColor(gem); if (!c) return;
+      socks.forEach((s, k) => streak(s, c, col, 2, k === socks.length - 1 ? () => { burst(c, col, { n: 16, a: 3, sparks: 6 }); light((r => [r.left + r.width / 2, r.bottom])(c.getBoundingClientRect()), col, 90, 5); pulse(c, 'made'); } : null));
+      if (!socks.length) burst(c, col, { n: 16, a: 3 });
+    });
+  }
   ctx.changed();
 }
 export { SOCKETS };

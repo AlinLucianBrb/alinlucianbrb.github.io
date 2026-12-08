@@ -12,6 +12,7 @@ import { mitigate } from '../engine/combat.js';
 import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
 import { LEGENDARY_RELIC } from '../content/match-relics.js';
+import { burst as uiBurst, pulse as uiPulse } from './ui-fx.js';
 import { draw, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, addImpact, boltImpacts } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
@@ -93,7 +94,13 @@ function newRun(resumeLog = null) {
   w.ev.on('evolve', ({ hero }) => { if (!calm() && !hero.echoOf) juice.onEvolve(hero, hero.def.color || '#ffd84a', v.speed); });
   w.ev.on('escape', () => { if (w.fx && !calm()) { juice.onEscape(); bump('lives', 'hurt'); } });
   w.ev.on('waveClear', ({ wave }) => { if (w.fx) banner('Wave ' + wave + ' cleared'); });
-  w.ev.on('waveStart', ({ wave }) => { if (w.fx) banner(wave === w.maxWave ? 'Final wave' : 'Wave ' + wave, wave === w.maxWave ? 'final' : 'start'); });
+  w.ev.on('waveStart', ({ wave }) => {
+    if (!w.fx) return;
+    const curses = w.curse && w.curse.wave === wave ? w.curse.n : 0;   /* the gamble cursed it: tougher, pays double */
+    if (wave === w.maxWave) banner('Final wave', 'final');
+    else if (curses) banner('Cursed wave' + (curses > 1 ? ' x' + curses : ''), 'cursed');
+    else banner('Wave ' + wave, 'start');
+  });
   /* single moments (juice.js): a finishing blow, a summoner calling, kit moments */
   const fxOn = () => w.fx && !calm();
   w.ev.on('execute', ({ enemy }) => { if (fxOn()) { const b = bodyOf(enemy); juice.onExecute(enemy, b.lift, b.h, v.speed); } });
@@ -176,6 +183,7 @@ async function finish(done, won) {
   ui.showOver(won ? 'Level cleared!' : world.stage.endless && world.lives > 0 ? 'Run ended' : 'The gate has fallen',
     won ? '' : world.lives > 0 && world.wave >= world.maxWave && !world.stage.endless ? 'The final boss got through.' : 'You reached wave ' + world.wave + (world.stage.endless ? '.' : ' of ' + world.maxWave + '.'), 'Saving your run…', won && stageN < STAGES.length && !hooks.coop);
   ui.renderSummary(w);
+  { const t = $('overTitle'); uiPulse(t, won ? 'won' : 'lost'); if (won && !calm()) setTimeout(() => { if (!$('over').hidden) uiBurst(t, '#ffe08a', { n: 22, a: 3, sparks: 6, spread: 70 }); }, 1350); }   /* the title: springs in with glints, or sinks */
   let msg = '';
   const log = exportLog(world);
   /* Save replay (solo only): the match as a file, for the balance bot (tools/replay.mjs) */
@@ -295,6 +303,7 @@ function render(dt, real = 0) {
   tickBeams(v.vfx, dt); tickSlashes(v.vfx, dt); tickAnims(v.vfx, dt); if (w.fx) boltImpacts(w, v);
   juice.tick(dt, real); v.frameDt = dt;
   v.trails = !!w.fx && !calm();
+  juice.setCursed(!calm() && w.curse && w.curse.wave === w.wave);   /* a cursed wave's enemies glow violet */
   if (w.fx && !calm()) { juice.watch(w.enemies, dt, v.speed, bodyOf); juice.watchHeroes(w.heroes, v.speed); }
   { const l = $('lives'); if (l && l.classList) l.classList.toggle('low', w.lives <= 3 && w.lives > 0 && w.phase !== 'over'); }   /* few lives left: it pulses red */   /* ailments, bosses arriving, shields breaking; heroes landing or stunned */
   if (gambleFx) {   /* the gamble's burst comes out of its result box */

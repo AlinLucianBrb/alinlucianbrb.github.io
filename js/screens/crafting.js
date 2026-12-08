@@ -11,6 +11,8 @@ import { MATERIALS, CRAFT, KINDS, SLOTS, kindName, craftType, craftLevel, cleanM
 import { UNLOCKS } from '../content/unlocks.js';
 import { spriteImg } from '../game/sprites.js';
 import { el, items, itemIcon, itemTip, sqlHint } from './loadout.js';
+import { burst, streak, light, spot, pulse } from '../game/ui-fx.js';
+const q = s => (typeof document !== 'undefined' && document.querySelector ? document.querySelector(s) : null), later = f => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => f()) : f());   /* the effect plays on the redrawn screen */
 
 /* The icon of each kind (null: a general item, for everyone). */
 const KIND_ICON = { null: 'icon_ultimate', melee: 'icon_talent_martial', projectile: 'icon_range', spell: 'icon_talent_sorcery', minion: 'icon_minion' };
@@ -90,18 +92,29 @@ export function renderCrafting(box, ctx) {
 }
 
 async function convert(i, times, ctx) {
+  const mats = () => (typeof document !== 'undefined' && document.querySelectorAll ? document.querySelectorAll('.forgemats .matpick') : []), from = mats()[i] ? spot(mats()[i]) : null, to = mats()[i + 1] ? spot(mats()[i + 1]) : null;
   busy = true; ctx.changed();
   const { profile, error } = await convertMaterial(i, times);
   busy = false;
   if (error || !profile) ctx.say('Could not convert: ' + (error || 'no connection') + sqlHint(error));
-  else { state.profile = { ...state.profile, ...profile }; ctx.say('Turned ' + times * CRAFT.convert + ' ' + MATERIALS[i].name + ' into ' + times + ' ' + MATERIALS[i + 1].name + '.'); }
+  else {
+    state.profile = { ...state.profile, ...profile }; ctx.say('Turned ' + times * CRAFT.convert + ' ' + MATERIALS[i].name + ' into ' + times + ' ' + MATERIALS[i + 1].name + '.');
+    if (from && to) later(() => streak(from, to, RARITIES[i].color, CRAFT.convert, () => { burst(to, RARITIES[i + 1].color, { n: 10, a: 2 }); pulse(mats()[i + 1], 'made'); }));   /* five pieces fly into one of the next */
+  }
   ctx.changed();
 }
 async function craft(ctx) {
+  const anvil = q('.forgemid .forgeitem') || q('.forgeitem'), from = anvil ? spot(anvil) : null;
   busy = true; ctx.changed();
   const { profile, item, error } = await craftItem(want.rarity, want.slot, want.kind);
   busy = false;
   if (error || !profile || !item) ctx.say('Could not craft: ' + (error || 'no connection') + sqlHint(error));
-  else { state.profile = { ...state.profile, ...profile }; state.items = [item, ...items()]; made = item; ctx.say('Made: ' + itemName(item) + '. Gold: ' + profile.gold); }
+  else { state.profile = { ...state.profile, ...profile }; state.items = [item, ...items()]; made = item; ctx.say('Made: ' + itemName(item) + '. Gold: ' + profile.gold);
+    later(() => {   /* the forge flares, the new item flies to the right and lights up in its rarity's colour */
+      const out = q('.forgelast .forgeitem'), c = itemColor(item);
+      if (from) burst(from, '#ff9a3c', { n: 10, a: 2, sparks: 10, speed: [120, 280] });
+      if (out) streak(from || spot(out), out, c, 4, () => { const r = out.getBoundingClientRect(); light([r.left + r.width / 2, r.bottom], c, 130, 7); burst(out, c, { n: 14, a: 3, sparks: 4 }); pulse(out, 'made'); });
+    });
+  }
   ctx.changed();
 }

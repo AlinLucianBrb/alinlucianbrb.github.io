@@ -252,6 +252,34 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Game feel, part 6: the loot chest and the screens outside the match (Dec 8, v0.110.0)
+
+- The result screen's loot comes out of a chest (`js/game/result-fx.js`; art `assets/chest_closed.png`, `chest_open.png`,
+  built by `art/pixellab/build_chest.py`). The chest wobbles and squashes, stretches up, slams down and opens, a column of
+  light rises out of it, a ring runs over the ground, and glints fly out, all in the colour of the best item inside.
+  Then the items pop out one by one. Clicking the chest skips to the end.
+- An account level up shows a gold "Level N!" with a burst of glints under the result title.
+- The "Level cleared!" title bounces in with a burst of glints; a lost match's title drops in heavily.
+- The other screens share one effects layer over the window (`js/game/ui-fx.js`, the match's own pixel pieces):
+  - Crafting: 5 → 1 sends glints from one material into the next; making an item flares the forge, and the new item flies
+    to the right and lights up in its rarity's colour.
+  - Gems: a new gem sparkles; combining sends the three gems into the new one; a gem put into a socket sparkles.
+  - Talents: taken talents light up one after another; a full track sends up a column of light.
+  - Achievements: claiming one gives a gold burst and a fountain of coins (violet glints when it has a title).
+  - Heroes: choosing an evolution path puts a column of light and a ring on the form's picture.
+  - Inventory: selling throws up coins; disenchanting breaks the item into shards in its rarity's colour.
+- "Fewer effects" turns all of these off (the chest is simply open).
+- `tools/menu-fx-check.mjs` records each of them with the server stubbed.
+- No rules or SQL changed.
+
+## The cursed wave shows (Dec 8, v0.109.1)
+
+- A wave cursed by the gamble starts with a violet "Cursed wave" banner ("x2" when cursed twice), and its enemies glow
+  violet and give off violet wisps (`setCursed` in `js/game/juice.js`).
+- The wave banners sit a little lower, so they no longer cover the gamble's result box.
+- `tools/capture-juice.mjs`: DEMO=6 plays it.
+- No rules or SQL changed.
+
 ## Game feel, part 5: summoned bosses' abilities, relics, the wave's pay, healing (Dec 8, v0.109.0)
 
 The last moments that showed nothing (`js/game/juice.js`; colours in `BOSS_LOOK`, `js/game/juice-looks.js`):

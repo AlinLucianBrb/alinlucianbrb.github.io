@@ -156,3 +156,15 @@ test('summoned bosses show their abilities, relics flash on the heroes, enemies 
   assert.ok(_juice().parts.some(p => p.c === '#7ee08a') && _juice().parts.some(p => p.c === '#ff4a30'));
   clear();
 });
+
+import { setCursed, isCursed } from '../js/game/juice.js';
+
+test('a cursed wave: only enemies first seen while it goes on glow violet', () => {
+  clear();
+  const before = enemy('grunt'), after = enemy('grunt'), body = () => ({ lift: 20, h: 50 });
+  watch([before], 1 / 60, 1, body);
+  setCursed(true); watch([before, after], 1 / 60, 1, body);
+  assert.ok(isCursed(after) && !isCursed(before));
+  setCursed(false); const later = enemy('grunt'); watch([later], 1 / 60, 1, body); assert.ok(!isCursed(later));
+  clear();
+});

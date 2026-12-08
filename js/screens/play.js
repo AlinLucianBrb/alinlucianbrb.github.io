@@ -4,6 +4,7 @@ import { startRun, finishRun, getItems, getGems } from '../services/api.js';
 import { STAGES, stageDef, stageOpen } from '../content/data.js';
 import { endlessBracket } from '../content/rules.js';
 import { wornItems, activePaths, lootRow } from './loadout.js';
+import { chestReveal } from '../game/result-fx.js';
 import { actMessage, actMilestone, maxSpeed, inMatch } from '../content/unlocks.js';
 import { runRewards } from '../core/rules.js';
 import { rewardBonus } from '../content/talents.js';
@@ -68,7 +69,8 @@ export default {
         (n ? ' You found ' + (n > 1 ? n + ' items' : 'an item') + (endless && n > 5 ? ' of item level ' + [...new Set(endlessBracket(waves))].join(' to ') : '') + ':' : '') +
         (profile.level > before.level ? ' Level up! You are now level ' + profile.level + '.' : '') +
         (actMessage(before.levels_cleared, profile.levels_cleared) ? ' ' + actMessage(before.levels_cleared, profile.levels_cleared) : '');
-      return { text, node: n || stones ? lootRow(drops, stones, { run: id, rerolls }) : null, milestone: actMilestone(before.levels_cleared, profile.levels_cleared) };
+      return { text, node: n || stones ? chestReveal(lootRow(drops, stones, { run: id, rerolls }), drops) : null, milestone: actMilestone(before.levels_cleared, profile.levels_cleared),
+        levelUp: profile.level > before.level ? profile.level : 0 };   /* the loot comes out of a chest; a level up gets a banner (result-fx.js) */
     }
     const seat = config && seatOf(config, uid);
     /* A private lobby (friends) plays over direct connections, with the lobby's channel as the fallback (js/net/direct.js). */

@@ -307,6 +307,8 @@ export function watch(enemies, dt, speed, body) {
     if (e.dead) continue;
     if (e.def && e.def.boss && !seen.has(e)) { seen.add(e); onBossArrive(e, body(e).h, speed); }
     if (e.brood) { const now = isShielded(e); if (shielded.get(e) && !now) { const b = body(e); onShieldBreak(e, b.lift, b.h, speed); } shielded.set(e, now); }
+    if (!known.has(e)) { known.add(e); if (cursedNow) cursed.add(e); }
+    if (room && cursed.has(e) && Math.random() < 1.5 * dt * slow) { const b = body(e); add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.25, b.h * 0.25), oz: b.lift + rnd(-b.h * 0.2, b.h * 0.3), vz: rnd(15, 30), drag: 1, ttl: rnd(5, 7) * STEP, n: 2, c: REWARD.curse }); }
     const jump = blinks.get(e);
     if (jump && Math.hypot(e.x - jump[0], e.y - jump[1]) > 8) { blinks.delete(e); onBlinkLand(e, speed); }   /* landed after a blink */
     const ab = e.def && e.def.ability && e.def.ability.id;
@@ -322,6 +324,11 @@ export function watch(enemies, dt, speed, body) {
     }
   }
 }
+/* ---- A cursed wave (the gamble): its enemies wear a violet glow and give off violet wisps ---- */
+let cursedNow = false;
+const known = new WeakSet(), cursed = new WeakSet();
+/* game.js, every frame: is the wave going on a cursed one? Enemies first seen while it is are its enemies. */
+export function setCursed(on) { cursedNow = !!on; }
 /* ---- Summoned bosses' abilities ---- */
 const blinks = new WeakMap();   /* an enemy that blinked: where it left from, until it is seen somewhere else */
 /* It splits in two: a violet ring, shards thrown out and a puff on each half; a small shake. */
@@ -473,6 +480,7 @@ export function onWin(heroes) {
     for (let i = 0; i < 10; i++) { const a = rnd(0, Math.PI * 2), sp = rnd(30, 80); add({ kind: 'glint', wx: h.x, wy: h.y, oz: rnd(30, 70), vx: Math.cos(a) * sp, vd: Math.sin(a) * sp * 0.6, vz: rnd(60, 140), g: 140, ttl: rnd(8, 13) * STEP, a: 1 + (i % 3), c: i % 3 ? REWARD.win : '#ffffff' }); }
   }
 }
+export const isCursed = e => cursed.has(e);
 export function clear() { for (const p of parts) pool.push(p); parts.length = 0; st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
 
 /* ---- time ---- */
@@ -532,6 +540,7 @@ export function drawEnemyFx(ctx, e, face, T, dt) {
   };
   if (e.fx && e.fx.freeze) over(FROZEN, 0.45);
   if (e.def && e.def.ability && e.def.ability.id === 'enrage') { const rage = 1 - Math.max(0, e.hp) / e.max; if (rage > 0.05) over(BOSS_LOOK.enrage, 0.5 * rage * (0.8 + 0.2 * (Math.floor(st.clock / STEP) % 2))); }   /* redder as it loses life, a slow flicker */
+  if (cursed.has(e)) over(REWARD.curse, 0.22 + 0.08 * (Math.floor(st.clock / (STEP * 3)) % 2));   /* a cursed wave's enemy: a violet glow, slowly breathing */
   if (e.ward) { const img = ring(TRAIL[e.ward.type] || TRAIL.physical, 24 + 2 * (Math.floor(st.clock / (STEP * 2)) % 2), false); if (img) blit(ctx, img, e.x, e.y, ART); }   /* the type it resists now: a ring at its feet in that colour */
   if (e.fx && e.fx.stun) {   /* three glints going round above the head, a step at a time */
     const top = e.y - T * A.tiles * unsquash() - 2, turn = Math.floor(st.clock / STEP) * 0.5;
@@ -652,4 +661,6 @@ export function drawScreen(ctx) {
   ctx.restore();
   return any;
 }
+/* The baked pixel pieces, for the screens outside the match (ui-fx.js): the same look everywhere. */
+export const PIX = { glint, puff, spark, coin, ring, pillar, shard, flame, chunk };
 export const _juice = () => ({ parts, st });

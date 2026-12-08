@@ -51,8 +51,8 @@ for (const style of styles) {
         const d = (await import('./js/game/game.js'))._debug(), w = d.world, { apply } = await import('./js/engine/commands.js'), h = window.__late;
         if (i === 15 && h) w.ev.emit('levelUp', { hero: h, level: h.level + 1 });
         if (i === 45 && h) { h.level = 15; apply(w, { type: 'evolve', id: h.id, choice: 1 }); }
-        if (i === 62 && !['3', '4', '5'].includes(process_demo)) { const e = w.enemies.find(e => !e.dead); if (e) e.d = 1e9; }   /* one walks off the end of the road */
-        if (i === 72 && !['3', '4', '5'].includes(process_demo)) w.ev.emit('waveClear', { wave: w.wave });
+        if (i === 62 && !['3', '4', '5', '6'].includes(process_demo)) { const e = w.enemies.find(e => !e.dead); if (e) e.d = 1e9; }   /* one walks off the end of the road */
+        if (i === 72 && !['3', '4', '5', '6'].includes(process_demo)) w.ev.emit('waveClear', { wave: w.wave });
         if (process_demo === '3') {   /* DEMO=3: rewards, few lives, the win (trails and blocked hits come by themselves) */
           const h0 = w.heroes[0], e = w.enemies.filter(e => !e.dead).sort((a, b) => Math.hypot(a.x - h0.x, a.y - h0.y) - Math.hypot(b.x - h0.x, b.y - h0.y))[0];
           if (i === 4) w.ev.emit('legendary', { player: 0, id: 'x' });
@@ -63,7 +63,7 @@ for (const style of styles) {
           if (i === 62) { w.lives = 3; w.ev.emit('lifeRefund', {}); }
           if (i === 76) w.ev.emit('end', { won: true });
         }
-        if (process_demo === '4') {   /* DEMO=4: the real shop commands; DEMO=5: summoned bosses' abilities, healing, a relic, the wave's pay (gambles with a set outcome, a summoned boss paid) */
+        if (process_demo === '4') {   /* DEMO=4: the real shop commands; DEMO=5: summoned bosses' abilities, healing, a relic, the wave's pay; DEMO=6: a cursed wave (gambles with a set outcome, a summoned boss paid) */
           const p = w.players[0], roll = x => { const r = w.rng.shop, n = r.next; r.next = () => { r.next = n; return x; }; p.gambles = 0; p.gambleN = 0; apply(w, { type: 'gamble' }); };
           if (i === 4) roll(0.1); if (i === 26) roll(0.8); if (i === 48) roll(0.5);
           if (i === 60) { w.bossNext = 0; apply(w, { type: 'summonBoss' }); }
@@ -88,6 +88,11 @@ for (const style of styles) {
           if (i === 76) { apply(w, { type: 'buyRelic' }); apply(w, { type: 'choose', index: 0 }); }
           if (i === 80) w.ev.emit('wavePay', { player: 0, gold: 57, interest: 12 });
         }
+        if (process_demo === '6' && i === 2) {   /* DEMO=6: a gamble that curses the next wave, then that wave */
+          const p = w.players[0], r = w.rng.shop, n = r.next; r.next = () => { r.next = n; return 0.97; }; p.gambles = 0; p.gambleN = 0; apply(w, { type: 'gamble' });
+          for (const e of w.enemies) if (!e.dead) w.hit(null, e, 1e9); w.spawnLeft = 0;
+        }
+        if (process_demo === '6' && i === 20) apply(w, { type: 'wave' });
         if (process_demo === '2') {   /* DEMO=2: the single moments, one after another, on the nearest enemy */
           const h0 = w.heroes[0], h1 = w.heroes[1], e = w.enemies.filter(e => !e.dead).sort((a, b) => Math.hypot(a.x - h0.x, a.y - h0.y) - Math.hypot(b.x - h0.x, b.y - h0.y))[0];
           if (e && i === 4) w.ev.emit('execute', { hero: h0, enemy: e });

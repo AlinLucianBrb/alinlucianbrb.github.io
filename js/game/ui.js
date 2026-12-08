@@ -28,6 +28,7 @@ import { PREVIEWS } from '../content/previews.js';
 import { PLAYER_COLORS } from './render.js';
 import { relicLive } from './live-relics.js';
 import { setupMeter, renderMeterUI } from './meter-ui.js';
+import { levelUpBanner } from './result-fx.js';
 import { abilityIcons, statLine } from './ability-tips.js';   /* statLine: damage, range and speed, for the hero tooltips */
 
 const $ = id => document.getElementById(id);
@@ -585,6 +586,7 @@ export function setOverMsg(msg) {
   const m = msg && typeof msg === 'object' ? msg : { text: msg || '', node: null }, loot = $('lootRow');
   setText($('subMsg'), m.text || '');
   if (loot) { loot.textContent = ''; if (m.node) loot.append(m.node); loot.hidden = !m.node; }
+  { const over = $('over'), old = over && over.querySelector && over.querySelector('.lvlupban'); if (old) old.remove(); if (m.levelUp && over && loot) { const b = levelUpBanner(over, m.levelUp); over.insertBefore(b, $('subMsg')); } }   /* an account level up: its own banner */
   if (m.milestone) showMilestone(m.milestone);   /* a new act, or the campaign finished: its own screen over the result */
 }
 /* A milestone's screen (actMilestone in unlocks.js): the zone's picture, the title, what it means, and each thing it

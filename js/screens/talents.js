@@ -7,6 +7,7 @@ import { saveTalents } from '../services/api.js';
 import { bindTip } from '../core/tooltip.js';
 import { fmtMod } from '../content/format.js';
 import { TREES, TREE_ID, NODES, COMBAT_CLUSTERS, QOL_CLUSTERS, pointsFor } from '../content/talents.js';
+import { burst, light, pulse } from '../game/ui-fx.js';
 
 const $ = id => document.getElementById(id);
 let bound = false, alloc = new Set(), saved = [], timer = 0, view = [];
@@ -42,6 +43,18 @@ function toggle(n) {
   if (way.length > free()) { say(free() > 0 ? 'That needs ' + plural(way.length, 'point') + '; you have ' + free() + '.' : 'No talent points left.'); return; }
   for (const x of way) alloc.add(x.id);
   changed();
+  lightUp(way);
+}
+/* Taken talents light up along their track, one after another; a track filled to its end sends up a column of light. */
+function lightUp(way) {
+  way.forEach((x, i) => {
+    const v = view.find(t => t.nodes.some(o => o.n === x)); if (!v) return;
+    const b = v.nodes.find(o => o.n === x).b, c = v.cl.color, last = i === way.length - 1;
+    setTimeout(() => {
+      burst(b, c, { n: x.notable || x.mastery ? 12 : 6, a: x.notable || x.mastery ? 3 : 2 }); pulse(b, 'lit');
+      if (last && v.cl.nodes.every(n => alloc.has(n.id))) { const r = b.getBoundingClientRect(); light([r.left + r.width / 2, r.bottom], c, 110, 7); burst(v.r, c, { n: 14, a: 2, spread: 40 }); }
+    }, i * 90);
+  });
 }
 
 async function flush() {

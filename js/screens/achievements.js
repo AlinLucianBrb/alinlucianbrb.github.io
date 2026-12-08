@@ -12,6 +12,7 @@ import { ACHIEVEMENTS, progressOf } from '../content/achievements.js';
 import { zoneColor } from '../content/world-map.js';
 import { spriteImg, heroPortrait } from '../game/sprites.js';
 import { el, sqlHint } from './loadout.js';
+import { burst, fountain, spot } from '../game/ui-fx.js';
 
 const $ = id => document.getElementById(id);
 let bound = false, tab = 'act', data = { counters: {}, claimed: [] }, busy = false, picking = false;
@@ -111,6 +112,7 @@ function render() {
 
 async function claim(a) {
   if (busy) return;
+  const btn = typeof document !== 'undefined' && document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null, at = btn ? spot(btn) : null;
   busy = true; render();
   const { profile, error } = await claimAchievement(a.id);
   busy = false;
@@ -118,6 +120,7 @@ async function claim(a) {
   Object.assign(state.profile, profile); data.claimed = [...data.claimed, a.id];
   say('Claimed ' + a.name + ': +' + a.gold.toLocaleString() + ' gold' + (a.title ? ', and the title “' + a.title + '”' : '') + '.');
   render();
+  if (at) { burst(at, '#ffd84a', { n: 16, a: 3, sparks: 6, spread: 20 }); fountain(at, 12); if (a.title) burst(at, '#c89aff', { n: 8, a: 2, speed: [60, 140] }); }   /* a gold burst and coins out of the card */
 }
 async function wear(t) {
   if (busy) return;

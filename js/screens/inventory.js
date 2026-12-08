@@ -16,6 +16,8 @@ import { isUnlocked, UNLOCKS } from '../content/unlocks.js';
 import { el, items, wornBy, ensureItems, itemIcon, itemTip, sqlHint } from './loadout.js';
 import { renderCrafting, resetCrafting } from './crafting.js';
 import { renderGems, resetGems } from './gems.js';
+import { fountain, shards, burst, spot } from '../game/ui-fx.js';
+const pickedSpot = () => { const c = typeof document !== 'undefined' && document.querySelector ? document.querySelector('.invcell.picked') : null; return c ? spot(c) : null; };
 
 const $ = id => document.getElementById(id);
 export const MAX_ITEMS = DROPS.maxItems;   /* the server keeps at most this many (finish_run) */
@@ -144,6 +146,7 @@ function renderBar() {
 /* The gems of items that are gone go back to the bag (the server does the same). */
 const freeGems = ids => { if (state.gems) state.gems = state.gems.map(g => (ids.includes(g.item) ? { ...g, item: null, socket: null } : g)); };
 async function sell(it) {
+  const at = pickedSpot();
   busy = true; renderBar();
   const { profile, error } = await sellItem(it.id);
   busy = false; confirm = '';
@@ -153,8 +156,10 @@ async function sell(it) {
   picked = null;
   say('Sold ' + itemName(it) + ' for ' + sellPrice(it) + ' gold. Gold: ' + profile.gold);
   render();
+  if (at) { fountain(at, 8); burst(at, '#ffd84a', { n: 6, a: 2 }); }   /* coins out of where the item was */
 }
 async function disenchant(list, rarity) {
+  const at = pickedSpot();
   busy = true; renderBar();
   const ids = list.map(i => i.id), { profile, error } = await disenchantItems(ids);
   busy = false; confirm = '';
@@ -164,6 +169,7 @@ async function disenchant(list, rarity) {
   picked = null;
   say('Disenchanted ' + (list.length > 1 ? list.length + ' items' : itemName(list[0])) + ' into ' + list.length * CRAFT.yields + ' ' + MATERIALS[rarity].name + '.');
   render();
+  if (at) { shards(at, RARITIES[rarity].color, 12); burst(at, RARITIES[rarity].color, { n: 8, a: 2 }); }   /* the item breaks into its material */
 }
 
 export default {

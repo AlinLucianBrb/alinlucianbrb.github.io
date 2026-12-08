@@ -24,6 +24,8 @@ import { ringLine, passiveSetup } from '../content/synergies.js';
 import { el, cap, items, itemById, equipment, gearOf, setGear, freeFor, wornItems, gearCount, ensureItems, saveNow, sqlHint, itemIcon, itemTip, activePaths, pathsUnlocked, gems, gemsIn } from './loadout.js';
 import { gemBadge, gemTip } from './gems.js';
 import { socketGem } from '../services/api.js';
+import { burst, light, shockwave, pulse } from '../game/ui-fx.js';
+const q = s => (typeof document !== 'undefined' && document.querySelector ? document.querySelector(s) : null), later = f => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => f()) : f());   /* the effect plays on the redrawn screen */
 import { SOCKETS, gemName, gemLine, gemRarityColor, asGem } from '../content/gems.js';
 
 const $ = id => document.getElementById(id);
@@ -46,6 +48,12 @@ async function setPath(id, form) {
   const { profile, error } = await savePaths(next);
   if (error || !profile) { state.profile.paths = before; say('Could not save the path: ' + (error || 'unknown error') + sqlHint(error), true); render(); return; }
   state.profile.paths = profile.paths || next; say('Saved'); render();
+  if (form) later(() => {   /* the chosen path: a column of light on its picture, like evolving in a match */
+    const row = q('.evo2row.chosen'), art = row && (row.querySelector('img') || row);
+    if (!art) return;
+    const r = art.getBoundingClientRect(), c = (getComputedStyle(row).getPropertyValue('--hc') || '#ffd84a').trim() || '#ffd84a', foot = [r.left + r.width / 2, r.bottom - 4];
+    light(foot, c, Math.max(120, r.height * 1.3), 9); shockwave(foot, c, 70, 8); burst([foot[0], r.top + r.height * 0.4], c, { n: 12, a: 3 }); pulse(row, 'made');
+  });
 }
 /* The hero as it will play: with its path's tags (so gear for the form counts). */
 const asPlayed = h => { const c = pathOf(h.id); return c ? pathDef(h, c) : h; };
@@ -130,11 +138,14 @@ function socketPanel(it) {
   return box;
 }
 async function place(gemId, itemId, socket) {
+  const k = openSocket;
   socketBusy = true; render();
   const { gems: moved, error } = await socketGem(gemId, itemId, socket);
   socketBusy = false;
   if (error) say('Could not move the gem: ' + error + sqlHint(error), true);
-  else { const by = new Map(moved.map(g => [g.id, g])); state.gems = gems().map(g => by.get(g.id) || g); openSocket = null; say(''); }
+  else { const by = new Map(moved.map(g => [g.id, g])); state.gems = gems().map(g => by.get(g.id) || g); openSocket = null; say('');
+    later(() => { const s = (typeof document !== 'undefined' && document.querySelectorAll ? document.querySelectorAll('.socket') : [])[k], g = gemId && state.gems.find(x => x.id === gemId); if (s && g) { burst(s, gemRarityColor(g), { n: 8, a: 2 }); pulse(s, 'made'); } });   /* the gem clicks into its socket */
+  }
   render();
 }
 
