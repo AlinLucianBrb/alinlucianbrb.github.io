@@ -8,6 +8,8 @@ import { exportLog, resume } from '../engine/replay.js';
 import { replayFile } from './replay-file.js';
 import { heroStats } from '../engine/stats.js';
 import * as juice from './juice.js';
+import { mitigate } from '../engine/combat.js';
+import { BLOCKED } from './juice-looks.js';
 import { draw, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, addImpact, boltImpacts } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
@@ -65,12 +67,24 @@ function newRun(resumeLog = null) {
   net = !c ? null : c.isHost ? createHost({ world, transport: c.transport, me })
     : createGuest({ world, transport: c.transport, me, onDesync: () => netBanner('Out of step with the host: what you see may differ a little.') });
   coopInfo = c ? { names: c.config.players.map(p => p.name), me, host: !!c.isHost, direct: c.transport.direct || null } : null; netDead = false; netBanner('');
-  w.ev.on('end', ({ won }) => finish(current, won));
+  /* the end: a moment on the board first (a win's columns of light, a loss greys the board), then the result */
+  w.ev.on('end', ({ won }) => {
+    if (w.fx && !calm()) {   /* the result screen waits for it (CSS: #over.late) */
+      if (won) juice.onWin(w.heroes); else { const c = $('c'); if (c && c.classList) c.classList.add('fallen'); }
+      const o = $('over'); if (o && o.classList) o.classList.add('late');
+    }
+    finish(current, won);
+  });
   w.ev.on('crit', ({ enemy }) => { if (w.fx && !calm()) { addImpact(v.vfx, 'fx_crit', enemy, 0.75, 0.45); } });   /* a burst of hot streaks on critical hits */
   w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) { addImpact(v.vfx, 'fx_impact_physical', enemy, 0.9, 0.35); const b = bodyOf(enemy); juice.onKill(enemy, b.lift, b.h, b.face, v.speed); juice.onCoin(enemy, b.lift, v.speed); } });
   w.ev.on('explode', ({ zone }) => { if (w.fx) { addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates ring out and shake */
-  w.ev.on('damage', ({ enemy, kind, type }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy, type, () => bodyOf(enemy), v.speed); });
+  /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
+  w.ev.on('damage', ({ hero, enemy, kind, type }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share); });
+  w.ev.on('legendary', ({ player }) => { if (w.fx && !calm() && player === (coopInfo ? coopInfo.me : 0)) juice.onLegendary(w.heroes.filter(h => (h.owner || 0) === player), v.speed); });
+  w.ev.on('gamble', ({ player, result }) => { if (!calm() && player === (coopInfo ? coopInfo.me : 0)) { juice.onGamble(result.id); if (result.id === 'jackpot') bump('gold', 'bump'); } });
+  w.ev.on('lifeRefund', () => { if (w.fx && !calm()) { bump('lives', 'saved'); banner('Second Chance', 'start'); } });
+  w.ev.on('prize', ({ enemy, gold }) => { if (w.fx && !calm() && gold > 0) juice.onPrize(enemy, bodyOf(enemy).lift, v.speed); });
   w.ev.on('levelUp', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) juice.onLevelUp(hero, v.speed); });
   w.ev.on('evolve', ({ hero }) => { if (!calm() && !hero.echoOf) juice.onEvolve(hero, hero.def.color || '#ffd84a', v.speed); });
   w.ev.on('escape', () => { if (w.fx && !calm()) { juice.onEscape(); bump('lives', 'hurt'); } });
@@ -87,6 +101,7 @@ function newRun(resumeLog = null) {
   w.ev.on('trap', ({ zone }) => { if (fxOn()) juice.onTrap(zone.x, zone.y, v.speed); });
   w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) juice.onUltimate(hero, hero.def.color || '#ffd84a', v.speed); });
   w.ev.on('moonfall', ({ zone }) => { if (w.fx) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });
+  { const c = $('c'), o = $('over'); if (c && c.classList) c.classList.remove('fallen'); if (o && o.classList) o.classList.remove('late'); }
   pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; v.vfx.anims.length = 0; juice.clear(); v.swings.clear(); v.needFit = true;
   if (!c && !resumeLog && playOnPickSaved()) apply(world, { type: 'playOnPick', on: true });
   if (!c && !resumeLog && getPrefs().auto) apply(world, { type: 'auto', on: true });   /* Settings: Auto-start on */
@@ -259,7 +274,9 @@ function render(dt, real = 0) {
   v.placing = canPlace(v.sel);
   tickBeams(v.vfx, dt); tickSlashes(v.vfx, dt); tickAnims(v.vfx, dt); if (w.fx) boltImpacts(w, v);
   juice.tick(dt, real); v.frameDt = dt;
-  if (w.fx && !calm()) { juice.watch(w.enemies, dt, v.speed, bodyOf); juice.watchHeroes(w.heroes, v.speed); }   /* ailments, bosses arriving, shields breaking; heroes landing or stunned */
+  v.trails = !!w.fx && !calm();
+  if (w.fx && !calm()) { juice.watch(w.enemies, dt, v.speed, bodyOf); juice.watchHeroes(w.heroes, v.speed); }
+  { const l = $('lives'); if (l && l.classList) l.classList.toggle('low', w.lives <= 3 && w.lives > 0 && w.phase !== 'over'); }   /* few lives left: it pulses red */   /* ailments, bosses arriving, shields breaking; heroes landing or stunned */
   if (juice.coinsFlying()) { const g = $('gold'), c = ctx.canvas; if (g && c && g.getBoundingClientRect && c.getBoundingClientRect) { const a = g.getBoundingClientRect(), r = c.getBoundingClientRect(), k = c.width / (r.width || 1); juice.setGoldAt((a.left + a.width / 2 - r.left) * k, (a.top + a.height / 2 - r.top) * k); } }
   if (juice.takeCoins()) bump('gold', 'bump');
   const [sx, sy] = juice.shakeOffset(); v.cam.x += sx; v.cam.y += sy;   /* the screen shake moves the camera for this frame only */

@@ -51,8 +51,18 @@ for (const style of styles) {
         const d = (await import('./js/game/game.js'))._debug(), w = d.world, { apply } = await import('./js/engine/commands.js'), h = window.__late;
         if (i === 15 && h) w.ev.emit('levelUp', { hero: h, level: h.level + 1 });
         if (i === 45 && h) { h.level = 15; apply(w, { type: 'evolve', id: h.id, choice: 1 }); }
-        if (i === 62) { const e = w.enemies.find(e => !e.dead); if (e) e.d = 1e9; }   /* one walks off the end of the road */
-        if (i === 72) w.ev.emit('waveClear', { wave: w.wave });
+        if (i === 62 && process_demo !== '3') { const e = w.enemies.find(e => !e.dead); if (e) e.d = 1e9; }   /* one walks off the end of the road */
+        if (i === 72 && process_demo !== '3') w.ev.emit('waveClear', { wave: w.wave });
+        if (process_demo === '3') {   /* DEMO=3: rewards, few lives, the win (trails and blocked hits come by themselves) */
+          const h0 = w.heroes[0], e = w.enemies.filter(e => !e.dead).sort((a, b) => Math.hypot(a.x - h0.x, a.y - h0.y) - Math.hypot(b.x - h0.x, b.y - h0.y))[0];
+          if (i === 4) w.ev.emit('legendary', { player: 0, id: 'x' });
+          if (i === 20) w.ev.emit('gamble', { player: 0, result: { id: 'jackpot' } });
+          if (i === 34) w.ev.emit('gamble', { player: 0, result: { id: 'relic' } });
+          if (i === 44) w.ev.emit('gamble', { player: 0, result: { id: 'nothing' } });
+          if (e && i === 52) w.ev.emit('prize', { enemy: e, gold: 300 });
+          if (i === 62) { w.lives = 3; w.ev.emit('lifeRefund', {}); }
+          if (i === 76) w.ev.emit('end', { won: true });
+        }
         if (process_demo === '2') {   /* DEMO=2: the single moments, one after another, on the nearest enemy */
           const h0 = w.heroes[0], h1 = w.heroes[1], e = w.enemies.filter(e => !e.dead).sort((a, b) => Math.hypot(a.x - h0.x, a.y - h0.y) - Math.hypot(b.x - h0.x, b.y - h0.y))[0];
           if (e && i === 4) w.ev.emit('execute', { hero: h0, enemy: e });

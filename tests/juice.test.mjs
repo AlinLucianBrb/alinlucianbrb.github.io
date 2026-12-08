@@ -118,3 +118,21 @@ test('a hero landing on a tile kicks up dust once; moving lands again', () => {
   h.cx = 2; watchHeroes([h], 1); assert.ok(_juice().parts.length > n);
   clear();
 });
+
+import { trail, onLegendary, onGamble, onPrize, onWin } from '../js/game/juice.js';
+
+test('rewards, the win and trails make their pieces; a blocked hit clinks instead of spraying', () => {
+  const kinds = () => new Set(_juice().parts.map(p => p.kind));
+  clear(); onLegendary([{ x: 0, y: 0 }, { x: 40, y: 0 }], 1); assert.equal(_juice().parts.filter(p => p.kind === 'pillar').length, 2);
+  clear(); onGamble('jackpot'); assert.equal(_juice().parts.filter(p => p.kind === 'coin').length, 10);
+  clear(); onGamble('relic'); assert.ok(kinds().has('glint'));
+  clear(); onGamble('nothing'); assert.ok(kinds().has('puff'));
+  clear(); onPrize(enemy('boss', true), 30, 1); assert.equal(_juice().parts.filter(p => p.kind === 'coin').length, 8);
+  clear(); onWin([{ x: 0, y: 0 }]); assert.ok(kinds().has('pillar'));
+  clear(); const shot = {}; for (let i = 0; i < 10; i++) trail(shot, 0, 0, 10, 'fire', 1 / 60, 1);
+  assert.ok(_juice().parts.length >= 4 && kinds().has('trail'));
+  clear(); onHit(enemy('brute'), 'physical', () => ({ lift: 20, h: 60 }), 1, true);
+  assert.ok(kinds().has('spark') && _juice().parts.every(p => p.c === '#b8bcc4'), 'grey clink only');
+  for (let i = 0; i < 120; i++) tick(1 / 60, 1 / 60);
+  clear();
+});

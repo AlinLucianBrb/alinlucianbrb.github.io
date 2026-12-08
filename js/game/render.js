@@ -6,7 +6,7 @@ import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
-import { drawEnemyFx, drawJuice } from './juice.js';
+import { drawEnemyFx, drawJuice, trail } from './juice.js';
 import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
 
 const MAP_W = COLS * T, MAP_H = ROWS * T;
@@ -797,6 +797,7 @@ export function draw(ctx, g, v) {
   }
   for (const p of g.projs) {
     const pv = projView(p);
+    if (v.trails && !p.echo) { const o = p.owner, type = p.damageType || (o && o.def && o.def.damageType) || 'physical'; trail(p, pv ? pv.x : p.x, pv ? pv.y : p.y, pv ? pv.lift : 0, type, frameDt, v.speed || 1); }   /* juice.js */
     if (!pv) { at(ctx, p.x, p.y, () => PROJ_DRAW[p.type](ctx, p)); continue; }
     at(ctx, pv.x, pv.y, () => { ctx.translate(pv.x - p.x, pv.y - p.y - pv.lift * unsquash()); PROJ_DRAW[p.type](ctx, p); });   /* lifted off the ground */
   }

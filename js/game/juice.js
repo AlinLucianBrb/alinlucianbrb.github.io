@@ -11,7 +11,7 @@
    Particles hang from a point on the ground (wx, wy) and move in world px around it: ox sideways, oz up, od in depth. */
 import { project, scaleAt, TILT } from './camera.js';
 import { get as sprite, ENEMY_ANIM, unsquash } from './sprites.js';
-import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT } from './juice-looks.js';
+import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT, TRAIL, BLOCKED, REWARD } from './juice-looks.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 
 /* Which death burst is used: 'shatter' (shaded chunks of the enemy that fall and bounce), 'spirit' (a golden silhouette
@@ -29,6 +29,8 @@ const shielded = new WeakMap();   /* summoner -> whether its minions guarded it 
 const standing = new WeakMap();   /* hero -> the tile it stood on last frame (placing and moving show a landing) */
 const stunnedHeroes = [];         /* heroes stunned this frame: stars go round their heads */
 const HERO_TOP = 66;              /* how high above its tile a hero's head is, world px */
+const trailT = new WeakMap();     /* projectile -> game seconds since its last trail piece */
+const TRAIL_EVERY = 1 / 45;
 
 /* ---- colours ---- */
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -201,11 +203,17 @@ const GOLD = '#ffc94a', DUST = '#bfae8c';
 /* ---- events ---- */
 /* A hit lands (not damage over time): the enemy flashes, and a little spray of the hit's damage type flies off it; both at
    most every AGAIN seconds an enemy, so a volley does not strobe. body() gives { lift, h } only when it is needed. */
-export function onHit(e, type, body, speed = 1) {
+export function onHit(e, type, body, speed = 1, blocked = false) {
   if (type) lastType.set(e, type);
   const left = flashes.get(e);
   if (left !== undefined && left >= FLASH - AGAIN) return;
   flashes.set(e, FLASH);
+  if (blocked && body && parts.length < MAX * 0.6) {   /* armour or a resistance stopped most of it: a dull grey clink, no spray */
+    const b = body();
+    add({ kind: 'glint', wx: e.x, wy: e.y, oz: b.lift + b.h * 0.15, ox: rnd(-6, 6), ttl: 2 * STEP, a: 2, shrink: true, c: BLOCKED.c });
+    for (let i = 0; i < 2; i++) add({ kind: 'spark', wx: e.x, wy: e.y, oz: b.lift + b.h * 0.15, vx: rnd(-70, 70), vz: rnd(10, 60), drag: 6, ttl: 2 * STEP, c: BLOCKED.c });
+    return;
+  }
   const look = TYPE_HIT[type];
   if (look && body && parts.length < MAX * 0.6) { const b = body(); burst(look, e.x, e.y, b.lift, b.h, budget(look.count, speed)); }
 }
@@ -258,14 +266,14 @@ export function onExplode(x, y, speed) {
 }
 /* A hero levels up: a thin column of gold light on it, a ring and glints rising. */
 export function onLevelUp(h, speed) {
-  add({ kind: 'pillar', wx: h.x, wy: h.y, ttl: 5 * STEP, w: 3, hgt: 70, c: GOLD });
+  add({ kind: 'pillar', wx: h.x, wy: h.y, ttl: 5 * STEP, w: 5, hgt: 70, c: GOLD });
   add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 4 * STEP, r0: 10, r1: 40, c: GOLD });
   const n = budget(6, speed);
   for (let i = 0; i < n; i++) add({ kind: 'glint', wx: h.x, wy: h.y, ox: rnd(-14, 14), oz: rnd(0, 30), vz: rnd(50, 90), drag: 1.5, ttl: rnd(6, 9) * STEP, a: 1 + (i % 2), c: GOLD });
 }
 /* A hero evolves: a wide column in the new form's colour, two rings, a fountain of glints and a short shake. */
 export function onEvolve(h, color, speed) {
-  add({ kind: 'pillar', wx: h.x, wy: h.y, ttl: 7 * STEP, w: 7, hgt: 110, c: color });
+  add({ kind: 'pillar', wx: h.x, wy: h.y, ttl: 7 * STEP, w: 9, hgt: 110, c: color });
   add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 5 * STEP, r0: 12, r1: 90, c: color });
   add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 5 * STEP, t: -2 * STEP, r0: 8, r1: 60, c: GOLD });
   const n = budget(14, speed);
@@ -335,7 +343,7 @@ export function onSlam(e, lift, speed) {
 }
 /* Sanctuary sends an enemy back to the start: a column of holy light where it was, a ring where it lands. */
 export function onSanctuary(x, y, sx, sy, speed) {
-  add({ kind: 'pillar', wx: x, wy: y, ttl: 5 * STEP, w: 5, hgt: 90, c: MOMENT.sanctuary });
+  add({ kind: 'pillar', wx: x, wy: y, ttl: 5 * STEP, w: 7, hgt: 90, c: MOMENT.sanctuary });
   const n = budget(6, speed);
   for (let i = 0; i < n; i++) add({ kind: 'glint', wx: x, wy: y, ox: rnd(-12, 12), oz: rnd(0, 40), vz: rnd(50, 90), drag: 1.5, ttl: rnd(5, 8) * STEP, a: 1 + (i % 2), c: MOMENT.sanctuary });
   add({ kind: 'ring', wx: sx, wy: sy, ttl: 4 * STEP, t: -2 * STEP, r0: 8, r1: 40, c: MOMENT.sanctuary });
@@ -375,6 +383,45 @@ export function watchHeroes(heroes, speed) {
     if (h.stun > 0) stunnedHeroes.push(h);
   }
 }
+/* A projectile in flight leaves pixels behind it in its damage type's colour, fading in three pictures (render.js calls
+   this for every shot it draws; x, y its point on the ground, lift how high it flies). */
+export function trail(p, x, y, lift, type, dt, speed) {
+  const t = (trailT.get(p) || 0) + dt;
+  if (t < TRAIL_EVERY * Math.max(1, speed) || parts.length > MAX * 0.7) { trailT.set(p, t); return; }
+  trailT.set(p, 0);
+  add({ kind: 'trail', wx: x, wy: y, oz: lift, ttl: (type === 'physical' ? 3 : 5) * STEP, c: TRAIL[type] || TRAIL.physical });
+}
+/* A legendary relic taken: a column of light on every hero of the player, rings and a fountain of glints, a shake. */
+export function onLegendary(heroes, speed) {
+  for (const h of heroes) {
+    add({ kind: 'pillar', wx: h.x, wy: h.y, ttl: 7 * STEP, w: 11, hgt: 120, c: REWARD.legendary });
+    add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 5 * STEP, r0: 10, r1: 70, c: REWARD.legendary });
+    for (let i = 0; i < budget(8, speed); i++) { const a = rnd(0, Math.PI * 2), sp = rnd(30, 70); add({ kind: 'glint', wx: h.x, wy: h.y, oz: rnd(30, 70), vx: Math.cos(a) * sp, vd: Math.sin(a) * sp * 0.6, vz: rnd(50, 120), g: 140, ttl: rnd(7, 11) * STEP, a: 1 + (i % 3), c: i % 2 ? REWARD.legendary : GOLD }); }
+  }
+  shakeBy(0.3, speed);
+}
+/* Pieces drawn on the screen itself (canvas px), round the gold counter: the gamble's results. */
+function onScreen(p) { const q = add({ ...p, wx: 0, wy: 0, screen: true }); return q; }
+/* The gamble: a jackpot rains coins into the gold counter, a relic bursts gold glints out of it, nothing gives a grey
+   puff and a curse a violet one. id: the outcome (js/content/shop.js OUTCOMES). */
+export function onGamble(id) {
+  const g = st.gold || [80, 40];
+  if (id === 'jackpot') for (let i = 0; i < 10; i++) onScreen({ kind: 'coin', fly: -i * 0.04, sx: g[0] + rnd(-160, 160), sy: g[1] + rnd(120, 260), u: 3, ttl: 99 });
+  else if (id === 'relic' || id === 'two') for (let i = 0; i < (id === 'two' ? 12 : 7); i++) { const a = rnd(0, Math.PI * 2), sp = rnd(120, 260); onScreen({ kind: 'glint', sx: g[0], sy: g[1], vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 4, ttl: rnd(5, 8) * STEP, a: 1 + (i % 3), c: REWARD.gambleWin }); }
+  else for (let i = 0; i < 4; i++) onScreen({ kind: 'puff', sx: g[0] + rnd(-30, 30), sy: g[1] + rnd(-10, 10), vy: rnd(-40, -15), ttl: 5 * STEP, n: 3, c: id === 'curse' ? REWARD.curse : REWARD.gambleLoss });
+}
+/* A boss's prize paid: a fountain of coins off it, each flying to the gold counter, and a glint. */
+export function onPrize(e, lift, speed) {
+  add({ kind: 'glint', wx: e.x, wy: e.y, oz: lift, ttl: 3 * STEP, a: 4, shrink: true, c: GOLD });
+  for (let i = 0; i < 8; i++) add({ kind: 'coin', wx: e.x, wy: e.y, oz: lift, vx: rnd(-60, 60), vz: rnd(110, 180), g: 420, ttl: 99, t: -i * STEP * 0.5 });
+}
+/* The level won: a column of gold light and a fountain of glints on every hero. (Lost: game.js greys the board.) */
+export function onWin(heroes) {
+  for (const h of heroes) {
+    add({ kind: 'pillar', wx: h.x, wy: h.y, ttl: 9 * STEP, w: 9, hgt: 120, c: REWARD.win });
+    for (let i = 0; i < 10; i++) { const a = rnd(0, Math.PI * 2), sp = rnd(30, 80); add({ kind: 'glint', wx: h.x, wy: h.y, oz: rnd(30, 70), vx: Math.cos(a) * sp, vd: Math.sin(a) * sp * 0.6, vz: rnd(60, 140), g: 140, ttl: rnd(8, 13) * STEP, a: 1 + (i % 3), c: i % 3 ? REWARD.win : '#ffffff' }); }
+  }
+}
 export function clear() { for (const p of parts) pool.push(p); parts.length = 0; st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
 
 /* ---- time ---- */
@@ -385,8 +432,16 @@ export function tick(dt, real) {
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i];
     p.t += dt;
+    if (p.screen && p.fly === undefined) {   /* on the screen itself: moves in canvas px, in real time */
+      p.t += real - dt;
+      if (p.t >= p.ttl) { pool.push(p); continue; }
+      if (p.drag) { const k = Math.exp(-p.drag * real); p.vx *= k; p.vy = (p.vy || 0) * k; }
+      p.sx += (p.vx || 0) * real; p.sy += (p.vy || 0) * real;
+      parts[j++] = p; continue;
+    }
     if (p.fly !== undefined) {   /* a coin on its way to the counter, in real time */
       p.fly += real;
+      if (p.fly < 0) { parts[j++] = p; continue; }   /* waiting its turn */
       if (p.fly >= COIN_FLY) { st.coinsIn++; pool.push(p); continue; }
       parts[j++] = p; continue;
     }
@@ -447,7 +502,16 @@ export function drawJuice(ctx, m) {
   ctx.save(); ctx.setTransform(...m); ctx.imageSmoothingEnabled = false;
   for (const p of parts) {
     if (p.t < 0) continue;
+    if (p.screen && p.fly === undefined) {   /* on the screen itself (the gamble), in canvas px, 3 px a pixel */
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const step = Math.floor(p.t / STEP), left = Math.max(1, Math.round(p.ttl / STEP)) - step;
+      if (p.kind === 'glint') blit(ctx, glint(p.c, Math.max(1, Math.min(p.a, step + 1, left))), p.sx, p.sy, 3);
+      else if (p.kind === 'puff') blit(ctx, puff(p.c, Math.max(1, Math.min(p.n, left))), p.sx, p.sy, 3);
+      ctx.setTransform(...m);
+      continue;
+    }
     if (p.kind === 'coin' && p.fly !== undefined) {   /* flying to the counter, in canvas px: an arc that speeds up */
+      if (p.fly < 0) continue;
       const k = p.fly / COIN_FLY, e = k * k, to = st.gold || [p.sx, -40];
       const x = p.sx + (to[0] - p.sx) * e, y = p.sy + (to[1] - p.sy) * e - Math.sin(k * Math.PI) * 40;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -482,6 +546,11 @@ export function drawJuice(ctx, m) {
       case 'slash': {   /* drawn in, then thinning away: its length grows over two pictures */
         const len = Math.max(4, Math.round(p.len * Math.min(1, (step + 1) / 2) / 2) * 2);
         if (left > 1 || step % 2 === 0) blit(ctx, slash(p.c, len), px, py, u);
+        break;
+      }
+      case 'trail': {   /* two pixels, then one, then gone */
+        const img = chunk(p.c, left > 3 ? 3 : left > 1 ? 2 : 1, 1);
+        if (img) blit(ctx, img, px, py, u);
         break;
       }
       case 'flame': blit(ctx, flame(p.c, Math.max(1, Math.min(p.n, left))), px, py, u); break;   /* shrinks over its last pictures */

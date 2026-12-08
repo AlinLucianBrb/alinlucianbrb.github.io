@@ -252,6 +252,22 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Game feel, part 4: rewards, the end, few lives, projectile trails, blocked hits (Dec 8, v0.108.0)
+
+The last effects on the list (`js/game/juice.js`; colours in `TRAIL`, `BLOCKED` and `REWARD`, `js/game/juice-looks.js`):
+- Legendary relic: a tall gold column of light and a ring on every hero, and a small shake.
+- Gamble: a shower of coins to the gold on a jackpot, gold glints on a relic, a grey puff on nothing.
+- Second Chance: the lives counter flashes pale gold and a "Second Chance" banner shows.
+- Boss prize: coins burst from the enemy and fly to the gold.
+- The end: a win lights a column on each hero; a loss turns the board grey. The result screen fades in a moment later.
+- Few lives: the lives counter pulses red at 3 or fewer.
+- Projectile trails: a short fading line of pixels behind each shot, in its damage type's colour (fewer when sped up;
+  off with calm effects).
+- Blocked hits: a hit that armour or a resistance mostly stopped (half or more) gives a dull grey clink instead of the
+  type's spray.
+- `tools/capture-juice.mjs`: DEMO=3 plays the rewards and the win.
+- No rules or SQL changed.
+
 ## Game feel, part 3: the moments that had no effect, wave banners (Dec 7, v0.107.0)
 
 The events the game already sent but nothing showed now have an effect (`js/game/juice.js`; their colours in `MOMENT`,

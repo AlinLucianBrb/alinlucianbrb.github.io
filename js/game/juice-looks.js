@@ -47,3 +47,10 @@ export const MOMENT = {
   execute: '#ff5a48', summon: '#8a4cc8', shield: '#c8a0ff', slam: '#c8b48c', sanctuary: '#ffe08a', heresy: '#d04a3a', heresyPaid: '#ff8a3d',
   tectonic: '#9a7a50', trap: '#d8d8d0', land: '#bfae8c', heroStun: '#ffe08a'
 };
+
+/* Projectile trails: the colour of the shot's damage type (a fading line of pixels behind it). */
+export const TRAIL = { physical: '#d8d0c0', fire: '#ff9a3c', cold: '#a8dcff', toxic: '#8fdc4a', lightning: '#c9a8ff', holy: '#ffe08a', shadow: '#8a5cc8', arcane: '#d58cff' };
+/* A hit armour or a resistance mostly stopped (half or more): a dull grey clink instead of the type's spray. */
+export const BLOCKED = { share: 0.5, c: '#b8bcc4' };
+/* Rewards and the end: a legendary relic, the gamble's results, Second Chance, a boss prize. */
+export const REWARD = { legendary: '#ffb43a', gambleWin: '#ffe08a', gambleLoss: '#9a9488', curse: '#8a4cc8', saved: '#fff0b0', win: '#ffe08a' };
