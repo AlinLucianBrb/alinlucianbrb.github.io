@@ -1709,6 +1709,14 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 #screen-play #waveBanner.final{font-size:40px;line-height:48px;color:#ff8a5a;text-shadow:var(--ol2),0 0 18px rgba(255,90,60,.5)}
 @keyframes waveBanner{0%{opacity:0;transform:translate(-50%,10px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1;transform:translate(-50%,-6px)}100%{opacity:0;transform:translate(-50%,-14px)}}
 #gold.bump{animation:goldBump .25s steps(3)}
+#gold.lose{animation:goldLose .4s steps(4)}
+@keyframes goldLose{0%,50%{color:#ff6a58;transform:translateX(-2px)}25%,75%{transform:translateX(2px)}100%{transform:none}}
+#shopCard .goldbox{position:relative}
+#goldPop{position:absolute;left:calc(100% + 18px);top:2px;font:18px/1 var(--pixel);color:#ffe08a;text-shadow:var(--ol2);pointer-events:none;white-space:nowrap}
+#goldPop.lose{color:#ff6a58}
+#goldPop[hidden]{display:none}
+#goldPop.show{animation:goldPop 1.2s steps(10) forwards}
+@keyframes goldPop{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:translateY(0)}70%{opacity:1;transform:translateY(-8px)}100%{opacity:0;transform:translateY(-14px)}}
 @keyframes goldBump{0%{transform:scale(1.25);color:#fff3c0}100%{transform:scale(1)}}
 #lives.hurt{animation:livesHurt .4s steps(6)}
 @keyframes livesHurt{0%,100%{transform:translateX(0);color:inherit}20%{transform:translateX(-3px);color:#ff5a48}40%{transform:translateX(3px);color:#ff5a48}60%{transform:translateX(-2px);color:#ff5a48}80%{transform:translateX(2px)}}
@@ -1719,7 +1727,7 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 #c.fallen{filter:grayscale(.85) brightness(.75);transition:filter .6s steps(5)}
 #over.late:not([hidden]){animation:overLate 1.6s steps(8) both}   /* the end moment plays on the board first */
 @keyframes overLate{0%,75%{opacity:0;pointer-events:none}100%{opacity:1}}
-body.calm #waveBanner.show,body.calm #gold.bump,body.calm #lives.hurt,body.calm #lives.saved,body.calm #lives.low{animation:none}
+body.calm #waveBanner.show,body.calm #gold.bump,body.calm #lives.hurt,body.calm #lives.saved,body.calm #lives.low,body.calm #gold.lose,body.calm #goldPop.show{animation:none}
 /* 7. The gamble result (and the match effect news): its icon and words on a soft shade */
 #screen-play :is(#gambleToast,#fxToast){border:none;border-image:none;border-left:none;border-radius:0;background:radial-gradient(ellipse 60% 70% at 50% 50%,rgba(10,8,5,.82),rgba(10,8,5,.5) 70%,transparent);box-shadow:none;padding:12px 40px;text-shadow:0 1px 2px #000}
 #screen-play :is(#gambleToast,#fxToast) .gt b{font-size:27px;line-height:30px;text-shadow:var(--ol2)}
@@ -2080,7 +2088,7 @@ body.calm #waveBanner.show,body.calm #gold.bump,body.calm #lives.hurt,body.calm 
     <!-- The left edge: the shop, always on screen: gold, the shop's buttons, buying a relic, and the relics you own. -->
     <div id="shopCard" class="glass">
       <small class="drawtitle">Shop</small>
-      <div class="goldbox"><img class="ico pix" src="assets/icon_gold.png" alt=""><b id="gold"></b><small class="gl">Gold</small><small id="interest" class="interest" hidden></small></div>
+      <div class="goldbox"><img class="ico pix" src="assets/icon_gold.png" alt=""><b id="gold"></b><span id="goldPop" hidden></span><small class="gl">Gold</small><small id="interest" class="interest" hidden></small></div>
       <div id="shopPanel" hidden></div>
       <button id="relic" class="relic">Relic</button>
       <div id="relics" hidden></div>

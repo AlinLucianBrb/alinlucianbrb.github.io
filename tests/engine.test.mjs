@@ -113,3 +113,12 @@ test('wave clear pays gold, plus Compound interest: % and limit both stack with 
   assert.equal(clearWaveOne([4], 5000), 18 + 240, 'epic: 20% up to 240');
   assert.equal(clearWaveOne([4], 400), 18 + 80, 'epic: 20% of 400');
 });
+
+test('a cleared wave tells the screen what each player was paid', async () => {
+  const { createWorld } = await import('../js/engine/world.js');
+  const w = createWorld({ stage: 1, lineup: ['warrior'] }); const paid = [];
+  w.ev.on('wavePay', e => paid.push(e));
+  const { apply } = await import('../js/engine/commands.js'); apply(w, { type: 'wave' }); w.spawnLeft = 0; for (const e of w.enemies) e.dead = true;
+  const { step } = await import('../js/engine/world.js'); for (let i = 0; i < 200 && !paid.length; i++) step(w);
+  assert.ok(paid.length === 1 && paid[0].player === 0 && paid[0].gold > 0);
+});

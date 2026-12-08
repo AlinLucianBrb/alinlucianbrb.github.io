@@ -264,7 +264,9 @@ function waveCleared(w) {
     if (w.fxm.noWaveGold) continue;       /* Blood money */
     let interest = Math.min(Math.floor(p.gs.interestCap + 1e-9), Math.floor(p.gold * p.gs.interest + 1e-9));   /* 1e-9: float noise */
     if (p.gs.bossInterest > 0 && isBossWave(w.wave, w.stage)) interest *= 2;   /* Compounding */
-    p.gold += Math.round((15 + w.wave * 3) * p.gs.waveGold) + interest;
+    const pay = Math.round((15 + w.wave * 3) * p.gs.waveGold) + interest;
+    p.gold += pay;
+    w.ev.emit('wavePay', { player: p.i, gold: pay, interest });
   }
   for (const p of w.players) if (p.gs.bountyBoard > 0 && w.wave % PROC.bountyEvery === 0) p.gold += Math.round(w.relicCost(p) * p.gs.bountyBoard);   /* Bounty Board */
   for (const h of w.heroes) h.still = (h.still || 0) + 1;   /* Steady aim: waves without moving (commands.js settle starts again) */

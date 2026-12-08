@@ -10,6 +10,8 @@ import { heroStats } from '../engine/stats.js';
 import * as juice from './juice.js';
 import { mitigate } from '../engine/combat.js';
 import { BLOCKED } from './juice-looks.js';
+import { RARITIES } from '../content/data.js';
+import { LEGENDARY_RELIC } from '../content/match-relics.js';
 import { draw, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, addImpact, boltImpacts } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
@@ -101,6 +103,14 @@ function newRun(resumeLog = null) {
   w.ev.on('heresy', ({ paid }) => { if (fxOn()) juice.onHeresy(w.heroes, paid, v.speed); });
   w.ev.on('tectonic', ({ hero }) => { if (fxOn()) juice.onTectonic(hero, hero.s.range || 90, v.speed); });
   w.ev.on('trap', ({ zone }) => { if (fxOn()) juice.onTrap(zone.x, zone.y, v.speed); });
+  /* summoned bosses' abilities, relics and the wave's pay */
+  const mine = () => (coopInfo ? coopInfo.me : 0);
+  w.ev.on('split', ({ enemy, twin }) => { if (fxOn()) juice.onSplit(enemy, twin, bodyOf(enemy).lift, v.speed); });
+  w.ev.on('ward', ({ enemy, type }) => { if (fxOn()) juice.onWard(enemy, type, bodyOf(enemy).lift, v.speed); });
+  w.ev.on('steal', ({ enemy, gold }) => { if (fxOn() && gold[mine()] > 0) { juice.onSteal(enemy, bodyOf(enemy).lift, v.speed); goldPop(-gold[mine()]); } });
+  w.ev.on('blink', ({ enemy, x, y }) => { if (fxOn()) juice.onBlink(enemy, x, y, v.speed); });
+  w.ev.on('relic', ({ player, relic, ri }) => { if (fxOn() && player === mine()) juice.onRelic(w.heroes.filter(h => (h.owner || 0) === player), relic && relic.match ? LEGENDARY_RELIC.color : (RARITIES[ri] || RARITIES[0]).color, v.speed); });
+  w.ev.on('wavePay', ({ player, gold }) => { if (w.fx && player === mine() && gold > 0) goldPop(gold); });
   w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) juice.onUltimate(hero, hero.def.color || '#ffd84a', v.speed); });
   w.ev.on('moonfall', ({ zone }) => { if (w.fx) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });
   { const c = $('c'), o = $('over'); if (c && c.classList) c.classList.remove('fallen'); if (o && o.classList) o.classList.remove('late'); }
@@ -150,6 +160,14 @@ function banner(text, kind = '') {
   b.textContent = text; b.hidden = false; b.className = kind; void b.offsetWidth; b.classList.add('show');
   clearTimeout(bannerT); bannerT = setTimeout(() => { b.hidden = true; }, 1700);
 }
+/* "+N" (or "-N", in red) rising from the gold counter: the wave's pay, gold stolen. */
+function goldPop(n) {
+  const g = $('goldPop'); if (!g || !g.classList) return;
+  g.textContent = (n > 0 ? '+' : '') + n; g.hidden = false; g.className = n > 0 ? '' : 'lose'; void g.offsetWidth; g.classList.add('show');
+  bump('gold', n > 0 ? 'bump' : 'lose');
+  clearTimeout(goldPopT); goldPopT = setTimeout(() => { g.hidden = true; }, 1200);
+}
+let goldPopT = 0;
 function netBanner(text) { const b = $('netBanner'); if (b) { b.textContent = text; b.hidden = !text; } }
 
 async function finish(done, won) {

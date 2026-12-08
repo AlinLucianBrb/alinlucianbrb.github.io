@@ -1,4 +1,4 @@
-# Effects checklist (Dec 8, v0.108.1)
+# Effects checklist (Dec 8, v0.109.0)
 
 Every effect in a match, what makes it happen and what you should see. "Calm effects" in the options turns off the ones marked *(calm: off)*.
 
@@ -92,6 +92,13 @@ The moments marked *(demo)* happen too rarely to come up in those matches. I set
 ## Enemies *(calm: off)*
 - [ ] **Boss arrives**: the ground cracks in a dark red ring, dust, a shake.
 - [ ] **Execute**: a red and white blade slash across the enemy.
+- [ ] **Regenerator healing**: small green glints while it heals.
+- [ ] **Summoned bosses** (from the shop, act 3 on) *(demo)*:
+  - Splitter: at half life, a violet ring, shards and a puff on each half.
+  - Warded: every few seconds, a ring and glints closing in, in the colour of the type it now resists; then a ring at its feet in that colour.
+  - Thief: coins drop into it, a red "-N" next to your gold, which shakes red.
+  - Blinker: a lavender puff and ring where it leaves and where it lands (at 75%, 50% and 25% life).
+  - Charger: glows redder and gives off red steam as it loses life.
 - [ ] **Summoner calls minions** *(demo)*: a violet ring at its feet, a puff where each minion appears. When the last minion dies, its violet shield bursts into shards.
 
 ## Waves, lives and the end
@@ -111,6 +118,8 @@ The moments marked *(demo)* happen too rarely to come up in those matches. I set
   - A relic: gold sparkles all round the box (two relics: more, with white).
   - Nothing: grey puffs; Cursed: violet puffs.
 - [ ] **Boss prize** *(demo)*: a gold ring, a short column, 16 coins that fly to the gold and a "Boss prize +N gold" banner.
+- [ ] **Relic taken** (bought, or won at the gamble): a ring and glints on your heroes in the relic's rarity colour.
+- [ ] **Wave's pay**: "+N" rises next to your gold when a wave is cleared (wave gold plus interest).
 - [ ] **Legendary relic** *(demo)*: a tall orange-gold column and a ring on each of your heroes, a small shake.
 
 ## Not checked

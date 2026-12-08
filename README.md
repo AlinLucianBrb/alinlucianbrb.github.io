@@ -252,6 +252,24 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Game feel, part 5: summoned bosses' abilities, relics, the wave's pay, healing (Dec 8, v0.109.0)
+
+The last moments that showed nothing (`js/game/juice.js`; colours in `BOSS_LOOK`, `js/game/juice-looks.js`):
+- Summoned bosses:
+  - Splitter: a violet ring, shards and a puff on each half, a small shake.
+  - Warded: a ring and glints closing in, in the colour of the damage type it now resists, then a ring at its feet in
+    that colour for as long as the ward lasts.
+  - Thief: coins drop into it and a "-N" in red rises next to your gold, which shakes red.
+  - Blinker: a puff and a ring where it leaves and where it lands.
+  - Charger: it glows redder and gives off red steam as it loses life (and so speeds up).
+- Regenerators: small green glints while they heal.
+- A relic taken (bought or from the gamble): a ring and glints on your heroes in the relic's rarity colour.
+- The wave's pay (with interest): "+N" rises next to your gold.
+- The engine now also sends `split`, `ward`, `steal`, `blink`, `relic` and `wavePay` events for these. Nothing
+  the rules read changed, so the engine version stays.
+- `tools/capture-juice.mjs`: DEMO=5 plays them. `VFX-CHECKLIST.md` lists them.
+- No rules or SQL changed.
+
 ## Effects check and checklist (Dec 8, v0.108.2)
 
 - `tools/vfx-audit.mjs`: plays every base hero and all 27 forms in real matches (enemies with 20x life, ultimates filled)

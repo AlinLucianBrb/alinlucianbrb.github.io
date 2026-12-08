@@ -12,6 +12,7 @@ registerAbility('split', (w, e, a) => {
   const twin = spawnEnemy(w, a.into, Math.max(0, e.d - 24));
   twin.hp = twin.max = part; twin.prize = e.prize;
   if (e.prize) e.prize.left++;
+  w.ev?.emit('split', { enemy: e, twin });
 });
 /* Up to 1 + `more` times as fast with no life left. */
 registerAbility('enrage', (w, e, a) => {
@@ -26,7 +27,7 @@ registerAbility('ward', (w, e, a, dt) => {
   s.t = a.every;
   let top = null;
   for (const k in s.taken) if (top === null || s.taken[k] > s.taken[top]) top = k;
-  if (top) e.ward = { type: top, mult: 1 - a.resist };
+  if (top) { e.ward = { type: top, mult: 1 - a.resist }; w.ev?.emit('ward', { enemy: e, type: top }); }
   s.taken = {}; e.taken = s.taken;
 });
 /* Takes gold from everyone; payPrize gives it back twice when it dies. */
@@ -34,10 +35,11 @@ registerAbility('steal', (w, e, a, dt) => {
   const s = (e.ab ||= { t: a.every });
   if ((s.t -= dt) > 0) return;
   s.t = a.every;
-  for (const p of w.players) { const g = Math.min(p.gold, a.gold); p.gold -= g; if (e.prize) e.prize.stolen[p.i] += g; }
+  const took = w.players.map(p => { const g = Math.min(p.gold, a.gold); p.gold -= g; if (e.prize) e.prize.stolen[p.i] += g; return g; });
+  w.ev?.emit('steal', { enemy: e, gold: took });
 });
 /* Jumps forward as its life passes each mark (never onto the gate). */
 registerAbility('blink', (w, e, a) => {
   const s = (e.ab ||= { n: 0 });
-  while (s.n < a.at.length && e.hp <= e.max * a.at[s.n]) { s.n++; e.d = Math.min((w.path.length - 2) * T, e.d + a.tiles * T); }
+  while (s.n < a.at.length && e.hp <= e.max * a.at[s.n]) { s.n++; e.d = Math.min((w.path.length - 2) * T, e.d + a.tiles * T); w.ev?.emit('blink', { enemy: e, x: e.x, y: e.y }); }
 });

@@ -137,3 +137,22 @@ test('rewards, the win and trails make their pieces; a blocked hit clinks instea
   for (let i = 0; i < 120; i++) tick(1 / 60, 1 / 60);
   clear();
 });
+
+import { onSplit, onWard, onSteal, onBlink, onRelic } from '../js/game/juice.js';
+
+test('summoned bosses show their abilities, relics flash on the heroes, enemies healing and enraging give off pieces', () => {
+  const kinds = () => new Set(_juice().parts.map(p => p.kind));
+  clear(); onSplit(enemy('boss', true), enemy('boss', true), 30, 1); assert.ok(kinds().has('shard') && _juice().st.shake > 0);
+  clear(); onWard(enemy('boss', true), 'fire', 30, 1); assert.ok(_juice().parts.some(p => p.c === '#ff9a3c'), 'in the colour of the type it resists');
+  clear(); onSteal(enemy('boss', true), 30, 1); assert.ok(_juice().parts.some(p => p.kind === 'coin' && p.stolen));
+  for (let i = 0; i < 30; i++) tick(1 / 30, 1 / 30);
+  assert.equal(_juice().st.coinsIn, 0, 'stolen coins do not fly to the gold');
+  clear(); const b = enemy('boss', true); onBlink(b, 100, 100, 1); const n = _juice().parts.length;
+  watch([b], 1 / 60, 1, () => ({ lift: 30, h: 70 })); b.x += 80; watch([b], 1 / 60, 1, () => ({ lift: 30, h: 70 }));
+  assert.ok(_juice().parts.length > n, 'more where it lands');
+  clear(); onRelic([{ x: 0, y: 0 }, { x: 40, y: 0 }], '#5aa0ff', 1); assert.equal(_juice().parts.filter(p => p.kind === 'ring').length, 2);
+  clear(); const r = { ...enemy('grunt'), hp: 10, max: 100, def: { ability: { id: 'regen' } } }, g = { ...enemy('grunt'), hp: 10, max: 100, def: { ability: { id: 'enrage' } } };
+  for (let i = 0; i < 120; i++) watch([r, g], 1 / 30, 1, () => ({ lift: 20, h: 50 }));
+  assert.ok(_juice().parts.some(p => p.c === '#7ee08a') && _juice().parts.some(p => p.c === '#ff4a30'));
+  clear();
+});

@@ -52,5 +52,8 @@ export const MOMENT = {
 export const TRAIL = { physical: '#d8d0c0', fire: '#ff9a3c', cold: '#a8dcff', toxic: '#8fdc4a', lightning: '#c9a8ff', holy: '#ffe08a', shadow: '#8a5cc8', arcane: '#d58cff' };
 /* A hit armour or a resistance mostly stopped (half or more): a dull grey clink instead of the type's spray. */
 export const BLOCKED = { share: 0.5, c: '#b8bcc4' };
+/* Summoned bosses' abilities and other enemy moments: a split, the enrage glow, a ward (in the colour of the type it now
+   resists: TRAIL), stolen gold, a blink, healing. */
+export const BOSS_LOOK = { split: '#e0a0ff', enrage: '#ff4a30', steal: '#ffc94a', blink: '#b8a8ff', heal: '#7ee08a' };
 /* Rewards and the end: a legendary relic, the gamble's results, Second Chance, a boss prize. */
 export const REWARD = { legendary: '#ffb43a', gambleWin: '#ffe08a', gambleLoss: '#9a9488', curse: '#8a4cc8', saved: '#fff0b0', win: '#ffe08a' };

@@ -11,7 +11,7 @@
    Particles hang from a point on the ground (wx, wy) and move in world px around it: ox sideways, oz up, od in depth. */
 import { project, scaleAt, TILT } from './camera.js';
 import { get as sprite, ENEMY_ANIM, unsquash } from './sprites.js';
-import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT, TRAIL, BLOCKED, REWARD } from './juice-looks.js';
+import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT, TRAIL, BLOCKED, REWARD, BOSS_LOOK } from './juice-looks.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 
 /* Which death burst is used: 'shatter' (shaded chunks of the enemy that fall and bounce), 'spirit' (a golden silhouette
@@ -296,7 +296,7 @@ export function onCoin(e, lift, speed) {
 export function onEscape() { st.hurt = 3 * STEP; }
 /* Where the gold counter is, in canvas px (game.js, each frame while coins fly). */
 export function setGoldAt(x, y) { st.gold = [x, y]; }
-export const coinsFlying = () => parts.some(p => p.kind === 'coin');
+export const coinsFlying = () => parts.some(p => p.kind === 'coin' && !p.stolen);
 /* How many coins arrived since the last call (game.js bumps the gold counter). */
 export function takeCoins() { const n = st.coinsIn; st.coinsIn = 0; return n; }
 
@@ -307,6 +307,11 @@ export function watch(enemies, dt, speed, body) {
     if (e.dead) continue;
     if (e.def && e.def.boss && !seen.has(e)) { seen.add(e); onBossArrive(e, body(e).h, speed); }
     if (e.brood) { const now = isShielded(e); if (shielded.get(e) && !now) { const b = body(e); onShieldBreak(e, b.lift, b.h, speed); } shielded.set(e, now); }
+    const jump = blinks.get(e);
+    if (jump && Math.hypot(e.x - jump[0], e.y - jump[1]) > 8) { blinks.delete(e); onBlinkLand(e, speed); }   /* landed after a blink */
+    const ab = e.def && e.def.ability && e.def.ability.id;
+    if (room && ab === 'enrage') { const rage = 1 - Math.max(0, e.hp) / e.max; if (rage > 0.15 && Math.random() < 6 * rage * dt * slow) { const b = body(e); add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.25, b.h * 0.25), oz: b.lift + rnd(0, b.h * 0.4), vz: rnd(25, 45), drag: 1, ttl: rnd(4, 6) * STEP, n: 2, c: BOSS_LOOK.enrage }); } }
+    if (room && ab === 'regen' && e.hp < e.max && Math.random() < 2.5 * dt * slow) { const b = body(e); add({ kind: 'glint', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.3, b.h * 0.3), oz: b.lift + rnd(-b.h * 0.2, b.h * 0.3), vz: rnd(20, 35), drag: 1, ttl: rnd(5, 7) * STEP, a: 2, c: BOSS_LOOK.heal }); }
     if (!room || !e.fx) continue;
     let b = null;
     for (const id in e.fx) {
@@ -315,6 +320,46 @@ export function watch(enemies, dt, speed, body) {
       b = b || body(e);
       burst(look, e.x, e.y, b.lift, b.h, 1);
     }
+  }
+}
+/* ---- Summoned bosses' abilities ---- */
+const blinks = new WeakMap();   /* an enemy that blinked: where it left from, until it is seen somewhere else */
+/* It splits in two: a violet ring, shards thrown out and a puff on each half; a small shake. */
+export function onSplit(e, twin, lift, speed) {
+  add({ kind: 'ring', wx: e.x, wy: e.y, ttl: 5 * STEP, r0: 10, r1: 70, c: BOSS_LOOK.split });
+  const n = budget(10, speed);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'shard', wx: e.x, wy: e.y, oz: lift, vx: Math.cos(a) * 90, vd: Math.sin(a) * 50, vz: rnd(40, 100), g: 380, ttl: rnd(5, 8) * STEP, n: 2, c: BOSS_LOOK.split }); }
+  for (const o of [e, twin]) if (o) add({ kind: 'puff', wx: o.x, wy: o.y, oz: 6, vz: 12, drag: 2, ttl: 6 * STEP, n: 3, c: BOSS_LOOK.split });
+  shakeBy(0.2, speed);
+}
+/* It starts resisting a damage type: a ring and glints in that type's colour (drawEnemyFx then keeps a ring at its feet). */
+export function onWard(e, type, lift, speed) {
+  const c = TRAIL[type] || TRAIL.physical;
+  add({ kind: 'ring', wx: e.x, wy: e.y, ttl: 5 * STEP, r0: 50, r1: 16, c });
+  const n = budget(8, speed);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'glint', wx: e.x, wy: e.y, ox: Math.cos(a) * 26, od: Math.sin(a) * 16, oz: lift, vx: -Math.cos(a) * 40, vd: -Math.sin(a) * 24, drag: 3, ttl: 5 * STEP, a: 2, c }); }
+}
+/* It steals gold: coins drop into it out of the air, a gold glint. (game.js flashes the gold counter red.) */
+export function onSteal(e, lift, speed) {
+  const n = budget(6, speed);
+  for (let i = 0; i < n; i++) add({ kind: 'coin', wx: e.x, wy: e.y, ox: rnd(-30, 30), oz: lift + rnd(50, 80), vx: 0, vz: -60, g: 300, ttl: 5 * STEP, t: -i * STEP * 0.5, stolen: true });
+  add({ kind: 'glint', wx: e.x, wy: e.y, oz: lift, ttl: 4 * STEP, t: -2 * STEP, a: 3, shrink: true, c: BOSS_LOOK.steal });
+}
+/* It jumps forward: a puff and a ring where it left, more where it lands (watch sees it land). */
+export function onBlink(e, x, y, speed) {
+  add({ kind: 'ring', wx: x, wy: y, ttl: 4 * STEP, r0: 30, r1: 6, c: BOSS_LOOK.blink });
+  for (let i = 0; i < budget(5, speed); i++) add({ kind: 'puff', wx: x, wy: y, ox: rnd(-14, 14), oz: rnd(4, 40), vz: rnd(10, 30), drag: 2, ttl: 5 * STEP, n: 3, c: BOSS_LOOK.blink });
+  blinks.set(e, [x, y]);
+}
+function onBlinkLand(e, speed) {
+  add({ kind: 'ring', wx: e.x, wy: e.y, ttl: 4 * STEP, r0: 6, r1: 40, c: BOSS_LOOK.blink });
+  for (let i = 0; i < budget(5, speed); i++) add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-14, 14), oz: rnd(4, 40), vz: rnd(10, 30), drag: 2, ttl: 5 * STEP, n: 3, c: BOSS_LOOK.blink });
+}
+/* A relic taken: a ring and glints on each of the player's heroes, in the relic's rarity colour. */
+export function onRelic(heroes, c, speed) {
+  for (const h of heroes) {
+    add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 4 * STEP, r0: 8, r1: 36, c });
+    for (let i = 0; i < budget(4, speed); i++) add({ kind: 'glint', wx: h.x, wy: h.y, ox: rnd(-12, 12), oz: rnd(20, 50), vz: rnd(40, 80), drag: 2, ttl: rnd(5, 7) * STEP, a: 1 + (i % 2), c });
   }
 }
 /* A finishing blow: a red slash across the body and a glint where it ends. */
@@ -486,6 +531,8 @@ export function drawEnemyFx(ctx, e, face, T, dt) {
     ctx.restore();
   };
   if (e.fx && e.fx.freeze) over(FROZEN, 0.45);
+  if (e.def && e.def.ability && e.def.ability.id === 'enrage') { const rage = 1 - Math.max(0, e.hp) / e.max; if (rage > 0.05) over(BOSS_LOOK.enrage, 0.5 * rage * (0.8 + 0.2 * (Math.floor(st.clock / STEP) % 2))); }   /* redder as it loses life, a slow flicker */
+  if (e.ward) { const img = ring(TRAIL[e.ward.type] || TRAIL.physical, 24 + 2 * (Math.floor(st.clock / (STEP * 2)) % 2), false); if (img) blit(ctx, img, e.x, e.y, ART); }   /* the type it resists now: a ring at its feet in that colour */
   if (e.fx && e.fx.stun) {   /* three glints going round above the head, a step at a time */
     const top = e.y - T * A.tiles * unsquash() - 2, turn = Math.floor(st.clock / STEP) * 0.5;
     for (let i = 0; i < 3; i++) { const a = turn + i * 2.094; blit(ctx, glint(STUN_STARS, 1), e.x + Math.cos(a) * 9, top + Math.sin(a) * 3, ART); }
@@ -549,7 +596,7 @@ export function drawJuice(ctx, m) {
       case 'spark': if (step % 2 === 0 || left <= 1) blit(ctx, spark(p.c), px, py, u); break;   /* flickers */
       case 'drop': blit(ctx, drop(p.c), px, py, u); break;
       case 'coin': {   /* pops up off the enemy, turning; after 4 pictures it leaves for the counter */
-        if (step >= 4) { p.fly = 0; p.sx = m[0] * px + m[4]; p.sy = m[3] * py + m[5]; p.u = Math.max(2, u * m[0]); break; }
+        if (step >= 4 && !p.stolen) { p.fly = 0; p.sx = m[0] * px + m[4]; p.sy = m[3] * py + m[5]; p.u = Math.max(2, u * m[0]); break; }
         blit(ctx, coin(step % 3), px, py, u);
         break;
       }

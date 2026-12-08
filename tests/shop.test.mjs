@@ -204,3 +204,11 @@ test('a world without the shop plays exactly as it would with an untouched one',
   const run = shop => { const w = createWorld({ seed: 6, stage: 1, shop }), t = trio(w); apply(w, { type: 'place', hero: 'warrior', cx: t[0][0], cy: t[0][1] }); apply(w, { type: 'auto', on: true }); for (let k = 0; k < 4000; k++) step(w); return hashWorld(w); };
   assert.equal(run(false), run(true));
 });
+
+test('summoned bosses tell the screen what they do: split, ward, steal, blink (for the effects; nothing else changes)', () => {
+  const heard = w => { const got = {}; for (const n of ['split', 'ward', 'steal', 'blink']) w.ev.on(n, e => { got[n] = e; }); return got; };
+  { const { w, e } = withBoss('bossSplitter'), got = heard(w); w.hit(null, e, e.max * 0.5 + 1); updateAbilities(w, 0.01); assert.ok(got.split && got.split.enemy === e && got.split.twin); }
+  { const { w } = withBoss('bossWarded'), got = heard(w), e = w.enemies.find(x => x.def.summoned); updateAbilities(w, 0.1); w.hit(null, e, 10, 'fire'); updateAbilities(w, 5); assert.equal(got.ward.type, 'fire'); }
+  { const { w } = withBoss('bossThief'), got = heard(w); updateAbilities(w, 3); updateAbilities(w, 3); assert.deepEqual(got.steal.gold, [10]); }
+  { const { w, e } = withBoss('bossBlinker'), got = heard(w); updateAbilities(w, 0.1); e.hp = e.max * 0.6; updateAbilities(w, 0.1); assert.ok(got.blink && got.blink.enemy === e); }
+});

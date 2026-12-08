@@ -31,6 +31,7 @@ export function takeLegendary(w, p, id) { p.legendary = id; w.ev.emit('legendary
 /* A relic newly taken by a player (the shop's choice, the gamble). With the Hoarder match effect every 3rd one from then on
    counts twice (p.hoardN counts them); a Legendary relic is never had twice, so it is twice as strong. Returns whether it did. */
 export function takeRelic(w, p, def, ri) {
+  w.ev?.emit('relic', { player: p.i, relic: def, ri });
   const twice = w.fxm.hoard && (p.hoardN = (p.hoardN || 0) + 1) % HOARD.every === 0;
   if (twice && def.match) { giveRelic(w, p, def, ri, w.fxm.relicPower * 2); return false; }
   giveRelic(w, p, def, ri);

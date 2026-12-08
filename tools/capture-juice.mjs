@@ -51,8 +51,8 @@ for (const style of styles) {
         const d = (await import('./js/game/game.js'))._debug(), w = d.world, { apply } = await import('./js/engine/commands.js'), h = window.__late;
         if (i === 15 && h) w.ev.emit('levelUp', { hero: h, level: h.level + 1 });
         if (i === 45 && h) { h.level = 15; apply(w, { type: 'evolve', id: h.id, choice: 1 }); }
-        if (i === 62 && !['3', '4'].includes(process_demo)) { const e = w.enemies.find(e => !e.dead); if (e) e.d = 1e9; }   /* one walks off the end of the road */
-        if (i === 72 && !['3', '4'].includes(process_demo)) w.ev.emit('waveClear', { wave: w.wave });
+        if (i === 62 && !['3', '4', '5'].includes(process_demo)) { const e = w.enemies.find(e => !e.dead); if (e) e.d = 1e9; }   /* one walks off the end of the road */
+        if (i === 72 && !['3', '4', '5'].includes(process_demo)) w.ev.emit('waveClear', { wave: w.wave });
         if (process_demo === '3') {   /* DEMO=3: rewards, few lives, the win (trails and blocked hits come by themselves) */
           const h0 = w.heroes[0], e = w.enemies.filter(e => !e.dead).sort((a, b) => Math.hypot(a.x - h0.x, a.y - h0.y) - Math.hypot(b.x - h0.x, b.y - h0.y))[0];
           if (i === 4) w.ev.emit('legendary', { player: 0, id: 'x' });
@@ -63,11 +63,30 @@ for (const style of styles) {
           if (i === 62) { w.lives = 3; w.ev.emit('lifeRefund', {}); }
           if (i === 76) w.ev.emit('end', { won: true });
         }
-        if (process_demo === '4') {   /* DEMO=4: the real shop commands (gambles with a set outcome, a summoned boss paid) */
+        if (process_demo === '4') {   /* DEMO=4: the real shop commands; DEMO=5: summoned bosses' abilities, healing, a relic, the wave's pay (gambles with a set outcome, a summoned boss paid) */
           const p = w.players[0], roll = x => { const r = w.rng.shop, n = r.next; r.next = () => { r.next = n; return x; }; p.gambles = 0; p.gambleN = 0; apply(w, { type: 'gamble' }); };
           if (i === 4) roll(0.1); if (i === 26) roll(0.8); if (i === 48) roll(0.5);
           if (i === 60) { w.bossNext = 0; apply(w, { type: 'summonBoss' }); }
           if (i === 61) { const h0 = w.heroes[0], b = w.enemies.find(e => e.prize), o = w.enemies.filter(e => !e.dead && !e.prize).sort((a, c) => Math.hypot(a.x - h0.x, a.y - h0.y) - Math.hypot(c.x - h0.x, c.y - h0.y))[0]; if (b) { b.hp = 1; if (o) { b.d = o.d; b.x = o.x; b.y = o.y; } } }
+        }
+        if (process_demo === '5') {   /* DEMO=5: summoned bosses' abilities, an enemy healing, a relic taken, the wave's pay */
+          const { T } = await import('./js/content/data.js'), { spawnEnemy } = await import('./js/engine/enemies.js');
+          const h0 = w.heroes[0], k = Math.floor(w.path.length * 0.4) - 4;
+          const bring = e => { e.d = k * T; e.x = (w.path[k][0] + 0.5) * T; e.y = (w.path[k][1] + 0.5) * T; e.speed = 0.0001; return e; };
+          const boss = kind => { w.bossNext = 0; w.bossKind = kind; apply(w, { type: 'summonBoss' }); return bring(w.enemies.at(-1)); };
+          const last = () => w.enemies.filter(e => e.def.summoned && !e.dead).at(-1);
+          if (i === 1) for (const e of w.enemies) if (!e.dead) w.hit(null, e, 1e9);   /* a clear road */
+          if (i === 2) boss('bossSplitter');
+          if (i === 8) { const e = last(); if (e) w.hit(null, e, e.hp - e.max * 0.45); }
+          if (i === 22) { for (const e of w.enemies) if (!e.dead) w.hit(null, e, 1e9); boss('bossWarded'); }
+          if (i === 24) { const e = last(); if (e) { w.hit(null, e, 5, 'fire'); e.ab.t = 0.01; } }
+          if (i === 38) { for (const e of w.enemies) if (!e.dead) w.hit(null, e, 1e9); boss('bossThief'); }
+          if (i === 40) { const e = last(); if (e) e.ab.t = 0.01; }
+          if (i === 52) { for (const e of w.enemies) if (!e.dead) w.hit(null, e, 1e9); boss('bossBlinker'); }
+          if (i === 54) { const e = last(); if (e) e.hp = e.max * 0.6; }
+          if (i === 64) { for (const e of w.enemies) if (!e.dead) w.hit(null, e, 1e9); const e = boss('bossCharger'); e.hp = e.max * 0.15; const r = bring(spawnEnemy(w, 'regener')); r.hp = r.max * 0.3; r.x += 30; }
+          if (i === 76) { apply(w, { type: 'buyRelic' }); apply(w, { type: 'choose', index: 0 }); }
+          if (i === 80) w.ev.emit('wavePay', { player: 0, gold: 57, interest: 12 });
         }
         if (process_demo === '2') {   /* DEMO=2: the single moments, one after another, on the nearest enemy */
           const h0 = w.heroes[0], h1 = w.heroes[1], e = w.enemies.filter(e => !e.dead).sort((a, b) => Math.hypot(a.x - h0.x, a.y - h0.y) - Math.hypot(b.x - h0.x, b.y - h0.y))[0];
