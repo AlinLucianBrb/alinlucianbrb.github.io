@@ -31,7 +31,7 @@ export function installFakeDom() {
     };
     made.push(e); return e;
   }
-  let clock = 0, rafCb = null;
+  let clock = 0, rafCbs = [];   /* every frame request waits for the next frame, as in a browser (the game and the screens' effects layer both ask) */
   globalThis.document = {
     hidden: false, body: el('body'), head: el('head'),
     getElementById: id => byId[id] || (byId[id] = Object.assign(el('div'), { id })),
@@ -40,10 +40,10 @@ export function installFakeDom() {
   };
   globalThis.window = { innerWidth: 1280, innerHeight: 800 };
   globalThis.addEventListener = noop;
-  globalThis.requestAnimationFrame = cb => { rafCb = cb; return 1; };
+  globalThis.requestAnimationFrame = cb => { rafCbs.push(cb); return rafCbs.length; };
   globalThis.cancelAnimationFrame = noop;
   Object.defineProperty(globalThis, 'performance', { value: { now: () => clock }, configurable: true });
-  const frame = (ms = 1000 / 60) => { clock += ms; const cb = rafCb; rafCb = null; if (cb) cb(clock); };
+  const frame = (ms = 1000 / 60) => { clock += ms; const cbs = rafCbs; rafCbs = []; for (const cb of cbs) cb(clock); };
   return {
     byId, made, docHandlers, frame,
     frames: (n, ms) => { for (let i = 0; i < n; i++) frame(ms); },

@@ -270,6 +270,8 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
   - Inventory: selling throws up coins; disenchanting breaks the item into shards in its rarity's colour.
 - "Fewer effects" turns all of these off (the chest is simply open).
 - `tools/menu-fx-check.mjs` records each of them with the server stubbed.
+- Tests: the fake browser (`tests/fake-dom.mjs`) now keeps every frame request, like a real one, so the effects layer no
+  longer pushes out the game's own frames.
 - No rules or SQL changed.
 
 ## The cursed wave shows (Dec 8, v0.109.1)

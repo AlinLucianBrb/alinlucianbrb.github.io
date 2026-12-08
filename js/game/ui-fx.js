@@ -27,11 +27,11 @@ function add(p) {
 export function centre(at) {
   if (Array.isArray(at)) return at;
   const r = at && at.getBoundingClientRect ? at.getBoundingClientRect() : null;
-  return r ? [r.left + r.width / 2, r.top + r.height / 2] : [innerWidth / 2, innerHeight / 2];
+  return r ? [r.left + r.width / 2, r.top + r.height / 2] : [(globalThis.innerWidth || 0) / 2, (globalThis.innerHeight || 0) / 2];
 }
 function loop() {
   const t = now(), dt = Math.min(0.05, t - last); last = t;
-  const dpr = Math.min(2, globalThis.devicePixelRatio || 1), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
+  const dpr = Math.min(2, globalThis.devicePixelRatio || 1), W = Math.round((globalThis.innerWidth || 0) * dpr), H = Math.round((globalThis.innerHeight || 0) * dpr);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
   let j = 0;
@@ -46,7 +46,7 @@ function loop() {
   }
   parts.length = j;
   raf = parts.length ? requestAnimationFrame(loop) : 0;
-  if (!raf) ctx.clearRect(0, 0, innerWidth, innerHeight);
+  if (!raf) ctx.clearRect(0, 0, globalThis.innerWidth || 0, globalThis.innerHeight || 0);
 }
 function blit(img, x, y, u = U) {
   if (!img) return;
