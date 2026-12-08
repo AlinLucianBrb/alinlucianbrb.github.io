@@ -252,6 +252,13 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Effects check and checklist (Dec 8, v0.108.2)
+
+- `tools/vfx-audit.mjs`: plays every base hero and all 27 forms in real matches (enemies with 20x life, ultimates filled)
+  and reports the events, effect pieces, projectiles and zones seen, missing pictures and drawing errors, with pictures.
+- `VFX-CHECKLIST.md`: every effect in a match, what makes it happen and what it looks like, to check by hand.
+- No game, rules or SQL changes.
+
 ## The gamble and boss prize effects show (Dec 8, v0.108.1)
 
 - The gamble's effects were drawn on the board under the Shop panel, so they could not be seen. Effects on the screen
