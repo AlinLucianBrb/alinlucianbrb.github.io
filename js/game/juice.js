@@ -30,7 +30,7 @@ const standing = new WeakMap();   /* hero -> the tile it stood on last frame (pl
 const stunnedHeroes = [];         /* heroes stunned this frame: stars go round their heads */
 const HERO_TOP = 66;              /* how high above its tile a hero's head is, world px */
 const trailT = new WeakMap();     /* projectile -> game seconds since its last trail piece */
-const TRAIL_EVERY = 1 / 45;
+const TRAIL_EVERY = 1 / 45; let trailN = 0;   /* a fusion bolt's next trail colour */
 
 /* ---- colours ---- */
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -468,7 +468,8 @@ export function trail(p, x, y, lift, type, dt, speed) {
   const t = (trailT.get(p) || 0) + dt;
   if (t < TRAIL_EVERY * Math.max(1, speed) || parts.length > MAX * 0.7) { trailT.set(p, t); return; }
   trailT.set(p, 0);
-  add({ kind: 'trail', wx: x, wy: y, oz: lift, ttl: (type === 'physical' ? 3 : 5) * STEP, c: TRAIL[type] || TRAIL.physical });
+  const c = TRAIL[type] || TRAIL.physical;
+  add({ kind: 'trail', wx: x, wy: y, oz: lift, ttl: (type === 'physical' ? 3 : 5) * STEP, c: Array.isArray(c) ? c[trailN++ % c.length] : c });
 }
 /* A legendary relic taken: a column of light on every hero of the player, rings and a fountain of glints, a shake. */
 export function onLegendary(heroes, speed) {

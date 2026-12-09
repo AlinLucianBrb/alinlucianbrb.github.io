@@ -18,7 +18,7 @@
 import { HEROES, STAGES } from '../../js/content/data.js';
 import { ILVL } from '../../js/content/items.js';
 import { ACCOUNT, xpNeed, runRewards, killCap } from '../../js/content/rules.js';
-import { RING, DEBUFF_FROM } from '../../js/content/synergies.js';
+import { RING, RING_ALL, DEBUFF_FROM } from '../../js/content/synergies.js';
 import { gearOf, playedDef } from './gear.mjs';
 import { roleOf } from './roles.mjs';
 
@@ -55,7 +55,7 @@ const debuffsOf = m => Object.keys(DEBUFF_FROM).filter(d => DEBUFF_FROM[d].inclu
    every support or semi-support beyond the first (someone has to deal the damage), plus 1 if something hits groups. */
 export function paperScore(team) {
   let links = 0;
-  for (const a of team) for (const b of team) if (a !== b) { const ds = debuffsOf(a); if (typesOf(b).some(t => RING[t].some(d => ds.includes(d)))) links++; }
+  for (const a of team) for (const b of team) if (a !== b) { const ds = debuffsOf(a); if (ds.some(d => RING_ALL.includes(d)) || typesOf(b).some(t => RING[t].some(d => ds.includes(d)))) links++; }
   const helpers = team.filter(m => roleOf(m.form) !== 'damage').length;
   const groups = team.some(m => playedDef(m.hero, m.form).tags.some(t => t === 'area' || t === 'chain'));
   return 2 * links - 3 * Math.max(0, helpers - 1) + (groups ? 1 : 0);

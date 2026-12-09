@@ -27,6 +27,10 @@ update public.profiles p
                       from jsonb_each(p.equipment) e)
  where exists (select 1 from jsonb_each(p.equipment) e where jsonb_typeof(e.value) = 'string');
 
+-- No arcane damage since Dec 9 (the Mage's fusion bolt is fire, cold and lightning): arcane gems (Amethyst) become Rubies
+-- of the same rarity and item level, rolling added fire damage.
+update public.player_gems set gem_type = 'fire', stat = 'fireDamage' where gem_type = 'arcane';
+
 -- ===== Username rules: reserved and blocked names =====
 create table if not exists public.blocked_names (
   term text primary key,
@@ -588,9 +592,6 @@ delete from public.item_bonuses where id <> all (array['Sharpened rounds', 'Long
 -- Gem kinds: the stats each gem type can roll, and its family.
 delete from public.gem_kinds;
 insert into public.gem_kinds (gem_type, stat, family) values
-  ('arcane', 'arcaneDamage', 'elemental'),
-  ('arcane', 'critChance', 'elemental'),
-  ('arcane', 'critDamage', 'elemental'),
   ('fire', 'fireDamage', 'elemental'),
   ('fire', 'firePen', 'elemental'),
   ('cold', 'coldDamage', 'elemental'),

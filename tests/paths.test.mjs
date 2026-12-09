@@ -81,7 +81,11 @@ test('"every Nth" previews: the form\'s own attack, about once in N attacks, cre
 test('previews grow with level: fewer attacks between form attacks, a larger converted share', () => {
   assert.equal(everyAt(PREVIEWS.commander.every, 1), 5); assert.equal(everyAt(PREVIEWS.commander.every, 14), 3); assert.equal(everyAt(PREVIEWS.commander.every, 20), 3);
   const a = withPath('mage', 'firemage', 1).h, b = withPath('mage', 'firemage', 14).h;
-  assert.ok(Math.abs(a.def.convert.fire - 0.2) < 1e-9 && Math.abs(b.def.convert.fire - 0.5) < 1e-9);
+  /* the fusion bolt leans to fire: 20% of it at level 1, 50% at 14, on top of fire's own third of the rest */
+  const fireShare = h => 1 - h.def.convert.cold - h.def.convert.lightning;
+  assert.ok(Math.abs(fireShare(a) - (0.2 + 0.8 / 3)) < 1e-9 && Math.abs(fireShare(b) - (0.5 + 0.5 / 3)) < 1e-9);
+  const c = withPath('mage', 'coldmage', 14).h;
+  assert.ok(Math.abs(c.def.convert.cold - (0.5 + 0.5 / 3)) < 1e-9 && Math.abs(c.def.convert.lightning - 0.5 / 3) < 1e-9, 'any element: the own type (fire) keeps the rest');
   assert.ok(b.s.burnChance > a.s.burnChance);
 });
 
@@ -91,7 +95,8 @@ test('conversion previews: part of the damage is the form\'s element, with its a
   const burns = []; w.ev.on('ailment', ({ id }) => burns.push(id));
   const e = onPath(w, h, 0);
   w.attack(h, e);   /* one hit: the converted share exactly (burns come later) */
-  assert.ok(Math.abs(types.fire / (types.fire + types.arcane) - h.def.convert.fire) < 1e-9, JSON.stringify(types));
+  const all = types.fire + types.cold + types.lightning, lean = 1 - (h.def.convert.cold + h.def.convert.lightning) * 1.5;   /* the share added to fire */
+  assert.ok(lean > 0.15 && Math.abs(types.fire / all - (1 / 3 + lean * 2 / 3)) < 1e-9, JSON.stringify(types));
   run(w, 12);
   assert.ok(h.def.tags.includes('fire'));
   assert.ok(burns.includes('burn'), 'it burns');

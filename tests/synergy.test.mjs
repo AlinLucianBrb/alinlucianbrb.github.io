@@ -2,7 +2,7 @@
    level-30 passives that feed on debuffs other heroes put on enemies. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RING, RING_MORE, DEBUFFS, DEBUFF_FROM, DEBUFF_LABEL } from '../js/content/synergies.js';
+import { RING, RING_ALL, RING_MORE, DEBUFFS, DEBUFF_FROM, DEBUFF_LABEL } from '../js/content/synergies.js';
 import { UPGRADES, PASSIVES } from '../js/content/upgrades.js';
 import { DAMAGE_TYPES, AILMENTS } from '../js/content/combat.js';
 import { HEROES } from '../js/content/data.js';
@@ -56,6 +56,14 @@ test('the ring: a hit deals 25% more of a damage type to an enemy with its debuf
   const e = { fx: { verdict: { t: 1, n: 0 } } };
   assert.equal(ringMult(e, 'shadow'), 1, 'Verdict with no stacks is not there');
   e.fx.verdict.n = 2; assert.equal(ringMult(e, 'shadow'), 1 + RING_MORE);
+});
+
+test("shock opens enemies to every damage type, on top of a type's own link", () => {
+  assert.deepEqual(RING_ALL, ['shock']);
+  const e = { armor: 0, res: {}, fx: { shock: { t: 1 } } };
+  for (const t of ['physical', 'fire', 'cold', 'lightning', 'toxic', 'holy', 'shadow']) assert.equal(ringMult(e, t), 1 + RING_MORE, t);
+  e.fx.freeze = { t: 1 }; assert.equal(ringMult(e, 'physical'), (1 + RING_MORE) ** 2, 'frozen and shocked: both links');
+  assert.ok(Math.abs(hitWith('ranger', { shock: { t: 5, resDown: 0 } }) / hitWith('ranger', null) - (1 + RING_MORE)) < 1e-9, 'a shocked enemy takes 25% more');
 });
 
 test('passives: more against a debuff, per stack, per different debuff', () => {

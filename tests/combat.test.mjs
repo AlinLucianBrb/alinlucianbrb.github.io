@@ -23,7 +23,7 @@ function setup(heroId, mods = [], seed = 31) {
 const tick = (w, e, seconds) => { for (let i = 0; i < seconds * 60; i++) tickEffects(w, e, 1 / 60); };
 
 test('every hero has a damage type and all the combat stats, starting at 0', () => {
-  assert.deepEqual(HEROES.slice(0, 5).map(h => h.damageType), ['physical', 'physical', 'arcane', 'physical', 'physical']);
+  assert.deepEqual(HEROES.slice(0, 5).map(h => h.damageType), ['physical', 'physical', 'fire', 'physical', 'physical']);
   assert.equal(HEROES.find(h => h.id === 'priest').damageType, 'holy');
   const own = { druid: { rootChance: 0.15 }, warlock: { corruptionChance: 0.5 }, shaman: { shockChance: 0.1 } };   /* the heroes that start with an ailment chance */
   for (const h of HEROES) for (const k in COMBAT_STATS) assert.equal(h.stats[k], (own[h.id] || {})[k] || 0, h.id + ' ' + k);
@@ -61,10 +61,15 @@ test("added damage of other types is dealt alongside the hero's own, each reduce
   assert.equal(dealt(e), 37);
 });
 
-test('the Mage deals arcane damage, so arcane resistance applies to it (and nothing else does)', () => {
+test("the Mage's fusion bolt: a third fire, a third cold, a third lightning, each resisted by its own resistance", () => {
   const { w, h } = setup('mage');
-  const e = enemyAt(w, h.x + 20, h.y, 10); e.res = { arcane: 0.5, cold: 0.75 };
-  w.attack(h, e); assert.ok(Math.abs(dealt(e) - h.s.damage * (1 - (0.5 - h.s.resPen))) < 1e-9, 'half resisted (a little less: strength penetrates)');
+  const types = {}; w.ev.on('damage', d => { types[d.type] = (types[d.type] || 0) + d.amount; });
+  const e = enemyAt(w, h.x + 20, h.y, 10); e.res = { cold: 0.75 };
+  w.attack(h, e);
+  const third = h.s.damage / 3;
+  assert.deepEqual(Object.keys(types).sort(), ['cold', 'fire', 'lightning']);
+  assert.ok(Math.abs(types.fire - third) < 1e-6 && Math.abs(types.lightning - third) < 1e-6, JSON.stringify(types));
+  assert.ok(Math.abs(types.cold - third * (1 - (0.75 - h.s.resPen))) < 1e-6, 'only the cold third is resisted (strength penetrates a little)');
 });
 
 test('bleed: 70% of the physical hit per second for 4 s; only the strongest bleed counts; credited to the hero', () => {
@@ -110,7 +115,7 @@ test('shock lowers defenses for 2 s: 20 points off armor and off every resistanc
   const t = enemyAt(w, h.x + 30, h.y, 10);
   w.attack(h, t); const first = dealt(t);
   assert.equal(first, 33, 'the hit that shocks is not boosted');
-  w.attack(h, t); assert.ok(Math.abs(dealt(t) - first - (28 + 5) * 1.2) < near, 'next hit: physical and lightning both +20% (no armor or resistance to start with)');
+  w.attack(h, t); assert.ok(Math.abs(dealt(t) - first - (28 + 5) * 1.2 * 1.25) < near, 'next hit: physical and lightning both +20% (no armor or resistance to start with), then +25% (shock opens enemies to every type)');
   tick(w, t, 2.1); assert.ok(!t.fx.shock);
 });
 

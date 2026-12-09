@@ -3,7 +3,7 @@
    - ringMult(e, type): how much more that type's part of a hit deals to this enemy;
    - passiveMult(hero, e): how much more this hero's hits deal to it (its passive, and a Gospel's Revelation on it);
    - ailmentMult(hero, e, id) / extraStacks(hero, e, id): a passive that makes an ailment stronger or stack twice. */
-import { RING, RING_MORE, DEBUFFS } from '../content/synergies.js';
+import { RING, RING_ALL, RING_MORE, DEBUFFS } from '../content/synergies.js';
 
 /* Whether an enemy carries a debuff now (stacking ones need a stack, Verdict a stack). */
 export function has(e, id) {
@@ -17,7 +17,8 @@ export const hasAny = (e, ids) => { for (const id of ids) if (has(e, id)) return
 export const stacksOf = (e, id) => { const f = e.fx && e.fx[id]; return f ? (f.stacks ? f.stacks.length : id === 'verdict' ? f.n : 1) : 0; };
 export const distinctDebuffs = e => { let n = 0; if (e.fx) for (const id of DEBUFFS) if (has(e, id)) n++; return n; };
 
-export const ringMult = (e, type) => (e.fx && RING[type] && hasAny(e, RING[type]) ? 1 + RING_MORE : 1);
+/* its type's own link, times the link to every type (shock) */
+export const ringMult = (e, type) => (!e.fx ? 1 : (RING[type] && hasAny(e, RING[type]) ? 1 + RING_MORE : 1) * (hasAny(e, RING_ALL) ? 1 + RING_MORE : 1));
 
 /* The hero's passive, if its second evolution is one. */
 export const passiveOf = h => (h && h.def && h.def.upgrade && h.def.upgrade.slot === 'passive' ? h.def.upgrade : null);

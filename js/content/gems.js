@@ -21,7 +21,7 @@ export const GEM_CRAFT = { stones: 10, gold: 100, combine: 3, max: 200 };
 export const STONES = { perBoss: 2, winPerAct: 2 };
 
 export const GEM_FAMILIES = {
-  elemental: { name: 'Elemental gem', types: ['arcane', 'fire', 'cold', 'lightning'], icon: 'icon_gem_elemental' },
+  elemental: { name: 'Elemental gem', types: ['fire', 'cold', 'lightning'], icon: 'icon_gem_elemental' },   /* the arcane gem (Amethyst) is gone since Dec 9 */
   primal:    { name: 'Primal gem',    types: ['physical', 'toxic', 'holy', 'shadow'], icon: 'icon_gem_primal' }
 };
 export const FAMILY_IDS = Object.keys(GEM_FAMILIES);
@@ -33,7 +33,6 @@ const pct = (stat, value, label, type) => ({ ...S(stat, value, label, type), pct
 /* Each type's stats: added damage of its type, and its penetration (no ailment chances since Nov 30: every elemental hit can
    cause its ailment, js/content/combat.js ELEMENT_AILMENTS; old chance gems became penetration, sql/56-gems.sql). */
 export const GEM_TYPES = {
-  arcane:    { name: 'Amethyst', stats: [added('arcane'), pct('critChance', 0.02, 'crit chance'), pct('critDamage', 0.1, 'crit damage')] },
   fire:      { name: 'Ruby',     stats: [added('fire'), pct('firePen', 0.03, 'fire penetration')] },
   cold:      { name: 'Sapphire', stats: [added('cold'), pct('coldPen', 0.03, 'cold penetration')] },
   lightning: { name: 'Topaz',    stats: [added('lightning'), pct('lightningPen', 0.03, 'lightning penetration')] },

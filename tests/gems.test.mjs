@@ -12,7 +12,7 @@ const sql = readFileSync(new URL('../supabase-update.sql', import.meta.url), 'ut
 
 test('two families of four: every damage type is one gem type, in exactly one family', () => {
   assert.deepEqual(FAMILY_IDS, ['elemental', 'primal']);
-  assert.deepEqual(GEM_FAMILIES.elemental.types, ['arcane', 'fire', 'cold', 'lightning']);
+  assert.deepEqual(GEM_FAMILIES.elemental.types, ['fire', 'cold', 'lightning']);
   assert.deepEqual(GEM_FAMILIES.primal.types, ['physical', 'toxic', 'holy', 'shadow']);
   assert.deepEqual([...GEM_TYPE_IDS].sort(), [...DAMAGE_TYPES].sort());
   for (const t of GEM_TYPE_IDS) {

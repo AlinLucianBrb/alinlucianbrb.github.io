@@ -3,8 +3,9 @@
 
    The ring: each damage type has one debuff that opens enemies to it. An enemy with any of RING[type] takes RING_MORE more
    from that type's part of every hit (not from damage over time). Every type is opened by a debuff of another type, so a
-   lineup can chain them: the Druid's roots open enemies to lightning, the Shaman's lightning shocks, shock opens them to
-   arcane.
+   lineup can chain them: the Druid's roots open enemies to lightning, the Shaman's lightning shocks.
+   Shock opens enemies to every type (RING_ALL, Dec 9): a shocked enemy takes RING_MORE more from all of every hit, on top
+   of its type's own link.
 
    The level-30 passives (js/content/upgrades.js, slot 'passive') use the same debuffs: a hero hits harder, or inflicts
    more, on an enemy that already carries something. A passive can be { vs, more } (+more against an enemy with any of vs),
@@ -20,18 +21,18 @@ export const RING = {
   fire: ['poison'],
   cold: ['burn'],
   physical: ['freeze', 'chill'],
-  arcane: ['shock'],
   lightning: ['root'],
   holy: ['corruption'],
   shadow: ['hex', 'doom', 'mark', 'verdict']
 };
+/* The debuffs that open enemies to every damage type. */
+export const RING_ALL = ['shock'];
 /* Why each link works, in a few words, for the hero pages. */
 export const RING_WHY = {
   toxic: 'poison gets into open wounds',
   fire: 'toxins catch fire',
   cold: 'heat then cold cracks them',
   physical: 'frozen and chilled enemies shatter',
-  arcane: 'magic arcs into the charge',
   lightning: 'held to the ground, lightning grounds into them',
   holy: 'light burns out the darkness',
   shadow: 'darkness feeds on a cursed soul'
@@ -45,10 +46,10 @@ export const DEBUFF_LABEL = {
 export const DEBUFF_FROM = {
   bleed: ['berserker', 'animalic'],
   poison: ['toxicologist', 'alchemist', 'witchdoctor'],
-  burn: ['firemage', 'alchemist', 'infernalist', 'heretic', 'totemist'],
+  burn: ['mage', 'firemage', 'alchemist', 'infernalist', 'heretic', 'totemist'],
   freeze: ['coldmage', 'totemist'],
-  chill: ['coldmage', 'lunar', 'totemist'],
-  shock: ['shaman', 'lightningmage', 'totemist'],
+  chill: ['mage', 'coldmage', 'lunar', 'totemist'],
+  shock: ['shaman', 'mage', 'lightningmage', 'totemist'],
   root: ['druid'],
   stun: ['earthcaller', 'crusader'],
   corruption: ['warlock'],
@@ -67,17 +68,19 @@ export const whoSetsUp = (ids, self = null) => and([...new Set(ids.flatMap(id =>
 export function ringLine(type, self = null) {
   const ids = RING[type]; if (!ids) return '';
   const who = whoSetsUp(ids, self);
-  return '+' + Math.round(RING_MORE * 100) + '% ' + DAMAGE_LABEL[type] + ' damage to ' + or(ids.map(id => DEBUFF_LABEL[id])) + ' enemies' + (who ? ' (from ' + who + ')' : '');
+  const all = whoSetsUp(RING_ALL, self);
+  return '+' + Math.round(RING_MORE * 100) + '% ' + DAMAGE_LABEL[type] + ' damage to ' + or(ids.map(id => DEBUFF_LABEL[id])) + ' enemies' + (who ? ' (from ' + who + ')' : '')
+    + '; +' + Math.round(RING_MORE * 100) + '% all damage to ' + or(RING_ALL.map(id => DEBUFF_LABEL[id])) + ' enemies' + (all ? ' (from ' + all + ')' : '');
 }
 /* What a hero or form's own debuffs open enemies to, short: ["Burning → +25% Cold", ...]. */
 export function setsUpLines(id) {
   const by = new Map();   /* damage type (or '' for none) → its debuffs */
   for (const [deb, from] of Object.entries(DEBUFF_FROM)) {
     if (!from.includes(id)) continue;
-    const type = Object.keys(RING).find(t => RING[t].includes(deb)) || '';
+    const type = RING_ALL.includes(deb) ? 'all' : Object.keys(RING).find(t => RING[t].includes(deb)) || '';
     by.set(type, [...(by.get(type) || []), DEBUFF_LABEL[deb]]);
   }
-  return [...by].map(([type, l]) => or(l) + (type ? ' → +' + Math.round(RING_MORE * 100) + '% ' + DAMAGE_LABEL[type] : ' (some passives feed on it)'));
+  return [...by].map(([type, l]) => or(l) + (type ? ' → +' + Math.round(RING_MORE * 100) + '% ' + (type === 'all' ? 'all damage' : DAMAGE_LABEL[type]) : ' (some passives feed on it)'));
 }
 /* The same for a base hero and its forms: "Marked → +25% Shadow · Toxicologist: Poisoned → +25% Fire". Not shown since
    v0.76.1 (Alin wants it somewhere other than the hero page); kept for that place. */

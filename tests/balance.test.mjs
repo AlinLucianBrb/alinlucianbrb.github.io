@@ -60,7 +60,7 @@ test('every match relic is tested on teams it does something for, each with a no
   }
   /* the offers' rules hold: Conductor goes to teams with fire damage and shock, Thunderhead to teams that shock */
   const cond = MATCH_RELICS.find(r => r.name === 'Conductor'), thunder = MATCH_RELICS.find(r => r.name === 'Thunderhead');
-  assert.ok(relicTeams(cond).every(t => relicApplies(cond, t) && t.forms.some(f => /fire|alchemist|infernalist|heretic|totemist/.test(f))));
+  assert.ok(relicTeams(cond).every(t => relicApplies(cond, t) && (t.heroes.includes('mage') || t.forms.some(f => /fire|alchemist|infernalist|heretic|totemist/.test(f)))));   /* the Mage's fusion bolt is part fire */;
   assert.ok(relicTeams(thunder).length && relicTeams(thunder).every(t => relicApplies(thunder, t)));
   assert.ok(jobs.every(j => !j.relic || j.opts.startRelics.length === 1), 'one copy: a match relic has no duplicates');
 });

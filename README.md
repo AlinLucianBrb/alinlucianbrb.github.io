@@ -164,7 +164,7 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - Heroes cannot be controlled while the tab is hidden, so turn on Auto-start before switching away. A paused game stays paused in the background.
 
 ## Heroes, energy, evolution and items
-- **Nine classes:** Warrior (melee swing), Hunter (fast arrows that fly to their target), Mage (a magic bolt that flies to its target, dealing arcane damage), Rogue (two quick strikes, with a knack for critical hits), Druid (thorny bolts that can root enemies in place), Priest (holy bolts and a Blessing for the heroes around her), Warlock (shadow bolts that Corrupt), Paladin (a heavy hammer, part of it holy) and Shaman (chain lightning). The four newer ones are described in "The newer heroes" below. In a match, the hero cards follow your lineup order (key 1 first). The Thief, Frost Mage (with its slow), Fire Mage and Lightning Mage are kept in `HERO_ARCHIVE`, with their behaviors and relics, for the advanced variants later.
+- **Nine classes:** Warrior (melee swing), Hunter (fast arrows that fly to their target), Mage (a fusion bolt that flies to its target: fire, cold and lightning in equal parts), Rogue (two quick strikes, with a knack for critical hits), Druid (thorny bolts that can root enemies in place), Priest (holy bolts and a Blessing for the heroes around her), Warlock (shadow bolts that Corrupt), Paladin (a heavy hammer, part of it holy) and Shaman (chain lightning). The four newer ones are described in "The newer heroes" below. In a match, the hero cards follow your lineup order (key 1 first). The Thief, Frost Mage (with its slow), Fire Mage and Lightning Mage are kept in `HERO_ARCHIVE`, with their behaviors and relics, for the advanced variants later.
 - **Lineup:** after clicking a level (Play), players choose up to 3 different heroes to bring, then press Start. "Next level" after a win goes to the same choice. In a match each hero is placed once, for free; gold goes to evolutions and relics.
 - **Heroes screen:** one card per hero; click one to open its page. **Information**: the five gear slots on the left, one line each (the item worn, or how many free items fit). Click a slot to see every free item that fits it, best first; hover an item for its stats, click it to equip; Remove takes the worn one off. Hover a worn item for its stats. The page fits the game window with no scrolling, the hero's picture in the middle (a placeholder until there is art), stats on the right (attributes, damage with where the bonuses come from, range, speed, energy, ultimate). **Evolutions**: the evolution tree, from the base hero to each form with its attack and ultimate.
 - **Inventory screen** (main menu, under Heroes): every item you own as an icon on a grid, framed in the rarity colour. Worn items come first. Hover one for its rarity, slot, archetype, bonuses, who wears it and its price; click one to sell it.
@@ -251,6 +251,26 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## The Mage's fusion bolt; arcane is gone (Dec 9, v0.115.0)
+
+- **Fusion bolt**: the Mage's basic attack is now a third fire, a third cold and a third lightning (it was arcane), so its
+  hits can burn, chill and shock (the 5% element chance of each part). It flies as a small fireball, ice shard and spark
+  twisting round each other, with a trail of all three colours. Its tags: Spell, Projectile, Fire, Cold, Lightning, so fire,
+  cold and lightning talents, relics and gear count for it (`damageType: 'fire'` with `convert` in `js/content/data.js`).
+- **Its forms keep one element**: the Fire, Cold and Lightning Mage drop the mix and the other two tags (`convert: null`).
+  A Mage on a path leans its bolt toward that element: 20% to 50% of it more (`previewConvert` in `js/engine/preview.js`).
+- **No more arcane damage**: the type, its gem (Amethyst), its colours and labels are removed. The Elemental gem family is
+  Fire, Cold and Lightning.
+- **Shock opens enemies to every damage type**: a shocked enemy takes 25% more from every hit (it opened them to arcane
+  only), on top of a type's own link (frozen and shocked: physical +25% twice). Shock still lowers defenses too.
+  `RING_ALL` in `js/content/synergies.js`; the hero pages say it under "Hits harder".
+- **The Mage's relic offers**: with no path, fire, cold and lightning relics (Spreading flames, Permafrost, Thunderhead,
+  Conductor); with a path, only that element's (tests/relic-offers.test.mjs).
+- Rules changed: `ENGINE_VERSION` 59 (old replays of matches with a Mage play out differently).
+- **SQL changed**: run `supabase-update.sql`. The Amethyst rows leave the gem list, and arcane gems you already own become
+  Rubies (fire) of the same rarity and item level.
+- `tools/menu-fx-check.mjs`: the `fusion` scene.
 
 ## Combat feel: hits, the boss bar, a boss's entrance, summoned bosses count (Dec 9, v0.114.0)
 

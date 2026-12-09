@@ -595,9 +595,6 @@ delete from public.item_bonuses where id <> all (array['Sharpened rounds', 'Long
 -- Gem kinds: the stats each gem type can roll, and its family.
 delete from public.gem_kinds;
 insert into public.gem_kinds (gem_type, stat, family) values
-  ('arcane', 'arcaneDamage', 'elemental'),
-  ('arcane', 'critChance', 'elemental'),
-  ('arcane', 'critDamage', 'elemental'),
   ('fire', 'fireDamage', 'elemental'),
   ('fire', 'firePen', 'elemental'),
   ('cold', 'coldDamage', 'elemental'),

@@ -74,10 +74,22 @@ export function previewMods(h) {
   return out;
 }
 
+/* The preview's conversion at level L. A hero that already mixes types (the Mage's fusion bolt: a third each of fire, cold and
+   lightning) keeps its mix and leans that share toward the form's element: at 50%, half the bolt is the form's element plus
+   its third of the rest. A hero of one type just converts that share. */
+export function previewConvert(def, spec, L) {
+  const mix = (def.core && def.core.convert) || null, add = {}, c = {};
+  let s = 0; for (const t in spec) { add[t] = at(spec[t], L); s += add[t]; }
+  if (!mix) return add;
+  for (const t in mix) c[t] = mix[t] * (1 - s);
+  for (const t in add) if (t !== def.damageType) c[t] = (c[t] || 0) + add[t];
+  return c;
+}
+
 /* After the hero's stats are computed: the def's growing parts, the slower base attack, and the echo's stats. */
 export function syncPreview(h, mods) {
   const sp = h.preview.spec, L = h.level;
-  if (sp.convert) { const c = {}; for (const t in sp.convert) c[t] = at(sp.convert[t], L); h.def = { ...h.def, convert: c }; }
+  if (sp.convert) h.def = { ...h.def, convert: previewConvert(h.def, sp.convert, L) };
   if (sp.bloodPrice) h.def = { ...h.def, bloodPrice: at(sp.bloodPrice, L) };
   const e = h.echo;
   if (!e) return;

@@ -211,6 +211,16 @@ if (scenes.includes('hud')) await scene('hud', go('play', { stage: 12 }).replace
 })()`, 120);
 /* Combat feel (Dec 9): a summoned boss arrives (the match holds still a moment), its big life bar, hits that spray away
    from the hero and push the enemy back. */
+/* The Mage's fusion bolt (Dec 9): only the Mage, zoomed in on it, at a wave; counts the damage by type. */
+if (scenes.includes('fusion')) await scene('fusion', go('play', { stage: 12 }).replace("lineup: ['warrior']", "lineup: ['mage']"), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt } = await import('./js/game/camera.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  const c = w.path[5]; let ok = false; for (let r = 1; r <= 3 && !ok; r++) for (let a = -r; a <= r && !ok; a++) for (const b of [-r, r]) if (!ok && apply(w, { type: 'place', hero: 'mage', cx: c[0] + a, cy: c[1] + b }).ok) ok = true;
+  const h = w.heroes[0]; const [sx, sy] = toScreen(d.view.cam, h.x - 40, h.y); zoomAt(d.view.cam, sx, sy, 2); d.view.cam.touched = true;
+  const types = {}; w.ev.on('damage', x => { if (x.hero === h || x.source === h) types[x.type] = Math.round((types[x.type] || 0) + x.amount); });
+  apply(w, { type: 'wave' });
+  setTimeout(() => console.log('CHECK mage ' + (h.def.form || h.def.id) + ' tags ' + h.def.tags.join(',') + ' damage by type ' + JSON.stringify(types)), 2800);
+})()`, 90);
 if (scenes.includes('boss')) await scene('boss', go('play', { stage: 12 }).replace("lineup: ['warrior']", "lineup: ['warrior', 'ranger', 'mage']"), `(async () => {
   ${MATCH}
   const d = _debug(); apply(w, { type: 'wave' });

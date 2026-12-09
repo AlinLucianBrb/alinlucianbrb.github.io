@@ -11,15 +11,14 @@ export const TYPE_HIT = {
   toxic:     { kind: 'bubble', c: '#8fdc4a', n: 1, count: 2, vx: [-15, 15], vz: [25, 50], drag: 1, life: [5, 7] },
   lightning: { kind: 'spark',  c: '#c9a8ff', count: 2, vx: [-90, 90], vz: [-40, 80], drag: 6, life: [2, 3] },
   holy:      { kind: 'glint',  c: '#ffe08a', a: 2, count: 2, vx: [-20, 20], vz: [40, 80], drag: 2, life: [3, 5] },
-  shadow:    { kind: 'puff',   c: '#6a3fa0', n: 2, count: 2, vx: [-15, 15], vz: [20, 45], drag: 1, life: [4, 6] },
-  arcane:    { kind: 'glint',  c: '#d58cff', a: 1, count: 3, vx: [-50, 50], vz: [20, 70], drag: 3, life: [3, 4] }
+  shadow:    { kind: 'puff',   c: '#6a3fa0', n: 2, count: 2, vx: [-15, 15], vz: [20, 45], drag: 1, life: [4, 6] }
 };
 
 /* The Spirit death in the colour of the blow that killed: the silhouette's tint and its ring. */
 export const SPIRIT = {
   physical: { body: '#ffe7a0', ring: '#ffc94a' }, fire: { body: '#ffc48a', ring: '#ff8a3d' }, cold: { body: '#d2eeff', ring: '#8fd3ff' },
   toxic: { body: '#d2f2a0', ring: '#8fdc4a' }, lightning: { body: '#e6d6ff', ring: '#b48cff' }, holy: { body: '#fff2c0', ring: '#ffe08a' },
-  shadow: { body: '#c8a8e8', ring: '#8a5cc8' }, arcane: { body: '#f2c4ff', ring: '#d58cff' }
+  shadow: { body: '#c8a8e8', ring: '#8a5cc8' }
 };
 
 /* Ailments on an enemy's body: rate pieces a second while it lasts (fewer when sped up or busy). Freeze (an icy tint) and
@@ -48,8 +47,10 @@ export const MOMENT = {
   tectonic: '#9a7a50', trap: '#d8d8d0', land: '#bfae8c', heroStun: '#ffe08a'
 };
 
-/* Projectile trails: the colour of the shot's damage type (a fading line of pixels behind it). */
-export const TRAIL = { physical: '#d8d0c0', fire: '#ff9a3c', cold: '#a8dcff', toxic: '#8fdc4a', lightning: '#c9a8ff', holy: '#ffe08a', shadow: '#8a5cc8', arcane: '#d58cff' };
+/* Projectile trails: the colour of the shot's damage type (a fading line of pixels behind it). The Mage's fusion bolt
+   (look 'fusion') leaves fire, cold and lightning pixels in turn. */
+export const TRAIL = { physical: '#d8d0c0', fire: '#ff9a3c', cold: '#a8dcff', toxic: '#8fdc4a', lightning: '#c9a8ff', holy: '#ffe08a', shadow: '#8a5cc8',
+  fusion: ['#ff9a3c', '#a8dcff', '#ffe45c'] };
 /* A hit armour or a resistance mostly stopped (half or more): a dull grey clink instead of the type's spray. */
 export const BLOCKED = { share: 0.5, c: '#b8bcc4' };
 /* Summoned bosses' abilities and other enemy moments: a split, the enrage glow, a ward (in the colour of the type it now

@@ -24,6 +24,7 @@ function boltSprite(p) {
   if (p.look === 'flask') return p.as === 'toxic' ? 'proj_flask_toxic' : 'proj_flask_fire';
   if (p.look === 'seed') return 'proj_seed';
   if (p.look === 'dart') return 'proj_dart';
+  if (p.look === 'fusion') return 'proj_fusion';   /* the Mage's fusion bolt: drawn as three (PROJ_DRAW.bolt) */
   const type = p.as || (d && d.damageType);
   if (type === 'holy') return 'proj_holy';
   if (type === 'shadow') return 'proj_shadow';
@@ -62,7 +63,7 @@ function drawFx(ctx, name, f, x, y, k, a = 0) {
 const SHOT = { proj_bolt_arcane: 'proj_shard', proj_holy: 'proj_lightbolt', proj_shadow: 'proj_skullflame', proj_seed: 'proj_leaf' };
 const ORB = { proj_bolt_arcane: 'proj_orb_arcane', proj_holy: 'proj_orb_holy', proj_shadow: 'proj_orb_shadow', proj_seed: 'proj_orb_nature' };
 /* Which impact plays where a bolt lands. */
-const IMPACT = { proj_bolt_arcane: 'fx_impact_arcane', proj_holy: 'fx_impact_holy', proj_shadow: 'fx_impact_shadow', proj_seed: 'fx_impact_nature', proj_spark: 'fx_impact_lightning' };
+const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_bolt_arcane: 'fx_impact_arcane', proj_holy: 'fx_impact_holy', proj_shadow: 'fx_impact_shadow', proj_seed: 'fx_impact_nature', proj_spark: 'fx_impact_lightning' };
 export const impactOf = p => IMPACT[boltSprite(p)] || 'fx_impact_physical';
 /* Bolts that landed since the last frame (gone from the world while their target was still there to be hit): their impact
    plays on the target. v.bolts: the bolts in flight last frame. */
@@ -75,9 +76,24 @@ export function boltImpacts(g, v) {
   }
   v.bolts = now;
 }
+/* The Mage's fusion bolt: a small fireball, ice shard and spark twisting round each other along the line it flies (a third
+   of a turn apart, a full turn every 0.3 s), the one in front drawn last. */
+const FUSION = ['proj_fireball', 'proj_ice_shard', 'proj_spark'];
+function drawFusion(ctx, p, big) {
+  const ang = Math.atan2(p.dy, p.dx), ph = performance.now() / 300 * Math.PI * 2, r = 5 * big;
+  const parts = FUSION.map((name, k) => { const a = ph + k * Math.PI * 2 / 3; return { name, side: Math.sin(a) * r, depth: Math.cos(a) }; });
+  parts.sort((a, b) => a.depth - b.depth);
+  let drawn = 0;
+  for (const q of parts) {
+    const ox = -p.dy * q.side, oy = p.dx * q.side;
+    if (drawSprite(ctx, q.name, p.x + ox - p.dx * 4, p.y + oy - p.dy * 4, (14 + 3 * q.depth) * big, ang)) drawn++;
+  }
+  return drawn > 0;
+}
 const PROJ_DRAW = {
   bolt(ctx, p) {
     const sp = boltSprite(p), big = p.size > 5 ? 1.35 : 1, ang = Math.atan2(p.dy, p.dx);
+    if (sp === 'proj_fusion' && drawFusion(ctx, p, big)) return;
     const shot = SHOT[sp], S = shot && FX[shot];
     if (S && drawFx(ctx, shot, ((performance.now() / 83) | 0) % S.n, p.x, p.y, S.k * big, ang)) return;   /* animated, 12 fps */
     if (ORB[sp] && drawFx(ctx, ORB[sp], ((performance.now() / 83) | 0) % 8, p.x, p.y, 0.7 * big, ang)) return;
@@ -805,7 +821,7 @@ export function draw(ctx, g, v) {
   }
   for (const p of g.projs) {
     const pv = projView(p);
-    if (v.trails && !p.echo) { const o = p.owner, type = p.damageType || (o && o.def && o.def.damageType) || 'physical'; trail(p, pv ? pv.x : p.x, pv ? pv.y : p.y, pv ? pv.lift : 0, type, frameDt, v.speed || 1); }   /* juice.js */
+    if (v.trails && !p.echo) { const o = p.owner, type = p.look === 'fusion' ? 'fusion' : p.damageType || (o && o.def && o.def.damageType) || 'physical'; trail(p, pv ? pv.x : p.x, pv ? pv.y : p.y, pv ? pv.lift : 0, type, frameDt, v.speed || 1); }   /* juice.js */
     if (!pv) { at(ctx, p.x, p.y, () => PROJ_DRAW[p.type](ctx, p)); continue; }
     at(ctx, pv.x, pv.y, () => { ctx.translate(pv.x - p.x, pv.y - p.y - pv.lift * unsquash()); PROJ_DRAW[p.type](ctx, p); });   /* lifted off the ground */
   }

@@ -21,3 +21,7 @@ update public.profiles p
    set equipment = (select coalesce(jsonb_object_agg(e.key, case when jsonb_typeof(e.value) = 'string' then jsonb_build_object('trinket', e.value) else e.value end), '{}')
                       from jsonb_each(p.equipment) e)
  where exists (select 1 from jsonb_each(p.equipment) e where jsonb_typeof(e.value) = 'string');
+
+-- No arcane damage since Dec 9 (the Mage's fusion bolt is fire, cold and lightning): arcane gems (Amethyst) become Rubies
+-- of the same rarity and item level, rolling added fire damage.
+update public.player_gems set gem_type = 'fire', stat = 'fireDamage' where gem_type = 'arcane';

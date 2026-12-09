@@ -45,7 +45,7 @@ export const threat = (wave, stage = 1) => Math.max(0, wave - 1) * (1 + THREAT_P
    held for at most `hold` seconds, less its resistance: the type's own (cc) plus perThreat per point of threat, up to max. */
 export const CC = { interval: 5, hold: 2.5, perThreat: 0.004, max: 0.9 };
 export const ccResFor = (def, wave, stage) => Math.min(CC.max, (def.cc || 0) + CC.perThreat * threat(wave, stage));
-const DEF_TYPES = ['arcane', 'fire', 'cold', 'lightning', 'toxic', 'holy', 'shadow'];
+const DEF_TYPES = ['fire', 'cold', 'lightning', 'toxic', 'holy', 'shadow'];
 /* An enemy's defenses on a wave: { armor, res: { type: value } }, all the same share. Capped by RES_CAP (99%) when used. */
 export function defensesFor(def, wave, stage, cap = CAMPAIGN_CAP) {
   const t = threat(wave, stage), r = Math.min(cap, (def.def || 0) * t), res = {};

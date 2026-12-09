@@ -43,11 +43,11 @@ test('ultimates and explosions shake a little, less when sped up; the pieces are
 });
 
 import { onHit, watch, onLevelUp, onEvolve, onCoin, onEscape } from '../js/game/juice.js';
-import { TYPE_HIT, SPIRIT, AIL_LOOK } from '../js/game/juice-looks.js';
+import { TYPE_HIT, SPIRIT, AIL_LOOK, TRAIL } from '../js/game/juice-looks.js';
 import { AILMENTS } from '../js/content/combat.js';
 
 test('every damage type has a hit spray and a Spirit colour; every ailment heroes cause has a look or a drawing', () => {
-  for (const t of ['physical', 'fire', 'cold', 'toxic', 'lightning', 'holy', 'shadow', 'arcane']) { assert.ok(TYPE_HIT[t], t); assert.ok(SPIRIT[t], t); }
+  for (const t of ['physical', 'fire', 'cold', 'toxic', 'lightning', 'holy', 'shadow']) { assert.ok(TYPE_HIT[t], t); assert.ok(SPIRIT[t], t); }
   for (const id in AILMENTS) assert.ok(AIL_LOOK[id] || ['freeze', 'root'].includes(id), id);
 });
 
@@ -192,4 +192,9 @@ test('the boss bar follows the boss with the most life, and turns amber at half 
   assert.equal(bossOf([a, b, c]), b); assert.equal(bossOf([c]), null); assert.equal(bossOf([{ ...b, dead: true }]), null);
   assert.deepEqual([1, 0.5, 0.3, 0.25, 0.1].map(bossTone), ['ok', 'amber', 'amber', 'red', 'red']);
   assert.equal(bossTitle(b, false), 'Splitter'); assert.equal(bossTitle(a, true), 'Final boss'); assert.equal(bossTitle(a, false), 'Boss');
+});
+
+test("the Mage's fusion bolt leaves fire, cold and lightning pixels in turn", () => {
+  assert.deepEqual(TRAIL.fusion, [TRAIL.fire, TRAIL.cold, '#ffe45c']);
+  assert.ok(!('arcane' in TRAIL), 'no arcane since Dec 9');
 });

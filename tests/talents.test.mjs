@@ -104,7 +104,9 @@ test('talents become modifiers that only hit the intended heroes', () => {
   assert.ok(heroStats(hunter, elem).damage > heroStats(ranger, elem).damage, 'Toxic reaches the Hunter');
   const fire = talentMods([cluster('fire').a[0].id]), mage = HEROES.find(h => h.id === 'mage'), firemage = evolvedDef(mage, mage.evolutions[0].choices.find(c => c.id === 'firemage'));
   assert.ok(heroStats(firemage, fire).damage > heroStats(firemage, []).damage, 'fire damage for a fire hero (Fire Mage)');
-  assert.equal(heroStats(mage, fire).damage, heroStats(mage, []).damage, 'not for the arcane Mage');
+  assert.ok(heroStats(mage, fire).damage > heroStats(mage, []).damage, 'and for the Mage: its fusion bolt is part fire');
+  const cold = coldmage => heroStats(coldmage, fire).damage === heroStats(coldmage, []).damage;
+  assert.ok(cold(evolvedDef(mage, mage.evolutions[0].choices.find(c => c.id === 'coldmage'))), 'not for the Cold Mage');
   assert.equal(heroStats(ranger, fire).damage, heroStats(ranger, []).damage, 'nothing for the others');
   assert.equal(fmtMod(cluster('physical').start.mods[0]), '+3% physical damage');
   assert.equal(fmtMod(cluster('melee').start.mods[0]), '+3% melee damage');

@@ -61,3 +61,11 @@ test('offers follow the heroes on the map, not the whole lineup; an evolved hero
   assert.ok(fits('Prospector'), 'economy relics always');
 });
 
+
+test("the Mage: with no path, fire, cold and lightning relics; with a path, only its element's", () => {
+  const fits = (name, paths = {}) => relicFits(relicDef(name), { lineup: ['mage'], paths });
+  for (const name of ['Spreading flames', 'Permafrost', 'Thunderhead', 'Conductor']) assert.ok(fits(name), name + ' with no path');
+  const only = { firemage: ['Spreading flames'], coldmage: ['Permafrost'], lightningmage: ['Thunderhead'] };
+  for (const form in only) for (const name of ['Spreading flames', 'Permafrost', 'Thunderhead', 'Conductor'])
+    assert.equal(fits(name, { mage: form }), only[form].includes(name), form + ': ' + name);
+});

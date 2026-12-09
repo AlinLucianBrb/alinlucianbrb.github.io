@@ -106,22 +106,25 @@ export const HEROES = [
     ] }],
     desc: 'Hunter (projectile): fast arrows at the enemy closest to your gate. Evolves into a Ranger, Boomerang or Poacher.',
     short: 'Long range and fast. Shoots arrows at the enemy closest to your gate.' },
-  { id: 'mage', name: 'Mage', archetype: 'spell', attribute: 'intellect', kind: 'bolt', damageType: 'arcane', color: '#c39bf2', shape: [4, -Math.PI / 2], tags: ['spell', 'projectile', 'arcane'],
+  /* The fusion bolt (Dec 9): a third fire, a third cold, a third lightning (convert), so each element's ailment can come
+     from it. Its forms keep one element: they drop the conversion and the other two tags (convert: null). */
+  { id: 'mage', name: 'Mage', archetype: 'spell', attribute: 'intellect', kind: 'bolt', damageType: 'fire', convert: { cold: 1 / 3, lightning: 1 / 3 }, projLook: 'fusion',
+    color: '#c39bf2', shape: [4, -Math.PI / 2], tags: ['spell', 'projectile', 'fire', 'cold', 'lightning'],
     rate: 'castSpeed', stats: withEnergy({ damage: 26, range: 110, cooldown: 1, castSpeed: 1, targets: 1 }, { strength: 2, dexterity: 4, intellect: 10 }), ultimate: 'empowered',
     /* The Mage picks an element. The slow is the Frost Mage's old chill effect, kept for exactly this. */
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
-      { id: 'firemage', name: 'Fire Mage', color: '#ff7a45', damageType: 'fire', ultimate: 'inferno', tags: ['fire'],
+      { id: 'firemage', name: 'Fire Mage', color: '#ff7a45', damageType: 'fire', convert: null, projLook: null, ultimate: 'inferno', tags: ['fire'],
         mods: [...evolved, always('burnChance')], burst: { hook: 'firemage_attack', radius: 35, scale: 0.35 },
         short: 'Fire bolts that explode around the target and set enemies on fire.' },
-      { id: 'coldmage', name: 'Cold Mage', color: '#72c8f0', damageType: 'cold', ultimate: 'blizzard', tags: ['cold'],
+      { id: 'coldmage', name: 'Cold Mage', color: '#72c8f0', damageType: 'cold', convert: null, projLook: null, ultimate: 'blizzard', tags: ['cold'],
         applies: { chill: 'chillTime' }, stats: { chillTime: 1.5 }, mods: evolved, burst: { hook: 'coldmage_chill', radius: 35 },
         short: 'Cold bolts that slow the target and the enemies around it to half speed.' },
-      { id: 'lightningmage', name: 'Lightning Mage', color: '#d6a2ff', damageType: 'lightning', ultimate: 'storm', tags: ['lightning'],
+      { id: 'lightningmage', name: 'Lightning Mage', color: '#d6a2ff', damageType: 'lightning', convert: null, projLook: null, ultimate: 'storm', tags: ['lightning'],
         mods: [...evolved, always('shockChance')], burst: { hook: 'lightningmage_attack', jumps: 1, reach: 70, scale: 0.5 },
         short: 'Lightning bolts that jump to a second enemy and shock enemies, lowering their defenses.' }
     ] }],
-    desc: 'Mage (spell): fires a magic bolt at the enemy closest to your gate. Evolves into a Fire, Cold or Lightning Mage.',
-    short: 'Fires a magic bolt at the enemy closest to your gate.' },
+    desc: 'Mage (spell): fires a fusion bolt (fire, cold and lightning in equal parts) at the enemy closest to your gate. Evolves into a Fire, Cold or Lightning Mage.',
+    short: 'Fires a fusion bolt, part fire, part cold, part lightning, at the enemy closest to your gate.' },
   /* The Rogue: two quick strikes and a higher crit chance; its ultimate marks every enemy, making them easier to crit.
      Its evolutions went for the toughest enemy in range until Dec 3; now, like everyone, the one furthest along the path. */
   { id: 'rogue', name: 'Rogue', archetype: 'melee', attribute: 'dexterity', kind: 'doubleswing', damageType: 'physical', color: '#4fb3a9', shape: [3, -Math.PI / 2],
@@ -258,13 +261,16 @@ export function evolvedDef(base, choice) {
   for (const k of TRAITS) if (choice[k] !== undefined) traits[k] = choice[k];
   const stats = { ...base.stats, ...(choice.stats || {}) }, from = base.attribute, to = choice.attribute || from;
   if (to !== from && from in stats && to in stats) { const a = stats[from]; stats[from] = stats[to]; stats[to] = a; }
-  /* A form keeps its base hero's delivery and source tags, but a new damage type replaces the old one's tag (Fire Mage: no arcane). */
-  const dropped = choice.damageType && choice.damageType !== base.damageType && !(choice.tags || []).includes(base.damageType) ? base.damageType : null;
+  /* A form keeps its base hero's delivery and source tags, but a new damage type replaces the old one's tag; a form that drops
+     the conversion (convert: null) drops those types' tags too (the Cold Mage: no fire or lightning). */
+  const own = choice.tags || [], dropped = new Set();
+  if (choice.damageType && choice.damageType !== base.damageType && !own.includes(base.damageType)) dropped.add(base.damageType);
+  if (choice.convert === null) for (const t in base.convert || {}) if (!own.includes(t) && t !== choice.damageType) dropped.add(t);
   return {
     ...base, ...traits, form: choice.id, name: choice.name, color: choice.color || base.color, kind: choice.kind || base.kind,
     damageType: choice.damageType || base.damageType, ultimate: choice.ultimate || base.ultimate, attribute: to,
     applies: choice.applies || base.applies, short: choice.short || base.short,
-    stats, tags: [...new Set([...base.tags.filter(t => t !== dropped), ...(choice.tags || [])])]
+    stats, tags: [...new Set([...base.tags.filter(t => !dropped.has(t)), ...own])]
   };
 }
 

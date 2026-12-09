@@ -93,7 +93,7 @@ test('what follows a hit: splash, Chain reaction, Thunderhead, recast; and an ex
   { const { w, h, at } = setup('splash', 0.15), e = at(), o = at(40), far = at(200); const d = hit(w, h, e); assert.ok(near(dealt(o), d * 0.15)); assert.equal(dealt(far), 0); }
   { const s = setup('chainCrit', 1, 0); s.w.mods.push({ stat: 'critChance', type: 'flat', value: 1, scope: ['all'] }, { stat: 'critDamage', type: 'flat', value: -0.5, scope: ['all'] }, { stat: 'critDamage', type: 'flat', value: 0.5, scope: ['all'] }); recalc(s.w); const e = s.at(), o = s.at(60), p = s.at(100); const d = hit(s.w, s.h, e); assert.ok(near(dealt(o), d / 2, 1e-6)); assert.equal(dealt(p), 0, 'one more, not a chain without end'); }
   { const s = setup('chainCrit', 1, 0.99), e = s.at(), o = s.at(60); hit(s.w, s.h, e); assert.equal(dealt(o), 0, 'not a crit'); }
-  { const s = setup('thunder', 1, 0.5), e = s.at(); const plain = hit(s.w, s.h, e); applyEffect(e, 'shock', { t: 5, mag: 0, resDown: 0 }); assert.ok(near(hit(s.w, s.h, e), 2 * plain)); }
+  { const s = setup('thunder', 1, 0.5), e = s.at(); const plain = hit(s.w, s.h, e); applyEffect(e, 'shock', { t: 5, mag: 0, resDown: 0 }); assert.ok(near(hit(s.w, s.h, e), 2 * 1.25 * plain)); }   /* Thunderhead's double, and shock's +25% to every type */
   { const s = setup('recast', 1, 0.5, 'mage'), e = s.at(), p = setup(null, 0, 0.5, 'mage'); assert.ok(near(hit(s.w, s.h, e), 2 * hit(p.w, p.h, p.at()))); }
   { const s = setup('splash', 1), e = s.at(20, 0, 5), o = s.at(30); s.w.attack(s.h, e); assert.ok(e.dead && dealt(o) > 0, 'also when the hit kills'); }
 });
