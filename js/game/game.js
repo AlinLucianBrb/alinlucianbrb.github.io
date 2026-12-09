@@ -8,6 +8,7 @@ import { exportLog, resume } from '../engine/replay.js';
 import { replayFile } from './replay-file.js';
 import { heroStats } from '../engine/stats.js';
 import * as juice from './juice.js';
+import * as pfx from './pixelfx.js';
 import { mitigate } from '../engine/combat.js';
 import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
@@ -79,12 +80,12 @@ function newRun(resumeLog = null) {
   /* the end: a moment on the board first (a win's columns of light, a loss greys the board), then the result */
   w.ev.on('end', ({ won }) => {
     if (w.fx && !calm()) {   /* the result screen waits for it (CSS: #over.late) */
-      if (won) juice.onWin(w.heroes); else { const c = $('c'); if (c && c.classList) c.classList.add('fallen'); }
+      if (won) { juice.onWin(w.heroes); [[0.3, 0.35], [0.7, 0.3], [0.5, 0.2]].forEach(([fx, fy], i) => setTimeout(() => pfx.playMenuAt('victory', fx, fy), i * 350)); } else { const c = $('c'); if (c && c.classList) c.classList.add('fallen'); }
       const o = $('over'); if (o && o.classList) o.classList.add('late');
     }
     finish(current, won);
   });
-  w.ev.on('crit', ({ enemy }) => { if (w.fx && !calm()) { addImpact(v.vfx, 'fx_crit', enemy, 0.75, 0.45); } });   /* a burst of hot streaks on critical hits */
+  w.ev.on('crit', ({ enemy }) => { if (w.fx && !calm() && !pfx.playOn('crit', enemy.x, enemy.y, bodyOf(enemy).lift, enemy)) addImpact(v.vfx, 'fx_crit', enemy, 0.75, 0.45); });   /* a burst of hot streaks on critical hits */
   w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) { addImpact(v.vfx, 'fx_impact_physical', enemy, 0.9, 0.35); const b = bodyOf(enemy); juice.onKill(enemy, b.lift, b.h, b.face, v.speed); if (!enemy.def.minion && !enemy.def.summoned) juice.onCoin(enemy, b.lift); }   /* minions pay nothing; a summoned boss has its prize */ });
   w.ev.on('explode', ({ zone }) => { if (w.fx) { addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates ring out and shake */
@@ -102,9 +103,12 @@ function newRun(resumeLog = null) {
     $('waveBanner').style.setProperty?.('--bnc', c);
     setTimeout(() => { const bar = $('fxBar'); const chip = bar && bar.children && [...bar.children].find(x => x.firstChild && x.firstChild.textContent === (m || e).name); if (chip) { uiPulse(chip, 'made'); uiBurst(chip, c, { n: 10, a: 2 }); } }, 60);
   });
-  w.ev.on('prize', ({ enemy, gold }) => { if (w.fx && !calm() && gold > 0) { juice.onPrize(enemy, bodyOf(enemy).lift, v.speed); banner('Boss prize +' + gold + ' gold', 'start'); } });
-  w.ev.on('levelUp', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) juice.onLevelUp(hero, v.speed); });
-  w.ev.on('evolve', ({ hero }) => { if (!calm() && !hero.echoOf) juice.onEvolve(hero, hero.def.color || '#ffd84a', v.speed); });
+  w.ev.on('prize', ({ enemy, gold }) => { if (w.fx && !calm() && gold > 0) { pfx.playOn('prize', enemy.x, enemy.y); juice.onPrize(enemy, bodyOf(enemy).lift, v.speed); banner('Boss prize +' + gold + ' gold', 'start'); } });
+  w.ev.on('levelUp', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { juice.onLevelUp(hero, v.speed); pfx.playOn('levelUp', hero.x, hero.y); } });
+  /* Pixel effects (pixelfx.js) on ailments: burning, a zap, ice closing in, an acid splash; and a snowflake burst on cold hits */
+  w.ev.on('ailment', ({ enemy, id }) => { if (w.fx && pfx.USES[id] && !enemy.dead) pfx.playOn(id, enemy.x, enemy.y, bodyOf(enemy).lift, enemy); });
+  w.ev.on('damage', ({ enemy, type, kind }) => { if (w.fx && type === 'cold' && kind !== 'ailment' && !enemy.dead) pfx.playOn('chill', enemy.x, enemy.y, bodyOf(enemy).lift, enemy); });
+  w.ev.on('evolve', ({ hero }) => { if (!calm() && !hero.echoOf) { juice.onEvolve(hero, hero.def.color || '#ffd84a', v.speed); pfx.playOn('evolve', hero.x, hero.y); } });
   w.ev.on('escape', () => { if (w.fx && !calm()) { juice.onEscape(); bump('lives', 'hurt'); } });
   w.ev.on('waveClear', ({ wave }) => { if (w.fx) banner('Wave ' + wave + ' cleared'); });
   w.ev.on('waveStart', ({ wave }) => {
@@ -123,8 +127,8 @@ function newRun(resumeLog = null) {
   w.ev.on('sanctuary', ({ enemy }) => { if (fxOn()) { const s = w.path[0]; juice.onSanctuary(enemy.x, enemy.y, (s[0] + 0.5) * T, (s[1] + 0.5) * T, v.speed); } });
   w.ev.on('heresy', ({ paid }) => { if (fxOn()) juice.onHeresy(w.heroes, paid, v.speed); });
   w.ev.on('tectonic', ({ hero }) => { if (fxOn()) juice.onTectonic(hero, hero.s.range || 90, v.speed); });
-  w.ev.on('groundSlam', ({ hero, r }) => { if (fxOn()) setTimeout(() => juice.onTectonic(hero, r, v.speed), SLAM_LANDS * 1000 / (v.speed || 1)); });   /* Empower: the Warrior's slam, when his blade comes down */
-  w.ev.on('orbBurst', ({ x, y, r }) => { if (w.fx) { addAnim(v.vfx, 'fx_explosion', x, y, r * 2, 0.45, 5); if (!calm()) juice.onOrb(x, y, r, v.speed); } });   /* Empower: the Mage's orb */
+  w.ev.on('groundSlam', ({ hero, r }) => { if (fxOn()) setTimeout(() => { juice.onTectonic(hero, r, v.speed); pfx.playOn('slam', hero.x, hero.y); }, SLAM_LANDS * 1000 / (v.speed || 1)); });   /* Empower: the Warrior's slam, when his blade comes down */
+  w.ev.on('orbBurst', ({ x, y, r }) => { if (w.fx && !pfx.playOn('orb', x, y)) { addAnim(v.vfx, 'fx_explosion', x, y, r * 2, 0.45, 5); if (!calm()) juice.onOrb(x, y, r, v.speed); } });   /* Empower: the Mage's orb, a pixel burst (pixelfx.js; rings and an explosion before it) */
   w.ev.on('trap', ({ zone }) => { if (fxOn()) juice.onTrap(zone.x, zone.y, v.speed); });
   /* summoned bosses' abilities, relics and the wave's pay */
   const mine = () => (coopInfo ? coopInfo.me : 0);
@@ -136,6 +140,15 @@ function newRun(resumeLog = null) {
   w.ev.on('killGold', ({ player, gold }) => { if (player === mine()) v.killGold = (v.killGold || 0) + gold; });
   w.ev.on('wavePay', ({ player, gold }) => { if (w.fx && player === mine() && gold > 0) goldPop(gold); });
   w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) juice.onUltimate(hero, hero.def.color || '#ffd84a', v.speed); });
+  /* the map's life (pixelfx.js): a portal where the enemies come in, torches either side of where they head, the zone's weather */
+  pfx.clearBoard();
+  if (w.path && w.path.length) {
+    const a = w.path[0], b = w.path[w.path.length - 1];
+    pfx.keepOn('portal', (a[0] + 0.5) * T, (a[1] + 0.5) * T);
+    for (const s of [-0.42, 0.42]) pfx.keepOn('torch', (b[0] + 0.5 + s) * T, (b[1] + 0.5) * T);
+  }
+  pfx.setWeather(stageDef(stageN).zone, w.mapEffect);
+  w.ev.on('effect', () => pfx.setWeather(stageDef(stageN).zone, w.mapEffect));
   w.ev.on('moonfall', ({ zone }) => { if (w.fx) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });
   { const c = $('c'), o = $('over'); if (c && c.classList) c.classList.remove('fallen'); if (o && o.classList) o.classList.remove('late'); }
   pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); resetBossBar(); v.bossHold = 0; if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; v.vfx.anims.length = 0; juice.clear(); v.swings.clear(); v.needFit = true;
@@ -333,7 +346,7 @@ function render(dt, real = 0) {
   updatePending();
   if (v.selected && !w.heroes.includes(v.selected)) { v.selected = v.moving = null; ui.renderInspector(w, v); }
   v.placing = canPlace(v.sel);
-  tickBeams(v.vfx, dt); tickSlashes(v.vfx, dt); tickAnims(v.vfx, dt); if (w.fx) boltImpacts(w, v);
+  tickBeams(v.vfx, dt); tickSlashes(v.vfx, dt); tickAnims(v.vfx, dt); pfx.tickBoard(dt); if (w.fx) boltImpacts(w, v);
   juice.tick(dt, real); v.frameDt = dt;
   v.trails = !!w.fx && !calm();
   juice.setCursed(!calm() && w.curse && w.curse.wave === w.wave);   /* a cursed wave's enemies glow violet */

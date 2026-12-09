@@ -1,0 +1,201 @@
+/* Pixel effects (Dec 9): code-drawn pixel art effects from pixelfx, Patch's "Pixel effects" block (patch/pixel-effects,
+   MIT; js/vendor/pixelfx, copied by tools/vendor-pixelfx.mjs with only the effects imported below).
+
+   USES is every place the game plays one, as the block's own controls set in code:
+     effect     the effect's id in pixelfx (kind/name)
+     palette    'own' (its own colours) or one of the 27 ramps in PAL, chosen from the game's colours (fire for burn, ice for
+                chill, electric for shock, gold for rewards...)
+     speed      how fast it plays (1 = as made); the game's speed (x1/x2/x3) comes on top for the ones on the board
+     size       small / medium / large: world px per art px on the board (SIZE), or screen px per art px in the menus
+     mirror     plays it facing the other way
+     character  always off: the block's stand-in character is never drawn, the game's own heroes and enemies stand in
+     seed       the same seed always plays the same way
+     backdrop   none: effects are see-through over the board and the menus
+   and the game's own: where it lies ('under' the units, 'over' them, or 'screen' over the whole view), lift (px above the
+   feet, an enemy's body middle when 'body'), and life (s: how long a looping effect plays before it fades).
+
+   Effects play on the board (board), over the menus (the #pfx canvas, menu) and as the zone's weather (weather). Each
+   live effect draws into its own small frame, made into an image every frame on the CPU; at most MAX play at once
+   (the oldest goes), and none with "Fewer effects". */
+import { createFrame, clearFrame, createFx, composite, PAL } from '../vendor/pixelfx/core/index.js';
+import { calm } from '../core/prefs.js';
+import * as groundSlam from '../vendor/pixelfx/fx/impacts/ground-slam.js';
+import * as plasmaExplosion from '../vendor/pixelfx/fx/explosions/plasma-explosion.js';
+import * as critHit from '../vendor/pixelfx/fx/impacts/crit-hit.js';
+import * as burning from '../vendor/pixelfx/fx/status/burning.js';
+import * as zapHit from '../vendor/pixelfx/fx/lightning/zap-hit.js';
+import * as freeze from '../vendor/pixelfx/fx/ice/freeze.js';
+import * as acidSplash from '../vendor/pixelfx/fx/nature/acid-splash.js';
+import * as snowflakeBurst from '../vendor/pixelfx/fx/ice/snowflake-burst.js';
+import * as collectBurst from '../vendor/pixelfx/fx/pickups/collect-burst.js';
+import * as holyPillar from '../vendor/pixelfx/fx/holy/holy-pillar.js';
+import * as coinDrop from '../vendor/pixelfx/fx/spawn/coin-drop.js';
+import * as portal from '../vendor/pixelfx/fx/arcane/portal.js';
+import * as torch from '../vendor/pixelfx/fx/fire/torch.js';
+import * as fireflies from '../vendor/pixelfx/fx/weather/fireflies.js';
+import * as fog from '../vendor/pixelfx/fx/weather/fog.js';
+import * as godRays from '../vendor/pixelfx/fx/weather/god-rays.js';
+import * as snow from '../vendor/pixelfx/fx/weather/snow.js';
+import * as rain from '../vendor/pixelfx/fx/weather/rain.js';
+import * as confetti from '../vendor/pixelfx/fx/ui/confetti.js';
+import * as fireworkBurst from '../vendor/pixelfx/fx/explosions/firework-burst.js';
+
+export const MODS = {
+  'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
+  'status/burning': burning, 'lightning/zap-hit': zapHit, 'ice/freeze': freeze, 'nature/acid-splash': acidSplash,
+  'ice/snowflake-burst': snowflakeBurst, 'pickups/collect-burst': collectBurst, 'holy/holy-pillar': holyPillar,
+  'spawn/coin-drop': coinDrop, 'arcane/portal': portal, 'fire/torch': torch, 'weather/fireflies': fireflies,
+  'weather/fog': fog, 'weather/god-rays': godRays, 'weather/snow': snow, 'weather/rain': rain, 'ui/confetti': confetti,
+  'explosions/firework-burst': fireworkBurst
+};
+export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
+const C = { mirror: false, character: false, seed: 1, backdrop: 'none' };   /* the controls every use shares */
+export const USES = {
+  /* combat */
+  slam:     { ...C, effect: 'impacts/ground-slam', palette: 'dust', speed: 2.8, size: 'medium', layer: 'under' },   /* Empower: the Warrior's Ground slam */
+  orb:      { ...C, effect: 'explosions/plasma-explosion', palette: 'fire', speed: 1.4, size: 'medium', layer: 'over' },   /* Empower: the Fusion orb bursting */
+  crit:     { ...C, effect: 'impacts/crit-hit', palette: 'gold', speed: 1.5, size: 'small', layer: 'over', lift: 'body', every: 0.5 },
+  burn:     { ...C, effect: 'status/burning', palette: 'fire', speed: 1, size: 'medium', layer: 'over', life: 1.2, every: 3 },
+  shock:    { ...C, effect: 'lightning/zap-hit', palette: 'electric', speed: 1.2, size: 'small', layer: 'over', lift: 'body', every: 1 },
+  chill:    { ...C, effect: 'ice/snowflake-burst', palette: 'ice', speed: 3, size: 'small', layer: 'over', lift: 'body', every: 3 },
+  freeze:   { ...C, effect: 'ice/freeze', palette: 'ice', speed: 2, size: 'medium', layer: 'over', every: 2 },
+  poison:   { ...C, effect: 'nature/acid-splash', palette: 'poison', speed: 2, size: 'small', layer: 'under', every: 2 },
+  /* rewards on the board */
+  levelUp:  { ...C, effect: 'pickups/collect-burst', palette: 'gold', speed: 1, size: 'medium', layer: 'over', lift: 30 },
+  evolve:   { ...C, effect: 'holy/holy-pillar', palette: 'gold', speed: 1.4, size: 'medium', layer: 'over' },
+  prize:    { ...C, effect: 'spawn/coin-drop', palette: 'gold', speed: 1.2, size: 'medium', layer: 'over' },
+  /* the map's life: where the enemies come in, the torches at the gate they head for */
+  portal:   { ...C, effect: 'arcane/portal', palette: 'shadow', speed: 0.8, size: 'small', layer: 'under' },
+  torch:    { ...C, effect: 'fire/torch', palette: 'own', speed: 1, size: 'small', layer: 'over' },
+  /* menus */
+  claim:    { ...C, effect: 'ui/confetti', palette: 'gold', speed: 1.2, size: 'large' },   /* an achievement claimed */
+  victory:  { ...C, effect: 'explosions/firework-burst', palette: 'own', speed: 1.2, size: 'large' }
+};
+/* The zone's weather over the whole view, by zone (js/content/zones.js), and by map effect (it wins). alpha: how strong. */
+export const WEATHER = {
+  zone: {
+    1: { ...C, effect: 'weather/god-rays', palette: 'gold', speed: 1, alpha: 0.35 },   /* Green Meadow: sunbeams */
+    2: { ...C, effect: 'weather/fireflies', palette: 'leaf', speed: 1, alpha: 0.8 },   /* Deep Forest: fireflies */
+    3: { ...C, effect: 'weather/fog', palette: 'smoke', speed: 1, alpha: 0.35 },   /* Mire: low fog */
+    4: { ...C, effect: 'weather/god-rays', palette: 'ember', speed: 0.8, alpha: 0.3 },   /* Red Canyon: hot light */
+    5: { ...C, effect: 'weather/snow', palette: 'ember', speed: 0.7, alpha: 0.7 }   /* Ashlands: falling ash and embers */
+  },
+  map: { storm: { ...C, effect: 'weather/rain', palette: 'water', speed: 1, alpha: 0.5 } }
+};
+export const MAX = 24;
+
+/* One live effect: the block's instance, its frame and the canvas it is shown through. */
+function make(use, x, y, extra = {}) {
+  const mod = MODS[use.effect];
+  if (!mod) return null;
+  const [w, h] = mod.meta.size || [320, 180], [ox, oy] = mod.meta.origin || [w / 2, h / 2];
+  const fx = createFx(mod, { x: ox, y: oy, flip: !!use.mirror, seed: use.seed || 1, ...(use.palette !== 'own' && PAL[use.palette] ? { palette: PAL[use.palette] } : {}) });
+  const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : null;
+  let c2 = cv && cv.getContext && cv.getContext('2d'), img = c2 && c2.createImageData && c2.createImageData(w, h);
+  if (!img || !img.data) c2 = img = null;   /* no real canvas (the tests' stand-in): it plays, unseen */
+  return { use, fx, frame: createFrame(w, h), img, cv, c2, w, h, ox, oy, x, y, t: 0, ...extra };
+}
+/* Steps it and makes its picture; false once it has ended. */
+function step(p, dt) {
+  p.t += dt;
+  if (p.use.life && p.t >= p.use.life) p.fx.stop();
+  p.fx.update(dt * (p.use.speed || 1));
+  if (p.fx.done()) return false;
+  if (!p.c2) return true;
+  clearFrame(p.frame); p.fx.draw(p.frame, 'back'); p.fx.draw(p.frame, 'front');
+  composite(p.frame, p.img.data, null); p.c2.putImageData(p.img, 0, 0);
+  return true;
+}
+/* Adds p; when MAX play already, the oldest that does not stay (not the portal or the torches) goes. */
+function add(list, p) {
+  if (!p) return null;
+  if (list.length >= MAX) { const i = list.findIndex(q => !q.kept); if (i < 0) return null; list.splice(i, 1); }
+  list.push(p); return p;
+}
+
+/* ---- on the board ---- */
+export const board = [];
+/* Plays use (a USES key) at (x, y) on the board; body: the enemy's body middle above its feet (for lift 'body'). who:
+   the enemy or hero it plays on; a use with every (s, real time) plays on the same one at most that often, and only when
+   nothing else has started on it for ONE_AT_A_TIME s (an orb's burst burns, chills and shocks at once: one shows). */
+export const ONE_AT_A_TIME = 0.8;
+const lastOn = new WeakMap();
+export function playOn(key, x, y, body = 0, who = null) {
+  const use = USES[key];
+  if (who && use && use.every) {
+    const seen = lastOn.get(who) || {}, now = performance.now() / 1000;
+    if (now - (seen[key] ?? -1e9) < use.every || now - (seen.any ?? -1e9) < ONE_AT_A_TIME) return null;
+    seen[key] = seen.any = now; lastOn.set(who, seen);
+  }
+  return use && !calm() ? add(board, make(use, x, y, { lift: use.lift === 'body' ? body : use.lift || 0, k: SIZE[use.size] || 1 })) : null;
+}
+/* A looping effect that stays (the portal, the torches) until clearBoard. */
+export function keepOn(key, x, y) { const p = playOn(key, x, y); if (p) p.kept = true; return p; }
+export function clearBoard() { board.length = 0; }
+export function tickBoard(dt) {
+  let j = 0;
+  for (const p of board) if (step(p, dt)) board[j++] = p;
+  board.length = j;
+}
+/* Draws the board's effects of one layer; at(ctx, x, y, fn) places a picture upright at a spot on the board (sprites.js). */
+export function drawBoard(ctx, layer, at, unsquash) {
+  for (const p of board) {
+    if ((p.use.layer || 'over') !== layer || !p.c2) continue;
+    at(ctx, p.x, p.y, () => {
+      ctx.save(); ctx.translate(p.x, p.y - p.lift * unsquash()); ctx.scale(1, unsquash());
+      ctx.drawImage(p.cv, -p.ox * p.k, -p.oy * p.k, p.w * p.k, p.h * p.k);
+      ctx.restore();
+    });
+  }
+}
+
+/* ---- the zone's weather, over the whole view ---- */
+let sky = null;
+export function setWeather(zone, mapEffect) {
+  const use = calm() ? null : WEATHER.map[mapEffect] || WEATHER.zone[zone] || null;
+  if (sky && sky.use === use) return;
+  sky = use ? make(use, 0, 0) : null;
+}
+export function drawWeather(ctx, dt, cw, ch) {
+  if (!sky) return;
+  step(sky, dt);
+  if (!sky.c2) return;
+  ctx.save(); ctx.globalAlpha = sky.use.alpha ?? 1; ctx.imageSmoothingEnabled = false;
+  const k = Math.max(cw / sky.w, ch / sky.h);   /* covers the view, cropped at the sides */
+  ctx.drawImage(sky.cv, (cw - sky.w * k) / 2, (ch - sky.h * k) / 2, sky.w * k, sky.h * k);
+  ctx.restore();
+}
+
+/* ---- over the menus: the #pfx canvas, fixed over the whole window, drawn only while something plays ---- */
+const menu = [];
+let layerCv = null, raf = 0, last = 0;
+function menuLayer() {
+  if (layerCv || typeof document === 'undefined' || !document.body || !document.body.appendChild) return layerCv;
+  layerCv = document.createElement('canvas'); layerCv.id = 'pfx';
+  Object.assign(layerCv.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '9999', imageRendering: 'pixelated' });
+  document.body.appendChild(layerCv);
+  return layerCv;
+}
+/* Plays use at (x, y) in the window (CSS px), e.g. the middle of a button. */
+export function playMenu(key, x, y) {
+  const use = USES[key], cv = use && !calm() && menuLayer();
+  if (!cv) return null;
+  const p = add(menu, make(use, x, y, { k: (SIZE[use.size] || 1) * 2.5 }));
+  if (p && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+  return p;
+}
+/* The same at a share of the window (0 to 1 across, 0 to 1 down). */
+export const playMenuAt = (key, fx, fy) => (typeof innerWidth === 'undefined' ? null : playMenu(key, innerWidth * fx, innerHeight * fy));
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000), cv = layerCv, dpr = window.devicePixelRatio || 1;
+  last = now;
+  if (cv.width !== Math.round(innerWidth * dpr)) { cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
+  let j = 0;
+  for (const p of menu) if (step(p, dt)) { menu[j++] = p; if (p.c2) ctx.drawImage(p.cv, p.x - p.ox * p.k, p.y - p.oy * p.k, p.w * p.k, p.h * p.k); }
+  menu.length = j;
+  raf = menu.length ? requestAnimationFrame(frame) : 0;
+  if (!raf) ctx.clearRect(0, 0, innerWidth, innerHeight);
+}

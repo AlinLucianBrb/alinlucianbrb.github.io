@@ -8,6 +8,7 @@ import { bus } from '../core/bus.js';
 import { state } from '../core/state.js';
 import { bindTip } from '../core/tooltip.js';
 import { getAchievements, claimAchievement, setTitle } from '../services/api.js';
+import { playMenu } from '../game/pixelfx.js';
 import { MATERIALS } from '../content/crafting.js';
 import { ACHIEVEMENTS, GROUPS, CATEGORIES, inCategory, progressOf } from '../content/achievements.js';
 import { zoneColor } from '../content/world-map.js';
@@ -48,7 +49,7 @@ function card(a) {
   const head = el('div', 'achead'); head.append(el('b', '', a.name));
   if (got) head.append(el('span', 'acdone', '✓ Claimed'));
   const btn = ready && el('button', 'go acclaim', 'Claim');
-  if (btn) { btn.disabled = busy; btn.onclick = () => claim(a); }
+  if (btn) { btn.disabled = busy; btn.onclick = () => { const r = btn.getBoundingClientRect(); playMenu('claim', r.left + r.width / 2, r.top + r.height / 2); claim(a); }; }   /* confetti (pixelfx.js) */
   if (btn) head.append(btn);
   c.append(head, el('small', 'acdesc', a.desc));
   const bar = el('div', 'acbar'), fill = el('i'); fill.style.width = (have / a.target * 100) + '%';

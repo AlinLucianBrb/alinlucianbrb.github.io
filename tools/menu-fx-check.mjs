@@ -223,6 +223,17 @@ if (scenes.includes('wind')) await scene('wind', go('play', { stage: 12 }), `(as
   const t0 = performance.now() / 1000; let most = 0; for (let t = 0; t < 8; t += 0.1) most = Math.max(most, gustAt(t0 + t));
   console.log('CHECK strongest gust in the next 8 s: ' + most.toFixed(2));
 })()`, 240);
+/* Pixel effects (Dec 9, js/game/pixelfx.js): a match in Deep Forest (fireflies) and the Ashlands (ash), the portal and the
+   torches, the Warrior's slam and the Mage's orb, burning, zaps and frost on the enemies. */
+for (const [name, stage] of [['pfxforest', 7], ['pfxash', 23]]) if (scenes.includes(name)) await scene(name, go('play', { stage }).replace("lineup: ['warrior']", "lineup: ['warrior', 'mage']"), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  for (const id of ['warrior', 'mage']) { const c = w.path[5]; let ok = false; for (let r = 1; r <= 3 && !ok; r++) for (let a = -r; a <= r && !ok; a++) for (const b of [-r, r]) if (!ok && apply(w, { type: 'place', hero: id, cx: c[0] + a, cy: c[1] + b }).ok) ok = true; }
+  const [wa, ma] = w.heroes;
+  apply(w, { type: 'wave' });
+  setTimeout(() => { for (const e of w.enemies) e.hp = e.max = 5000; wa.energy = wa.s.energyMax; }, 1800);
+  setTimeout(() => { ma.energy = ma.s.energyMax; }, 3000);
+})()`, 110);
 /* Empower (Dec 9): the Warrior's Ground slam, then the Mage's Fusion orb, zoomed in on a wave. */
 if (scenes.includes('empower')) await scene('empower', go('play', { stage: 12 }).replace("lineup: ['warrior']", "lineup: ['warrior', 'mage']"), `(async () => {
   const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt } = await import('./js/game/camera.js');

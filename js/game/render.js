@@ -8,6 +8,7 @@ import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
 import { drawEnemyFx, drawJuice, trail, pushOf } from './juice.js';
 import { swayAt, tickWind, drawWind } from './wind.js';
+import { drawBoard as drawPixelFx, drawWeather } from './pixelfx.js';
 import { calm } from '../core/prefs.js';
 import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
 
@@ -652,6 +653,15 @@ function drawSwaying(ctx, d, now) {
   part(0, a, off); part(a, b, half); part(b, ih, 0);
 }
 
+/* The zone's weather over the whole view (pixelfx.js), on the real clock, in screen pixels. */
+let skyT = 0;
+function sky(ctx, v) {
+  const now = performance.now() / 1000, dt = skyT ? Math.min(0.05, now - skyT) : 0;
+  skyT = now;
+  ctx.save(); ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+  drawWeather(ctx, dt, v.cw, v.ch);
+  ctx.restore();
+}
 /* Leaves and dust blowing across the land (wind.js), over the units and the scenery, on the real clock. */
 let windT = 0;
 function blowWind(ctx, v) {
@@ -785,6 +795,7 @@ export function draw(ctx, g, v) {
   if (v.tile && inside && !g.pathSet.has(h[0] + ',' + h[1]) && !(g.noBuild && g.noBuild.has(h[0] + ',' + h[1]))) drawTile(ctx, h[0], h[1], TILE_EFFECTS[v.tile].color, 1, 0.6, v.tile);   /* where the one being bought would go */
   /* Zones lie on the ground: drawn before heroes and enemies, so puddles never cover them. */
   for (const z of g.zones || []) at(ctx, z.x, z.y, () => { if (!(ZONE_SPRITE[z.type] && ZONE_SPRITE[z.type](ctx, z))) (ZONE_DRAW[z.type] || ZONE_DRAW.storm)(ctx, z); });
+  drawPixelFx(ctx, 'under', at, unsquash);   /* pixel effects on the ground (pixelfx.js) */
   /* Path previews: an echo of the hero runs the form's attack (js/engine/preview.js); its aura, pup, imp, ride and blink are
      drawn like the form's own. */
   const echoes = g.heroes.filter(t => t.echo).map(t => t.echo), withEchoes = echoes.length ? { heroes: g.heroes.concat(echoes), tick: g.tick } : g;
@@ -868,7 +879,9 @@ export function draw(ctx, g, v) {
     }
     else drawSprite(ctx, a.name, a.x, a.y, a.s, 0, f, a.frames);
   });
+  drawPixelFx(ctx, 'over', at, unsquash);   /* pixel effects over the units (pixelfx.js) */
   drawJuice(ctx, m);   /* chunks, glints, puffs and rings (juice.js) */
+  sky(ctx, v);
 }
 
 /* The map's effect on the ground: brambles on the tiles that cannot be used, the Ley tiles' glow, the mud on the road, fog. */

@@ -44,9 +44,12 @@ js/engine/                 HOW the game works (no page, no clock, no Math.random
   preview.js               evolution paths at work: the path's tags, the preview's echo of the form, its growth
   kits/                    the newer heroes, one file each (priest, warlock, paladin, shaman) plus common.js; each registers
                            its attacks, ultimates and zones into the shared tables
+js/vendor/pixelfx/         Patch's pixelfx library (MIT): its core and the effects the game uses, copied by
+                           tools/vendor-pixelfx.mjs (don't edit by hand)
 js/game/                   the browser shell around the engine
   game.js                  input -> commands, the loop, background play
   render.js                canvas drawing: the painted board, sprites, effects (shapes while the art loads)
+  pixelfx.js               pixel effects from Patch's pixelfx library: where each plays and its settings (USES, WEATHER)
   sprites.js               loads the pixel art from assets/; the list of every sprite the game uses
   ui.js                    HUD, hero panel, relic picker
   meter-ui.js              the damage meter (raid-meter style); meter-rows.js turns its numbers into rows (no DOM)
@@ -251,6 +254,24 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## Pixel effects from Patch's pixelfx: combat, the map's life, rewards (Dec 9, v0.119.0)
+
+The game now plays code-drawn pixel art effects from pixelfx, Patch's "Pixel effects" block (patch/pixel-effects, MIT).
+Each place it plays one sets the block's controls in code (`USES` and `WEATHER` in `js/game/pixelfx.js`): the effect,
+a palette from the game's colours, speed, size, mirror off, seed, and the block's stand-in character always off.
+- **Combat:** the Warrior's Ground slam raises a dust cloud; the Fusion orb bursts as a pixel plasma explosion in fire colours;
+  critical hits flash gold; burning enemies catch fire, shocked ones get a zap, frozen ones ice over, poisoned ones splash
+  acid, cold hits throw snowflakes. Each enemy shows one at a time, and the same one at most every few seconds.
+- **The map's life:** a dark portal where the enemies come in, torches either side of where they head, and weather by
+  zone: sunbeams in the Green Meadow, fireflies in the Deep Forest, fog in the Mire, hot light in the Red Canyon, falling
+  embers in the Ashlands, rain on the storm map.
+- **Rewards:** a gold burst on a level up, a gold pillar on an evolution, coins from a boss's prize, gold confetti on an
+  achievement's Claim, fireworks on a win.
+- At most 24 on the board at once; none with "Fewer effects". The old effects stay where pixelfx doesn't play.
+- `js/vendor/pixelfx` holds the library's core, its licence and only the 20 effects used; `tools/vendor-pixelfx.mjs`
+  copies them from a clone of the block. `tools/menu-fx-check.mjs`: the `pfxforest` and `pfxash` scenes.
+- No rule or SQL change.
 
 ## Empower upgrades the attack: Ground slam and Fusion orb (Dec 9, v0.118.0)
 
