@@ -47,7 +47,7 @@ test('Ricochet shot: a basic attack\'s hit bounces to the nearest enemy for 40%;
   s.w.attack(s.h, e); assert.equal(dealt(o), 0, 'not during a basic attack');
   const k = s.w.attackMult(s.h, e), before = dealt(e); s.w.attack(s.h, e, k); const hit = dealt(e) - before; s.w.afterAttack(s.h);
   assert.ok(near(dealt(o), hit * 0.4, 1e-3), dealt(o) + ' of ' + hit);
-  const u = setup({ relic: 'Ricochet shot' }), ue = u.at(), uo = u.at(60); u.h.energy = u.h.s.energyMax; const m = u.w.attackMult(u.h, ue); u.w.attack(u.h, ue, m); u.w.afterAttack(u.h);
+  const u = setup({ hero: 'ranger', relic: 'Ricochet shot' }), ue = u.at(), uo = u.at(60);   /* a Ranger: the Warrior's slam would hit both */ u.h.energy = u.h.s.energyMax; const m = u.w.attackMult(u.h, ue); u.w.attack(u.h, ue, m); u.w.afterAttack(u.h);
   assert.equal(dealt(uo), 0, 'the ultimate\'s hit');
 });
 

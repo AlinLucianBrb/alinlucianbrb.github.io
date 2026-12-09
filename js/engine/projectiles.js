@@ -1,4 +1,4 @@
-import { POISON_POOL } from './ultimates.js';
+import { POISON_POOL, EMPOWER, orbBurst } from './ultimates.js';
 import { lasting } from './effects.js';
 import { upgradeOf, boltHit } from './upgrades.js';
 import { relicOf } from './legend-perks.js';
@@ -18,6 +18,18 @@ export const PROJECTILES = {
         boltHit(g, p, e);
         return false;
       }
+      p.x += p.dx * step; p.y += p.dy * step;
+      return true;
+    }
+  },
+  /* The Mage's Fusion orb (Empower): flies to its target, or on to where it was if it died, and bursts there. */
+  orb: {
+    update(g, p, dt) {
+      const e = p.target;
+      if (e && !e.dead) { p.tx = e.x; p.ty = e.y; }
+      const dx = p.tx - p.x, dy = p.ty - p.y, len = Math.hypot(dx, dy), step = EMPOWER.orb.speed * dt;
+      if (len) { p.dx = dx / len; p.dy = dy / len; }
+      if (len <= step + 4) { p.x = p.tx; p.y = p.ty; orbBurst(g, p); return false; }
       p.x += p.dx * step; p.y += p.dy * step;
       return true;
     }

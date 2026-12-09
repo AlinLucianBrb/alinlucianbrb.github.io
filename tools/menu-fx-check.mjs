@@ -223,6 +223,18 @@ if (scenes.includes('wind')) await scene('wind', go('play', { stage: 12 }), `(as
   const t0 = performance.now() / 1000; let most = 0; for (let t = 0; t < 8; t += 0.1) most = Math.max(most, gustAt(t0 + t));
   console.log('CHECK strongest gust in the next 8 s: ' + most.toFixed(2));
 })()`, 240);
+/* Empower (Dec 9): the Warrior's Ground slam, then the Mage's Fusion orb, zoomed in on a wave. */
+if (scenes.includes('empower')) await scene('empower', go('play', { stage: 12 }).replace("lineup: ['warrior']", "lineup: ['warrior', 'mage']"), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt } = await import('./js/game/camera.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  for (const id of ['warrior', 'mage']) { const c = w.path[5]; let ok = false; for (let r = 1; r <= 3 && !ok; r++) for (let a = -r; a <= r && !ok; a++) for (const b of [-r, r]) if (!ok && apply(w, { type: 'place', hero: id, cx: c[0] + a, cy: c[1] + b }).ok) ok = true; }
+  const [wa, ma] = w.heroes; const [sx, sy] = toScreen(d.view.cam, wa.x - 30, wa.y - 20); zoomAt(d.view.cam, sx, sy, 2); d.view.cam.touched = true;
+  apply(w, { type: 'wave' });
+  for (const e of w.enemies) e.hp = e.max = 5000;
+  let n = 0; w.ev.on('ultimate', ({ hero }) => { n++; console.log('CHECK ultimate ' + hero.def.ultimate); });
+  setTimeout(() => { for (const e of w.enemies) e.hp = e.max = 5000; wa.energy = wa.s.energyMax; }, 2200);
+  setTimeout(() => { ma.energy = ma.s.energyMax; }, 3600);
+})()`, 150);
 /* The Mage's fusion bolt (Dec 9): only the Mage, zoomed in on it, at a wave; counts the damage by type. */
 if (scenes.includes('fusion')) await scene('fusion', go('play', { stage: 12 }).replace("lineup: ['warrior']", "lineup: ['mage']"), `(async () => {
   const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt } = await import('./js/game/camera.js');

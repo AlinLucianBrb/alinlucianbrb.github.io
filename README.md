@@ -252,6 +252,20 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Empower upgrades the attack: Ground slam and Fusion orb (Dec 9, v0.118.0)
+
+Empower (the base Warrior's and Mage's ultimate) no longer doubles the next attack: it turns it into a bigger one.
+- **Warrior, Ground slam**: he raises his sword and slams the ground; every enemy within 1.6x his range takes 2x his damage
+  and is pushed back 1 tile (bosses less, as with every knockback). A ring and dust spread from him as the blade lands.
+- **Mage, Fusion orb**: she hurls a big orb of fire, cold and lightning at her target (it flies on to the spot if the target
+  dies); it bursts there, and every enemy within 55 px takes 2x her damage and is set on fire, chilled and shocked. Rings
+  in the three colours, an explosion.
+- Their evolved forms keep their own ultimates. New icons: the Fusion orb's (Pixel Lab, `art/pixellab/icons/a11.png`); the
+  Ground slam keeps the old Empowered strike's fist.
+- `EMPOWER` in `js/engine/ultimates.js` (the numbers), the `orb` projectile in `js/engine/projectiles.js`.
+- Rules changed: `ENGINE_VERSION` 60. No SQL change.
+- `tools/menu-fx-check.mjs`: the `empower` scene.
+
 ## Achievements screen rebuilt to grow (Dec 9, v0.117.0)
 
 - **Tabs, a list, cards**: the tabs along the top are the groups (Acts, Heroes), the list down the left the group's

@@ -45,6 +45,7 @@ S = {
     'l01': ['L_plague', 'L_overload', 'L_perpetual_motion', 'L_iron_gate', 'L_collector', 'L_bladestorm', 'L_ricochet', 'L_arcane_echo'],
     'l02': ['L_death_mark', 'L_overgrowth', 'L_lasting_light', 'L_soul_harvest', 'L_day_of_wrath', 'L_ancestors_gift'],
     'a10': ['ult_ricochet', 'ult_spear', 'atk_spear', 'atk_line', None, None, None, None],
+    'a11': ['ult_fusionorb', 'ult_slam'],   # Dec 9 Empower: the Mage's Fusion orb (Pixel Lab), the Warrior's Ground slam (the old Empowered strike's fist, from a06)
     'u01': ['icon_shop_greed', 'icon_shop_conduit', 'icon_shop_gamble', 'icon_shop_boss', 'icon_shop_up', 'icon_shop_bag', 'icon_relics', None],
     'm01': ['icon_mat_scrap', 'icon_mat_dust', 'icon_mat_essence', 'icon_mat_core'],
     'g01': ['icon_gem_arcane', 'icon_gem_fire', 'icon_gem_cold', 'icon_gem_lightning', 'icon_gem_physical', 'icon_gem_toxic', 'icon_gem_holy', 'icon_gem_shadow'],

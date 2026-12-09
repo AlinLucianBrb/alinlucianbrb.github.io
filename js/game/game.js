@@ -123,6 +123,8 @@ function newRun(resumeLog = null) {
   w.ev.on('sanctuary', ({ enemy }) => { if (fxOn()) { const s = w.path[0]; juice.onSanctuary(enemy.x, enemy.y, (s[0] + 0.5) * T, (s[1] + 0.5) * T, v.speed); } });
   w.ev.on('heresy', ({ paid }) => { if (fxOn()) juice.onHeresy(w.heroes, paid, v.speed); });
   w.ev.on('tectonic', ({ hero }) => { if (fxOn()) juice.onTectonic(hero, hero.s.range || 90, v.speed); });
+  w.ev.on('groundSlam', ({ hero, r }) => { if (fxOn()) setTimeout(() => juice.onTectonic(hero, r, v.speed), SLAM_LANDS * 1000 / (v.speed || 1)); });   /* Empower: the Warrior's slam, when his blade comes down */
+  w.ev.on('orbBurst', ({ x, y, r }) => { if (w.fx) { addAnim(v.vfx, 'fx_explosion', x, y, r * 2, 0.45, 5); if (!calm()) juice.onOrb(x, y, r, v.speed); } });   /* Empower: the Mage's orb */
   w.ev.on('trap', ({ zone }) => { if (fxOn()) juice.onTrap(zone.x, zone.y, v.speed); });
   /* summoned bosses' abilities, relics and the wave's pay */
   const mine = () => (coopInfo ? coopInfo.me : 0);
@@ -281,6 +283,9 @@ const closeMenu = () => { if (hooks.coop) { $('menuConfirm').hidden = true; $('m
 /* A boss comes onto the map (a wave's or a summoned one; not the halves of a split): solo, the match holds still for
    BOSS_HOLD seconds of real time so it can be seen, while its arrival and the screen keep moving (Dec 9 notes). Co-op
    never holds (everyone shares one clock). */
+/* Empower's Ground slam: its ring and dust wait this long (s at x1) for the Warrior's blade to come down (his attack's
+   wind-up, art/pixellab/attacks). */
+const SLAM_LANDS = 0.35;
 export const BOSS_HOLD = 0.9;
 const bossesSeen = new WeakSet();
 function bossArrived() {

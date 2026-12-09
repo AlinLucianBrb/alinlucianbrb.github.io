@@ -81,7 +81,7 @@ export const PAY_FOR_HEROES = { on: true };
 export const LINEUP_SIZE = 3;
 export const HEROES = [
   { id: 'warrior', name: 'Warrior', archetype: 'melee', attribute: 'strength', kind: 'swing', damageType: 'physical', color: '#c7ced6', shape: [5, -Math.PI / 2], tags: ['melee', 'attack', 'physical'],
-    arc: 120, stats: withEnergy({ damage: 28, range: 60, cooldown: 0.8, speed: 1 }, { strength: 10, dexterity: 4, intellect: 2 }), ultimate: 'empowered',
+    arc: 120, stats: withEnergy({ damage: 28, range: 60, cooldown: 0.8, speed: 1 }, { strength: 10, dexterity: 4, intellect: 2 }), ultimate: 'slam',
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
       { id: 'berserker', name: 'Berserker', color: '#e5645a', kind: 'doubleswing', ultimate: 'frenzy', mods: [...evolved, always('bleedChance')],
         short: 'Swings twice in quick succession, and every hit makes enemies bleed.' },
@@ -110,7 +110,7 @@ export const HEROES = [
      from it. Its forms keep one element: they drop the conversion and the other two tags (convert: null). */
   { id: 'mage', name: 'Mage', archetype: 'spell', attribute: 'intellect', kind: 'bolt', damageType: 'fire', convert: { cold: 1 / 3, lightning: 1 / 3 }, projLook: 'fusion',
     color: '#c39bf2', shape: [4, -Math.PI / 2], tags: ['spell', 'projectile', 'fire', 'cold', 'lightning'],
-    rate: 'castSpeed', stats: withEnergy({ damage: 26, range: 110, cooldown: 1, castSpeed: 1, targets: 1 }, { strength: 2, dexterity: 4, intellect: 10 }), ultimate: 'empowered',
+    rate: 'castSpeed', stats: withEnergy({ damage: 26, range: 110, cooldown: 1, castSpeed: 1, targets: 1 }, { strength: 2, dexterity: 4, intellect: 10 }), ultimate: 'fusionorb',
     /* The Mage picks an element. The slow is the Frost Mage's old chill effect, kept for exactly this. */
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
       { id: 'firemage', name: 'Fire Mage', color: '#ff7a45', damageType: 'fire', convert: null, projLook: null, ultimate: 'inferno', tags: ['fire'],

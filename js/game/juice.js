@@ -277,6 +277,11 @@ export function onUltimate(h, color, speed) {
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'glint', wx: h.x, wy: h.y, ox: Math.cos(a) * 22, od: Math.sin(a) * 14, oz: 6, vz: rnd(70, 110), drag: 2, ttl: 6 * STEP, a: 2, c: color }); }
   shakeBy(0.3, speed);
 }
+/* The Mage's Fusion orb bursting: rings in fire, cold and lightning colours, one after another, and the explosion's chunks. */
+export function onOrb(x, y, r, speed) {
+  ['#ff9a3c', '#a8dcff', '#ffe45c'].forEach((c, i) => add({ kind: 'ring', wx: x, wy: y, ttl: 5 * STEP, t: -i * STEP, r0: 10, r1: r, c }));
+  onExplode(x, y, speed);
+}
 export function onExplode(x, y, speed) {
   shakeBy(0.22, speed);
   const n = budget(8, speed);

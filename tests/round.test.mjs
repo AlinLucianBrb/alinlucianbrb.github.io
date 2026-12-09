@@ -9,7 +9,7 @@ import { BEHAVIORS, pickStrongest, TOUGHNESS } from '../js/engine/behaviors.js';
 import { updateZones } from '../js/engine/zones.js';
 import { updateProjectiles } from '../js/engine/projectiles.js';
 import { ENEMIES, ENEMY_SPEED, spawnEnemy, defensesFor, pathPos } from '../js/engine/enemies.js';
-import { ULTIMATES, ultDesc, attackMult } from '../js/engine/ultimates.js';
+import { ULTIMATES, ultDesc, attackMult, EMPOWER } from '../js/engine/ultimates.js';
 import { heroStats } from '../js/engine/stats.js';
 import { levelMods } from '../js/engine/levels.js';
 import { TOTEM, SURGE } from '../js/engine/kits/shaman.js';
@@ -171,4 +171,33 @@ test('ultimate texts: damage of its own shows as a number; "x2 damage" only for 
 test('every relic has an icon', () => {
   for (const r of RELICS) assert.ok(existsSync(new URL('../assets/' + relicIcon(r.name) + '.png', import.meta.url)), r.name);
   assert.equal(relicIcon('Sharpened rounds'), 'relic_sharpened_rounds');
+});
+
+/* Empower (Dec 9): the base Warrior's and Mage's ultimate upgrades the attack instead of doubling it. */
+const empowered = id => {
+  const w = richWorld({ seed: 5, lineup: [id] });
+  let t; for (let cx = 4; !t && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) t = [cx, cy];
+  const h = place(w, id, ...t); w.rng.combat.next = () => 0.5;
+  return { w, h };
+};
+test('Empower: the Warrior slams the ground, hitting every enemy around him for 2x and pushing them back', () => {
+  const { w, h } = empowered('warrior');
+  assert.equal(h.def.ultimate, 'slam');
+  const r = h.s.range * EMPOWER.slam.radius, near = enemyAt(w, h.x + 20, h.y, 200), edge = enemyAt(w, h.x, h.y + r - 5, 200), far = enemyAt(w, h.x + r + 40, h.y, 200);
+  const before = [near.d, edge.d];
+  h.energy = h.s.energyMax;
+  assert.equal(attackMult(w, h, near), 0, 'the slam is the attack');
+  assert.ok(dealt(near) > 0 && dealt(edge) > 0 && dealt(far) === 0, 'everyone in reach, nobody beyond');
+  assert.ok(near.d < before[0] && edge.d < before[1], 'pushed back along the path');
+});
+test('Empower: the Mage hurls a Fusion orb that bursts on the target, hitting around it and burning, chilling and shocking', () => {
+  const { w, h } = empowered('mage');
+  assert.equal(h.def.ultimate, 'fusionorb');
+  const tg = enemyAt(w, h.x + 80, h.y, 200), by = enemyAt(w, h.x + 80, h.y + 30, 200), away = enemyAt(w, h.x + 80, h.y + 140, 200);
+  h.energy = h.s.energyMax;
+  assert.equal(attackMult(w, h, tg), 0);
+  assert.equal(w.projs.filter(p => p.type === 'orb').length, 1);
+  for (let i = 0; i < 120 && w.projs.length; i++) updateProjectiles(w, 1 / 60);
+  for (const e of [tg, by]) { assert.ok(dealt(e) > 0); for (const id of ['burn', 'chill', 'shock']) assert.ok(e.fx && e.fx[id], id); }
+  assert.equal(dealt(away), 0, 'out of the burst');
 });

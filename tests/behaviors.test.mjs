@@ -172,6 +172,7 @@ test('engine runs without visuals, and with them it reports slashes, beams and u
   const seen = [];
   w.fx = { beam: () => seen.push('beam'), slash: (x, y, a, half, r, ttl, color) => seen.push('slash ' + color) };
   h.cd = 0; tickHero(w, h);
+  w.ev.on('groundSlam', () => seen.push('slam'));
   h.cd = 0; h.energy = h.s.energyMax; tickHero(w, h);
-  assert.deepEqual(seen, ['slash #c7ced6', 'slash #fff6c8'], 'the ultimate looks different');
+  assert.deepEqual(seen, ['slash #c7ced6', 'slam'], 'the ultimate is a ground slam (Empower), not a slash');
 });

@@ -5,14 +5,51 @@ import { PROC } from '../content/effect-stats.js';
 import { inflict, execute } from './combat.js';
 import { applyEffect, lasting } from './effects.js';
 import { T, COLS, ROWS } from '../content/data.js';
-import { pathPos } from './enemies.js';
+import { pathPos, knockback } from './enemies.js';
+import { ELEMENT_CHANCE } from '../content/combat.js';
 import { upgradeOf } from './upgrades.js';
 import { liveText } from '../content/live-text.js';
 import { relicOf } from './legend-perks.js';
 export const ULTIMATES = {};
 export const registerUltimate = (id, def) => { ULTIMATES[id] = def; };
 
-registerUltimate('empowered', { name: 'Empowered strike', desc: 'The next attack deals double damage.', damageMult: 2 });
+registerUltimate('empowered', { name: 'Empowered strike', desc: 'The next attack deals double damage.', damageMult: 2 });   /* the archived heroes' */
+
+/* Empower (Dec 9): the base heroes' ultimate upgrades their attack into a bigger one, instead of doubling it.
+   Warrior, Ground slam: every enemy within radius x his range takes scale x his damage and is pushed back knock px.
+   Mage, Fusion orb: a big orb flies to the target (speed px/s) and bursts: every enemy within radius px takes scale x her
+   damage and is set on fire, chilled and shocked (the ailments of the bolt's three elements, as if each part had caused its own). */
+export const EMPOWER = { slam: { radius: 1.6, scale: 2, knock: T }, orb: { radius: 55, scale: 2, speed: 260 } };
+registerUltimate('slam', { name: 'Ground slam', desc: 'Slams the ground: every enemy around him takes {' + EMPOWER.slam.scale + '} and is pushed back 1 tile.', replaces: true,
+  onFire(w, h, target) {
+    const r = h.s.range * EMPOWER.slam.radius;
+    if (target) w.fx?.shot?.(h, Math.atan2(target.y - h.y, target.x - h.x));   /* the screen plays his attack (the slam replaces the swing) */
+    for (const e of [...w.enemies]) {
+      if (e.dead || Math.hypot(e.x - h.x, e.y - h.y) > r + e.def.radius) continue;
+      w.attack(h, e, EMPOWER.slam.scale);
+      if (!e.dead) knockback(w, e, EMPOWER.slam.knock);
+    }
+    w.ev.emit('groundSlam', { hero: h, r });
+  } });
+registerUltimate('fusionorb', { name: 'Fusion orb', desc: 'Hurls a fusion orb that bursts on the target: every enemy around it takes {' + EMPOWER.orb.scale + '} and is set on fire, chilled and shocked.', replaces: true,
+  onFire(w, h, target) {
+    if (!target) return;
+    w.fx?.shot?.(h, Math.atan2(target.y - h.y, target.x - h.x));   /* the screen plays her cast */
+    w.projs.push({ type: 'orb', owner: h, target, x: h.x, y: h.y, tx: target.x, ty: target.y, dx: 1, dy: 0, scale: EMPOWER.orb.scale });
+  } });
+/* The orb bursting at (x, y) (projectiles.js). */
+export function orbBurst(w, p) {
+  const h = p.owner, r = EMPOWER.orb.radius;
+  for (const e of [...w.enemies]) {
+    if (e.dead || Math.hypot(e.x - p.x, e.y - p.y) > r + e.def.radius) continue;
+    const dealt = w.attack(h, e, p.scale) || 0;
+    if (e.dead) continue;
+    inflict(w, h, e, 'burn', dealt / 3);
+    applyEffect(e, 'chill', { t: ELEMENT_CHANCE.chill }, h);
+    if (!e.dead) inflict(w, h, e, 'shock', dealt / 3);
+  }
+  w.ev.emit('orbBurst', { hero: h, x: p.x, y: p.y, r });
+}
 
 /* Fire Mage: sets every enemy on the map on fire, as if each had been hit by the Mage. */
 registerUltimate('inferno', { name: 'Inferno', desc: 'Sets every enemy on the map on fire.', damageMult: 1,

@@ -80,7 +80,7 @@ export function boltImpacts(g, v) {
 }
 /* The Mage's fusion bolt: a small fireball, ice shard and spark twisting round each other along the line it flies (a third
    of a turn apart, a full turn every 0.3 s), the one in front drawn last. */
-const FUSION = ['proj_fireball', 'proj_ice_shard', 'proj_spark'];
+const FUSION = ['proj_fireball', 'proj_ice_shard', 'proj_spark'], FUSION_GLOW = ['#ff9a3c', '#a8dcff', '#ffe45c'];
 function drawFusion(ctx, p, big) {
   const ang = Math.atan2(p.dy, p.dx), ph = performance.now() / 300 * Math.PI * 2, r = 5 * big;
   const parts = FUSION.map((name, k) => { const a = ph + k * Math.PI * 2 / 3; return { name, side: Math.sin(a) * r, depth: Math.cos(a) }; });
@@ -148,6 +148,14 @@ const PROJ_DRAW = {
     ctx.beginPath(); ctx.moveTo(p.x - p.dx * 30, p.y - p.dy * 30); ctx.lineTo(p.x, p.y); ctx.stroke();
   },
   orbit(ctx, p) { PROJ_DRAW.boomerang(ctx, p); },
+  /* The Mage's Fusion orb (Empower): a pulsing glow in the three colours, the fusion bolt's three shards twisting inside it, big. */
+  orb(ctx, p) {
+    const k = 1 + 0.12 * Math.sin(performance.now() / 70), c = FUSION_GLOW[((performance.now() / 120) | 0) % 3];
+    ctx.globalAlpha = 0.35; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p.x, p.y, 15 * k, 0, 7); ctx.fill();
+    ctx.globalAlpha = 0.6; ctx.fillStyle = '#fff4d0'; ctx.beginPath(); ctx.arc(p.x, p.y, 6 * k, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+    drawFusion(ctx, p, 2);
+  },
   line(ctx, p) { PROJ_DRAW.bolt(ctx, p); },   /* the Ranger's arrows: drawn like his homing ones */
   /* Commander's sword: a blade with a crossguard, pointing where it flies. */
   sword(ctx, p) {
@@ -216,7 +224,7 @@ function bodyLift(e) { const h = enemyHeight(e.type, T); if (h) return h * 0.5; 
    engine flies it from the hero's tile to the target's feet, and the drawing eases from one to the other along the way. */
 function projView(p) {
   const o = p.owner;
-  if (p.type !== 'bolt' || !o || !o.def || !o.def.archetype) return null;
+  if ((p.type !== 'bolt' && p.type !== 'orb') || !o || !o.def || !o.def.archetype) return null;
   const tg = p.target, m = shotFrom(o, tg ? tg.x : p.x + p.dx);
   const d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = tg ? Math.hypot(tg.x - p.x, tg.y - p.y) : 0, f = d0 + d1 > 0 ? d0 / (d0 + d1) : 1;
   return { x: p.x + (m.x - o.x) * (1 - f), y: p.y + (m.y - o.y) * (1 - f), lift: m.lift * (1 - f) + (tg ? bodyLift(tg) : m.lift) * f };
@@ -846,7 +854,7 @@ export function draw(ctx, g, v) {
   }
   for (const p of g.projs) {
     const pv = projView(p);
-    if (v.trails && !p.echo) { const o = p.owner, type = p.look === 'fusion' ? 'fusion' : p.damageType || (o && o.def && o.def.damageType) || 'physical'; trail(p, pv ? pv.x : p.x, pv ? pv.y : p.y, pv ? pv.lift : 0, type, frameDt, v.speed || 1); }   /* juice.js */
+    if (v.trails && !p.echo) { const o = p.owner, type = p.look === 'fusion' || p.type === 'orb' ? 'fusion' : p.damageType || (o && o.def && o.def.damageType) || 'physical'; trail(p, pv ? pv.x : p.x, pv ? pv.y : p.y, pv ? pv.lift : 0, type, frameDt, v.speed || 1); }   /* juice.js */
     if (!pv) { at(ctx, p.x, p.y, () => PROJ_DRAW[p.type](ctx, p)); continue; }
     at(ctx, pv.x, pv.y, () => { ctx.translate(pv.x - p.x, pv.y - p.y - pv.lift * unsquash()); PROJ_DRAW[p.type](ctx, p); });   /* lifted off the ground */
   }
