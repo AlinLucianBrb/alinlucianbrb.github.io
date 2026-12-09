@@ -1,4 +1,4 @@
-# Effects checklist (Dec 9, v0.111.0)
+# Effects checklist (Dec 9, v0.112.0)
 
 Every effect in a match and on the screens around it, what makes it happen and what you should see. "Calm effects" in the options turns off the ones marked *(calm: off)*.
 
@@ -119,6 +119,8 @@ The moments marked *(demo)* happen too rarely to come up in those matches. I set
   - A relic: gold sparkles all round the box (two relics: more, with white).
   - Nothing: grey puffs; Cursed: violet puffs.
 - [ ] **Boss prize** *(demo)*: a gold ring, a short column, 16 coins that fly to the gold and a "Boss prize +N gold" banner.
+- [ ] **Shop tile** *(act 3 on)*: put down, it lands with a ring, dust and glints in its colour; each upgrade sends up a column of light, bigger at each level. *(calm: off)*
+- [ ] **Boon chosen** (after a wave) or **map effect** (Endless): a "Boon: …" banner in its colour, glints on every hero, its chip in the top bar flashes. *(calm: off)*
 - [ ] **Relic choice opens**: a chest in the middle shakes and bursts open in the colour of the best offer, and the cards fly out of it. A reroll pops the new cards in place. *(calm: off)*
 - [ ] **Relic taken** (bought, or won at the gamble): a ring and glints on your heroes in the relic's rarity colour.
 - [ ] **Wave's pay**: "+N" rises next to your gold when a wave is cleared (wave gold plus interest).

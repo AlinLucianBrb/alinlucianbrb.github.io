@@ -415,6 +415,15 @@ export function onTectonic(h, range, speed) {
   for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), d = rnd(range * 0.3, range * 0.9); add({ kind: 'chunk', wx: h.x + Math.cos(a) * d, wy: h.y + Math.sin(a) * d, oz: 2, vx: rnd(-20, 20), vz: rnd(90, 160), g: 520, bounce: 1, ttl: rnd(0.45, 0.65), n: 2 + (i % 2), c: i % 2 ? '#6a5236' : '#9a8058' }); }
   shakeBy(0.25, speed);
 }
+/* A shop tile laid down (a ring, dust and glints in its colour) or upgraded (a column of light and a ring, bigger at each
+   level). x, y: the tile's middle (world px). */
+export function onTile(x, y, c, level, up, speed) {
+  add({ kind: 'ring', wx: x, wy: y, ttl: 4 * STEP, r0: 8, r1: 30 + level * 8, c });
+  if (up) add({ kind: 'pillar', wx: x, wy: y, ttl: 5 * STEP, w: 3 + level * 2, hgt: 40 + level * 20, c });
+  else { const n = budget(5, speed); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'puff', wx: x, wy: y, ox: Math.cos(a) * 14, od: Math.sin(a) * 9, oz: 2, vx: Math.cos(a) * 30, vd: Math.sin(a) * 20, vz: 8, drag: 3, ttl: 5 * STEP, n: 2, c: MOMENT.land }); } }
+  const g = budget(up ? 8 : 5, speed);
+  for (let i = 0; i < g; i++) add({ kind: 'glint', wx: x, wy: y, ox: rnd(-12, 12), oz: rnd(4, 24), vz: rnd(40, 90), drag: 2, ttl: rnd(5, 8) * STEP, a: 1 + (i % 2), c });
+}
 /* A trap snaps shut: steel glints spring out of it. */
 export function onTrap(x, y, speed) {
   const n = budget(4, speed);

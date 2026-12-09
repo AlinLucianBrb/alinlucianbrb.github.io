@@ -3,10 +3,11 @@
    screen's loot chest and a level up), craft (making an item, turning 5 materials into 1), gems (making and combining
    gems), talents (taking talents to the end of a track), claim (an achievement), sell (selling and disenchanting), path
    (choosing an evolution path), milestone (a new act), relic (the relic choice's chest), equip, reroll (Hoard), respec, title,
-   lobby (a player joining), open (a newly opened level on the map). The page clock is stepped 33 ms a picture; JPEGs go to <out>/<scene>/. Prints page errors. */
+   lobby (a player joining), open (a newly opened level on the map), tile (a shop tile bought and upgraded), boon (a boon
+   chosen). The page clock is stepped 33 ms a picture; JPEGs go to <out>/<scene>/. Prints page errors. */
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
-const out = process.argv[2] || 'menu-fx', scenes = (process.argv[3] || 'chest,craft,gems,talents,claim,sell,path,milestone,relic,equip,reroll,respec,title,lobby,open').split(',');
+const out = process.argv[2] || 'menu-fx', scenes = (process.argv[3] || 'chest,craft,gems,talents,claim,sell,path,milestone,relic,equip,reroll,respec,title,lobby,open,tile,boon').split(',');
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const errs = [];
 /* The server: rpc answers come from window.__rpc (set per scene), tables from window.__tables. */
@@ -138,6 +139,26 @@ if (scenes.includes('lobby')) await scene('lobby', `(async () => { const { state
 if (scenes.includes('open')) await scene('open', go('levels').replace('levels_cleared: 40', 'levels_cleared: 12'), `(async () => {
   const z = document.querySelector('.zonenode.here') || [...document.querySelectorAll('.zonenode')].filter(b => !b.disabled).pop(); if (z) z.click(); else console.log('no zone');
 })()`, 70, 0, true);
+
+/* In a match (act 3, where the shop opens): a tile bought then upgraded, and a boon chosen (the real vote command). */
+if (scenes.includes('tile')) await scene('tile', go('play', { stage: 12 }), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt } = await import('./js/game/camera.js');
+  const d = _debug(), w = d.world; w.gold = 9999; for (const p of w.players) p.gold = 9999;
+  const c = w.path[Math.floor(w.path.length * 0.4)]; let at = null;
+  for (let r = 1; r <= 3 && !at; r++) for (let a = -r; a <= r && !at; a++) for (const [x, y] of [[c[0] + a, c[1] - r], [c[0] + a, c[1] + r]]) if (!at && apply(w, { type: 'buyTile', effect: 'greed', cx: x, cy: y }).ok) at = [x, y];
+  if (!at) { console.log('no tile'); return; }
+  const [sx, sy] = toScreen(d.view.cam, (at[0] + 0.5) * 40, (at[1] + 0.5) * 40); zoomAt(d.view.cam, sx, sy, 1.6); d.view.cam.touched = true;
+  setTimeout(() => apply(w, { type: 'upgradeTile', cx: at[0], cy: at[1] }), 900);
+  setTimeout(() => apply(w, { type: 'upgradeTile', cx: at[0], cy: at[1] }), 1800);
+})()`, 85);
+
+if (scenes.includes('boon')) await scene('boon', go('play', { stage: 12 }), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { MATCH_EFFECTS } = await import('./js/content/match-effects.js');
+  const w = _debug().world, ids = Object.keys(MATCH_EFFECTS).slice(0, 3);
+  for (const id of ['warrior', 'ranger']) { const c = w.path[6]; for (let r = 1; r <= 3; r++) for (let a = -r; a <= r; a++) if (!w.heroes.some(h => h.def.id === id) && apply(w, { type: 'place', hero: id, cx: c[0] + a, cy: c[1] + r }).ok) break; }
+  w.vote = { wave: 1, offers: ids, votes: {}, t: 10 };
+  setTimeout(() => { const r = apply(w, { type: 'vote', index: 0 }); if (!r.ok) console.log('vote', r.reason); }, 700);
+})()`, 70);
 
 console.log('errors', errs);
 await browser.close();

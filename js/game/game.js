@@ -26,6 +26,9 @@ import { TILE_EFFECTS } from '../content/shop.js';
 import { tileCost } from '../engine/shop.js';
 import { initShop, resetShop, updateShop } from './shop-ui.js';
 import { initVote, updateVote, resetVote } from './vote-ui.js';
+import { MATCH_EFFECTS } from '../content/match-effects.js';
+import { MAP_EFFECTS } from '../content/map-effects.js';
+import { SOURCES } from '../content/sources.js';
 import { worldOptions } from '../net/session.js';
 
 const $ = id => document.getElementById(id);
@@ -89,6 +92,15 @@ function newRun(resumeLog = null) {
   w.ev.on('legendary', ({ player }) => { if (w.fx && !calm() && player === (coopInfo ? coopInfo.me : 0)) juice.onLegendary(w.heroes.filter(h => (h.owner || 0) === player), v.speed); });
   w.ev.on('gamble', ({ player, result }) => { if (!calm() && player === (coopInfo ? coopInfo.me : 0)) { gambleFx = result.id; } });   /* shown out of the result box once it is up (render) */
   w.ev.on('lifeRefund', () => { if (w.fx && !calm()) { bump('lives', 'saved'); banner('Second Chance', 'start'); } });
+  w.ev.on('tile', ({ tile: t, up }) => { if (fxOn()) juice.onTile((t.cx + 0.5) * T, (t.cy + 0.5) * T, (TILE_EFFECTS[t.effect] || { color: '#ffd84a' }).color, t.level, up, v.speed); });
+  w.ev.on('effect', ({ id }) => {   /* a boon or the map's effect chosen (the vote closed): a banner, glints on every hero, its chip flashes */
+    const m = MAP_EFFECTS[id], e = MATCH_EFFECTS[id]; if (!fxOn() || !(m || e)) return;
+    const c = m ? m.color : SOURCES.boon.color;
+    juice.onRelic(w.heroes, c, v.speed);
+    banner((m ? 'Map: ' : 'Boon: ') + (m || e).name, 'boon');
+    $('waveBanner').style.setProperty?.('--bnc', c);
+    setTimeout(() => { const bar = $('fxBar'); const chip = bar && bar.children && [...bar.children].find(x => x.firstChild && x.firstChild.textContent === (m || e).name); if (chip) { uiPulse(chip, 'made'); uiBurst(chip, c, { n: 10, a: 2 }); } }, 60);
+  });
   w.ev.on('prize', ({ enemy, gold }) => { if (w.fx && !calm() && gold > 0) { juice.onPrize(enemy, bodyOf(enemy).lift, v.speed); banner('Boss prize +' + gold + ' gold', 'start'); } });
   w.ev.on('levelUp', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) juice.onLevelUp(hero, v.speed); });
   w.ev.on('evolve', ({ hero }) => { if (!calm() && !hero.echoOf) juice.onEvolve(hero, hero.def.color || '#ffd84a', v.speed); });

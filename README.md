@@ -252,6 +252,16 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Game feel, part 8: shop tiles and boons (Dec 9, v0.112.0)
+
+- **Shop tiles**: a tile put down lands with a ring, dust and glints in its colour (gold for Greed, violet for Conduit);
+  each upgrade sends up a column of light and a ring, bigger at each level (`onTile` in `js/game/juice.js`). The shop
+  tells the screen with a new `tile` event (`js/engine/shop.js`, an event only: the rules did not change).
+- **A boon or map effect chosen** (the vote after a wave, solo or co-op, and Endless's map vote): a "Boon: …" (or
+  "Map: …") banner in its colour, glints on every hero, and its chip in the top bar flashes.
+- `tools/menu-fx-check.mjs`: the `tile` and `boon` scenes.
+- No rules or SQL changed.
+
 ## Game feel, part 7: the relic chest, a new act, gear, rerolls and the last quiet moments (Dec 9, v0.111.0)
 
 - **Relic choice**: when it opens, a chest in the middle shakes and bursts open in the colour of the best offer, and the

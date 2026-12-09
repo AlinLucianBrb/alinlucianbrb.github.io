@@ -26,8 +26,10 @@ export function shopCommands({ fail, OK, playerOf, blocked, inBounds, drawRelics
       const cost = tileCost(w, p);
       if (p.gold < cost) return fail('gold');
       p.gold -= cost;
-      w.tiles.push({ effect: c.effect, level: 1, cx: c.cx, cy: c.cy, owner: p.i });
+      const t = { effect: c.effect, level: 1, cx: c.cx, cy: c.cy, owner: p.i };
+      w.tiles.push(t);
       applyConduits(w);
+      w.ev.emit('tile', { tile: t, up: false });   /* for the screen only (js/game/juice.js onTile) */
       return OK;
     },
     upgradeTile(w, c) {
@@ -39,6 +41,7 @@ export function shopCommands({ fail, OK, playerOf, blocked, inBounds, drawRelics
       if (p.gold < cost) return fail('gold');
       p.gold -= cost; t.level++;
       applyConduits(w);
+      w.ev.emit('tile', { tile: t, up: true });
       return OK;
     },
     gamble(w, c) {

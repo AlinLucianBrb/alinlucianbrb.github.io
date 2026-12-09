@@ -212,3 +212,10 @@ test('summoned bosses tell the screen what they do: split, ward, steal, blink (f
   { const { w } = withBoss('bossThief'), got = heard(w); updateAbilities(w, 3); updateAbilities(w, 3); assert.deepEqual(got.steal.gold, [10]); }
   { const { w, e } = withBoss('bossBlinker'), got = heard(w); updateAbilities(w, 0.1); e.hp = e.max * 0.6; updateAbilities(w, 0.1); assert.ok(got.blink && got.blink.enemy === e); }
 });
+
+test('buying and upgrading a tile tells the screen (an event only: nothing else changes)', () => {
+  const w = shopWorld(), t = trio(w), seen = [];
+  w.ev.on('tile', e => seen.push([e.tile.effect, e.tile.level, e.up]));
+  buy(w, 'greed', t[0]); apply(w, { type: 'upgradeTile', cx: t[0][0], cy: t[0][1] }); buy(w, 'nope', t[1]);
+  assert.deepEqual(seen, [['greed', 1, false], ['greed', 2, true]]);
+});
