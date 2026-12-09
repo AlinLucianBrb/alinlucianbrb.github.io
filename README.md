@@ -255,6 +255,12 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Fix: the game did not load on GitHub Pages (Dec 9, v0.119.1)
+
+v0.119.0's pixel effects library has helper files named `_lib.js`. GitHub Pages builds the site with Jekyll, which leaves
+out every file whose name starts with `_`, so they were missing on the live site and the game stopped loading. An empty
+`.nojekyll` file now tells GitHub Pages to serve every file as it is (a test checks it is there). No rule or SQL change.
+
 ## Pixel effects from Patch's pixelfx: combat, the map's life, rewards (Dec 9, v0.119.0)
 
 The game now plays code-drawn pixel art effects from pixelfx, Patch's "Pixel effects" block (patch/pixel-effects, MIT).

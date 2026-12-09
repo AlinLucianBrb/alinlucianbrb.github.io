@@ -36,3 +36,7 @@ test('on the board: one-shots end, a use with "every" plays on the same enemy at
   assert.deepEqual(board.map(p => p.use.effect), ['arcane/portal'], 'the bursts ended, the portal loops on');
   clearBoard(); assert.equal(board.length, 0);
 });
+
+test('GitHub Pages serves the library\'s _lib.js files: .nojekyll is there (Jekyll skips files starting with _)', () => {
+  assert.ok(existsSync('.nojekyll'));
+});
