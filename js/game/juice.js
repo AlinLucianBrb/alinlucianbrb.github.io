@@ -287,9 +287,9 @@ function onBossArrive(e, h, speed) {
   for (let i = 0; i < n; i++) add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-h * 0.6, h * 0.6), od: rnd(-10, 10), oz: 3, vx: rnd(-40, 40), vz: rnd(10, 30), drag: 3, ttl: 6 * STEP, n: 4, c: DUST });
   shakeBy(0.55, speed);
 }
-/* A kill pays: a coin pops off the enemy, then flies to the gold counter (drawJuice moves it there). */
-export function onCoin(e, lift, speed) {
-  if (speed > 1 && Math.random() > 1 / Math.sqrt(speed)) return;
+/* A kill pays: a coin pops off the enemy, then flies to the gold counter (drawJuice moves it there). Every paying kill
+   gets one, at every speed (Dec 9: skipping some at x2/x3 read as gold missing). */
+export function onCoin(e, lift) {
   add({ kind: 'coin', wx: e.x, wy: e.y, oz: lift, vx: rnd(-25, 25), vz: rnd(90, 130), g: 420, ttl: 99 });
 }
 /* An enemy got through: the screen's edge flashes red for a moment (game.js shakes the lives). */

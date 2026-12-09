@@ -122,3 +122,16 @@ test('a cleared wave tells the screen what each player was paid', async () => {
   const { step } = await import('../js/engine/world.js'); for (let i = 0; i < 200 && !paid.length; i++) step(w);
   assert.ok(paid.length === 1 && paid[0].player === 0 && paid[0].gold > 0);
 });
+
+test('the HUD can tell beforehand what a wave clear pays, and each kill says what it paid', async () => {
+  const { playerView } = await import('../js/engine/world.js');
+  const w = createWorld({ stage: 1, lineup: ['warrior'] }), paid = [], kills = [];
+  w.ev.on('wavePay', e => paid.push(e.gold)); w.ev.on('killGold', e => kills.push(e.gold));
+  apply(w, { type: 'wave' });
+  const before = playerView(w, 0).wavePay();
+  let g = w.players[0].gold; w.hit(null, w.enemies[0] || (runFor(w, 60), w.enemies[0]), 1e9);
+  assert.equal(kills.length, 1); assert.equal(w.players[0].gold - g, kills[0]);
+  w.spawnLeft = 0; for (const e of w.enemies) e.dead = true;
+  for (let i = 0; i < 200 && !paid.length; i++) step(w);
+  assert.equal(paid[0], before.gold + before.interest);
+});

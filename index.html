@@ -251,6 +251,7 @@ button.danger{border-color:#e5645a;color:#ffb4a8}
 .goldbox .interest{text-transform:none;letter-spacing:0;font-size:.72em;white-space:nowrap;margin-top:2px}
 .goldbox .interest.full{color:#8be28b}
 .goldbox .interest.off{color:#e5645a;text-decoration:line-through}
+.goldbox #goldWave,.goldbox #goldKills{color:#e9d8b4}
 .heroes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .herocard{--hc:var(--line);position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:70px;padding:.2em 1.3em .25em .5em;border-top:3px solid var(--hc);text-align:left;font-size:.88em}
 .herocard .nm{font-weight:600;white-space:nowrap}
@@ -1528,14 +1529,15 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 #screen-play :is(#hud,#shopCard,#hudBottom,#meterPanel,#heroPanel,#menuConfirm,#coopBar,#fxBar){border:none;border-image:none;border-radius:0;background:none;box-shadow:none}
 #screen-play :is(.goldbox,.actions){border:none}
 /* the top: Level, Wave and Lives as outlined pixel words, the numbers big */
-#screen-play #hud{top:6px;gap:26px;padding:0 6px}
+#screen-play{--edge:18px}   /* the gap between the match's HUD and the screen's edge (Dec 9) */
+#screen-play #hud{top:calc(var(--edge) - 4px);gap:26px;padding:0 6px}
 #screen-play #hud .sep{display:none}
 #screen-play #hud .stat{text-shadow:var(--ol)}
 #screen-play #hud .stat small{color:#e9d8b4}
 #screen-play #hud .stat small .ico{filter:drop-shadow(0 0 1px #000)}
 #screen-play #hud .stat b{font-size:27px;line-height:30px;color:#fff3d6;text-shadow:var(--ol2)}
 /* the shop: a title, the gold big, and Relic as a glowing violet word (relics keep their colour) */
-#screen-play #shopCard{top:10px;left:8px;padding:6px 8px;gap:8px}
+#screen-play #shopCard{top:var(--edge);left:var(--edge);padding:6px 8px;gap:8px}
 #screen-play #shopCard .drawtitle{font-size:18px;color:#ffd866;text-shadow:var(--ol)}
 #screen-play #shopCard .goldbox{text-shadow:var(--ol)}
 #screen-play #shopCard .goldbox b{color:#ffe08a;text-shadow:var(--ol2),0 0 12px rgba(255,200,90,.35)}
@@ -1546,7 +1548,7 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 #screen-play #shopCard #relic:hover:not(:disabled){transform:translateY(-3px) scale(1.06);color:#f0e2ff;filter:drop-shadow(0 0 6px rgba(200,160,255,.6))}
 #screen-play #shopCard #relic.poor{opacity:.55}
 /* top right: ? and Menu as words; the Quit question the same, Quit red, Resume gold */
-#screen-play #hudTopRight{top:8px;right:12px;gap:14px}
+#screen-play #hudTopRight{top:var(--edge);right:var(--edge);gap:14px}
 #screen-play :is(#keysBtn,#menuBtn,#quitYes,#resumeBtn,#camIn,#camOut,#camFit,#auto,#spd){border:none;border-image:none;background:none;box-shadow:none;min-width:0;padding:2px 6px;
   font-family:var(--pixel);font-size:18px;line-height:20px;color:#fff3d6;text-shadow:var(--ol);transition:transform .12s,color .12s}
 #screen-play :is(#keysBtn,#menuBtn,#quitYes,#resumeBtn,#camIn,#camOut,#camFit,#auto,#spd)::after{display:none}
@@ -1558,12 +1560,12 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 #screen-play #quitYes{color:#ff9a6a}
 #screen-play #resumeBtn{color:#ffd866;text-shadow:var(--ol),0 0 12px rgba(255,200,90,.5)}
 /* the selected hero's details: a dark shade with soft edges instead of the leather frame */
-#screen-play #heroPanel{background:rgba(10,8,5,.84);box-shadow:0 0 24px 16px rgba(10,8,5,.8)}
+#screen-play #heroPanel{right:var(--edge);background:rgba(10,8,5,.84);box-shadow:0 0 24px 16px rgba(10,8,5,.8)}
 /* zoom: words down the left edge */
-#screen-play #hudCam{left:8px;bottom:12px;gap:0;align-items:flex-start}
+#screen-play #hudCam{left:var(--edge);bottom:var(--edge);gap:0;align-items:flex-start}
 #screen-play :is(#camIn,#camOut){font-family:inherit;font-weight:700;font-size:30px;line-height:30px;min-width:32px}   /* the pixel font has no minus sign */
 /* the bottom: no box around the heroes; Start a big glowing gold word, Auto and the speed words under it */
-#screen-play #hudBottom{bottom:6px;padding:0;gap:12px;align-items:center}
+#screen-play #hudBottom{bottom:calc(var(--edge) - 4px);padding:0;gap:12px;align-items:center}
 #screen-play #hudBottom .actions{width:auto;padding:0;gap:2px;align-items:center}
 #screen-play #go{border:none;border-image:none;background:none;box-shadow:none;width:auto;padding:0 8px;overflow:visible;font-family:var(--pixel);font-size:36px;line-height:40px;color:#ffd866;
   text-shadow:var(--ol2),0 0 16px rgba(255,200,90,.55);transition:transform .12s,color .12s}
@@ -1577,7 +1579,7 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 #screen-play #spd{width:auto}
 #screen-play #spd.on{color:#ffd866;text-shadow:var(--ol),0 0 10px rgba(255,200,90,.6)}
 /* the damage meter: its own shade, no frame; the tabs were already words */
-#screen-play #meterPanel{right:8px;bottom:8px;background:radial-gradient(ellipse 75% 80% at 50% 55%,rgba(10,8,5,.6),rgba(10,8,5,.35) 70%,transparent)}
+#screen-play #meterPanel{right:var(--edge);bottom:var(--edge);background:radial-gradient(ellipse 75% 80% at 50% 55%,rgba(10,8,5,.6),rgba(10,8,5,.35) 70%,transparent)}
 #screen-play #meterPanel .mhead{border:none;background:none;box-shadow:inset 0 -1px 0 rgba(255,216,102,.25)}
 #screen-play #meterPanel button.mtab{text-shadow:var(--ol)}
 /* the match's windows (relic and evolution choices, Keys, the result, a new act): the board darkened, the title big
@@ -1615,6 +1617,7 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 #screen-play #shopCard{gap:10px}
 #screen-play #shopCard .goldbox{align-items:center}
 #screen-play #shopCard .goldbox .ico{width:28px;height:28px}
+#screen-play #shopCard .goldbox .interest{font:calc(16px * var(--ts))/1.15 var(--pixel);text-shadow:var(--ol)}   /* wave clear, interest, kills: readable over the map */
 #screen-play #shopCard .goldbox b{color:#fff3d6;text-shadow:var(--ol2)}
 #screen-play :is(#relic,#menuBtn,#go,#overNext,#overMenu,#reroll)::before{content:'';flex:none;width:28px;height:28px;margin-right:8px;background:center/28px 28px no-repeat;image-rendering:pixelated;
   filter:drop-shadow(0 0 1px #000) drop-shadow(0 3px 0 rgba(0,0,0,.45))}
@@ -1698,6 +1701,13 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 .tip .tt{display:block;margin:0}
 .tip .tg{font-size:12px;line-height:15px;color:#ab9f8a;margin:0 0 4px}
 .tip .tl{margin:1px 0}
+.tip:has(.trow){max-width:340px}   /* item stats as a table (tooltip.js statRow) */
+.tip .trow{display:grid;grid-template-columns:4.6em 1fr auto;gap:8px;align-items:baseline;padding:2px 4px;margin:0 -4px}
+.tip .trow:nth-child(odd of .trow){background:rgba(255,255,255,.06)}
+.tip .trow .tv{color:#ffd98a;font-weight:700;text-align:right;white-space:nowrap}
+.tip .trow .tm{font-size:11px;white-space:nowrap;align-self:center;display:flex;gap:2px}
+.tip .pip{display:block;width:7px;height:7px;border:1px solid currentColor;opacity:.55}
+.tip .pip.on{background:currentColor;opacity:1}
 .tip .n{color:#ffd98a;font-weight:700}
 .tip .up{color:#8be28b;font-weight:700}
 .tip .tc{margin-top:5px;color:#f2b84b;font-weight:700}
@@ -2154,7 +2164,7 @@ body.calm #waveBanner.show,body.calm #gold.bump,body.calm #lives.hurt,body.calm 
     <!-- The left edge: the shop, always on screen: gold, the shop's buttons, buying a relic, and the relics you own. -->
     <div id="shopCard" class="glass">
       <small class="drawtitle">Shop</small>
-      <div class="goldbox"><img class="ico pix" src="assets/icon_gold.png" alt=""><b id="gold"></b><span id="goldPop" hidden></span><small class="gl">Gold</small><small id="interest" class="interest" hidden></small></div>
+      <div class="goldbox"><img class="ico pix" src="assets/icon_gold.png" alt=""><b id="gold"></b><span id="goldPop" hidden></span><small class="gl">Gold</small><small id="goldWave" class="interest"></small><small id="interest" class="interest" hidden></small><small id="goldKills" class="interest"></small></div>
       <div id="shopPanel" hidden></div>
       <button id="relic" class="relic">Relic</button>
       <div id="relics" hidden></div>

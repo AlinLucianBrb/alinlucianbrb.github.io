@@ -147,3 +147,13 @@ test('the server gives a dropped item 3 x the level beaten (on a loss, the level
   assert.match(sql, /rule_item_level\(p_stage int\) returns int\nlanguage sql immutable set search_path = public as \$\$ select 3 \* greatest\(1, p_stage\) \$\$/);
 });
 
+
+test('item tooltips show the stats as a table: the number, the stat, the rank as squares', async () => {
+  const { splitStat, itemTipContent, ITEM_BONUSES } = await import('../js/content/items.js');
+  assert.deepEqual(splitStat('+30% damage'), { value: '+30%', label: 'damage' });
+  assert.deepEqual(splitStat('+3.4 added fire damage'), { value: '+3.4', label: 'added fire damage' });
+  assert.deepEqual(splitStat('Spell attacks: 15% chance'), { value: '', label: 'Spell attacks: 15% chance' });
+  const c = itemTipContent({ item_type: 'helm', rarity: 3, bonuses: ITEM_BONUSES.slice(0, 4), bonus_ranks: [4, 3, 2, 1], ilvl: 10 });
+  const rows = c.lines.filter(l => l.row);
+  assert.equal(rows.length, 4); assert.deepEqual(rows.map(l => l.row.rank), [4, 3, 2, 1]); assert.ok(rows.every(l => l.text && l.row.of === 4));
+});

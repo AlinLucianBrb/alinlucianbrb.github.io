@@ -87,7 +87,7 @@ test('Information: five gear slots, one line each; clicking a slot lists the ite
   assert.ok(texts(helm).includes('Rare Helm'));
   assert.ok(!texts(helm).includes('+11.25% damage (rank 3)'), 'its bonuses are not listed on the page...');
   const tip = tipOf(helm);
-  assert.ok(tip.includes('+11.25% damage (rank 3)') && tip.includes('+13.5% damage to melee heroes (rank 3)'), '...but on hover (an item from before ranks counts them at its rarity: Rare, rank 3)');
+  assert.ok(tip.includes('+11.25%damage') && tip.includes('+13.5%damage to melee heroes'), '...but on hover (an item from before ranks counts them at its rarity: Rare, rank 3)');
   assert.ok(texts(byId.hrBody).includes('Stats (with gear)'));
   const avg = 28 * (1 + 0.1 + 0.1125 + 0.135), mm = +(avg * 0.75).toFixed(2) + '–' + +(avg * 1.25).toFixed(2);
   assert.ok(texts(byId.hrBody).includes(mm), 'strength, Sharpened rounds and Whetstone add up');
@@ -160,9 +160,9 @@ test('Inventory: every item as an icon on a grid, with a tooltip saying what it 
   assert.ok(full[0]._cls.has('worn') && full[1]._cls.has('worn') && !full[2]._cls.has('worn'), 'worn items first, marked');
   full[0].fire('pointerenter', { clientX: 5, clientY: 5 });
   let tip = dom.made.filter(e => e.className === 'tip').at(-1);
-  assert.deepEqual(tip.children.map(textOf), ['Rare Helm', 'Helm · Item level 10', '+11.25% damage (rank 3)', '+13.5% damage to melee heroes (rank 3)',
-    'Prospector: no longer works on gear', '◇ 2 empty sockets', 'Worn by the Warrior', 'Sells for 85 gold · disenchants into 3 Essence', 'Click to select'], 'each bonus with its rank; gold bonuses no longer work on gear; the sell price');
-  assert.equal(tip.children[2].style.color, '#5aa9ff', 'a rank 3 bonus in the rank colour (blue)');
+  assert.deepEqual(tip.children.map(textOf), ['Rare Helm', 'Helm · Item level 10', '+11.25%damage', '+13.5%damage to melee heroes',
+    'Prospector: no longer works on gear', '◇ 2 empty sockets', 'Worn by the Warrior', 'Sells for 85 gold · disenchants into 3 Essence', 'Click to select'], 'each bonus as a table row (number, stat, rank as squares); gold bonuses no longer work on gear; the sell price');
+  assert.equal(tip.children[2].children[2].style.color, '#5aa9ff', 'a rank 3 bonus: its dots in the rank colour (blue)');
   full[2].fire('pointerenter', { clientX: 5, clientY: 5 });
   tip = dom.made.filter(e => e.className === 'tip').at(-1);
   assert.equal(textOf(tip.children.at(-3)), 'Not worn');

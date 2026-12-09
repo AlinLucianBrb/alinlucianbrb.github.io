@@ -21,6 +21,7 @@ const ITEM = (id, type, rarity) => ({ id, item_type: type, rarity, bonuses: [], 
 async function scene(name, setup, act, frames = 70, skip = 0, real = false) {   /* real: on the real clock (the map zoom runs on it) */
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('pageerror', e => errs.push(name + ': ' + e.message));
+  page.on('console', m => { if (m.text().startsWith('CHECK ')) console.log('  ' + name + ': ' + m.text().slice(6)); });
   page.on('console', m => { if (m.type() === 'error' && !/offline|Failed to load resource/i.test(m.text())) errs.push(name + ' console: ' + m.text()); });
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/, r => r.fulfill({ contentType: 'text/javascript', body: STUB }));
   await page.goto(process.env.GAME_URL || 'http://localhost:8765/index.html'); await page.waitForTimeout(400);
@@ -38,7 +39,7 @@ async function scene(name, setup, act, frames = 70, skip = 0, real = false) {   
 const profile = `{ id: 'u', username: 't', level: 12, xp: 0, gold: 50000, talents: [], levels_cleared: 40, lineup: ['warrior'], equipment: {}, paths: {},
   materials: [40, 12, 7, 2], stones: 30, talent_points: 30 }`;
 const go = (to, params = {}) => `(async () => { const { state } = await import('./js/core/state.js'); state.profile = ${profile};
-  window.__tables = { player_items: [${['helm', 'boots', 'power_charm', 'leggings'].map((t, i) => `(${ITEM.toString()})('i${i}', '${t}', ${i % 4})`).join(',')}] };
+  window.__tables = { player_items: [${['helm', 'boots', 'power_charm', 'leggings'].map((t, i) => `(${ITEM.toString()})('i${i}', '${t}', ${i % 4})`).join(',')}].map((it, i) => Object.assign(it, [{}, { bonuses: ['Sharpened rounds', 'Quick hands', 'Battle focus'], bonus_ranks: [3, 2, 1] }, {}, { bonuses: ['Sharpened rounds', 'Long barrels', 'Quick hands', 'Battle focus'], bonus_ranks: [4, 3, 2, 1], gems: [{ id: 'g9', gem_type: 'fire', stat: 'fireDamage', rarity: 2, ilvl: 10 }, null] }][i])) };
   (await import('./js/core/bus.js')).bus.emit('nav', { to: '${to}', params: ${JSON.stringify(params)} }); })()`;
 
 if (scenes.includes('chest')) await scene('chest', go('play', { stage: 1 }), `(async () => {
@@ -160,5 +161,53 @@ if (scenes.includes('boon')) await scene('boon', go('play', { stage: 12 }), `(as
   setTimeout(() => { const r = apply(w, { type: 'vote', index: 0 }); if (!r.ok) console.log('vote', r.reason); }, 700);
 })()`, 70);
 
+/* The ones not seen before (Dec 9): a gem put into a socket, the hero's hop when an item goes on, the glints on the heroes
+   when a boon is chosen, and the "Map: …" banner. Lines the page logs starting with CHECK are printed. */
+if (scenes.includes('socket')) await scene('socket', go('heroes', { hero: 'warrior' }).replace("equipment: {}", "equipment: { warrior: { helm: 'i0' } }").replace("window.__tables = {", `window.__tables = { player_gems: [(${GEM.toString()})('g1', 'fire', 2)],`), `(async () => {
+  window.__rpc = async (n, a) => n === 'socket_gem' ? { data: { gems: [{ ...(${GEM.toString()})('g1', 'fire', 2), item: a.p_item, socket: a.p_socket }] }, error: null } : { data: { lineup: ['warrior'], equipment: { warrior: { helm: 'i0' } } }, error: null };
+  document.querySelector('.hslot[data-slot="helm"]').click();
+  setTimeout(() => { const s = document.querySelector('.socket'); if (s) s.click(); else console.log('CHECK no socket'); }, 60);
+  setTimeout(() => { const b = document.querySelector('.sockets .slotgrid .iconbtn'); if (b) b.click(); else console.log('CHECK no gem to socket'); }, 200);
+})()`, 45);
+
+if (scenes.includes('hop')) await scene('hop', go('heroes', { hero: 'warrior' }), `(async () => {
+  window.__rpc = async () => ({ data: { lineup: ['warrior'], equipment: {} }, error: null });
+  new MutationObserver(() => { const a = document.querySelector('.hpic .hart'); if (a && a.classList.contains('hop') && !window.__hopEl) { window.__hopEl = a; console.log('CHECK hop on the hero picture'); setTimeout(() => console.log('CHECK after 200 ms: still on screen ' + a.isConnected + ', moved ' + getComputedStyle(a).transform), 200); } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  document.querySelector('.hslot').click();
+  setTimeout(() => { const b = document.querySelector('.slotpop .iconbtn'); if (b) b.click(); else console.log('CHECK no item to equip'); }, 60);
+})()`, 30);
+
+const MATCH = `const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js');
+  const w = _debug().world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  for (const id of ['warrior', 'ranger', 'mage']) { const c = w.path[6]; let ok = false; for (let r = 1; r <= 3 && !ok; r++) for (let a = -r; a <= r && !ok; a++) for (const b of [-r, r]) if (!ok && apply(w, { type: 'place', hero: id, cx: c[0] + a, cy: c[1] + b }).ok) ok = true; }
+  console.log('CHECK heroes placed: ' + w.heroes.length);`;
+if (scenes.includes('boonheroes')) await scene('boonheroes', go('play', { stage: 12 }).replace("lineup: ['warrior']", "lineup: ['warrior', 'ranger', 'mage']"), `(async () => {
+  ${MATCH}
+  const { MATCH_EFFECTS } = await import('./js/content/match-effects.js');
+  w.vote = { wave: 1, offers: Object.keys(MATCH_EFFECTS).slice(3, 6), votes: {}, t: 10 };
+  setTimeout(() => apply(w, { type: 'vote', index: 0 }), 600);
+})()`, 50);
+
+if (scenes.includes('mapvote')) await scene('mapvote', go('play', { stage: 12 }).replace("lineup: ['warrior']", "lineup: ['warrior', 'ranger', 'mage']"), `(async () => {
+  ${MATCH}
+  w.vote = { kind: 'map', wave: 0, offers: ['storm', 'ley', 'fog'], votes: {}, t: 10 };
+  setTimeout(() => { const r = apply(w, { type: 'vote', index: 0 }); console.log('CHECK map vote ' + (r.ok ? 'ok, map ' + w.mapEffect : r.reason)); }, 600);
+})()`, 50);
+
+/* Still screens to look at (2 frames each). */
+for (const [name, to, params] of [['look_relics', 'relics', {}], ['look_inventory', 'inventory', {}], ['look_heroes', 'heroes', { hero: 'warrior' }]])
+  if (scenes.includes(name)) await scene(name, go(to, params), `(async () => {})()`, 2);
+for (const [name, to, params, sel] of [['tip_item', 'inventory', {}, '.invcell'], ['tip_heroitem', 'heroes', { hero: 'warrior' }, '.hslot']])
+  if (scenes.includes(name)) await scene(name, go(to, params).replace("equipment: {}", "equipment: { warrior: { helm: 'i3', trinket: 'i1' } }"), `(async () => {
+  const c = document.querySelectorAll('${sel}')[0]; const r = c.getBoundingClientRect();
+  c.dispatchEvent(new PointerEvent('pointerenter', { clientX: r.right, clientY: r.top + 10, bubbles: true }));
+})()`, 3);
+
+/* The match HUD (Dec 9): the gap to the screen's edge, the gold lines, a selected hero's range, coins from kills at x3. */
+if (scenes.includes('hud')) await scene('hud', go('play', { stage: 12 }).replace("lineup: ['warrior']", "lineup: ['warrior', 'ranger', 'mage']"), `(async () => {
+  ${MATCH}
+  const d = _debug(); d.view.selected = w.heroes.find(h => h.def.id === 'ranger') || w.heroes[0]; d.view.speed = 3;
+  apply(w, { type: 'wave' });
+})()`, 120);
 console.log('errors', errs);
 await browser.close();

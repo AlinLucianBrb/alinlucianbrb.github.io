@@ -125,8 +125,12 @@ export function initUI(callbacks) {
 export function renderHUD(g, v) {
   const sel = v.sel, auto = g.auto;
   setText($('gold'), g.gold); setText($('lives'), g.lives);
+  /* Where the gold comes from (Dec 9): what clearing this wave pays, interest (below), and the kills of this wave. */
+  const off = !!(g.fxm && g.fxm.noWaveGold), pay = g.wavePay ? g.wavePay() : null;
+  if (pay) { const wl = $('goldWave'); setText(wl, off ? 'Wave clear: nothing · Blood money' : 'Wave clear +' + pay.gold); wl.classList.toggle('off', off); }
+  const kl = $('goldKills'); kl.hidden = !(g.wave > 0); setText(kl, 'Kills +' + (v.killGold || 0) + (g.phase === 'wave' ? ' this wave' : ' last wave'));
   /* Compound interest: what the next wave clear pays, and how much gold earns the full amount. */
-  const ir = g.gs.interest, icap = g.gs.interestCap, line = $('interest'), off = !!(g.fxm && g.fxm.noWaveGold);
+  const ir = g.gs.interest, icap = g.gs.interestCap, line = $('interest');
   line.classList.toggle('off', off);
   if (off && ir > 0) { line.hidden = false; setText(line, 'Interest off · Blood money'); line.classList.remove('full'); }   /* Blood money: no interest, shown crossed out */
   else if (ir > 0 && icap > 0) {

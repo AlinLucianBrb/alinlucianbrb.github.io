@@ -118,11 +118,22 @@ export function itemBonusLines(it) {
   }
   return out;
 }
-/* An item's tooltip (js/core/tooltip.js): the slot, its kind and item level as the tag, then its bonuses (each in its rank's
-   colour), its gems and how many sockets are empty. */
+/* A stat line split for the tooltip's table: "+30% damage" -> { value: '+30%', label: 'damage' }; a line that does not
+   start with a number keeps it all as the label. */
+export function splitStat(desc) {
+  const m = /^([+\-−×]?\d[\d.,]*(?:\s?[–-]\s?\d[\d.,]*)?%?)\s+(.+)$/.exec(desc || '');
+  return m ? { value: m[1], label: m[2] } : { value: '', label: desc || '' };
+}
+/* An item's tooltip (js/core/tooltip.js): the slot, its kind and item level as the tag, then its stats as a table (Dec 9:
+   several coloured sentences were hard to read): the number, what it is, and the rank as dots in its colour; then its gems
+   and how many sockets are empty. Each line keeps its plain text too (the loot screen writes them out). */
 export function itemTipContent(it) {
   const i = asItem(it), t = ITEMS[i.type], bl = itemBonusLines(it), empty = bl.filter(l => l.socket).length;
-  const lines = bl.filter(l => !l.meta && !l.socket).map(l => ({ text: l.text, color: l.color }));
+  const lines = bl.filter(l => !l.meta && !l.socket).map(l => {
+    if (!l.works) return { text: l.text, color: l.color };
+    const s = splitStat(l.desc);
+    return { text: l.text, color: l.color, row: { ...s, rank: l.rank, of: l.rank ? RANKS : 0, gem: l.gem ? l.text.slice(2, l.text.indexOf(':')) : '' } };
+  });
   if (empty) lines.push({ text: '◇ ' + (empty > 1 ? empty + ' empty sockets' : 'Empty socket'), color: '#6f7d74' });
   if (!lines.length) lines.push('No bonuses');
   const tag = [(t && SLOT_LABEL[t.slot]) || 'Unknown slot', t && t.affinity ? AFFINITY_LABEL[t.affinity] + ' item' : '', 'Item level ' + (i.ilvl || ILVL.old)].filter(Boolean).join(' · ');

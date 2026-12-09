@@ -137,7 +137,10 @@ export function createWorld({ seed = 1, stage = 1, talents = [], lineup = null, 
       return;
     }
     const curse = (1 + CURSE.gold * cursesOn(w)) * w.fxm.killGold, greed = hero ? greedMult(w, hero) : 1;   /* a cursed wave pays more; Greed pays the hero's owner */
-    for (const p of ps) p.gold += Math.round((Math.round(p.gs.bounty * enemy.def.bounty) + bonusGold(w, p)) * curse * (hero && (hero.owner || 0) === p.i ? greed : 1));   /* every player is paid for every kill */
+    for (const p of ps) {   /* every player is paid for every kill */
+      const gold = Math.round((Math.round(p.gs.bounty * enemy.def.bounty) + bonusGold(w, p)) * curse * (hero && (hero.owner || 0) === p.i ? greed : 1));
+      p.gold += gold; w.ev.emit('killGold', { player: p.i, gold });   /* for the HUD's "Kills +N" */
+    }
     w.kills++;
     if (enemy.def.boss) w.bossKills++;   /* each boss defeated guarantees an item at the end of the match (finish_run) */
     for (const h of w.heroes) gainXp(w, h, (enemy.def.xp || 0) * w.fxm.xp * (enemy.def.boss && w.ownerOf(h).gs.bossXp > 0 ? 2 : 1));   /* every hero on the field learns from every kill; Trophy Hunter: bosses twice */
@@ -259,12 +262,19 @@ export function startWave(w) {
   w.ev.emit('waveStart', { wave: w.wave });
 }
 
+/* What clearing the current wave pays a player, with the gold they have now: { gold (the wave's own pay), interest }.
+   The HUD shows it before the wave ends (js/game/ui.js). */
+export function wavePay(w, p) {
+  if (w.fxm.noWaveGold) return { gold: 0, interest: 0 };   /* Blood money */
+  let interest = Math.min(Math.floor(p.gs.interestCap + 1e-9), Math.floor(p.gold * p.gs.interest + 1e-9));   /* 1e-9: float noise */
+  if (p.gs.bossInterest > 0 && isBossWave(w.wave, w.stage)) interest *= 2;   /* Compounding */
+  return { gold: Math.round((15 + w.wave * 3) * p.gs.waveGold), interest };
+}
+
 function waveCleared(w) {
   for (const p of w.players) {   /* each player's own wave gold and interest */
     if (w.fxm.noWaveGold) continue;       /* Blood money */
-    let interest = Math.min(Math.floor(p.gs.interestCap + 1e-9), Math.floor(p.gold * p.gs.interest + 1e-9));   /* 1e-9: float noise */
-    if (p.gs.bossInterest > 0 && isBossWave(w.wave, w.stage)) interest *= 2;   /* Compounding */
-    const pay = Math.round((15 + w.wave * 3) * p.gs.waveGold) + interest;
+    const { gold, interest } = wavePay(w, p), pay = gold + interest;
     p.gold += pay;
     w.ev.emit('wavePay', { player: p.i, gold: pay, interest });
   }
@@ -330,7 +340,7 @@ export const summary = w => ({ waves: w.wave, kills: w.kills, bosses: w.bossKill
 export function playerView(w, i = 0) {
   const p = w.players[i] || w.players[0], own = new Set(PLAYER_FIELDS);
   return new Proxy(w, {
-    get: (t, k) => (own.has(k) ? p[k] : k === 'me' ? p : k === 'relicCost' ? () => w.relicCost(p) : k === 'rerollCost' ? () => w.rerollCost(p) : k === 'previewRange' ? hi => w.previewRange(hi, p)
+    get: (t, k) => (own.has(k) ? p[k] : k === 'me' ? p : k === 'relicCost' ? () => w.relicCost(p) : k === 'rerollCost' ? () => w.rerollCost(p) : k === 'wavePay' ? () => wavePay(w, p) : k === 'previewRange' ? hi => w.previewRange(hi, p)
       : k === 'unitOf' ? type => w.heroes.find(h => h.type === type && (h.owner || 0) === p.i) : k === 'mine' ? h => !!h && (h.owner || 0) === p.i : t[k]),
     set: (t, k, v) => { if (own.has(k)) p[k] = v; else t[k] = v; return true; }
   });

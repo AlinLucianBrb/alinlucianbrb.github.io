@@ -80,6 +80,7 @@ test('level-ups, evolutions, coins and lost lives make their pieces', () => {
   onLevelUp({ x: 0, y: 0 }, 1); assert.ok(_juice().parts.some(p => p.kind === 'pillar'));
   clear(); onEvolve({ x: 0, y: 0 }, '#8be28b', 1); assert.ok(_juice().parts.filter(p => p.kind === 'ring').length === 2 && _juice().st.shake > 0);
   clear(); onCoin(enemy('runner'), 20, 1); assert.ok(_juice().parts.some(p => p.kind === 'coin'));
+  clear(); for (let i = 0; i < 12; i++) onCoin(enemy('runner'), 20); assert.equal(_juice().parts.filter(p => p.kind === 'coin').length, 12, 'one coin for every paying kill, never skipped');
   clear(); onEscape(); assert.ok(_juice().st.hurt > 0);
   tick(1, 1); assert.equal(_juice().st.hurt, 0);
   clear();

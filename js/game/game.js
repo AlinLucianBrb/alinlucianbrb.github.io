@@ -84,7 +84,7 @@ function newRun(resumeLog = null) {
     finish(current, won);
   });
   w.ev.on('crit', ({ enemy }) => { if (w.fx && !calm()) { addImpact(v.vfx, 'fx_crit', enemy, 0.75, 0.45); } });   /* a burst of hot streaks on critical hits */
-  w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) { addImpact(v.vfx, 'fx_impact_physical', enemy, 0.9, 0.35); const b = bodyOf(enemy); juice.onKill(enemy, b.lift, b.h, b.face, v.speed); juice.onCoin(enemy, b.lift, v.speed); } });
+  w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) { addImpact(v.vfx, 'fx_impact_physical', enemy, 0.9, 0.35); const b = bodyOf(enemy); juice.onKill(enemy, b.lift, b.h, b.face, v.speed); if (!enemy.def.minion && !enemy.def.summoned) juice.onCoin(enemy, b.lift); }   /* minions pay nothing; a summoned boss has its prize */ });
   w.ev.on('explode', ({ zone }) => { if (w.fx) { addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates ring out and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
@@ -107,6 +107,7 @@ function newRun(resumeLog = null) {
   w.ev.on('escape', () => { if (w.fx && !calm()) { juice.onEscape(); bump('lives', 'hurt'); } });
   w.ev.on('waveClear', ({ wave }) => { if (w.fx) banner('Wave ' + wave + ' cleared'); });
   w.ev.on('waveStart', ({ wave }) => {
+    v.killGold = 0;   /* the HUD's "Kills +N": this wave's */
     if (!w.fx) return;
     const curses = w.curse && w.curse.wave === wave ? w.curse.n : 0;   /* the gamble cursed it: tougher, pays double */
     if (wave === w.maxWave) banner('Final wave', 'final');
@@ -129,6 +130,7 @@ function newRun(resumeLog = null) {
   w.ev.on('steal', ({ enemy, gold }) => { if (fxOn() && gold[mine()] > 0) { juice.onSteal(enemy, bodyOf(enemy).lift, v.speed); goldPop(-gold[mine()]); } });
   w.ev.on('blink', ({ enemy, x, y }) => { if (fxOn()) juice.onBlink(enemy, x, y, v.speed); });
   w.ev.on('relic', ({ player, relic, ri }) => { if (fxOn() && player === mine()) juice.onRelic(w.heroes.filter(h => (h.owner || 0) === player), relic && relic.match ? LEGENDARY_RELIC.color : (RARITIES[ri] || RARITIES[0]).color, v.speed); });
+  w.ev.on('killGold', ({ player, gold }) => { if (player === mine()) v.killGold = (v.killGold || 0) + gold; });
   w.ev.on('wavePay', ({ player, gold }) => { if (w.fx && player === mine() && gold > 0) goldPop(gold); });
   w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) juice.onUltimate(hero, hero.def.color || '#ffd84a', v.speed); });
   w.ev.on('moonfall', ({ zone }) => { if (w.fx) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });

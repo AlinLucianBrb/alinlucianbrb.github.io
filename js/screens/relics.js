@@ -4,7 +4,7 @@
    js/game/relic-book.js; the colours and labels of each kind from js/content/sources.js. */
 import { bus } from '../core/bus.js';
 import { bindTip } from '../core/tooltip.js';
-import { HEROES, RARITIES } from '../content/data.js';
+import { HEROES } from '../content/data.js';
 import { SOURCES } from '../content/sources.js';
 import { DAMAGE_TYPES, DAMAGE_LABEL } from '../content/combat.js';
 import { LEGENDARIES } from '../content/legendaries.js';
@@ -42,11 +42,9 @@ function card(e) {
   if (e.kind === 'ultimate') foot.append(el('small', 'rbwho', e.form + ' (' + heroName(e.heroes[0]) + ') · ' + (e.slot === 'attack' ? 'basic attack' : 'ultimate')));
   else if (e.all) foot.append(el('small', 'rbwho', e.kind === 'boon' ? 'Everyone in the match' : 'Your whole team'));
   else if (e.heroes.length === HEROES.length) foot.append(el('small', 'rbwho', 'Every hero'));
-  else for (const id of e.heroes) { const f = spriteImg(heroPortrait(id), 'pix rbhero'); bindTip(f, () => ({ title: heroName(id), lines: ['Helps it and its forms'] })); foot.append(f); }
-  for (const t of e.types) { const i = spriteImg('icon_dmg_' + t, 'pix rbtype'); bindTip(i, () => ({ title: DAMAGE_LABEL[t] + ' damage', lines: ['About this damage type'] })); foot.append(i); }
+  else for (const id of e.heroes) { const f = spriteImg(heroPortrait(id), 'pix rbhero'); bindTip(f, () => ({ title: heroName(id) })); foot.append(f); }
+  for (const t of e.types) { const i = spriteImg('icon_dmg_' + t, 'pix rbtype'); bindTip(i, () => ({ title: DAMAGE_LABEL[t] + ' damage' })); foot.append(i); }
   c.append(foot);
-  bindTip(c, () => ({ title: e.name, color: k.color, tag: k.label, lines: [e.desc, ...(e.bad ? [{ text: e.bad, color: '#ff9d8a' }] : [])],
-    foot: [e.offered, e.kind === 'relic' ? 'Shown at Common · ' + RARITIES.slice(1).map(r => r.name + ' ×' + r.mult).join(' · ') : '', k.about] }));
   return c;
 }
 
@@ -57,7 +55,7 @@ function filters() {
   for (const h of HEROES) {
     const b = el('button', 'rbchip' + (view.hero === h.id ? ' on' : '')); b.append(spriteImg(heroPortrait(h.id), 'pix'));
     b.style.setProperty('--hc', h.color); b.setAttribute('aria-label', h.name);
-    bindTip(b, () => ({ title: h.name, lines: [view.hero === h.id ? 'Showing what helps it' : 'Show what helps it'], foot: view.hero === h.id ? 'Click again to clear' : '' }));
+    bindTip(b, () => ({ title: h.name }));
     b.onclick = () => { view.hero = view.hero === h.id ? null : h.id; page = 0; render(); };
     heroes.append(b);
   }
@@ -65,7 +63,7 @@ function filters() {
   for (const t of DAMAGE_TYPES) {
     if (!entries.some(e => e.types.includes(t))) continue;   /* a type no relic is about */
     const b = el('button', 'rbchip type' + (view.type === t ? ' on' : '')); b.append(spriteImg('icon_dmg_' + t, 'pix')); b.setAttribute('aria-label', DAMAGE_LABEL[t]);
-    bindTip(b, () => ({ title: DAMAGE_LABEL[t] + ' damage', lines: [view.type === t ? 'Showing what is about it' : 'Show what is about it'], foot: view.type === t ? 'Click again to clear' : '' }));
+    bindTip(b, () => ({ title: DAMAGE_LABEL[t] + ' damage' }));
     b.onclick = () => { view.type = view.type === t ? null : t; page = 0; render(); };
     types.append(b);
   }

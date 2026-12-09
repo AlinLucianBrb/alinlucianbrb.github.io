@@ -585,6 +585,13 @@ const HERO_FOOT = T * 0.3;
 function groundShadow(ctx, x, y, r) { at(ctx, x, y, () => { ctx.beginPath(); ctx.ellipse?.(x, y, r, r * 0.55, 0, 0, 7); ctx.fill(); }); }
 /* A point of the picture (camera.js project) as an array, for lines and outlines drawn straight in the picture. */
 const P = (x, y) => project(x, y);
+/* A circle on the ground (a hero's range): each point of its edge goes through the camera, so the far half comes out
+   smaller and flatter than the near half, as the game measures it (at() would scale it all by the middle's depth). */
+function groundCircle(ctx, x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, p = P(x + Math.cos(a) * r, y + Math.sin(a) * r); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
+  ctx.closePath();
+}
 function quad(ctx, x0, y0, x1, y1) {   /* a world rectangle as it looks through the camera (a trapezoid) */
   const a = P(x0, y0), b = P(x1, y0), c = P(x1, y1), d = P(x0, y1);
   ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
@@ -692,12 +699,13 @@ export const PLAYER_COLORS = ['#4aa3ff', '#ff9a3c', '#7ad85b', '#e06bff'];
 
 /* Everything is drawn into the picture (camera.js): the board and lines straight in it, and each unit, ring and effect in
    world coordinates around its own point with at() (sprites.js), so it gets the perspective of where it stands. */
+let pictureNow = null;   /* the picture transform of this frame (drawHero draws inside at(); the range ring must not) */
 let frameDt = 0;   /* this frame's game seconds, for the hit flashes (juice.js) */
 export function draw(ctx, g, v) {
   const { dpr, cam } = v, m = [dpr * cam.z, 0, 0, dpr * cam.z, dpr * cam.x, dpr * cam.y];
   frameDt = v.frameDt || 0;
   setView(cam.ox, cam.oy);                     /* where the camera is over the board (camera.js) */
-  ctx.setTransform(...m); setPicture(m);
+  ctx.setTransform(...m); setPicture(m); pictureNow = m;
   ctx.imageSmoothingEnabled = false;           /* sharp pixel art at any zoom */
   drawBoard(ctx, g, v);
   drawScenery(ctx, v, board && board.g === g ? board : null, true);
@@ -717,7 +725,7 @@ export function draw(ctx, g, v) {
   }
   if (inside && (v.moving || v.placing) && (!g.pathSet.has(h[0] + ',' + h[1]) || swapWith) && !(g.noBuild && g.noBuild.has(h[0] + ',' + h[1])) && (!there || swapWith)) {
     const mv = v.moving, range = mv ? mv.s.range : g.previewRange(v.sel), x = (h[0] + 0.5) * T, y = (h[1] + 0.5) * T;
-    at(ctx, x, y, () => { ctx.beginPath(); ctx.arc(x, y, range, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fill(); });
+    groundCircle(ctx, x, y, range); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fill();
     if (mv) {
       ctx.globalAlpha = 0.5;
       if (!drawHeroStill(ctx, mv.def, x, y)) at(ctx, x, y, () => { ctx.fillStyle = mv.def.color; ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fill(); });
@@ -902,8 +910,8 @@ function drawHeroHere(ctx, g, v, t) {
      here would swap the two) */
   const glow = under && t !== v.moving ? (v.moving && (v.moving.owner || 0) === (t.owner || 0) ? 'rgba(120,200,255,' : 'rgba(255,214,90,') : null;
   if (t === v.selected) {
-    ctx.beginPath(); ctx.arc(t.x, t.y, t.s.range, 0, 7);
-    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); if (pictureNow) ctx.setTransform(...pictureNow); groundCircle(ctx, t.x, t.y, t.s.range);   /* in the picture, not around the hero */
+    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
   }
   const full = t.energy >= t.s.energyMax;
   /* Timed buffs: a red ring for Frenzy, a soft blue one for Rally, a green one for Nature's grasp. */

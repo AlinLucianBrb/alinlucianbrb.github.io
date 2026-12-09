@@ -252,6 +252,24 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Fixes from the Dec 9 notes: coins, range circle, HUD gap, where gold comes from, item stats (Dec 9, v0.113.0)
+
+- **Coins from kills**: every kill that pays now shows its coin at every speed (at x2 and x3 some were skipped on
+  purpose, which read as gold missing). Summoned minions, which pay nothing, no longer show one.
+- **Range circle**: drawn through the camera point by point, so its far half is smaller than its near half, matching
+  the range the game really uses (before, it was scaled by the hero's own depth and came out too big at the back).
+- **HUD gap**: the match's HUD keeps an 18 px gap from the screen's edge (`--edge` in `index.html`).
+- **Where gold comes from**: under the gold, "Wave clear +N" (what clearing this wave pays), the interest line (as
+  before) and "Kills +N this wave". The engine gives the HUD `wavePay` and a `killGold` event; the pay itself is the
+  same as before (`waveCleared` now uses `wavePay`).
+- **Item stats** are a table in the tooltip: the number in its own column (gold), the stat, and the rank as four small
+  squares in the rank's colour, rows striped (`splitStat` in `js/content/items.js`, `row` lines in `js/core/tooltip.js`).
+  Before, each bonus was one sentence in its rank's colour with "(rank N)", hard to read with several.
+- **Relics tab**: no tooltip on the relic cards (they already show everything); hero and damage-type buttons say just
+  their name.
+- `tools/menu-fx-check.mjs`: scenes `socket`, `hop`, `boonheroes`, `mapvote`, `hud`, and still shots of screens.
+- No rules or SQL changed.
+
 ## Game feel, part 8: shop tiles and boons (Dec 9, v0.112.0)
 
 - **Shop tiles**: a tile put down lands with a ring, dust and glints in its colour (gold for Greed, violet for Conduit);

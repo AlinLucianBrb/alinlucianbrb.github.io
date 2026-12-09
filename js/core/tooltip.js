@@ -3,6 +3,8 @@
      tag     optional: one short line saying what kind of thing it is ("Uncommon relic", "Strength · Melee")
      lines   a few short effect lines; numbers are highlighted the same way everywhere (gold), numbers raised by the
              player's bonuses in green. A line is a string, { text, color } or { parts: [{ text, color, changed }] }.
+             { row: { value, label, rank, of, gem }, color }: a line of a stat table (items): the number in its own
+             column, the stat, then the rank as dots (rank of `of`) or the gem's name, in the line's colour.
      cost    optional: a price in gold, under the lines
      foot    optional: small grey lines for keys and hints ("Key G", "Click to equip"): a string or a list
      warn    optional: why it cannot be used now, in red
@@ -24,6 +26,15 @@ function addText(d, text, color, changed) {
   if (last < text.length) d.append(text.slice(last));
 }
 const line = (cls, text) => { const d = document.createElement('div'); d.className = cls; if (text !== undefined) addText(d, text); return d; };
+function statRow(d, r, color) {
+  d.className = 'tl trow';
+  const v = document.createElement('span'); v.className = 'tv'; v.textContent = r.value;
+  const k = document.createElement('span'); k.className = 'tk'; k.textContent = r.label;
+  const m = document.createElement('span'); m.className = 'tm'; if (color) m.style.color = color;
+  if (r.gem) m.textContent = '◆ ' + r.gem;
+  else for (let i = 0; i < (r.of || 0); i++) { const p = document.createElement('i'); p.className = i < r.rank ? 'pip on' : 'pip'; m.append(p); }   /* the rank: filled squares of `of` */
+  d.append(v, k, m);
+}
 function render(c) {
   const t = ensure(); t.textContent = '';
   if (c.title) { const h = document.createElement('b'); h.className = 'tt'; h.textContent = c.title; if (c.color) h.style.color = c.color; t.append(h); }
@@ -31,6 +42,7 @@ function render(c) {
   for (const ln of c.lines || []) {
     if (ln === '' || ln == null) continue;
     const o = typeof ln === 'string' ? { text: ln } : ln, d = line('tl');
+    if (o.row) { statRow(d, o.row, o.color); t.append(d); continue; }
     if (o.parts) for (const p of o.parts) addText(d, p.text, o.color ? null : p.color, p.changed);
     else if (o.color) d.textContent = o.text;   /* a line in its own colour (a rank, a source) keeps it, numbers included */
     else addText(d, o.text);
