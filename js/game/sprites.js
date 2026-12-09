@@ -12,6 +12,7 @@ import { ULTIMATES } from '../engine/ultimates.js';
 import '../engine/kits/index.js';   /* the hero kits register their ultimates (their icons are listed below) */
 
 import { TILT, project, scaleAt } from './camera.js';
+import { snapK } from './pixels.js';
 
 const BASE = new URL('../../assets/', import.meta.url);
 export const spriteUrl = name => new URL(name + '.png', BASE).href;
@@ -151,16 +152,15 @@ for (const [id, v] of Object.entries(VARIANTS)) ENEMY_ANIM[id] = { ...ENEMY_ANIM
 export function drawEnemyArt(ctx, type, d, x, y, face = -1, T = 40) {
   const A = ENEMY_ANIM[type], img = A && get(A.name);
   if (!img) return false;
-  const k = (T * A.tiles) / A.height, stride = T * A.tiles * 0.9, f = Math.floor(Math.max(0, d) / (stride / A.frames)) % A.frames;
-  ctx.save();
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  const k = snapK((T * A.tiles) / A.height), stride = T * A.tiles * 0.9, f = Math.floor(Math.max(0, d) / (stride / A.frames)) % A.frames;
+  ctx.save();   /* its own pixels at the board's 1:1 (pixels.js), hard edges */
   ctx.translate(x, y); ctx.scale(face > 0 ? -k : k, k * unsquash());
   ctx.drawImage(img, f * A.frame, 0, A.frame, A.frame, -A.foot[0], -A.foot[1], A.frame, A.frame);
   ctx.restore();
   return true;
 }
 /* How tall an enemy is drawn, in px (0 without animated art). */
-export const enemyHeight = (type, T = 40) => (ENEMY_ANIM[type] ? ENEMY_ANIM[type].tiles * T : 0);
+export const enemyHeight = (type, T = 40) => { const A = ENEMY_ANIM[type]; return A ? A.height * snapK((T * A.tiles) / A.height) : 0; };
 export const heroAnim = def => HERO_ANIM[def.form || def.id] || null;   /* every hero and form is animated */
 /* The image of a hero for the menus: its portrait when it has one, otherwise its sprite. */
 export const heroPortrait = id => (HERO_ANIM[id] ? HERO_ANIM[id].portrait : 'hero_' + id);
@@ -303,10 +303,11 @@ export function drawSprite(ctx, name, x, y, s, a = 0, frame = -1, frames = 1) {
   const img = get(name);
   if (!img) return false;
   const fw = img.naturalWidth / frames, fh = img.naturalHeight, sx = frame < 0 ? 0 : Math.min(frames - 1, frame) * fw, u = unsquash();
+  const k = snapK(s / Math.max(fw, fh)), w = fw * k, h = fh * k;   /* about s across, in whole pixels of the board (pixels.js) */
   if (a || u !== 1) {
     ctx.save(); ctx.translate(x, y); if (u !== 1) ctx.scale(1, u); if (a) ctx.rotate(a);
-    ctx.drawImage(img, sx, 0, fw, fh, -s / 2, -s / 2, s, s); ctx.restore();
-  } else ctx.drawImage(img, sx, 0, fw, fh, x - s / 2, y - s / 2, s, s);
+    ctx.drawImage(img, sx, 0, fw, fh, -w / 2, -h / 2, w, h); ctx.restore();
+  } else ctx.drawImage(img, sx, 0, fw, fh, x - w / 2, y - h / 2, w, h);
   return true;
 }
 

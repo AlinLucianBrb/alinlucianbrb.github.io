@@ -255,6 +255,24 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## One pixel size on the match screen (Dec 9, v0.121.0)
+Scaling pixel art by a number that is not whole makes its pixels uneven (nearest filter) or blurry (smooth filter), and a
+2x picture next to a 1x one gives the scene two pixel sizes. Now the board is drawn as one picture at 1:1 and scaled up whole:
+- `js/game/pixels.js`: the board's pixel size is the heroes' own, 2 art pixels per world px (80 a tile). The board is drawn
+  into a picture at that size, then scaled to the screen x1, x2, x3... with hard edges (`render.js` draw).
+- The zoom goes in those whole steps (`camera.js`): the +/- buttons and keys move one step, the wheel and pinch snap to the
+  nearest. The picture sits on whole pixels.
+- The ground is no longer squashed (`TILT` 1): squashing it dropped one row of its pixels in every 8.
+- Heroes, forms and enemies are drawn at their own pixels with hard edges (no smooth filter). Other pictures (icons,
+  projectiles, effects, scenery, pixel effects, particles, weather) are drawn at a whole number of the board's pixels, at
+  least 1:1, never 1.6x.
+- Not yet right, waiting for new Pixel Lab art after Dec 15: the ground tiles (32 px art, now 2.5 board pixels each), the
+  small enemies (goblin, minion, half-boss: drawn at their own size, so bigger than before), the rocks, flowers and mushrooms
+  (bigger than before), and the icons, projectiles and effects drawn 2x.
+- `tools/pixel_audit.py` lists art files stored bigger than their pixels, and with `--shot` checks a screenshot of a match is
+  made of whole blocks (`PNG=1 node tools/menu-fx-check.mjs <out> pixels` takes one).
+- No rule change, no SQL change.
+
 ## Hero moments you can tell apart (Dec 9, v0.120.0)
 Every moment on a hero used to be a column, a ring and some glints, so they all looked alike. Now each has its own shape,
 made with pixelfx's drawing tools as the game's own effects (`js/game/fx/`):

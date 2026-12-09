@@ -15,11 +15,15 @@
    nothing about the page; game.js feeds it sizes and input. FIT_CLOSER: the camera starts a little closer than "the whole
    map fits", so heroes read bigger. */
 import { COLS, ROWS, T } from '../content/data.js';
+import { scaleOf, zoomOf } from './pixels.js';
 
 /* Dec 9: TILT 0.88 and FAR 1 (Alin: heroes at the back the same size as at the front). With FAR 1 there is no
    perspective (FLAT): s is 1 everywhere and the picture is X = x - OX, Y = TILT * (y - OY), the limit of the formulas
-   above; each function below has that case, since the pinhole formulas would divide by zero. */
-export const TILT = 0.88, FAR = 1, FIT_CLOSER = 1.12;
+   above; each function below has that case, since the pinhole formulas would divide by zero.
+   Dec 9 (pixels.js): TILT 1. Squashing the ground drops a row of its pixels in every 8; with no perspective it looked the
+   same anyway. The zoom goes in whole steps: the board's 1:1 picture scaled x1, x2, x3... (cam.dpr: the screen's device
+   pixels per CSS px, set by game.js). */
+export const TILT = 1, FAR = 1, FIT_CLOSER = 1.12;
 const MAP_W = COLS * T, MAP_H = ROWS * T, CX = MAP_W / 2;
 const FLAT = FAR >= 1, PERSP_B = FLAT ? 0 : (1 / FAR - 1) / MAP_H, C = FLAT ? 0 : TILT * MAP_H - TILT / PERSP_B;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -54,17 +58,23 @@ export const createCamera = () => ({ x: 0, y: 0, z: 1, fitZ: 1, ox: 0, oy: 0, ax
    when the map is fitted. Zooming and moving never shift it, so the horizon and the angle the camera looks at the board
    from never change; only the camera's travel over the board (ox, oy) and the zoom do. */
 const NEAR_Y = TILT * MAP_H;   /* the picture's y of the map's near edge with the camera at its start */
-function pin(cam) { cam.x = cam.ax - CX * cam.z; cam.y = cam.ay - NEAR_Y * cam.z; }
+function pin(cam) {
+  const q = scaleOf(cam.z, cam.dpr) / (cam.dpr || 1), r = v => Math.round(v / q) * q;   /* on a whole pixel of the board's picture */
+  cam.x = r(cam.ax - CX * cam.z); cam.y = r(cam.ay - NEAR_Y * cam.z);
+}
+/* The whole zoom step nearest to z. */
+const stepZ = (cam, z) => zoomOf(scaleOf(z, cam.dpr), cam.dpr);
 
 /* Fits the map inside a rectangle of the screen (the part not covered by the HUD) and pins the picture there. keep: only
    re-pin (the window changed size), keeping the zoom and where the camera is. */
 export function fitCamera(cam, rect, keep = false) {
   const b = mapBounds(), w = b.x1 - b.x0, h = b.y1 - b.y0;
-  const z = Math.max(0.05, Math.min(rect.w / w, rect.h / h) * FIT_CLOSER);
+  const z = stepZ(cam, Math.max(0.05, Math.min(rect.w / w, rect.h / h) * FIT_CLOSER));
   cam.fitZ = z;
   cam.ax = rect.x + (rect.w - w * z) / 2 + (CX - b.x0) * z;
   cam.ay = rect.y + (rect.h - h * z) / 2 + (NEAR_Y - b.y0) * z;
-  if (!keep) { cam.z = z; cam.ox = cam.oy = 0; cam.touched = false; }
+  if (!keep) { cam.z = cam.want = z; cam.ox = cam.oy = 0; cam.touched = false; }
+  else cam.z = stepZ(cam, cam.z);
   pin(cam);
 }
 
@@ -74,12 +84,20 @@ export function clampCamera(cam) {
   pin(cam);
 }
 
-export const zoomLimits = cam => [cam.fitZ * 0.5, Math.max(cam.fitZ * 3, 2)];
+export const zoomLimits = cam => [stepZ(cam, cam.fitZ * 0.5), Math.max(stepZ(cam, cam.fitZ * 3), zoomOf(2, cam.dpr))];
 
 /* Zooms by a factor around the point under (px, py): the picture stays pinned, and the camera travels so the same spot of
    the ground stays under the pointer (as far as the camera may travel). */
+/* The zoom asked for (cam.want) moves smoothly; the one used is the whole step nearest to it, and a big step (a button, a
+   key) always moves at least one. */
 export function zoomAt(cam, px, py, factor) {
-  const [lo, hi] = zoomLimits(cam), z2 = clamp(cam.z * factor, lo, hi);
+  const [lo, hi] = zoomLimits(cam), n = scaleOf(cam.z, cam.dpr);
+  cam.want = clamp((cam.want || cam.z) * factor, lo, hi);
+  let n2 = scaleOf(cam.want, cam.dpr);
+  if (n2 === n && Math.abs(Math.log(factor)) >= 0.2) n2 = Math.max(scaleOf(lo, cam.dpr), Math.min(scaleOf(hi, cam.dpr), n + Math.sign(factor - 1)));
+  const z2 = zoomOf(n2, cam.dpr);
+  if (n2 !== scaleOf(cam.want, cam.dpr)) cam.want = z2;
+  if (z2 === cam.z) return;
   const [wx, wy] = toWorld(cam, px, py);
   cam.z = z2; pin(cam); cam.touched = true;
   if (wy < -1e8) return;                                     /* the sky: nothing to keep under the pointer */

@@ -17,6 +17,7 @@
    Effects play on the board (board), over the menus (the #pfx canvas, menu) and as the zone's weather (weather). Each
    live effect draws into its own small frame, made into an image every frame on the CPU; at most MAX play at once
    (the oldest goes), and none with "Fewer effects". */
+import { snapK } from './pixels.js';
 import { createFrame, clearFrame, createFx, composite, PAL } from '../vendor/pixelfx/core/index.js';
 import { calm } from '../core/prefs.js';
 import * as groundSlam from '../vendor/pixelfx/fx/impacts/ground-slam.js';
@@ -178,7 +179,8 @@ export function drawBoard(ctx, layer, at, unsquash) {
     const up = p.use.flat ? 1 : unsquash();
     at(ctx, p.x, p.y, () => {
       ctx.save(); ctx.translate(p.x, p.y - p.lift * up); ctx.scale(1, up);
-      ctx.drawImage(p.cv, -p.ox * p.k, -p.oy * p.k, p.w * p.k, p.h * p.k);
+      const k = snapK(p.k);   /* whole pixels of the board (pixels.js) */
+      ctx.drawImage(p.cv, -p.ox * k, -p.oy * k, p.w * k, p.h * k);
       ctx.restore();
     });
   }
@@ -196,7 +198,7 @@ export function drawWeather(ctx, dt, cw, ch) {
   step(sky, dt);
   if (!sky.c2) return;
   ctx.save(); ctx.globalAlpha = sky.use.alpha ?? 1; ctx.imageSmoothingEnabled = false;
-  const k = Math.max(cw / sky.w, ch / sky.h);   /* covers the view, cropped at the sides */
+  const k = Math.max(1, Math.ceil(Math.max(cw / sky.w, ch / sky.h)));   /* covers the view in whole pixels, cropped at the sides */
   ctx.drawImage(sky.cv, (cw - sky.w * k) / 2, (ch - sky.h * k) / 2, sky.w * k, sky.h * k);
   ctx.restore();
 }

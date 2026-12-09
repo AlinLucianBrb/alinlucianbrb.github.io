@@ -30,9 +30,9 @@ async function scene(name, setup, act, frames = 70, skip = 0, real = false) {   
   const shots = [];
   await page.evaluate(act).catch(e => errs.push(name + ' act: ' + e.message));
   if (skip) await page.clock.runFor(skip);   /* wait on the page clock first (the lobby asks the server every 4 s) */
-  for (let i = 0; i < frames; i++) { if (real) await page.waitForTimeout(20); else await page.clock.runFor(33); shots.push(await page.screenshot({ type: 'jpeg', quality: 82 })); }
+  for (let i = 0; i < frames; i++) { if (real) await page.waitForTimeout(20); else await page.clock.runFor(33); shots.push(await page.screenshot(process.env.PNG ? { type: 'png' } : { type: 'jpeg', quality: 82 })); }
   mkdirSync(`${out}/${name}`, { recursive: true });
-  shots.forEach((b, i) => writeFileSync(`${out}/${name}/${String(i).padStart(3, '0')}.jpg`, b));
+  shots.forEach((b, i) => writeFileSync(`${out}/${name}/${String(i).padStart(3, '0')}.${process.env.PNG ? 'png' : 'jpg'}`, b));   /* PNG=1: lossless (tools/pixel_audit.py --shot) */
   console.log(name, shots.length);
   await page.close();
 }
@@ -242,6 +242,17 @@ if (scenes.includes('herofx')) await scene('herofx', go('play', { stage: 2 }), `
     ['shop tile upgrade', () => E('tile', { tile: { cx: h.cx, cy: h.cy, effect: Object.keys(TILE_EFFECTS)[0], level: 2 }, up: true })]];
   steps.forEach(([n, f], i) => setTimeout(() => { console.log('CHECK fx ' + n); f(); }, 600 + i * 1500));
 })()`, 300);
+/* One pixel size (Dec 9, js/game/pixels.js): a match zoomed in one step (the board's picture x2), heroes and enemies
+   walking; with PNG=1 the shots can be checked by tools/pixel_audit.py --shot. */
+if (scenes.includes('pixels')) await scene('pixels', go('play', { stage: 7 }).replace("lineup: ['warrior']", "lineup: ['warrior', 'mage']"), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { zoomAt } = await import('./js/game/camera.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  for (const id of ['warrior', 'mage']) { const c = w.path[3]; let ok = false; for (let r = 1; r <= 3 && !ok; r++) for (let a = -r; a <= r && !ok; a++) for (const b of [-r, r]) if (!ok && apply(w, { type: 'place', hero: id, cx: c[0] + a, cy: c[1] + b }).ok) ok = true; }
+  apply(w, { type: 'start' });
+  const h = w.heroes[0], [sx, sy] = (await import('./js/game/camera.js')).toScreen(d.view.cam, h.x, h.y);
+  zoomAt(d.view.cam, sx, sy, 1.25); d.view.cam.touched = true;
+  console.log('CHECK scale ' + Math.round(d.view.cam.z * d.view.dpr / 2));
+})()`, 4, 3000);
 /* Pixel effects (Dec 9, js/game/pixelfx.js): a match in Deep Forest (fireflies) and the Ashlands (ash), the portal and the
    torches, the Warrior's slam and the Mage's orb, burning, zaps and frost on the enemies. */
 for (const [name, stage] of [['pfxforest', 7], ['pfxash', 23]]) if (scenes.includes(name)) await scene(name, go('play', { stage }).replace("lineup: ['warrior']", "lineup: ['warrior', 'mage']"), `(async () => {

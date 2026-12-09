@@ -12,8 +12,8 @@ const angle = cam => {
   return { ratio: far / near, depth: (nearY - farY) / near };
 };
 
-test('the camera since Dec 9: tilt 0.88, and the far side as wide as the near side (heroes the same size everywhere)', () => {
-  assert.equal(TILT, 0.88); assert.equal(FAR, 1);
+test('the camera since Dec 9: no tilt (one pixel size), and the far side as wide as the near side (heroes the same size everywhere)', () => {
+  assert.equal(TILT, 1); assert.equal(FAR, 1);
   const a = angle(fitted());
   assert.ok(Math.abs(a.ratio - 1) < 1e-9, 'no perspective'); assert.ok(Math.abs(a.depth - TILT * ROWS / COLS) < 1e-9, 'depth squashed by the tilt');
   assert.equal(scaleAt(0), 1); assert.equal(scaleAt(ROWS * T), 1);
@@ -48,4 +48,26 @@ test('moving the camera keeps the horizon put too; Fit-style refits re-pin witho
   fitCamera(cam, { x: 0, y: 0, w: 1200, h: 700 });
   assert.equal(cam.ox, 0); assert.equal(cam.oy, 0); assert.equal(cam.z, cam.fitZ);
   assert.ok(project(0, 0)[1] < project(0, ROWS * T)[1], 'the far side is higher on screen than the near side');
+});
+
+/* One pixel size (pixels.js): the zoom goes in whole steps of the board's 1:1 picture, and the picture sits on whole pixels. */
+import { ART_PX, scaleOf, zoomOf, snapK, fitSize } from '../js/game/pixels.js';
+test("the zoom goes in whole steps, so the board's 1:1 picture is scaled x1, x2, x3 and never between", () => {
+  for (const dpr of [1, 1.25, 2]) {
+    const cam = createCamera(); cam.dpr = dpr;
+    fitCamera(cam, { x: 0, y: 0, w: 1600, h: 900 });
+    const whole = () => Math.abs(cam.z * dpr / ART_PX - Math.round(cam.z * dpr / ART_PX)) < 1e-9;
+    assert.ok(whole(), 'fitted on a step at dpr ' + dpr);
+    const n = scaleOf(cam.z, dpr);
+    zoomAt(cam, 800, 450, 1.25); assert.ok(whole() && scaleOf(cam.z, dpr) === n + 1, 'a button zooms in one step');
+    zoomAt(cam, 800, 450, 0.8); assert.ok(whole() && scaleOf(cam.z, dpr) === n, 'and back out one');
+    for (let i = 0; i < 5; i++) { zoomAt(cam, 700, 400, 1.04); assert.ok(whole(), 'the wheel too'); }
+    const q = scaleOf(cam.z, dpr);
+    assert.ok(Math.abs(cam.x * dpr / q - Math.round(cam.x * dpr / q)) < 1e-6, 'the picture on a whole pixel');
+  }
+});
+test('art bigger than 1:1 is drawn a whole number of times bigger, never 1.6x', () => {
+  assert.equal(snapK(0.5), 0.5); assert.equal(snapK(0.37), 0.5, 'smaller art is drawn 1:1, not shrunk'); assert.equal(snapK(0.8), 1); assert.equal(snapK(1.2), 1);
+  assert.equal(fitSize(24, 16), 24); assert.equal(fitSize(46, 32), 48); assert.equal(fitSize(60, 123), 61.5);
+  assert.equal(zoomOf(scaleOf(5)), 6);
 });

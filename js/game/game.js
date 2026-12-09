@@ -449,7 +449,7 @@ function resize() {
   const r = cv.getBoundingClientRect();
   if (!r.width || !r.height) return;
   const dpr = Math.min(2, globalThis.devicePixelRatio || 1), pw = Math.round(r.width * dpr), ph = Math.round(r.height * dpr);
-  v.cw = r.width; v.ch = r.height; v.dpr = dpr;
+  v.cw = r.width; v.ch = r.height; v.dpr = v.cam.dpr = dpr;
   if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
   if (top && (top.width !== pw || top.height !== ph)) { top.width = pw; top.height = ph; }
   fitToScreen(v.cam.touched);   /* a moved or zoomed camera keeps its zoom and place; the picture is re-pinned */

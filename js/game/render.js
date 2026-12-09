@@ -10,6 +10,7 @@ import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash } from './juice.js';
 import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather } from './pixelfx.js';
 import { calm } from '../core/prefs.js';
+import { ART_PX, snapK, fitSize, scaleOf } from './pixels.js';
 import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
 
 const MAP_W = COLS * T, MAP_H = ROWS * T;
@@ -54,7 +55,7 @@ export const FX = {
 function drawFx(ctx, name, f, x, y, k, a = 0) {
   const img = sprite(name), F = FX[name];
   if (!img || !F) return false;
-  if (F.m) k *= F.m;
+  k = snapK(F.m ? k * F.m : k);   /* whole pixels of the board (pixels.js) */
   ctx.save(); ctx.translate(x, y); ctx.scale(1, unsquash()); if (a) ctx.rotate(a);
   ctx.drawImage(img, Math.min(F.n - 1, Math.max(0, f)) * F.w, 0, F.w, F.h, -F.ax * k, -F.ay * k, F.w * k, F.h * k);
   ctx.restore();
@@ -279,7 +280,8 @@ const ZONE_SPRITE = {
     const n = Math.max(6, Math.round(2 * Math.PI * z.r / 46)), spin = z.t * 0.25;
     for (let i = 0; i < n; i++) {
       const ang = spin + i * 2 * Math.PI / n, bob = Math.sin(z.t * 3 + i) * 1.5;
-      ctx.drawImage(cloud, z.x + Math.cos(ang) * z.r - 12, z.y + Math.sin(ang) * z.r - 12 + bob, 24, 24);
+      const cs = fitSize(24, cloud.width);
+      ctx.drawImage(cloud, z.x + Math.cos(ang) * z.r - cs / 2, z.y + Math.sin(ang) * z.r - cs / 2 + bob, cs, cs);
     }
     ctx.globalAlpha = 1;
     return true;
@@ -391,7 +393,7 @@ function scenery(ctx, x, y, r) {
    offscreen canvas, then scaled to the map with smoothing off. */
 /* The land painted around the map, in tiles: wide to the sides and far behind, less in front (the camera looks over it).
    Multiples of 4, the forest texture's repeat, so the board view can carry the forest on past them without a seam. */
-const MARGIN = { side: 12, back: 16, front: 8 }, TS = 64;
+const MARGIN = { side: 12, back: 16, front: 8 }, TS = T * ART_PX;   /* a tile's art px in the ground's picture: the board's 1:1 (pixels.js) */
 const DECO = [[0.08, 'deco_tree', 1.1], [0.12, 'deco_tree_2', 1.1], [0.17, 'deco_bush', 0.55], [0.2, 'deco_rock', 0.55], [0.24, 'deco_flowers', 0.5], [0.26, 'deco_mushrooms', 0.5]];
 let board = null;
 const mod4 = n => ((n % 4) + 4) % 4;
@@ -646,10 +648,10 @@ function drawScenery(ctx, v, b, behind) {
 /* A tree or bush bent by the wind: the top of the crown (its top 45%) shifted downwind by whole art pixels, the next quarter
    half as far, the trunk not at all, so the leaves move in clumps of pixels like hand-made animation. */
 function drawSwaying(ctx, d, now) {
-  const off = d.sway && now !== null ? swayAt(now, d.x, d.sway) : 0, img = d.img;
-  if (!off || !img.width) { ctx.drawImage(img, d.x - d.s / 2, d.y - d.s, d.s, d.s); return; }
-  const iw = img.width, ih = img.height, px = d.s / iw, a = Math.round(ih * 0.45), b = Math.round(ih * 0.7), half = Math.round(off / 2);
-  const part = (y0, y1, o) => ctx.drawImage(img, 0, y0, iw, y1 - y0, d.x - d.s / 2 + o * px, d.y - d.s + y0 * d.s / ih, d.s, (y1 - y0) * d.s / ih);
+  const off = d.sway && now !== null ? swayAt(now, d.x, d.sway) : 0, img = d.img, S = img.width ? fitSize(d.s, img.width) : d.s;
+  if (!off || !img.width) { ctx.drawImage(img, d.x - S / 2, d.y - S, S, S); return; }
+  const iw = img.width, ih = img.height, px = S / iw, a = Math.round(ih * 0.45), b = Math.round(ih * 0.7), half = Math.round(off / 2);
+  const part = (y0, y1, o) => ctx.drawImage(img, 0, y0, iw, y1 - y0, d.x - S / 2 + o * px, d.y - S + y0 * S / ih, S, (y1 - y0) * S / ih);
   part(0, a, off); part(a, b, half); part(b, ih, 0);
 }
 
@@ -759,7 +761,28 @@ export const PLAYER_COLORS = ['#4aa3ff', '#ff9a3c', '#7ad85b', '#e06bff'];
    world coordinates around its own point with at() (sprites.js), so it gets the perspective of where it stands. */
 let pictureNow = null;   /* the picture transform of this frame (drawHero draws inside at(); the range ring must not) */
 let frameDt = 0;   /* this frame's game seconds, for the hit flashes (juice.js) */
+/* One pixel size (pixels.js): the board is drawn into a picture at 1:1 (ART_PX art px per world px), then scaled up to the
+   screen by a whole number with hard edges. For that drawing the view is the picture's: its size, no dpr, and the camera
+   at 1:1, its offset on a whole pixel. */
+let onePx = null;
 export function draw(ctx, g, v) {
+  const n = scaleOf(v.cam.z, v.dpr), cv = ctx.canvas, W = cv && cv.width, H = cv && cv.height;
+  const bw = Math.ceil(W / n), bh = Math.ceil(H / n);
+  if (W && (!onePx || onePx.width !== bw || onePx.height !== bh)) onePx = makeCanvas(bw, bh);
+  const bx = W && onePx && onePx.getContext && onePx.getContext('2d');
+  if (!bx || !bx.drawImage) { drawScene(ctx, g, v); return; }   /* no real canvas (the tests' stand-in) */
+  const keep = { dpr: v.dpr, cw: v.cw, ch: v.ch, cam: v.cam }, s = v.dpr * v.cam.z / n;
+  v.cam = { ...v.cam, z: s, x: Math.round(v.dpr * v.cam.x / n), y: Math.round(v.dpr * v.cam.y / n) };
+  v.dpr = 1; v.cw = bw; v.ch = bh;
+  try {
+    bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, bw, bh);
+    drawScene(bx, g, v);
+  } finally { Object.assign(v, keep); }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, W, H); ctx.drawImage(onePx, 0, 0, bw * n, bh * n);
+  ctx.restore();
+}
+function drawScene(ctx, g, v) {
   const { dpr, cam } = v, m = [dpr * cam.z, 0, 0, dpr * cam.z, dpr * cam.x, dpr * cam.y];
   frameDt = v.frameDt || 0;
   setView(cam.ox, cam.oy);                     /* where the camera is over the board (camera.js) */
@@ -835,12 +858,12 @@ export function draw(ctx, g, v) {
     const a = Math.max(0, s.t / s.ttl);
     if (s.h < Math.PI - 0.01 && (slash2 || slashArt)) {   /* a sword arc thrown out toward the target, with the hero's colour along it */
       if (slash2) {   /* fx_slash2 (Pixel Lab VFX): a crescent flung outward, its far end ~75 art px out, so it stops at the reach */
-        const k = s.r / 75, F = FX.fx_slash2, f = Math.min(F.n - 1, Math.floor((1 - a) * F.n));
+        const k = snapK(s.r / 75), F = FX.fx_slash2, f = Math.min(F.n - 1, Math.floor((1 - a) * F.n));
         ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a);   /* lying on the ground like the old arc, so it lines up with the coloured one */
         ctx.drawImage(slash2, f * F.w, 0, F.w, F.h, -F.ax * k, -F.ay * k, F.w * k, F.h * k);
         ctx.restore();
       } else {
-        const k = s.r / 50, f = Math.min(2, Math.floor((1 - a) * 3));
+        const k = snapK(s.r / 50), f = Math.min(2, Math.floor((1 - a) * 3));
         ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a);
         ctx.drawImage(slashArt, f * 64, 0, 64, 64, -12 * k, -32 * k, 64 * k, 64 * k);
         ctx.restore();
@@ -1056,9 +1079,8 @@ function drawAnimated(ctx, g, v, t, A) {
 function drawAnimFrame(ctx, A, part, f, x, y, face) {
   const img = sprite(part.name);
   if (!img) return false;
-  const k = (T * A.tiles) / A.height;
+  const k = snapK((T * A.tiles) / A.height);   /* its own pixels at the board's 1:1 (pixels.js), hard edges */
   ctx.save();
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   ctx.translate(x, y + FOOT_DY); ctx.scale(face > 0 ? -k : k, k * unsquash());   /* upright on the tilted board */
   const fr = part.frame || A.frame, ft = part.foot || A.foot;   /* an attack can have a bigger frame (room for the swing) */
   ctx.drawImage(img, f * fr, 0, fr, fr, -ft[0], -ft[1], fr, fr);
@@ -1096,7 +1118,8 @@ function drawWolf(ctx, t, size = 1) {
   if (big) { ctx.beginPath(); ctx.arc(w.x, w.y, s * 0.36, 0, 7); ctx.fillStyle = 'rgba(229,70,60,.22)'; ctx.fill(); }
   const cy = w.y + 7 - 0.16 * s - (w.bite > 0 ? 2 : 0);
   if (!img) { ctx.beginPath(); ctx.arc(w.x, w.y, big ? 9 : 6, 0, 7); ctx.fillStyle = '#8f99a4'; ctx.fill(); return; }
-  ctx.save(); ctx.translate(w.x, cy); ctx.scale(w.face || 1, 1); ctx.drawImage(img, -s / 2, -s / 2, s, s); ctx.restore();
+  const S = fitSize(s, img.width);
+  ctx.save(); ctx.translate(w.x, cy); ctx.scale(w.face || 1, 1); ctx.drawImage(img, -S / 2, -S / 2, S, S); ctx.restore();
 }
 
 /* Small icons over an enemy for each ailment it has (bleeding, burning, poisoned, slowed, frozen, shocked, rooted); two slows show one icon. */

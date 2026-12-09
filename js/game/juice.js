@@ -11,6 +11,7 @@
    Particles hang from a point on the ground (wx, wy) and move in world px around it: ox sideways, oz up, od in depth. */
 import { project, scaleAt, TILT } from './camera.js';
 import { get as sprite, ENEMY_ANIM, unsquash } from './sprites.js';
+import { PX, snapK } from './pixels.js';
 import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT, TRAIL, BLOCKED, REWARD, BOSS_LOOK } from './juice-looks.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 
@@ -18,7 +19,7 @@ import { isShielded } from '../engine/enemy-abilities.js';
    that breaks up into rising glints, Alin's pick, Dec 6) or 'impact' (shatter with a big glint and a little shake). */
 export const JUICE = { death: 'spirit' };
 
-const ART = 0.75, STEP = 1 / 12, COIN_FLY = 0.45;   /* world px per art pixel (like the fx sprites); the effects change pictures every STEP s */
+const ART = PX, STEP = 1 / 12, COIN_FLY = 0.45;   /* world px per art pixel (like the fx sprites); the effects change pictures every STEP s */
 const MAX = 700, parts = [], pool = [];
 const st = { shake: 0, sx: 0, sy: 0, clock: 0, coinsIn: 0, hurt: 0, gold: null };
 const flashes = new WeakMap();   /* enemy -> seconds of flash left; it can flash again AGAIN s after the last one began */
@@ -570,7 +571,7 @@ export const shakeOffset = () => [st.sx, st.sy];
 export function drawEnemyFx(ctx, e, face, T, dt) {
   const A = ENEMY_ANIM[e.type];
   if (!A) return;
-  const k = (T * A.tiles) / A.height, stride = T * A.tiles * 0.9, f = Math.floor(Math.max(0, e.d) / (stride / A.frames)) % A.frames;
+  const k = snapK((T * A.tiles) / A.height), stride = T * A.tiles * 0.9, f = Math.floor(Math.max(0, e.d) / (stride / A.frames)) % A.frames;
   const over = (col, alpha) => {
     const img = tinted(A.name, col); if (!img) return;
     ctx.save(); ctx.globalAlpha = alpha;
@@ -655,7 +656,7 @@ export function drawJuice(ctx, m) {
         break;
       }
       case 'ghost': {   /* the enemy's last frame in pale gold, rising and thinning out in three pictures */
-        const A = p.A, k = (40 * A.tiles) / A.height * s;
+        const A = p.A, k = snapK((40 * A.tiles) / A.height) * s;
         ctx.globalAlpha = [0.85, 0.55, 0.25][Math.min(2, step)];
         ctx.save(); ctx.translate(X, Y - step * 4 * s); ctx.scale(p.face > 0 ? -k : k, k);
         ctx.drawImage(p.img, p.f * A.frame, 0, A.frame, A.frame, -A.foot[0], -A.foot[1], A.frame, A.frame);
