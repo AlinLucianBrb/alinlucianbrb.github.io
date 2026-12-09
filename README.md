@@ -252,6 +252,18 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Wind: swaying trees and drifting leaves (Dec 9, v0.116.0)
+
+- **A breeze**: the trees around the map step their leaves 1 art pixel downwind and back, each on its own beat; bushes
+  half as much. Only the top of the crown moves fully, the next part half as far, the trunk not at all, in whole pixels,
+  so it reads like hand-made pixel animation (no new art: `drawSwaying` in `js/game/render.js`).
+- **Gusts**: every few seconds a gust sweeps across the land from left to right, so the trees further along bend a moment
+  later, up to 2 more pixels.
+- **Leaves and dust** drift across the screen, faster and more of them in a gust (`js/game/wind.js`).
+- It runs on the real clock (no faster at x3) and is off with "Fewer effects". The screen only: rules unchanged.
+- `tools/menu-fx-check.mjs`: the `wind` scene; `tests/wind.test.mjs`.
+- No SQL change.
+
 ## The Mage's fusion bolt; arcane is gone (Dec 9, v0.115.0)
 
 - **Fusion bolt**: the Mage's basic attack is now a third fire, a third cold and a third lightning (it was arcane), so its

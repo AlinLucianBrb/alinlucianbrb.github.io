@@ -7,6 +7,8 @@ import { isShielded } from '../engine/enemy-abilities.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
 import { drawEnemyFx, drawJuice, trail, pushOf } from './juice.js';
+import { swayAt, tickWind, drawWind } from './wind.js';
+import { calm } from '../core/prefs.js';
 import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
 
 const MAP_W = COLS * T, MAP_H = ROWS * T;
@@ -400,6 +402,8 @@ function paintBoard(g) {
   if (tr === 'wait') return null;
   return tr ? paintTerrain(g, tr) : paintOldBoard(g, tileSheet());
 }
+/* How much a piece of scenery bends in the wind (wind.js): a tree fully, a bush half, rocks, flowers and mushrooms not. */
+const swayOf = name => (/tree/.test(name) ? 1 : /bush/.test(name) ? 0.5 : 0);
 /* Scenery in the forest around the map (never on the map or the road): standing sprites, kept with their world position
    (of the foot) and world size, see drawScenery. table: [chance up to, sprite, size in tiles]. */
 function placeScenery(g, table, imgs, x0, y0, w, h, on, inMap, seed) {
@@ -410,7 +414,7 @@ function placeScenery(g, table, imgs, x0, y0, w, h, on, inMap, seed) {
     if (d < 0) continue;
     if (table[d][2] > 1 && y >= ROWS && y <= ROWS + 1 && x >= -1 && x <= COLS) continue;   /* no tall tree right in front of the board: it would hide the near row */
     const img = imgs[d], s = TS * table[d][2], ox = (tileHash(r * 1e9, x, y) - 0.5) * 16, oy = (tileHash(r * 7e8, y, x) - 0.5) * 12;
-    scenery.push({ img, x: x * T + T / 2 + ox * T / TS, y: (y + 1) * T + oy * T / TS, s: s * T / TS, big: table[d][2] > 1 });
+    scenery.push({ img, x: x * T + T / 2 + ox * T / TS, y: (y + 1) * T + oy * T / TS, s: s * T / TS, big: table[d][2] > 1, sway: swayOf(table[d][1]) });
   }
   scenery.sort((a, b) => a.y - b.y);
   return scenery;
@@ -425,7 +429,7 @@ const FIELD = [[0.4, 4], [0.65, 5], [0.85, 3], [1, 2]];   /* on the map: mostly 
 function placeForest(imgs, x0, y0, w, h, on, inMap, seed) {
   const out = [], put = (d, x, y, k, ox, oy) => {
     const s = TS * DECO2[d][2] * k;
-    out.push({ img: imgs[d], x: x * T + T / 2 + ox * T / TS, y: (y + 1) * T + oy * T / TS, s: s * T / TS, big: DECO2[d][2] > 1 });
+    out.push({ img: imgs[d], x: x * T + T / 2 + ox * T / TS, y: (y + 1) * T + oy * T / TS, s: s * T / TS, big: DECO2[d][2] > 1, sway: swayOf(DECO2[d][1]) });
   };
   const pick = (table, r) => table.find(e => r < e[0])[1];
   for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
@@ -618,6 +622,7 @@ function quad(ctx, x0, y0, x1, y1) {   /* a world rectangle as it looks through 
    front of it (drawn after them, so a tree in front covers the board edge). Only what is on screen is drawn. */
 function drawScenery(ctx, v, b, behind) {
   if (!b || !b.scenery) return;
+  const now = calm() ? null : performance.now() / 1000;   /* the wind runs on the real clock (wind.js) */
   const { cam } = v, X0 = -cam.x / cam.z - 60, X1 = (v.cw - cam.x) / cam.z + 60, Y0 = -cam.y / cam.z - 20, Y1 = (v.ch - cam.y) / cam.z + 80;
   for (const d of b.scenery) {
     if ((d.y <= MAP_H) !== behind) continue;
@@ -625,9 +630,28 @@ function drawScenery(ctx, v, b, behind) {
     if (X < X0 || X > X1 || Y < Y0 || Y > Y1) continue;
     at(ctx, d.x, d.y, () => {
       ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse?.(d.x + 2, d.y - 1, d.s * (d.big ? 0.32 : 0.36), d.s * 0.16, 0, 0, 7); ctx.fill();
-      upright(ctx, d.x, d.y, () => ctx.drawImage(d.img, d.x - d.s / 2, d.y - d.s, d.s, d.s));
+      upright(ctx, d.x, d.y, () => drawSwaying(ctx, d, now));
     });
   }
+}
+/* A tree or bush bent by the wind: the top of the crown (its top 45%) shifted downwind by whole art pixels, the next quarter
+   half as far, the trunk not at all, so the leaves move in clumps of pixels like hand-made animation. */
+function drawSwaying(ctx, d, now) {
+  const off = d.sway && now !== null ? swayAt(now, d.x, d.sway) : 0, img = d.img;
+  if (!off || !img.width) { ctx.drawImage(img, d.x - d.s / 2, d.y - d.s, d.s, d.s); return; }
+  const iw = img.width, ih = img.height, px = d.s / iw, a = Math.round(ih * 0.45), b = Math.round(ih * 0.7), half = Math.round(off / 2);
+  const part = (y0, y1, o) => ctx.drawImage(img, 0, y0, iw, y1 - y0, d.x - d.s / 2 + o * px, d.y - d.s + y0 * d.s / ih, d.s, (y1 - y0) * d.s / ih);
+  part(0, a, off); part(a, b, half); part(b, ih, 0);
+}
+
+/* Leaves and dust blowing across the land (wind.js), over the units and the scenery, on the real clock. */
+let windT = 0;
+function blowWind(ctx, v) {
+  if (calm()) return;
+  const now = performance.now() / 1000, dt = windT ? now - windT : 0, { cam } = v;
+  windT = now;
+  tickWind(now, dt, -cam.x / cam.z, (v.cw - cam.x) / cam.z, -cam.y / cam.z, (v.ch - cam.y) / cam.z);
+  drawWind(ctx, T / TS);
 }
 
 /* Air between the camera and the far side of the board: the back rows (and the land behind them) fade into a cool haze, so
@@ -773,6 +797,7 @@ export function draw(ctx, g, v) {
     else { const e = u.enemy, n = pushOf(e); at(ctx, e.x, e.y, () => { if (n) ctx.translate(n[0], n[1]); upright(ctx, e.x, e.y, () => drawEnemy(ctx, e)); }); }   /* n: a hit's push (drawn only) */
   }
   drawScenery(ctx, v, board && board.g === g ? board : null, false);
+  blowWind(ctx, v);
   for (const t of g.heroes) if (t.wolf && t.def.kind === 'wolf') at(ctx, t.wolf.x, t.wolf.y, () => drawWolf(ctx, t));
   for (const t of g.heroes) if (t.spirits) for (const s of t.spirits) at(ctx, s.x, s.y, () => { ctx.globalAlpha = 0.55; drawWolf(ctx, { wolf: s, rage: 0 }, 0.9); ctx.globalAlpha = 1; });   /* The pack */
   for (const e of echoes) drawEcho(ctx, g, e);

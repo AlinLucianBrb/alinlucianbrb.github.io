@@ -211,6 +211,13 @@ if (scenes.includes('hud')) await scene('hud', go('play', { stage: 12 }).replace
 })()`, 120);
 /* Combat feel (Dec 9): a summoned boss arrives (the match holds still a moment), its big life bar, hits that spray away
    from the hero and push the enemy back. */
+/* Wind (Dec 9): the trees beside the map leaning in the breeze and the gusts, leaves drifting; 8 s, zoomed in. */
+if (scenes.includes('wind')) await scene('wind', go('play', { stage: 12 }), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { toScreen, zoomAt } = await import('./js/game/camera.js'), { gustAt } = await import('./js/game/wind.js');
+  const d = _debug(); const [sx, sy] = toScreen(d.view.cam, -150, 170); zoomAt(d.view.cam, sx, sy, 1.5); d.view.cam.touched = true;
+  const t0 = performance.now() / 1000; let most = 0; for (let t = 0; t < 8; t += 0.1) most = Math.max(most, gustAt(t0 + t));
+  console.log('CHECK strongest gust in the next 8 s: ' + most.toFixed(2));
+})()`, 240);
 /* The Mage's fusion bolt (Dec 9): only the Mage, zoomed in on it, at a wave; counts the damage by type. */
 if (scenes.includes('fusion')) await scene('fusion', go('play', { stage: 12 }).replace("lineup: ['warrior']", "lineup: ['mage']"), `(async () => {
   const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt } = await import('./js/game/camera.js');
