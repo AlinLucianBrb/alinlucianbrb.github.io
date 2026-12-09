@@ -14,8 +14,7 @@ import { itemName } from '../content/items.js';
 import { UNLOCKS } from '../content/unlocks.js';
 import { spriteImg } from '../game/sprites.js';
 import { el, gems, itemById, wornBy, sqlHint } from './loadout.js';
-import { burst, streak, light, spot, pulse } from '../game/ui-fx.js';
-const q = s => (typeof document !== 'undefined' && document.querySelector ? document.querySelector(s) : null), later = f => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => f()) : f());   /* the effect plays on the redrawn screen */
+import { burst, streak, light, spot, pulse, q, later } from '../game/ui-fx.js';
 
 const COLS = 10, ROWS = 6, PAGE = COLS * ROWS;
 let picked = [], made = null, busy = false, page = 0;

@@ -8,6 +8,7 @@ import { STAGES, ENDLESS, stageLabel, stageOpen, HEROES, LINEUP_SIZE, STAT_LABEL
 import { createLobby, joinLobby, listLobbies, lobbyPing, setLobbyStage, leaveLobby, startLobby, lobbyChannel } from '../services/api.js';
 import { coop, enterLobby, closeLobby } from '../net/session.js';
 import { PLAYER_COLORS } from '../game/render.js';
+import { burst, puffs, pulse, later } from '../game/ui-fx.js';
 import { pathChoice } from '../engine/preview.js';
 import { el, cap, currentLineup, wornItems, ensureItems, saveNow, sqlHint, activePaths } from './loadout.js';
 import { isUnlocked, inMatch, actOfStage, UNLOCKS } from '../content/unlocks.js';
@@ -111,6 +112,7 @@ async function ping() {
 const heroName = id => (HEROES.find(h => h.id === id) || { name: id }).name;
 /* A hero in a lineup, with its evolution path if it has one: "Druid → Animalic Druid". */
 const withPath = paths => id => { const c = paths && paths[id] && pathChoice(id, paths[id]); return heroName(id) + (c ? ' → ' + c.name : ''); };
+let known = null;   /* who was in the room when it was last drawn ({ name, ids }), to greet the ones who join */
 function renderRoom() {
   const l = coop.lobby; if (!l || view !== 'room') return;
   const here = coop.channel ? coop.channel.members() : {}, mine = l.host === uid();
@@ -128,6 +130,12 @@ function renderRoom() {
     } else li.append(el('small', '', 'Open slot'));
     box.append(li);
   }
+  const ids = l.members.map(m => m.user_id), fresh = known && known.name === l.name ? ids.filter(id => !known.ids.includes(id)) : [];
+  known = { name: l.name, ids };
+  if (fresh.length) later(() => fresh.forEach(id => {   /* a player who just joined: a puff and glints in their colour on their slot */
+    const k = l.members.findIndex(m => m.user_id === id), li = box.children[l.members[k].slot]; if (!li) return;
+    puffs(li, '#d8cfc0', 5, 30); burst(li, PLAYER_COLORS[k % PLAYER_COLORS.length], { n: 12, a: 2, spread: 20 }); pulse(li, 'made');
+  }));
   $('lbyHostCtl').hidden = !mine;
   if (mine && $('lbyRoomStage')._for !== l.stage) { $('lbyRoomStage')._for = l.stage; fillStages($('lbyRoomStage'), l.stage); }
   const missing = l.members.filter(m => !here[m.user_id]);

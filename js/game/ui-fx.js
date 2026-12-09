@@ -125,6 +125,9 @@ export function streak(from, to, c, n = 5, arrive = null) {
   for (let i = 0; i < n; i++) add({ kind: 'streak', sx: x + rnd(-14, 14), sy: y + rnd(-14, 14), x, y, to: dest, c, arc: rnd(20, 60), t: -i * 0.05, ttl: 0.42, done: arrive && i === n - 1 ? arrive : null });
   if (calm() && arrive) arrive();
 }
+/* The first element matching a selector (null without a page), and f run on the next frame (once a screen has redrawn). */
+export const q = s => (typeof document !== 'undefined' && document.querySelector ? document.querySelector(s) : null);
+export const later = f => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => f()) : f());
 /* The box of an element as a point, taken now (the element may be redrawn before the effect plays). */
 export const spot = elm => centre(elm);
 /* Restarts a CSS animation class on an element (a bump, a flash). */

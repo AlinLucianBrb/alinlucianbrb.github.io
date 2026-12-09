@@ -1061,6 +1061,36 @@ body.calm .lvlupban{opacity:1}
 body.calm .made,body.calm .tlnode.lit,body.calm #overTitle.won,body.calm #overTitle.lost{animation:none}
 body.calm .loot.inchest .invcell,body.calm .loot.inchest .bigdrop{opacity:1;animation:none}
 body.calm .chest,body.calm .chest .chestglow,body.calm #over.jolt{animation:none}
+/* A new act's screen (milestoneFx): the picture flashes in, the title springs up, the rest follows */
+.milestone.msplay .msart{animation:msArt .6s steps(8) both}
+@keyframes msArt{0%{opacity:0;transform:scale(1.25);filter:brightness(3)}60%{opacity:1;filter:brightness(1.6)}100%{opacity:1;transform:none;filter:none}}
+.milestone.msplay h2{animation:overWon 1.1s steps(11) both}
+.milestone.msplay .mssub,.milestone.msplay .mstext,.milestone.msplay .msuhead{animation:msFade .4s steps(4) both;animation-delay:.85s}
+.milestone.msplay .msu{animation:lootPop .36s steps(6) both;animation-delay:calc(1s + var(--i,0) * 140ms)}
+.milestone.msplay #msOk{animation:msFade .3s steps(3) both;animation-delay:1.2s}
+@keyframes msFade{0%{opacity:0}100%{opacity:1}}
+/* The relic choice's chest (relicChest): it shakes and opens in the middle, the cards fly out of it */
+#choices{position:relative}
+.chest.pickchest{position:absolute;left:50%;top:50%;width:112px;height:120px;margin:-60px 0 0 -56px;z-index:3;pointer-events:none;cursor:default}
+.chest.pickchest img{width:112px;height:120px}
+.chest.shake{animation:chestWobble .42s steps(8) both}
+.chest.pickchest.gone{animation:pickChestGone .45s steps(5) forwards}
+@keyframes pickChestGone{0%{opacity:1;transform:none}100%{opacity:0;transform:scale(.6)}}
+#choices .fromchest{opacity:0}
+#choices .fromchest.out{animation:cardOut .42s steps(7) both;animation-delay:calc(var(--i,0) * 90ms)}
+@keyframes cardOut{0%{opacity:0;transform:translate(var(--dx,0),var(--dy,0)) scale(.2)}70%{opacity:1;transform:translateY(-8px) scale(1.06)}100%{opacity:1;transform:none}}
+#choices .repop{animation:madeFlash .45s steps(5) both;animation-delay:calc(var(--i,0) * 80ms)}
+/* The Hoard reroll: the item flips while the server rolls; an item put on: the hero hops; a newly opened level: its flag drops in */
+.loot .invcell.rerolling{animation:rerollFlip .5s steps(6) infinite}
+@keyframes rerollFlip{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+.hart.hop{animation:heroHop .4s steps(5)}
+@keyframes heroHop{0%{transform:none}40%{transform:translateY(-10px) scale(1.04)}100%{transform:none}}
+.lvnode.waitopen .mapdot,.hasart .lvnode.waitopen .mappin{opacity:0}
+.lvnode.justopen .mapdot{animation:flagDrop .5s steps(7) both,hereGlow 1.6s ease-in-out .5s infinite}
+.hasart .lvnode.justopen .mappin{animation:flagDrop .5s steps(7) both,flagGlow 1.6s ease-in-out .5s infinite}
+@keyframes flagDrop{0%{opacity:0;transform:translateY(-44px)}60%{opacity:1;transform:translateY(3px) scaleY(.85)}100%{opacity:1;transform:none}}
+body.calm .milestone.msplay *,body.calm #choices .fromchest,body.calm #choices .repop,body.calm .loot .invcell.rerolling,body.calm .hart.hop{animation:none;opacity:1}
+body.calm .lvnode.justopen .mapdot,body.calm .hasart .lvnode.justopen .mappin{animation:none}
 .lootrow .invcell{width:56px;height:56px;cursor:help}
 .lootrow .itemicon.art img{width:44px;height:44px}
 /* Hero cards on the Heroes screen and when choosing heroes for a level: the same look as the hero cards in a match, only

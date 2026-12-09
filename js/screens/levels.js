@@ -17,6 +17,8 @@ import { WORLD, ZONE_PATH, ENDLESS_SPOT, ZONE_ART, WORLD_ART, bandPolygon, zoneC
 import { isBossWave } from '../content/rules.js';
 import { bindTip } from '../core/tooltip.js';
 import { calm } from '../core/prefs.js';
+import { firstTime } from '../core/seen.js';
+import { burst, puffs, shockwave, later } from '../game/ui-fx.js';
 
 const $ = id => document.getElementById(id);
 let bound = false, stage = null, lineup = [], zone = null;
@@ -127,6 +129,7 @@ function renderLevels() {
     label.append(el('b', '', s.endless ? 'Endless' : 'Level ' + s.code), el('small', '', status(n)));
     const mark = art ? el('span', s.endless ? 'mappin portal' : 'mappin flag') : el('span', 'mapdot', s.endless ? '∞' : String(i + 1));
     b.append(mark, label, ...(here ? [el('span', 'heretag', 'Next')] : []));
+    if (here && firstTime('open:' + (p.id || '') + ':' + n)) openFx(b, mark);   /* the first look at a newly opened level */
     b.disabled = !open; b.dataset && (b.dataset.n = String(n));
     bindTip(b, () => ({ title: levelTitle(n), color: zoneColor(zone), ...levelLines(n) }));
     b.onclick = () => { if (picked === n) { choose(n); return; } picked = n; pickedAt = pt; renderCard(); for (const c of map.children) c.classList?.toggle('sel', c === b); };
@@ -134,6 +137,26 @@ function renderLevels() {
   });
 }
 /* The card under the map: the clicked level, what it is, and "Choose heroes" (clicking the level again does the same). */
+/* A newly opened level: once the map has finished zooming in, its flag drops in (CSS .justopen) and as it lands a ring,
+   dust and glints in the zone's colour. The flag waits hidden (.waitopen) until then. */
+function openFx(b, mark) {
+  if (calm()) return;
+  b.classList.add('waitopen');
+  const go = () => {
+    if (!mark.isConnected) return;
+    b.classList.remove('waitopen'); b.classList.add('justopen');
+    setTimeout(() => {
+      if (!mark.isConnected) return;
+      const r = mark.getBoundingClientRect(), foot = [r.left + r.width / 2, r.bottom - 2], c = zoneColor(zone);
+      shockwave(foot, c, 70, 8); puffs(foot, '#d8cfc0', 4, 14); burst([foot[0], r.top + r.height * 0.4], c, { n: 12, a: 2, up: 80 });
+    }, 300);
+  };
+  const map = $('lvMap');
+  later(() => {   /* the zoom-in starts just after this drawing */
+    const running = map.getAnimations ? map.getAnimations() : [];
+    if (running.length) Promise.all(running.map(a => a.finished)).then(go, go); else go();
+  });
+}
 /* The card sits in a bottom corner: the one with fewer flags under it (about the bottom quarter, 40% of the width),
    and when both are clear, the one away from the picked flag. */
 function cardLeft() {

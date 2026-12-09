@@ -7,7 +7,7 @@ import { saveTalents } from '../services/api.js';
 import { bindTip } from '../core/tooltip.js';
 import { fmtMod } from '../content/format.js';
 import { TREES, TREE_ID, NODES, COMBAT_CLUSTERS, QOL_CLUSTERS, pointsFor } from '../content/talents.js';
-import { burst, light, pulse } from '../game/ui-fx.js';
+import { burst, light, pulse, streak, spot } from '../game/ui-fx.js';
 
 const $ = id => document.getElementById(id);
 let bound = false, alloc = new Set(), saved = [], timer = 0, view = [];
@@ -44,6 +44,11 @@ function toggle(n) {
   for (const x of way) alloc.add(x.id);
   changed();
   lightUp(way);
+}
+/* Respec: a glint flies from every talent given back to the points counter, which flashes (at most 40 glints). */
+function refund(from) {
+  const to = $('tlPoints'), list = from.filter((_, i) => i % Math.ceil(from.length / 40 || 1) === 0);
+  list.forEach((p, i) => streak(p, to, '#ffd84a', 1, i === list.length - 1 ? () => { burst(to, '#ffd84a', { n: 12, a: 3, spread: 10 }); pulse(to, 'made'); } : null));
 }
 /* Taken talents light up along their track, one after another; a track filled to its end sends up a column of light. */
 function lightUp(way) {
@@ -117,7 +122,9 @@ export default {
       $('tlBack').onclick = () => bus.emit('nav', { to: 'menu' });
       $('tlReset').onclick = () => {
         if (!alloc.size || !confirm('Refund all talent points?')) return;
+        const from = view.flatMap(v => v.nodes.filter(o => alloc.has(o.n.id)).map(o => spot(o.b)));
         alloc = new Set(); changed();
+        refund(from);
       };
       bound = true;
     }

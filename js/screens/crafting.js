@@ -11,8 +11,7 @@ import { MATERIALS, CRAFT, KINDS, SLOTS, kindName, craftType, craftLevel, cleanM
 import { UNLOCKS } from '../content/unlocks.js';
 import { spriteImg } from '../game/sprites.js';
 import { el, items, itemIcon, itemTip, sqlHint } from './loadout.js';
-import { burst, streak, light, spot, pulse } from '../game/ui-fx.js';
-const q = s => (typeof document !== 'undefined' && document.querySelector ? document.querySelector(s) : null), later = f => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => f()) : f());   /* the effect plays on the redrawn screen */
+import { burst, streak, light, spot, pulse, q, later } from '../game/ui-fx.js';
 
 /* The icon of each kind (null: a general item, for everyone). */
 const KIND_ICON = { null: 'icon_ultimate', melee: 'icon_talent_martial', projectile: 'icon_range', spell: 'icon_talent_sorcery', minion: 'icon_minion' };

@@ -24,8 +24,7 @@ import { ringLine, passiveSetup } from '../content/synergies.js';
 import { el, cap, items, itemById, equipment, gearOf, setGear, freeFor, wornItems, gearCount, ensureItems, saveNow, sqlHint, itemIcon, itemTip, activePaths, pathsUnlocked, gems, gemsIn } from './loadout.js';
 import { gemBadge, gemTip } from './gems.js';
 import { socketGem } from '../services/api.js';
-import { burst, light, shockwave, pulse } from '../game/ui-fx.js';
-const q = s => (typeof document !== 'undefined' && document.querySelector ? document.querySelector(s) : null), later = f => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => f()) : f());   /* the effect plays on the redrawn screen */
+import { burst, light, shockwave, pulse, q, later } from '../game/ui-fx.js';
 import { SOCKETS, gemName, gemLine, gemRarityColor, asGem } from '../content/gems.js';
 
 const $ = id => document.getElementById(id);
@@ -85,6 +84,14 @@ function renderList() {
   }
 }
 
+/* An item put on: its slot flashes with glints in the item's rarity colour, and the hero's picture hops. */
+function equipFx(slot, it) {
+  later(() => {
+    const s = q('.hslot[data-slot="' + slot + '"]'), art = q('.hpic .hart');
+    if (s) { burst(s.querySelector('.itemicon, img') || s, itemColor(it), { n: 12, a: 3, sparks: 3 }); pulse(s, 'made'); }
+    pulse(art, 'hop');
+  });
+}
 /* The item chooser for one gear slot, over the page: every free item that fits the slot (best first) as icons; hover one
    for its stats, click it to equip. Remove takes off what the slot holds. */
 function slotChooser(h, slot) {
@@ -98,7 +105,7 @@ function slotChooser(h, slot) {
     for (const it of free) {
       const b = el('button', 'iconbtn'); b.append(itemIcon(it)); b.setAttribute('aria-label', 'Equip ' + itemName(it));
       bindTip(b, () => { const t = itemTip(it); t.foot.push('Click to equip'); return t; });
-      b.onclick = () => { setGear(h.id, slot, it.id); openSlot = null; changed(); };
+      b.onclick = () => { setGear(h.id, slot, it.id); openSlot = null; changed(); equipFx(slot, it); };
       grid.append(b);
     }
     pop.append(grid);
@@ -162,6 +169,7 @@ function renderInfo(box, h) {
   /* Each slot is one line: its item (icon and name; hover for its stats) or Empty. Click a slot to choose its item. */
   for (const slot of SLOTS) {
     const row = itemById(gearOf(h.id)[slot]), free = freeFor(slot), b = el('button', 'hslot compact' + (openSlot === slot ? ' open' : ''));
+    if (b.dataset) b.dataset.slot = slot;
     if (row) b.append(itemIcon(row)); else b.append(el('span', 'itemicon emptyslot'));
     const txt = el('span', 'slottxt'), name = el('span', 'itemname' + (row ? '' : ' empty'), row ? itemName(row) : 'Empty');
     if (row) name.style.color = itemColor(row);

@@ -28,7 +28,8 @@ import { PREVIEWS } from '../content/previews.js';
 import { PLAYER_COLORS } from './render.js';
 import { relicLive } from './live-relics.js';
 import { setupMeter, renderMeterUI } from './meter-ui.js';
-import { levelUpBanner } from './result-fx.js';
+import { levelUpBanner, milestoneFx, relicChest } from './result-fx.js';
+import { zoneColor } from '../content/world-map.js';
 import { abilityIcons, statLine } from './ability-tips.js';   /* statLine: damage, range and speed, for the hero tooltips */
 
 const $ = id => document.getElementById(id);
@@ -524,7 +525,9 @@ export function showPick(g) {
   const keep = $('playOnPick');
   keep.checked = !!g.playOnPick; keep.onchange = () => cb.onPlayOnPick(!!keep.checked);
   if (!keep._tip) (keep._tip = true, bindTip(keep.parentElement || keep, () => ({ title: 'Keep playing while choosing', lines: ['The match goes on while you pick.'], foot: 'Remembered for next time' })));
+  const first = $('pick').hidden, top = legendary || g.pick.offers.some(o => o.relic && o.relic.match) ? LEGENDARY_RELIC : RARITIES[Math.max(0, ...g.pick.offers.map(o => o.ri | 0))];
   $('pick').hidden = false; updatePick(g);
+  relicChest(box, (top || RARITIES[0]).color, first);   /* the cards come out of a chest (js/game/result-fx.js) */
 }
 /* Cheap per-frame refresh of prices and disabled states while the picker is open. */
 export function updatePick(g) {
@@ -605,6 +608,7 @@ export function showMilestone(m) {
   }
   list.hidden = !(m.unlocks && m.unlocks.length);
   box.hidden = false;
+  milestoneFx(box, m.act ? zoneColor(m.act) : '#ffd84a');   /* the zone's colour; gold for the finished campaign */
   const ok = $('msOk'); if (ok) { ok.onclick = () => { box.hidden = true; }; ok.focus?.(); }
 }
 export const hideMilestone = () => { const box = $('milestone'); if (box) box.hidden = true; };

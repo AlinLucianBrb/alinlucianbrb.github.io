@@ -252,6 +252,26 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Game feel, part 7: the relic chest, a new act, gear, rerolls and the last quiet moments (Dec 9, v0.111.0)
+
+- **Relic choice**: when it opens, a chest in the middle shakes and bursts open in the colour of the best offer, and the
+  three cards fly out of it to their places (a reroll pops the new cards in where they are). The cards can be picked at
+  once while it plays (`relicChest` in `js/game/result-fx.js`).
+- **New act screen**: the zone's picture flashes in, a ring runs out under it and glints fly in the zone's colour, the
+  title springs up, then each thing the act unlocks pops in after the other (`milestoneFx`).
+- **Putting an item on** (hero page): the slot flashes with glints in the item's rarity colour and the hero hops.
+- **Hoard reroll** (result screen): the item flips while the server rolls it, then comes back in a puff and glints in its
+  new colour, with a column of light when it got better.
+- **Respec** (talents): a glint flies from every talent given back to the points counter, which flashes.
+- **Wearing a title** (achievements): the title glints.
+- **Co-op lobby**: a player who joins gets a puff and glints in their colour on their slot.
+- **Level map**: the first time you see a newly opened level, its flag waits for the map to zoom in, then drops in and
+  lands with a ring, dust and glints.
+- "Fewer effects" turns all of these off.
+- `js/game/ui-fx.js` now also gives the screens `q` and `later` (they had their own copies).
+- `tools/menu-fx-check.mjs` records the new moments too.
+- No rules or SQL changed.
+
 ## Game feel, part 6: the loot chest and the screens outside the match (Dec 8, v0.110.0)
 
 - The result screen's loot comes out of a chest (`js/game/result-fx.js`; art `assets/chest_closed.png`, `chest_open.png`,

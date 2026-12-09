@@ -6,7 +6,7 @@
 import { RARITIES } from '../content/data.js';
 import { asItem } from '../content/items.js';
 import { calm } from '../core/prefs.js';
-import { burst, shockwave, light, puffs, pulse } from './ui-fx.js';
+import { burst, shockwave, light, puffs, pulse, centre } from './ui-fx.js';
 
 const STONE = '#c9b9a0', DUST = '#bfae8c';
 const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
@@ -66,4 +66,54 @@ export function levelUpBanner(parent, level) {
     b.classList.add('show'); setTimeout(() => burst(b, '#ffd84a', { n: 18, a: 3, sparks: 6, spread: 30 }), 120); };
   setTimeout(() => requestAnimationFrame(go), 1500);   /* after the chest */
   return b;
+}
+
+/* A new act's screen (ui.js showMilestone): the zone's picture flashes in, a ring runs out under it and glints fly out in the
+   zone's colour, the title springs up, then each thing the act unlocks pops in after the other. */
+export function milestoneFx(box, c = '#ffd84a') {
+  if (!box || !box.classList || !box.querySelectorAll) return;
+  box.classList.remove('msplay');
+  [...box.querySelectorAll('.msu')].forEach((n, i) => n.style.setProperty('--i', i));
+  box.style.setProperty('--msc', c);
+  if (calm()) return;
+  void box.offsetWidth; box.classList.add('msplay');
+  setTimeout(() => {
+    if (box.hidden) return;
+    const art = box.querySelector('.msart'), r = art && !art.hidden ? art.getBoundingClientRect() : null;
+    const mid = r ? [r.left + r.width / 2, r.top + r.height / 2] : centre(box), foot = r ? [mid[0], r.bottom] : mid;
+    shockwave(foot, c, 330, 30, 7 / 12);
+    burst(mid, c, { n: 28, a: 3, sparks: 10, spread: r ? r.width * 0.3 : 40, speed: [140, 300] });
+  }, 360);
+  setTimeout(() => { const t = box.querySelector('h2'); if (!box.hidden && t) burst(t, '#ffe7a8', { n: 16, a: 2, spread: 70 }); }, 780);
+}
+
+/* The relic choice (ui.js showPick). When it opens, a chest in the middle of the cards shakes, bursts open in the colour of
+   the best offer, and the cards fly out of it to their places; a reroll pops the new cards in where they are. The cards can
+   be picked at once (keys or clicks) while it plays. */
+export function relicChest(box, c, first) {
+  if (!box || !box.querySelectorAll) return;
+  box.querySelectorAll('.pickchest').forEach(n => n.remove());
+  const cards = [...box.children];
+  if (calm() || !cards.length) return;
+  const b = box.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+  cards.forEach((card, i) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--dx', Math.round(cx - (r.left + r.width / 2)) + 'px'); card.style.setProperty('--dy', Math.round(cy - (r.top + r.height / 2)) + 'px');
+    card.style.setProperty('--i', i); card.classList.remove('fromchest', 'out', 'repop');
+  });
+  if (!first) { void box.offsetWidth; cards.forEach(card => card.classList.add('repop')); setTimeout(() => cards.forEach(card => burst(card, c, { n: 6, a: 2 })), 60); return; }
+  const chest = el('div', 'chest pickchest'), img = el('img', 'pix'); img.src = 'assets/chest_closed.png'; img.alt = '';
+  chest.append(img); box.append(chest);
+  cards.forEach(card => card.classList.add('fromchest'));
+  chest.classList.add('shake');
+  setTimeout(() => {
+    if (!chest.isConnected) return;
+    chest.classList.remove('shake'); chest.classList.add('slam'); img.src = 'assets/chest_open.png';
+    const r = img.getBoundingClientRect(), mouth = [r.left + r.width / 2, r.top + r.height * 0.45], base = [r.left + r.width / 2, r.bottom - 4];
+    shockwave(base, c, 170, 14); puffs(base, DUST, 6, r.width * 0.4);
+    burst(mouth, c, { n: 20, a: 3, sparks: 6, up: 140, speed: [120, 260] });
+    cards.forEach(card => card.classList.add('out'));
+  }, 420);
+  setTimeout(() => chest.classList.add('gone'), 640);   /* out of the way of the middle card soon after the cards are out */
+  setTimeout(() => chest.remove(), 1100);
 }

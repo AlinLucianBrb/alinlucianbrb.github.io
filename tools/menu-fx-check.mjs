@@ -2,10 +2,11 @@
    tools/menu-fx-check.mjs <out-folder> [scenes]. Serve the folder on :8765 first. Scenes (default all): chest (the result
    screen's loot chest and a level up), craft (making an item, turning 5 materials into 1), gems (making and combining
    gems), talents (taking talents to the end of a track), claim (an achievement), sell (selling and disenchanting), path
-   (choosing an evolution path). The page clock is stepped 33 ms a picture; JPEGs go to <out>/<scene>/. Prints page errors. */
+   (choosing an evolution path), milestone (a new act), relic (the relic choice's chest), equip, reroll (Hoard), respec, title,
+   lobby (a player joining), open (a newly opened level on the map). The page clock is stepped 33 ms a picture; JPEGs go to <out>/<scene>/. Prints page errors. */
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
-const out = process.argv[2] || 'menu-fx', scenes = (process.argv[3] || 'chest,craft,gems,talents,claim,sell,path').split(',');
+const out = process.argv[2] || 'menu-fx', scenes = (process.argv[3] || 'chest,craft,gems,talents,claim,sell,path,milestone,relic,equip,reroll,respec,title,lobby,open').split(',');
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const errs = [];
 /* The server: rpc answers come from window.__rpc (set per scene), tables from window.__tables. */
@@ -13,20 +14,21 @@ const STUB = `export function createClient(){
   const table = name => { const c = { select: () => c, order: () => c, eq: () => c, in: () => c, limit: () => c,
     then: (ok, bad) => Promise.resolve({ data: (window.__tables || {})[name] || [], error: null }).then(ok, bad) }; return c; };
   return { rpc: async (n, a) => (window.__rpc ? window.__rpc(n, a) : { data: null, error: { message: 'offline' } }),
-    auth: { getSession: async () => ({ data: {} }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) }, from: table, channel: () => ({ on() { return this; }, subscribe() { return this; } }) }; }`;
+    auth: { getSession: async () => ({ data: {} }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) }, from: table, channel: () => { const ch = { on: () => ch, subscribe: cb => { if (cb) cb("SUBSCRIBED"); return ch; }, presenceState: () => ({}), track: async () => {}, untrack: async () => {}, send: async () => {}, unsubscribe: async () => {} }; return ch; }, removeChannel: async () => {} }; }`;
 const ITEM = (id, type, rarity) => ({ id, item_type: type, rarity, bonuses: [], bonus_ranks: [], ilvl: 10, created_at: '2026-12-0' + (id.length % 9) });
 
-async function scene(name, setup, act, frames = 70) {
+async function scene(name, setup, act, frames = 70, skip = 0, real = false) {   /* real: on the real clock (the map zoom runs on it) */
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('pageerror', e => errs.push(name + ': ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/offline|Failed to load resource/i.test(m.text())) errs.push(name + ' console: ' + m.text()); });
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/, r => r.fulfill({ contentType: 'text/javascript', body: STUB }));
   await page.goto(process.env.GAME_URL || 'http://localhost:8765/index.html'); await page.waitForTimeout(400);
   await page.evaluate(setup); await page.waitForTimeout(2500);
-  await page.clock.install({ time: 1e12 }); await page.clock.pauseAt(1e12 + 200);
+  if (!real) { await page.clock.install({ time: 1e12 }); await page.clock.pauseAt(1e12 + 200); }
   const shots = [];
   await page.evaluate(act).catch(e => errs.push(name + ' act: ' + e.message));
-  for (let i = 0; i < frames; i++) { await page.clock.runFor(33); shots.push(await page.screenshot({ type: 'jpeg', quality: 82 })); }
+  if (skip) await page.clock.runFor(skip);   /* wait on the page clock first (the lobby asks the server every 4 s) */
+  for (let i = 0; i < frames; i++) { if (real) await page.waitForTimeout(20); else await page.clock.runFor(33); shots.push(await page.screenshot({ type: 'jpeg', quality: 82 })); }
   mkdirSync(`${out}/${name}`, { recursive: true });
   shots.forEach((b, i) => writeFileSync(`${out}/${name}/${String(i).padStart(3, '0')}.jpg`, b));
   console.log(name, shots.length);
@@ -84,6 +86,58 @@ if (scenes.includes('path')) await scene('path', go('heroes', { hero: 'warrior' 
   document.querySelector('#hrTabs [data-tab="evo"]').click();
   setTimeout(() => { const b = document.querySelector('.evo2row button'); if (b) b.click(); else console.log('no path button'); }, 100);
 })()`, 50);
+
+/* Round two (v0.111): the new act's screen, the relic chest, putting an item on, the Hoard reroll, Respec, wearing a title,
+   a player joining the lobby, a newly opened level. */
+if (scenes.includes('milestone')) await scene('milestone', go('play', { stage: 1 }), `(async () => {
+  const ui = await import('./js/game/ui.js'), { actMilestone } = await import('./js/content/unlocks.js');
+  const m = actMilestone(10, 11) || actMilestone(9, 10) || actMilestone(19, 20);
+  ui.showOver('Level cleared!', '', { text: '+140 XP', node: null }, true); ui.showMilestone(m);
+})()`, 70);
+
+if (scenes.includes('relic')) await scene('relic', go('play', { stage: 1 }), `(async () => {
+  const { _debug } = await import('./js/game/game.js'); _debug().world.gold = 9999;
+  document.getElementById('relic').click();
+})()`, 60);
+
+if (scenes.includes('equip')) await scene('equip', go('heroes', { hero: 'warrior' }), `(async () => {
+  window.__rpc = async () => ({ data: { lineup: ['warrior'], equipment: {} }, error: null });
+  document.querySelector('.hslot').click();
+  setTimeout(() => { const b = document.querySelector('.slotpop .iconbtn'); if (b) b.click(); else console.log('no item to equip'); }, 60);
+})()`, 40);
+
+if (scenes.includes('reroll')) await scene('reroll', go('play', { stage: 1 }), `(async () => {
+  const ui = await import('./js/game/ui.js'), { lootRow } = await import('./js/screens/loadout.js');
+  window.__rpc = async n => n === 'reroll_drop' ? (await new Promise(r => setTimeout(r, 500)), { data: (${ITEM.toString()})('rr', 'great_helm', 3), error: null }) : { data: null, error: { message: 'offline' } };
+  const drops = [${['helm', 'boots', 'leggings'].map((t, i) => `(${ITEM.toString()})('d${i}', '${t}', ${i})`).join(',')}];
+  ui.showOver('Level cleared!', '', { text: 'You found 3 items:', node: lootRow(drops, 0, { run: 'r1', rerolls: 1 }) }, true);
+  document.getElementById('over').classList.remove('late');
+  setTimeout(() => { document.querySelector('.reroll').click(); document.querySelectorAll('.loot .invcell.full')[0].click(); }, 100);
+})()`, 60);
+
+if (scenes.includes('respec')) await scene('respec', go('talents'), `(async () => {
+  window.confirm = () => true;
+  const tracks = document.querySelectorAll('.tltrack');
+  for (const k of [0, 1, 2]) { const n = tracks[k] && tracks[k].querySelectorAll('.tlnode'); if (n && n.length) n[n.length - 1].click(); }
+  setTimeout(() => document.getElementById('tlReset').click(), 900);
+})()`, 70);
+
+if (scenes.includes('title')) await scene('title', go('achievements').replace("window.__tables = {", 'window.__tables = { player_achievements: [{ id: "act1_clear" }], player_progress: Array.from({ length: 10 }, (_, i) => ({ key: "win:" + (i + 1), value: 3 })),'), `(async () => {
+  window.__rpc = async (n, a) => n === 'set_title' ? { data: { title: a.p_title }, error: null } : { data: null, error: { message: 'offline' } };
+  document.querySelector('.actitlebtn').click();
+  setTimeout(() => { const b = [...document.querySelectorAll('.actitlelist button')].find(x => /Meadow/.test(x.textContent)); if (b) b.click(); else console.log('no title'); }, 60);
+})()`, 40);
+
+const LOBBY = members => `{ id: 'L1', name: 'ABCD', host: 'u', is_private: false, stage: 1, max_players: 4, status: 'open', members: [${members}] }`;
+if (scenes.includes('lobby')) await scene('lobby', `(async () => { const { state } = await import('./js/core/state.js'); state.profile = ${profile};
+  const { coop } = await import('./js/net/session.js'); coop.lobby = ${LOBBY("{ user_id: 'u', slot: 0, username: 't', level: 12 }")};
+  (await import('./js/core/bus.js')).bus.emit('nav', { to: 'lobby', params: {} }); })()`, `(async () => {
+  window.__rpc = async n => /ping/.test(n) ? { data: ${LOBBY("{ user_id: 'u', slot: 0, username: 't', level: 12 }, { user_id: 'f', slot: 1, username: 'Friend', level: 9 }")}, error: null } : { data: null, error: { message: 'offline' } };
+})()`, 140);   /* the lobby asks the server every 4 s on the real clock: the pictures take that long */
+
+if (scenes.includes('open')) await scene('open', go('levels').replace('levels_cleared: 40', 'levels_cleared: 12'), `(async () => {
+  const z = document.querySelector('.zonenode.here') || [...document.querySelectorAll('.zonenode')].filter(b => !b.disabled).pop(); if (z) z.click(); else console.log('no zone');
+})()`, 70, 0, true);
 
 console.log('errors', errs);
 await browser.close();

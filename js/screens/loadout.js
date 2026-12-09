@@ -9,6 +9,7 @@ import { bindTip } from '../core/tooltip.js';
 import { isUnlocked, inMatch } from '../content/unlocks.js';
 import { ITEMS, SLOT_LABEL, AFFINITY_LABEL, asItem, itemName, itemColor, itemLines, itemBonusLines, itemTipContent } from '../content/items.js';
 import { spriteImg } from '../game/sprites.js';
+import { burst, puffs, light, pulse, later } from '../game/ui-fx.js';
 
 export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 export const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -118,14 +119,14 @@ export function lootRow(drops, stones = 0, reroll = null) {
   const row = el('div', 'loot'), best = RARITIES.length - 1, big = drops.filter(d => (asItem(d).rarity | 0) >= best);
   for (const d of big) {
     const card = el('div', 'bigdrop'), cell = el('div', 'invcell full'), words = el('div', 'bdw'), name = el('b', '', itemName(d));
-    cell.append(itemIcon(d)); name.style.color = itemColor(d);
+    cell.append(itemIcon(d)); name.style.color = itemColor(d); if (cell.dataset && d.id) cell.dataset.id = d.id;
     words.append(el('small', 'bdtag', RARITIES[asItem(d).rarity | 0].name + ' item!'), name);
     const c = itemTipContent(d); words.append(el('small', 'bdtag', c.tag));
     for (const l of c.lines) { const o = typeof l === 'string' ? { text: l } : l, t = el('small', '', o.text); if (o.color) t.style.color = o.color; words.append(t); }
     card.append(cell, words); row.append(card);
   }
   for (const d of drops.filter(d => !big.includes(d))) {
-    const cell = el('div', 'invcell full'); cell.append(itemIcon(d)); cell.tabIndex = 0; cell.setAttribute('aria-label', itemName(d));
+    const cell = el('div', 'invcell full'); cell.append(itemIcon(d)); cell.tabIndex = 0; cell.setAttribute('aria-label', itemName(d)); if (cell.dataset && d.id) cell.dataset.id = d.id;
     bindTip(cell, () => itemTip(d)); row.append(cell);
   }
   if (stones > 0) {   /* Rough Stone, for crafting gems (js/content/gems.js) */
@@ -135,6 +136,14 @@ export function lootRow(drops, stones = 0, reroll = null) {
   }
   if (reroll && reroll.run && reroll.rerolls > 0 && drops.some(d => d && d.id)) addReroll(row, big, drops, stones, reroll);
   return row;
+}
+/* The rerolled item comes back in a puff, with glints in its new rarity's colour (and a column of light when it got better). */
+function rerollFx(row, old, item) {
+  const c = row.querySelector && item.id ? row.querySelector('[data-id="' + item.id + '"]') : null; if (!c) return;
+  const col = itemColor(item), up = (asItem(item).rarity | 0) > (asItem(old).rarity | 0), r = c.getBoundingClientRect();
+  puffs(c, '#b8a8ff', 5, 14); burst(c, col, { n: up ? 18 : 10, a: 3, sparks: up ? 6 : 0 });
+  if (up) light([r.left + r.width / 2, r.bottom], col, 120, 7);
+  pulse(c, 'made');
 }
 /* Hoard: "Reroll an item", then click the item; it is replaced by a new random one (the server rolls it) and the row redraws. */
 function addReroll(row, big, drops, stones, reroll) {
@@ -149,11 +158,13 @@ function addReroll(row, big, drops, stones, reroll) {
   };
   cells.forEach((cell, i) => cell.addEventListener('click', async ev => {
     if (!picking || busy) return;
-    ev.stopPropagation(); busy = true; note.textContent = 'Rerolling…';
+    ev.stopPropagation(); busy = true; note.textContent = 'Rerolling…'; cell.classList.add('rerolling');
     const d = order[i], { item, error } = await rerollDrop(reroll.run, d.id);
-    busy = false;
+    busy = false; cell.classList.remove('rerolling');
     if (error || !item) { note.textContent = 'Could not reroll: ' + (error || 'unknown error') + ' (did you run the SQL update?)'; return; }
     state.items = null;   /* reload the inventory next time it is needed */
-    row.replaceWith(lootRow(drops.map(x => (x === d ? item : x)), stones, { run: reroll.run, rerolls: reroll.rerolls - 1 }));
+    const next = lootRow(drops.map(x => (x === d ? item : x)), stones, { run: reroll.run, rerolls: reroll.rerolls - 1 });
+    row.replaceWith(next);
+    later(() => rerollFx(next, d, item));
   }, true));
 }

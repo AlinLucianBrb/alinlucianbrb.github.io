@@ -1,4 +1,4 @@
-# Effects checklist (Dec 8, v0.110.0)
+# Effects checklist (Dec 9, v0.111.0)
 
 Every effect in a match and on the screens around it, what makes it happen and what you should see. "Calm effects" in the options turns off the ones marked *(calm: off)*.
 
@@ -119,6 +119,7 @@ The moments marked *(demo)* happen too rarely to come up in those matches. I set
   - A relic: gold sparkles all round the box (two relics: more, with white).
   - Nothing: grey puffs; Cursed: violet puffs.
 - [ ] **Boss prize** *(demo)*: a gold ring, a short column, 16 coins that fly to the gold and a "Boss prize +N gold" banner.
+- [ ] **Relic choice opens**: a chest in the middle shakes and bursts open in the colour of the best offer, and the cards fly out of it. A reroll pops the new cards in place. *(calm: off)*
 - [ ] **Relic taken** (bought, or won at the gamble): a ring and glints on your heroes in the relic's rarity colour.
 - [ ] **Wave's pay**: "+N" rises next to your gold when a wave is cleared (wave gold plus interest).
 - [ ] **Legendary relic** *(demo)*: a tall orange-gold column and a ring on each of your heroes, a small shake.
@@ -126,6 +127,8 @@ The moments marked *(demo)* happen too rarely to come up in those matches. I set
 ## The result screen
 - [ ] **Loot chest** (win or loss with items or Rough Stone): the chest wobbles, stretches up, slams down and opens. A column of light, a ring and glints come out in the colour of the best item, then the items pop out one by one. Click the chest to skip. *(calm: simply open)*
 - [ ] **Level up**: a gold "Level N!" springs up under the title with glints. *(calm: no animation)*
+- [ ] **Hoard reroll** (needs the talent): the item flips while it rerolls, then comes back in a puff and glints in its new colour; a column of light when it got better.
+- [ ] **New act** (the screen after the win that opens an act): the picture flashes in, a ring and glints in the zone's colour, the title springs up, then each unlock pops in.
 - [ ] **Title**: "Level cleared!" bounces in and bursts into glints; a lost match's title drops in. *(calm: off)*
 
 ## Outside the match *(calm: off)*
@@ -135,6 +138,11 @@ The moments marked *(demo)* happen too rarely to come up in those matches. I set
 - [ ] **Talents**: the taken talents light up one after another in the track's colour; filling a track sends up a column of light.
 - [ ] **Achievement claimed**: a gold burst and coins thrown up from the Claim button (violet glints too when it gives a title).
 - [ ] **Evolution path chosen** (Heroes, Evolutions): a column of light, a ring and glints on the form's picture.
+- [ ] **Putting an item on** (hero page): the slot flashes with glints in the item's colour and the hero hops.
+- [ ] **Respec** (talents): glints fly from every talent back to the points counter, which flashes.
+- [ ] **Wearing a title** (achievements, top right): the title glints.
+- [ ] **Co-op lobby**: a player who joins gets a puff and glints in their colour on their slot.
+- [ ] **Level map**: the first time you see a newly opened level, its flag drops in after the zoom and lands with a ring, dust and glints.
 - [ ] **Sell**: coins thrown up from the item. **Disenchant**: the item breaks into shards in its rarity's colour.
 
 ## Not checked

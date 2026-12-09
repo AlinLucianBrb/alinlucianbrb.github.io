@@ -12,7 +12,7 @@ import { ACHIEVEMENTS, progressOf } from '../content/achievements.js';
 import { zoneColor } from '../content/world-map.js';
 import { spriteImg, heroPortrait } from '../game/sprites.js';
 import { el, sqlHint } from './loadout.js';
-import { burst, fountain, spot } from '../game/ui-fx.js';
+import { burst, fountain, spot, pulse, q, later } from '../game/ui-fx.js';
 
 const $ = id => document.getElementById(id);
 let bound = false, tab = 'act', data = { counters: {}, claimed: [] }, busy = false, picking = false;
@@ -130,6 +130,7 @@ async function wear(t) {
   if (error || !profile) say('Could not change the title: ' + (error || 'no answer') + sqlHint(error));
   else { state.profile.title = profile.title || null; say(t ? 'You are now ' + state.profile.username + ', ' + t + '.' : 'No title.'); }
   render();
+  if (t && !error && profile) later(() => { const b = q('.actitlebtn'); if (b) { burst(b, '#c89aff', { n: 14, a: 3, sparks: 4, spread: 20 }); pulse(b, 'made'); } });   /* the new title glints */
 }
 
 export default {

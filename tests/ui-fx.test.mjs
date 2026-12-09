@@ -1,8 +1,8 @@
 /* js/game/ui-fx.js and result-fx.js: the effects on the screens outside the match (their drawing is checked in a browser). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { burst, shockwave, light, puffs, shards, coinsTo, fountain, streak, pulse, _uiFx } from '../js/game/ui-fx.js';
-import { bestColour } from '../js/game/result-fx.js';
+import { burst, shockwave, light, puffs, shards, coinsTo, fountain, streak, pulse, q, later, _uiFx } from '../js/game/ui-fx.js';
+import { bestColour, milestoneFx, relicChest } from '../js/game/result-fx.js';
 import { PIX } from '../js/game/juice.js';
 import { RARITIES } from '../js/content/data.js';
 
@@ -21,4 +21,11 @@ test('the chest glows in the colour of the best thing inside', () => {
 
 test('the screens use the same pixel pieces as the match', () => {
   for (const k of ['glint', 'puff', 'spark', 'coin', 'ring', 'pillar', 'shard', 'flame', 'chunk']) assert.equal(typeof PIX[k], 'function', k);
+});
+
+test('the new act screen and the relic chest do nothing without a page, and never throw', () => {
+  milestoneFx(null); milestoneFx({}); relicChest(null, '#fff', true); relicChest({}, '#fff', false);
+  assert.equal(q('.x'), null);
+  let ran = 0; later(() => ran++); assert.equal(ran, 1, 'without frames it runs at once');
+  assert.equal(_uiFx().length, 0);
 });
