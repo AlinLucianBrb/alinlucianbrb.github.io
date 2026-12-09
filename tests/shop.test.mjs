@@ -219,3 +219,15 @@ test('buying and upgrading a tile tells the screen (an event only: nothing else 
   buy(w, 'greed', t[0]); apply(w, { type: 'upgradeTile', cx: t[0][0], cy: t[0][1] }); buy(w, 'nope', t[1]);
   assert.deepEqual(seen, [['greed', 1, false], ['greed', 2, true]]);
 });
+
+test('a summoned boss killed counts (finish_run gives an item or Rough Stone for it); the cap follows the cooldown', async () => {
+  const { summonCap, SUMMONS } = await import('../js/content/rules.js');
+  const { SUMMON_BOSS } = await import('../js/content/shop.js');
+  assert.equal(SUMMON_BOSS.cooldown, SUMMONS.cooldown, 'one number, in rules.js');
+  assert.deepEqual([0, 1, 5, 6, 11, 20].map(summonCap), [0, 1, 1, 2, 3, 4]);
+  const { payPrize } = await import('../js/engine/shop.js');
+  const w = shopWorld(), e = { prize: { gold: 10, left: 1, lost: false, stolen: w.players.map(() => 0) } };
+  payPrize(w, e); assert.equal(w.summonKills, 1);
+  const lost = { prize: { gold: 10, left: 1, lost: true, stolen: w.players.map(() => 0) } };
+  payPrize(w, lost); assert.equal(w.summonKills, 1, 'one that got through does not count');
+});

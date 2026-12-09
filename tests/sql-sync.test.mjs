@@ -42,7 +42,8 @@ test('finish_run takes the boss count: one guaranteed item each, never more than
   for (const [f, sql] of sqlFiles) {
     assert.match(sql, /create function public\.finish_run\(p_run uuid, p_waves int, p_kills int, p_won boolean, p_bosses int default 0/, f);
     assert.match(sql, /if p_won and p_bosses < 1 then raise exception/, f);
-    assert.match(sql, /n := p_bosses \+ floor\(chance\)::int/, f);
+    assert.match(sql, /n := p_bosses \+ s_items \+ floor\(chance\)::int/, f);
+    assert.match(sql, /p_summoned > public\.rule_summon_cap\(p_waves\)/, f, 'summoned bosses: never more than the shop allows');
   }
 });
 

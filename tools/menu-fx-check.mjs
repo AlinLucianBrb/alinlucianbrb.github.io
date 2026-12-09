@@ -209,5 +209,16 @@ if (scenes.includes('hud')) await scene('hud', go('play', { stage: 12 }).replace
   const d = _debug(); d.view.selected = w.heroes.find(h => h.def.id === 'ranger') || w.heroes[0]; d.view.speed = 3;
   apply(w, { type: 'wave' });
 })()`, 120);
+/* Combat feel (Dec 9): a summoned boss arrives (the match holds still a moment), its big life bar, hits that spray away
+   from the hero and push the enemy back. */
+if (scenes.includes('boss')) await scene('boss', go('play', { stage: 12 }).replace("lineup: ['warrior']", "lineup: ['warrior', 'ranger', 'mage']"), `(async () => {
+  ${MATCH}
+  const d = _debug(); apply(w, { type: 'wave' });
+  setTimeout(() => { const r = apply(w, { type: 'summonBoss' }); console.log('CHECK summon ' + (r.ok ? 'ok' : r.reason)); const e = w.enemies.find(x => x.def.summoned); if (e) { e.hp = e.max = 900; } w.spawnLeft = 0; for (const x of w.enemies) if (x !== e) x.dead = true; }, 400);
+  setTimeout(() => { const e = w.enemies.find(x => x.def.summoned); console.log('CHECK after 0.5 s the boss has moved ' + (e ? Math.round(e.d) : '-') + ' px (held: ~0)'); }, 900);
+  setTimeout(() => { const e = w.enemies.find(x => x.def.summoned); console.log('CHECK after 1.5 s: ' + (e ? Math.round(e.d) : '-') + ' px; bar shown ' + !document.getElementById('bossBar').hidden); }, 1900);
+  for (const [t, f] of [[2600, 0.45], [3800, 0.2]]) setTimeout(() => { const e = w.enemies.find(x => x.def.summoned); if (e) w.hit(w.heroes[0], e, e.hp - e.max * f); }, t);   /* two big blows: amber, then red */
+  setTimeout(() => { const e = w.enemies.find(x => x.def.summoned); { const t = document.querySelector('#bossBar .bbtrack'), f = document.getElementById('bossFill'), cs = getComputedStyle(t); console.log('CHECK track ' + t.getBoundingClientRect().height + ' h=' + cs.height + ' border=' + cs.borderTopWidth + ' fill ' + f.getBoundingClientRect().height + ' ' + getComputedStyle(f).display + ' ' + getComputedStyle(f).position); } console.log('CHECK after 5 s: boss life ' + (e ? Math.round(e.hp) + ' / ' + e.max : 'dead') + ', bar ' + document.getElementById('bossFill').style.width); }, 5400);
+})()`, 180);
 console.log('errors', errs);
 await browser.close();

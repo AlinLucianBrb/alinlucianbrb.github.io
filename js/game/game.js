@@ -26,6 +26,7 @@ import { TILE_EFFECTS } from '../content/shop.js';
 import { tileCost } from '../engine/shop.js';
 import { initShop, resetShop, updateShop } from './shop-ui.js';
 import { initVote, updateVote, resetVote } from './vote-ui.js';
+import { updateBossBar, resetBossBar } from './boss-bar.js';
 import { MATCH_EFFECTS } from '../content/match-effects.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
 import { SOURCES } from '../content/sources.js';
@@ -88,7 +89,7 @@ function newRun(resumeLog = null) {
   w.ev.on('explode', ({ zone }) => { if (w.fx) { addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates ring out and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
-  w.ev.on('damage', ({ hero, enemy, kind, type }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share); });
+  w.ev.on('damage', ({ hero, enemy, kind, type }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share, hero ? [hero.x, hero.y] : null); });
   w.ev.on('legendary', ({ player }) => { if (w.fx && !calm() && player === (coopInfo ? coopInfo.me : 0)) juice.onLegendary(w.heroes.filter(h => (h.owner || 0) === player), v.speed); });
   w.ev.on('gamble', ({ player, result }) => { if (!calm() && player === (coopInfo ? coopInfo.me : 0)) { gambleFx = result.id; } });   /* shown out of the result box once it is up (render) */
   w.ev.on('lifeRefund', () => { if (w.fx && !calm()) { bump('lives', 'saved'); banner('Second Chance', 'start'); } });
@@ -135,7 +136,7 @@ function newRun(resumeLog = null) {
   w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) juice.onUltimate(hero, hero.def.color || '#ffd84a', v.speed); });
   w.ev.on('moonfall', ({ zone }) => { if (w.fx) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });
   { const c = $('c'), o = $('over'); if (c && c.classList) c.classList.remove('fallen'); if (o && o.classList) o.classList.remove('late'); }
-  pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; v.vfx.anims.length = 0; juice.clear(); v.swings.clear(); v.needFit = true;
+  pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); resetBossBar(); v.bossHold = 0; if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; v.vfx.anims.length = 0; juice.clear(); v.swings.clear(); v.needFit = true;
   if (!c && !resumeLog && playOnPickSaved()) apply(world, { type: 'playOnPick', on: true });
   if (!c && !resumeLog && getPrefs().auto) apply(world, { type: 'auto', on: true });   /* Settings: Auto-start on */
   if (!c) v.speed = Math.min(topSpeed(), getPrefs().speed);   /* Settings: the speed to start at */   /* logged, so the replay plays the same way */
@@ -168,7 +169,7 @@ function peerGone(uid) {
     ui.showOver('The host left', 'The match ended at wave ' + world.wave + (world.stage.endless ? '' : ' of ' + world.maxWave) + '.', 'Saving your run…', false);
     ui.renderSummary(w);
     const mine = world;
-    Promise.resolve(hooks.onRunEnd({ waves: Math.max(1, world.wave), kills: world.kills, bosses: world.bossKills, stage: stageN, won: false, log: exportLog(world) }))
+    Promise.resolve(hooks.onRunEnd({ waves: Math.max(1, world.wave), kills: world.kills, bosses: world.bossKills, summoned: world.summonKills, stage: stageN, won: false, log: exportLog(world) }))
       .catch(() => 'Could not save your run.').then(msg => { if (mine === world) ui.setOverMsg(msg || ''); });
   }
 }
@@ -202,7 +203,7 @@ async function finish(done, won) {
   const log = exportLog(world);
   /* Save replay (solo only): the match as a file, for the balance bot (tools/replay.mjs) */
   const rb = $('overReplay'); rb.hidden = !!hooks.coop; rb.onclick = () => replayFile(log, world);
-  try { msg = await hooks.onRunEnd({ waves: world.wave, kills: world.kills, bosses: world.bossKills, stage: stageN, won, log }); } catch (e) { msg = 'Could not save your run.'; }
+  try { msg = await hooks.onRunEnd({ waves: world.wave, kills: world.kills, bosses: world.bossKills, summoned: world.summonKills, stage: stageN, won, log }); } catch (e) { msg = 'Could not save your run.'; }
   if (done === currentWorld()) ui.setOverMsg(msg || '');
 }
 const currentWorld = () => world;
@@ -277,6 +278,17 @@ function onMenu() {
 }
 const closeMenu = () => { if (hooks.coop) { $('menuConfirm').hidden = true; $('menuBtn').hidden = false; } else setPaused(false); };
 
+/* A boss comes onto the map (a wave's or a summoned one; not the halves of a split): solo, the match holds still for
+   BOSS_HOLD seconds of real time so it can be seen, while its arrival and the screen keep moving (Dec 9 notes). Co-op
+   never holds (everyone shares one clock). */
+export const BOSS_HOLD = 0.9;
+const bossesSeen = new WeakSet();
+function bossArrived() {
+  let now = false;
+  for (const e of world.enemies) if (e.def && e.def.boss && !bossesSeen.has(e)) { bossesSeen.add(e); if ((e.d || 0) < T) now = true; }
+  return now;
+}
+
 /* ---- Loop: fixed steps, driven by requestAnimationFrame while visible and by a timer while the tab is hidden ---- */
 function frame(now) {
   if (!active) return;
@@ -284,7 +296,9 @@ function frame(now) {
   const real = Math.min(MAX_CATCHUP, Math.max(0, (now - last) / 1000)); last = now;
   const hidden = !!document.hidden;
   /* Solo: the Menu, the evolve picker and (unless the player chose otherwise) the relic picker pause. Co-op never pauses. */
-  const running = hooks.coop ? world.phase !== 'over' && !netDead : !v.paused && !v.evo && !v.tile && world.phase !== 'over' && (!w.picking || w.playOnPick);
+  if (bossArrived() && !hooks.coop && !hidden) v.bossHold = BOSS_HOLD;
+  const holding = v.bossHold > 0; if (holding) v.bossHold -= real;
+  const running = hooks.coop ? world.phase !== 'over' && !netDead : !v.paused && !v.evo && !v.tile && !holding && world.phase !== 'over' && (!w.picking || w.playOnPick);
   world.fx = hidden ? null : v.fx;
   if (net && !net.isHost) v.speed = net.speed;   /* a guest plays at the host's speed */
   const speed = v.speed;
@@ -308,7 +322,7 @@ function frame(now) {
   }
   if (net && net.isHost) { net.setSpeed(v.speed); net.flush(); }
   if (hidden) return;
-  try { render(running ? real * v.speed : 0, real); } catch (err) { if (!drawErr) { drawErr = true; console.error('Drawing failed (the game keeps running):', err); } }
+  try { render(running ? real * v.speed : holding ? real : 0, real); }   /* held for a boss: the effects and idles go on */ catch (err) { if (!drawErr) { drawErr = true; console.error('Drawing failed (the game keeps running):', err); } }
 }
 function render(dt, real = 0) {
   updatePending();
@@ -334,7 +348,7 @@ function render(dt, real = 0) {
   const [sx, sy] = juice.shakeOffset(); v.cam.x += sx; v.cam.y += sy;   /* the screen shake moves the camera for this frame only */
   try { draw(ctx, w, v); } finally { v.cam.x -= sx; v.cam.y -= sy; }
   if (tctx) { if (topDirty) tctx.clearRect(0, 0, top.width, top.height); topDirty = juice.drawScreen(tctx); }
-  ui.renderHUD(w, v);
+  ui.renderHUD(w, v); updateBossBar(w, (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000);
   syncModal();
   if (v.needFit) { v.needFit = false; fitToScreen(); }
   syncPick();
@@ -577,7 +591,7 @@ function quit() {
   if (!hooks.coop) { setPaused(false); act({ type: 'retire' }); step(world); return; }
   if (quitting) return;
   quitting = true;
-  Promise.resolve(hooks.onRunEnd({ waves: world.wave, kills: world.kills, bosses: world.bossKills, stage: stageN, won: false, log: exportLog(world) })).catch(() => '').then(() => { quitting = false; hooks.onExit(); });
+  Promise.resolve(hooks.onRunEnd({ waves: world.wave, kills: world.kills, bosses: world.bossKills, summoned: world.summonKills, stage: stageN, won: false, log: exportLog(world) })).catch(() => '').then(() => { quitting = false; hooks.onExit(); });
 }
 $('quitYes').onclick = quit;
 $('resumeBtn').onclick = closeMenu;

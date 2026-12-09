@@ -203,11 +203,15 @@ const GOLD = '#ffc94a', DUST = '#bfae8c';
 /* ---- events ---- */
 /* A hit lands (not damage over time): the enemy flashes, and a little spray of the hit's damage type flies off it; both at
    most every AGAIN seconds an enemy, so a volley does not strobe. body() gives { lift, h } only when it is needed. */
-export function onHit(e, type, body, speed = 1, blocked = false) {
+/* from: where the blow came from (the hero's x, y), or none: the spray flies away from it and the enemy is pushed back a
+   few px for a moment (drawn only: the enemy does not really move). */
+export function onHit(e, type, body, speed = 1, blocked = false, from = null) {
   if (type) lastType.set(e, type);
   const left = flashes.get(e);
   if (left !== undefined && left >= FLASH - AGAIN) return;
   flashes.set(e, FLASH);
+  let dir = null;
+  if (from) { const dx = e.x - from[0], dy = e.y - from[1], l = Math.hypot(dx, dy); if (l > 1) { dir = [dx / l, dy / l]; pushes.set(e, { ux: dir[0], uy: dir[1], t: PUSH, big: !!(e.def && e.def.boss) }); } }
   if (blocked && body && parts.length < MAX * 0.6) {   /* armour or a resistance stopped most of it: a dull grey clink, no spray */
     const b = body();
     add({ kind: 'glint', wx: e.x, wy: e.y, oz: b.lift + b.h * 0.15, ox: rnd(-6, 6), ttl: 2 * STEP, a: 2, shrink: true, c: BLOCKED.c });
@@ -215,13 +219,27 @@ export function onHit(e, type, body, speed = 1, blocked = false) {
     return;
   }
   const look = TYPE_HIT[type];
-  if (look && body && parts.length < MAX * 0.6) { const b = body(); burst(look, e.x, e.y, b.lift, b.h, budget(look.count, speed)); }
+  if (look && body && parts.length < MAX * 0.6) { const b = body(); burst(look, e.x, e.y, b.lift, b.h, budget(look.count, speed), dir); }
+}
+/* The push of a hit (onHit): how far the enemy is drawn from its place now, [x, depth] in world px; null if not pushed. Out
+   fast, back slower, over PUSH game seconds; a boss half as far. */
+const PUSH = 0.14, pushes = new Map();
+export function pushOf(e) {
+  const p = pushes.get(e); if (!p) return null;
+  const k = 1 - p.t / PUSH, a = (k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7) * (p.big ? 1.5 : 3);
+  return [p.ux * a, p.uy * a];
 }
 const pick = r => r ? rnd(r[0], r[1]) : 0;
 /* n pieces of a recipe (juice-looks.js) from an enemy's body: lift its middle, h its height */
-function burst(look, x, y, lift, h, n) {
-  for (let i = 0; i < n; i++) add({ kind: look.kind, wx: x, wy: y, ox: rnd(-h * 0.2, h * 0.2), oz: lift + rnd(-h * 0.25, h * 0.25), vx: pick(look.vx), vz: pick(look.vz),
-    g: look.g || 0, drag: look.drag || 0, ttl: Math.round(pick(look.life)) * STEP, n: look.n || 1, a: look.a || 1, c: look.c });
+/* dir: the hit's direction ([x, depth], unit): the pieces fly along it, as fast as the recipe's fastest sideways speed, a
+   little spread; without it, to either side as the recipe says. */
+function burst(look, x, y, lift, h, n, dir = null) {
+  for (let i = 0; i < n; i++) {
+    let vx = pick(look.vx), vd = 0;
+    if (dir) { const sp = Math.max(30, look.vx ? look.vx[1] : 30) * rnd(0.6, 1), side = rnd(-0.35, 0.35); vx = (dir[0] - dir[1] * side) * sp; vd = (dir[1] + dir[0] * side) * sp; }
+    add({ kind: look.kind, wx: x, wy: y, ox: rnd(-h * 0.2, h * 0.2), oz: lift + rnd(-h * 0.25, h * 0.25), vx, vd, vz: pick(look.vz),
+      g: look.g || 0, drag: look.drag || 0, ttl: Math.round(pick(look.life)) * STEP, n: look.n || 1, a: look.a || 1, c: look.c });
+  }
 }
 /* An enemy dies: lift = the middle of its body, h = its height (world px), face = which way it faced */
 export function onKill(e, lift, h, face, speed) {
@@ -490,12 +508,13 @@ export function onWin(heroes) {
   }
 }
 export const isCursed = e => cursed.has(e);
-export function clear() { for (const p of parts) pool.push(p); parts.length = 0; st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
+export function clear() { for (const p of parts) pool.push(p); parts.length = 0; pushes.clear(); st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
 
 /* ---- time ---- */
 /* dt: game seconds this frame (already times the speed); real: seconds of real time (the shake fades in real time) */
 export function tick(dt, real) {
   st.clock += real;
+  for (const [e, p] of pushes) if ((p.t -= dt) <= 0 || e.dead) pushes.delete(e);
   let j = 0;
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i];

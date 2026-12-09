@@ -171,3 +171,25 @@ test('a cursed wave: only enemies first seen while it goes on glow violet', () =
   setCursed(false); const later = enemy('grunt'); watch([later], 1 / 60, 1, body); assert.ok(!isCursed(later));
   clear();
 });
+
+import { pushOf, onHit as onHit2 } from '../js/game/juice.js';
+test('a hit from a hero sprays away from it and pushes the enemy back a few px for a moment (drawn only)', () => {
+  clear(); const e = enemy('grunt'), x = e.x, y = e.y;
+  onHit2(e, 'physical', () => ({ lift: 20, h: 50 }), 1, false, [40, 100]);   /* the hero is to its left */
+  tick(0.03, 0.03); const p = pushOf(e);
+  assert.ok(p && p[0] > 0 && Math.abs(p[1]) < 1e-9, 'pushed to the right, away from the hero');
+  assert.equal(e.x, x); assert.equal(e.y, y);
+  assert.ok(_juice().parts.every(q => q.vx > 0), 'the pieces fly away from the hero');
+  tick(0.2, 0.2); assert.equal(pushOf(e), null, 'and it is back');
+  clear(); onHit2(enemy('grunt'), 'fire', () => ({ lift: 20, h: 50 }), 1);
+  assert.ok(_juice().parts.length > 0, 'without a hero (damage from an effect): the old spray');
+  clear();
+});
+
+test('the boss bar follows the boss with the most life, and turns amber at half and red at a quarter', async () => {
+  const { bossOf, bossTone, bossTitle } = await import('../js/game/boss-bar.js');
+  const a = { hp: 50, max: 100, def: { boss: true } }, b = { hp: 80, max: 100, def: { boss: true, summoned: true, name: 'Splitter' } }, c = { hp: 999, def: {} };
+  assert.equal(bossOf([a, b, c]), b); assert.equal(bossOf([c]), null); assert.equal(bossOf([{ ...b, dead: true }]), null);
+  assert.deepEqual([1, 0.5, 0.3, 0.25, 0.1].map(bossTone), ['ok', 'amber', 'amber', 'red', 'red']);
+  assert.equal(bossTitle(b, false), 'Splitter'); assert.equal(bossTitle(a, true), 'Final boss'); assert.equal(bossTitle(a, false), 'Boss');
+});

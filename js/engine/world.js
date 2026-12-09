@@ -95,7 +95,7 @@ export function createWorld({ seed = 1, stage = 1, talents = [], lineup = null, 
     lives: 20 + ps.reduce((a, p) => a + resolve(0, 'startLives', p.mods), 0),
     wave: 0, spawnLeft: 0, spawnT: 0, kills: 0, bossKills: 0, nextHeroId: 1,
     heroes: [], enemies: [], projs: [], zones: [],
-    tiles: [], curse: null, bossesSummoned: 0, bossNext: 1, bossKind: null,   /* the match shop */
+    tiles: [], curse: null, bossesSummoned: 0, summonKills: 0, bossNext: 1, bossKind: null,   /* the match shop */
     matchEffects: !!matchEffects, effects: [], vote: null, fxm: freshFx(),   /* match-effects.js; the map's: map-effects.js */
     ev: createBus(), fx: null,
     log: record ? { v: 1, ver: ENGINE_VERSION, seed: seed >>> 0, stage, talents: [...ps[0].talents], lineup: [...ps[0].lineup], paths: { ...ps[0].paths }, ...(ps[0].shop ? { shop: true } : {}), ...(matchEffects ? { matchEffects: true } : {}), ...(mapEffect !== (MAP_EFFECT_OF[stage] || null) ? { mapEffect } : {}), ...(ps[0].startRelics.length ? { relics: ps[0].startRelics.map(r => ({ ...r })) } : {}), items: JSON.parse(JSON.stringify(ps[0].items)), commands: [], ticks: 0,

@@ -1537,6 +1537,20 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 #screen-play #hud .stat small .ico{filter:drop-shadow(0 0 1px #000)}
 #screen-play #hud .stat b{font-size:27px;line-height:30px;color:#fff3d6;text-shadow:var(--ol2)}
 /* the shop: a title, the gold big, and Relic as a glowing violet word (relics keep their colour) */
+/* The boss's life (js/game/boss-bar.js): the fill drains over 0.75 s, the pale ghost follows 0.4 s later; a hit flashes and
+   jolts it; green, then amber from half, red from a quarter. */
+#screen-play #bossBar{position:absolute;top:calc(var(--edge) + 48px);left:50%;transform:translateX(-50%);width:min(520px,42vw);pointer-events:none;text-align:center;z-index:2}
+#bossBar #bossName{display:block;font:22px/26px var(--pixel);font-weight:400;color:#ffd9c8;text-shadow:var(--ol2),0 0 12px rgba(220,60,40,.45);margin-bottom:2px}
+#bossBar .bbtrack{position:relative;height:16px;background:rgba(10,8,5,.88);border:2px solid #1a1008;box-shadow:0 0 0 1px rgba(255,220,160,.35),0 0 14px rgba(10,8,5,.7)}
+#bossBar .bbghost,#bossBar .bbfill{position:absolute;left:0;top:0;bottom:0;display:block;width:100%}
+#bossBar .bbghost{background:#f3e6c8;transition:width .75s ease-in .4s}
+#bossBar .bbfill{background:#5fcf4f;box-shadow:inset 0 3px 0 rgba(255,255,255,.25),inset 0 -3px 0 rgba(0,0,0,.25);transition:width .75s cubic-bezier(.2,.8,.3,1),background-color .3s}
+#bossBar.amber .bbfill{background:#f0a030}
+#bossBar.red .bbfill{background:#e0402e}
+#bossBar.fresh .bbfill,#bossBar.fresh .bbghost{transition:none}
+#bossBar.hit{animation:bossHit .2s steps(4)}
+@keyframes bossHit{0%{transform:translateX(-50%);filter:brightness(1.9)}25%{transform:translateX(calc(-50% + 6px));filter:brightness(1.6)}50%{transform:translateX(calc(-50% - 4px));filter:none}75%{transform:translateX(calc(-50% + 2px))}100%{transform:translateX(-50%)}}
+body.calm #bossBar.hit{animation:none}
 #screen-play #shopCard{top:var(--edge);left:var(--edge);padding:6px 8px;gap:8px}
 #screen-play #shopCard .drawtitle{font-size:18px;color:#ffd866;text-shadow:var(--ol)}
 #screen-play #shopCard .goldbox{text-shadow:var(--ol)}
@@ -2173,6 +2187,7 @@ body.calm #waveBanner.show,body.calm #gold.bump,body.calm #lives.hurt,body.calm 
     <div id="fxToast" class="glass result" hidden></div>
     <canvas id="fxTop" aria-hidden="true"></canvas>
     <!-- Top right: Menu (pause), with the selected hero's details under it. -->
+    <div id="bossBar" hidden><b id="bossName"></b><div class="bbtrack"><i id="bossGhost" class="bbghost"></i><i id="bossFill" class="bbfill"></i></div></div>
     <div id="hudTopRight">
       <button id="keysBtn" aria-label="Keys" title="Keys (H)">?</button>
       <button id="menuBtn">Menu</button>

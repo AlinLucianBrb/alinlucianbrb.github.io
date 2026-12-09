@@ -32,6 +32,11 @@ export const killCap = waves => WAVES.base * waves + WAVES.perWave * waves * (wa
 
 /* Bosses: the last wave of every level, and the middle wave too from level middleFromStage on. */
 export const BOSSES = { middleFromStage: 3 };
+/* Bosses summoned from the match shop (js/content/shop.js): one, then `cooldown` waves must pass (the first can come on
+   wave 1). Each one killed counts as a boss (achievements) and, at the end of the match, gives an item (itemChance) or
+   Rough Stone as a boss does (Dec 9 notes). summonCap: the most a run that reached `waves` can have killed. */
+export const SUMMONS = { cooldown: 5, itemChance: 0.5 };
+export const summonCap = waves => (waves >= 1 ? Math.floor((waves - 1) / SUMMONS.cooldown) + 1 : 0);
 /* Endless (one per zone, after the last level): bosses every bossEvery waves, the special enemies again every `special` waves, and
    items at the bracket of waves reached (`bracket` waves wide, never below minItemLevel). It stops at maxWaves. */
 export const ENDLESS_RULES = { maxWaves: 1000, bossEvery: 10, special: 55, bracket: 25, minItemLevel: 75 };

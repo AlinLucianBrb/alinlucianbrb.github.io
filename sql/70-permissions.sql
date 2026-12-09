@@ -7,8 +7,8 @@ revoke all on function public.get_endless_board(int, int) from public, anon, aut
 grant execute on function public.get_endless_board(int, int) to anon, authenticated;
 revoke all on function public.start_run(int, uuid) from public, anon, authenticated;
 grant execute on function public.start_run(int, uuid) to authenticated;
-revoke all on function public.finish_run(uuid, int, int, boolean, int) from public, anon, authenticated;
-grant execute on function public.finish_run(uuid, int, int, boolean, int) to authenticated;
+revoke all on function public.finish_run(uuid, int, int, boolean, int, int) from public, anon, authenticated;
+grant execute on function public.finish_run(uuid, int, int, boolean, int, int) to authenticated;
 revoke all on function public.save_loadout(text[], jsonb) from public, anon, authenticated;
 grant execute on function public.save_loadout(text[], jsonb) to authenticated;
 revoke all on function public.save_paths(jsonb) from public, anon, authenticated;

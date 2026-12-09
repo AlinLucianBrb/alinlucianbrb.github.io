@@ -252,6 +252,26 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Combat feel: hits, the boss bar, a boss's entrance, summoned bosses count (Dec 9, v0.114.0)
+
+Already in the game before this: the white flash on a hit and the boss's arrival effect (ring, dust, shake).
+- **Hits** spray their pieces away from the hero that struck (they flew to either side before) and push the enemy back
+  a few px for a moment, half as far for a boss. The push is drawn only: the enemy does not really move
+  (`onHit(..., from)`, `pushOf` in `js/game/juice.js`).
+- **The boss bar** (`js/game/boss-bar.js`, `#bossBar`): the toughest boss on the field, its name over a big bar at the
+  top. The fill drains over 0.75 s, a pale ghost of the life it had follows 0.4 s later, a hit flashes and jolts the
+  bar; green, amber from half its life, red from a quarter.
+- **A boss's entrance**: solo, when a boss comes onto the map (a wave's or a summoned one, not a split half), the match
+  holds still for 0.9 s so it can be seen; its arrival effect and the idles go on (`BOSS_HOLD` in `js/game/game.js`).
+  Co-op never holds.
+- **Summoned bosses count**: each one killed (not one that got through) counts as a boss for the achievements, and at
+  the end of the match gives an item (50%) or the Rough Stone of a boss (2). `SUMMONS` in `js/content/rules.js` (the
+  shop's cooldown moved there); `finish_run` takes `p_summoned`, at most `rule_summon_cap` (one, then 5 waves). The game
+  sends it only when there are some.
+- `tools/menu-fx-check.mjs`: the `boss` scene.
+- **SQL changed**: run `supabase-update.sql` (finish_run gets a sixth argument, two new rule functions). The rules of the
+  match did not change.
+
 ## Camera: tilt 0.88, the same size front and back (Dec 9, v0.113.1)
 
 - `js/game/camera.js`: `TILT` 0.88 (was 0.8) and `FAR` 1 (was 0.8). The map's far side is no longer shrunk, so heroes,

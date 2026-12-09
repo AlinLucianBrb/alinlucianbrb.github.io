@@ -2,7 +2,7 @@
    timing, bosses, drops, co-op), data.js (levels, rarities, lineup size) and items.js (rolls and prices). finish_run,
    start_run, save_loadout and the lobby functions call these instead of repeating numbers, so the rules live in one place.
    Run through `npm run sql` (tools/build-sql.mjs). */
-import { UNLOCK_ALL, ACCOUNT, REWARDS, WAVES, SPAWN, BOSSES, MIN_RUN, DROPS, COOP, ENDLESS_RULES } from '../js/content/rules.js';
+import { UNLOCK_ALL, ACCOUNT, REWARDS, WAVES, SPAWN, BOSSES, MIN_RUN, DROPS, COOP, ENDLESS_RULES, SUMMONS } from '../js/content/rules.js';
 import { STAGES, ENDLESS, RARITIES, LINEUP_SIZE } from '../js/content/data.js';
 import { ROLL, SELL, RANKS, ILVL } from '../js/content/items.js';
 import { CRAFT } from '../js/content/crafting.js';
@@ -41,6 +41,9 @@ export function rulesSql(open = UNLOCK_ALL) {
     fn('rule_boss_cap(p_stage int, p_waves int)', 'int',
       'select case when public.rule_is_endless(p_stage) then p_waves / ' + ENDLESS_RULES.bossEvery + ' else (case when p_waves >= public.rule_stage_waves(p_stage) then 1 else 0 end) + (case when p_stage >= ' + BOSSES.middleFromStage +
       ' and p_waves >= round(public.rule_stage_waves(p_stage) / 2.0) then 1 else 0 end) end', 'Boss waves a run that reached p_waves has seen.'),
+    fn('rule_summon_cap(p_waves int)', 'int', 'select case when p_waves >= 1 then (p_waves - 1) / ' + SUMMONS.cooldown + ' + 1 else 0 end',
+      'Summoned bosses a run that reached p_waves can have killed (one, then ' + SUMMONS.cooldown + ' waves to wait).'),
+    fn('rule_summon_item_chance()', 'numeric', 'select ' + num(SUMMONS.itemChance), 'Chance a summoned boss killed gives an item (else Rough Stone, as a boss).'),
     fn('min_run_seconds(p_waves int)', 'numeric',
       'select coalesce(sum(' + num(MIN_RUN.share) + ' * (' + (WAVES.base - 1) + ' + ' + WAVES.perWave + ' * w) * greatest(' + num(SPAWN.min) + ', ' + num(SPAWN.start) +
       ' - ' + num(SPAWN.perWave) + ' * w)), 0) from generate_series(1, greatest(p_waves, 0)) as w',
@@ -82,7 +85,7 @@ export function rulesSql(open = UNLOCK_ALL) {
 }
 /* The rule functions, so permissions can lock them (only other database functions call them). */
 export const RULE_FUNCTIONS = ['rule_stage_count()', 'rule_stage_waves(int)', 'rule_is_endless(int)', 'rule_stage_open(int, int)', 'rule_endless_level(int, numeric)', 'rule_unlock(text)', 'rule_lineup_max()', 'rule_max_players()', 'rule_max_items()',
-  'rule_xp_need(int)', 'rule_max_level()', 'rule_run_xp(int, int, numeric)', 'rule_run_gold(int, numeric)', 'rule_kill_cap(int)', 'rule_boss_cap(int, int)',
+  'rule_xp_need(int)', 'rule_max_level()', 'rule_run_xp(int, int, numeric)', 'rule_run_gold(int, numeric)', 'rule_kill_cap(int)', 'rule_boss_cap(int, int)', 'rule_summon_cap(int)', 'rule_summon_item_chance()',
   'min_run_seconds(int)', 'rule_min_run(int)', 'rule_drop_chance(boolean, int, int)', 'rule_rarity(numeric, numeric)', 'rule_bonus_guaranteed(int)',
   'rule_max_bonuses()', 'rule_extra_bonus_chance()', 'rule_affinity_chance()', 'rule_rank(int, numeric)', 'rule_item_level(int)', 'rule_stage_zone(int)', 'rule_stones(int, boolean, int)', 'rule_gem_stones()', 'rule_gem_gold()', 'rule_gem_combine()', 'rule_max_gems()', 'rule_sockets()', 'rule_disenchant_yield()', 'rule_convert_cost()', 'rule_craft_cost()', 'rule_craft_gold(int)', 'item_price(int, text[], int[])'];
 export const rulesPermissionsSql = () => RULE_FUNCTIONS.map(f => 'revoke all on function public.' + f + ' from public, anon, authenticated;').join('\n') + '\n';

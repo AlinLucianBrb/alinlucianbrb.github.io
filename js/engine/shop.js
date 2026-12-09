@@ -84,6 +84,6 @@ export function shopCommands({ fail, OK, playerOf, blocked, inBounds, drawRelics
 export function payPrize(w, e) {
   const z = e.prize;
   if (!z || --z.left > 0) return;
-  if (!z.lost) for (const p of w.players) p.gold += z.gold + 2 * z.stolen[p.i];   /* what a Thief stole is gone if it gets away */
+  if (!z.lost) { for (const p of w.players) p.gold += z.gold + 2 * z.stolen[p.i]; w.summonKills++; }   /* what a Thief stole is gone if it gets away; a kill counts as a boss (finish_run) */
   w.ev.emit('prize', { enemy: e, gold: z.lost ? 0 : z.gold });
 }

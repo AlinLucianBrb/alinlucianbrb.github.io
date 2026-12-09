@@ -6,7 +6,7 @@ import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
-import { drawEnemyFx, drawJuice, trail } from './juice.js';
+import { drawEnemyFx, drawJuice, trail, pushOf } from './juice.js';
 import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
 
 const MAP_W = COLS * T, MAP_H = ROWS * T;
@@ -754,7 +754,7 @@ export function draw(ctx, g, v) {
   }
   for (const u of units) {
     if (u.hero) drawHero(ctx, g, v, u.hero);
-    else { const e = u.enemy; at(ctx, e.x, e.y, () => upright(ctx, e.x, e.y, () => drawEnemy(ctx, e))); }
+    else { const e = u.enemy, n = pushOf(e); at(ctx, e.x, e.y, () => { if (n) ctx.translate(n[0], n[1]); upright(ctx, e.x, e.y, () => drawEnemy(ctx, e)); }); }   /* n: a hit's push (drawn only) */
   }
   drawScenery(ctx, v, board && board.g === g ? board : null, false);
   for (const t of g.heroes) if (t.wolf && t.def.kind === 'wolf') at(ctx, t.wolf.x, t.wolf.y, () => drawWolf(ctx, t));

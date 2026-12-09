@@ -700,6 +700,12 @@ language sql immutable set search_path = public as $$ select (5 * p_waves + 2 * 
 -- Boss waves a run that reached p_waves has seen.
 create or replace function public.rule_boss_cap(p_stage int, p_waves int) returns int
 language sql immutable set search_path = public as $$ select case when public.rule_is_endless(p_stage) then p_waves / 10 else (case when p_waves >= public.rule_stage_waves(p_stage) then 1 else 0 end) + (case when p_stage >= 3 and p_waves >= round(public.rule_stage_waves(p_stage) / 2.0) then 1 else 0 end) end $$;
+-- Summoned bosses a run that reached p_waves can have killed (one, then 5 waves to wait).
+create or replace function public.rule_summon_cap(p_waves int) returns int
+language sql immutable set search_path = public as $$ select case when p_waves >= 1 then (p_waves - 1) / 5 + 1 else 0 end $$;
+-- Chance a summoned boss killed gives an item (else Rough Stone, as a boss).
+create or replace function public.rule_summon_item_chance() returns numeric
+language sql immutable set search_path = public as $$ select 0.5 $$;
 -- Part of the time p_waves waves take to spawn (anti-cheat).
 create or replace function public.min_run_seconds(p_waves int) returns numeric
 language sql immutable set search_path = public as $$ select coalesce(sum(0.25 * (4 + 2 * w) * greatest(0.35, 0.85 - 0.02 * w)), 0) from generate_series(1, greatest(p_waves, 0)) as w $$;
@@ -969,6 +975,8 @@ drop function if exists public.finish_run(int, int, int, boolean);
 -- cleared yet (reward_new: Pioneer). With Hoard (reward_reroll) one of the items found can be rerolled once (reroll_drop).
 -- Every boss defeated (p_bosses) adds one guaranteed item. Bosses come on the last wave of a level and, from level 3 on, the
 -- middle wave too, so a run cannot claim more bosses than the boss waves it reached.
+-- Bosses summoned from the match shop and killed (p_summoned, Dec 9) count as bosses for achievements; each gives an item
+-- (rule_summon_item_chance) or else Rough Stone as a boss does. At most rule_summon_cap of them (the shop's cooldown).
 -- Rolls and stores one item: rarity + 1 bonuses or more (p_extra adds to the chance of each further one), all different, each
 -- with its own rank. On an archetype item (p_affinity) each bonus has a 60% chance to come from that archetype's bonuses (if
 -- one is left). Used by finish_run (drops) and craft_item.
@@ -996,12 +1004,13 @@ $$;
 
 drop function if exists public.finish_run(uuid, int, int, boolean);
 drop function if exists public.finish_run(uuid, int, int, boolean, int);
-create function public.finish_run(p_run uuid, p_waves int, p_kills int, p_won boolean, p_bosses int default 0) returns jsonb
+drop function if exists public.finish_run(uuid, int, int, boolean, int, int);
+create function public.finish_run(p_run uuid, p_waves int, p_kills int, p_won boolean, p_bosses int default 0, p_summoned int default 0) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles; r public.runs; cap int; frontier boolean; endless boolean; elapsed numeric; done_waves int; dropped text := null;
         drops jsonb := '[]'; b_gold numeric; b_xp numeric; b_loot numeric; chance numeric; n int; boss_cap int;
         rar int; b_rar numeric; b_extra numeric; aff text; il int; it public.player_items; got_stones int;
-        b_new numeric; b_reroll numeric; fresh boolean; ids uuid[] := '{}';
+        b_new numeric; b_reroll numeric; fresh boolean; ids uuid[] := '{}'; s_items int := 0; s_stones int := 0;
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
   select * into r from public.runs where id = p_run and user_id = auth.uid() and finished_at is null for update;
@@ -1013,6 +1022,7 @@ begin
   boss_cap := public.rule_boss_cap(r.stage, p_waves);
   if p_bosses is null or p_bosses < 0 or p_bosses > boss_cap then raise exception 'invalid boss count'; end if;
   if p_won and p_bosses < 1 then raise exception 'a level is won by beating its final boss'; end if;
+  if p_summoned is null or p_summoned < 0 or p_summoned > public.rule_summon_cap(p_waves) then raise exception 'invalid summoned boss count'; end if;
   if r.started_at < now() - interval '24 hours' then raise exception 'run expired'; end if;
   if (select count(*) from public.runs where user_id = auth.uid() and finished_at > now() - interval '1 hour') >= 30 then
     raise exception 'too many runs, try again later';
@@ -1055,14 +1065,17 @@ begin
                              when not endless and r.stage = x.levels_cleared + 1 then greatest(x.frontier_wave, p_waves) else x.frontier_wave end,
         levels_cleared = case when p_won and (r.players > 1 or r.stage <= me.levels_cleared) then greatest(x.levels_cleared, r.stage) else x.levels_cleared end;
   -- Achievement progress (sql/57-achievements.sql): levels won, bosses killed, wins with each hero of the lineup
-  perform public.track_run(auth.uid(), r.stage, p_won, p_bosses, array(select jsonb_array_elements_text(coalesce(r.loadout -> 'lineup', '[]'::jsonb))));
+  perform public.track_run(auth.uid(), r.stage, p_won, p_bosses + p_summoned, array(select jsonb_array_elements_text(coalesce(r.loadout -> 'lineup', '[]'::jsonb))));
   -- Rough Stone for gems (js/content/gems.js): for every boss killed, and more for a win on a later act
-  got_stones := public.rule_stones(r.stage, p_won, p_bosses);
+  for i in 1 .. p_summoned loop   -- each summoned boss: an item, or the Rough Stone of a boss
+    if random() < public.rule_summon_item_chance() then s_items := s_items + 1; else s_stones := s_stones + public.rule_stones(r.stage, false, 1); end if;
+  end loop;
+  got_stones := public.rule_stones(r.stage, p_won, p_bosses) + s_stones;
   if got_stones > 0 then update public.profiles set stones = stones + got_stones where id = auth.uid() returning * into me; end if;
   il := public.rule_item_level(case when p_won then r.stage else r.stage - 1 end);   -- item level: by the level beaten (on a loss, the one below)
   chance := public.rule_drop_chance(p_won, p_waves, r.stage) * (1 + b_loot);
   if endless then chance := p_bosses * b_loot; end if;   -- one item per boss (below), and item find adds its share of them
-  n := p_bosses + floor(chance)::int + (case when random() < chance - floor(chance) then 1 else 0 end);
+  n := p_bosses + s_items + floor(chance)::int + (case when random() < chance - floor(chance) then 1 else 0 end);
   for i in 1 .. n loop
     exit when (select count(*) from public.player_items where user_id = auth.uid()) >= public.rule_max_items();
     dropped := null;
@@ -1583,8 +1596,8 @@ revoke all on function public.get_endless_board(int, int) from public, anon, aut
 grant execute on function public.get_endless_board(int, int) to anon, authenticated;
 revoke all on function public.start_run(int, uuid) from public, anon, authenticated;
 grant execute on function public.start_run(int, uuid) to authenticated;
-revoke all on function public.finish_run(uuid, int, int, boolean, int) from public, anon, authenticated;
-grant execute on function public.finish_run(uuid, int, int, boolean, int) to authenticated;
+revoke all on function public.finish_run(uuid, int, int, boolean, int, int) from public, anon, authenticated;
+grant execute on function public.finish_run(uuid, int, int, boolean, int, int) to authenticated;
 revoke all on function public.save_loadout(text[], jsonb) from public, anon, authenticated;
 grant execute on function public.save_loadout(text[], jsonb) to authenticated;
 revoke all on function public.save_paths(jsonb) from public, anon, authenticated;
@@ -1667,6 +1680,8 @@ revoke all on function public.rule_run_xp(int, int, numeric) from public, anon, 
 revoke all on function public.rule_run_gold(int, numeric) from public, anon, authenticated;
 revoke all on function public.rule_kill_cap(int) from public, anon, authenticated;
 revoke all on function public.rule_boss_cap(int, int) from public, anon, authenticated;
+revoke all on function public.rule_summon_cap(int) from public, anon, authenticated;
+revoke all on function public.rule_summon_item_chance() from public, anon, authenticated;
 revoke all on function public.min_run_seconds(int) from public, anon, authenticated;
 revoke all on function public.rule_min_run(int) from public, anon, authenticated;
 revoke all on function public.rule_drop_chance(boolean, int, int) from public, anon, authenticated;

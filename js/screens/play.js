@@ -53,13 +53,13 @@ export default {
         runId = r.id; return r;
       } catch (e) { runId = null; return { error: 'no connection to the server' }; }   /* the game still plays; only saving is affected */
     }
-    async function onRunEnd({ waves, kills, won, bosses = 0 }) {
+    async function onRunEnd({ waves, kills, won, bosses = 0, summoned = 0 }) {
       clearRun(uid);
       const s = await starting;
       if (!runId) return 'Could not save your run: ' + (s.error || 'it was not started') + hint(s.error);
       const id = runId; runId = null;
       const before = state.profile;
-      const { profile, drop, drops = drop ? [drop] : [], stones = 0, rerolls = 0, error } = await finishRun(id, waves, kills, won, bosses);
+      const { profile, drop, drops = drop ? [drop] : [], stones = 0, rerolls = 0, error } = await finishRun(id, waves, kills, won, bosses, summoned);
       if (error || !profile) return 'Could not save your run: ' + (error || 'unknown error') + hint(error);
       state.profile = profile;
       if (drops.length) state.items = null;   /* reload the inventory next time it is needed */
