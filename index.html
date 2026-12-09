@@ -1351,18 +1351,50 @@ body.rarmarks #shopCard .relicchip[data-rar]::before{position:absolute;left:2px;
   background:rgba(12,10,8,.96);box-shadow:0 0 0 2px #0b0906,0 0 0 4px #6b5532,0 10px 28px rgba(0,0,0,.6)}
 .actitlelist button.on{border-image-source:url(assets/ui_button_on.png);color:#ffe7a8}
 .actitlelist small{grid-column:1/-1;max-width:300px}
-.acbody{position:absolute;inset:66px 0 30px 0;display:grid;gap:0}
 .acmsg{position:absolute;bottom:4px;left:0;right:0;text-align:center;margin:0}
-.acbody.acts{grid-template-columns:repeat(6,minmax(0,1fr))}
-.accol{display:flex;flex-direction:column;gap:8px;padding:0 8px 8px;border-right:1px solid rgba(0,0,0,.5);
-  background:linear-gradient(180deg,color-mix(in srgb,var(--zc) 22%,rgba(8,6,4,.7)),rgba(8,6,4,.78) 40%)}
-.acact{position:relative;flex:0 0 22%;min-height:110px;margin:0 -8px;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 12px;
-  background:linear-gradient(180deg,transparent 35%,rgba(8,6,4,.92)),var(--zart) center/cover;image-rendering:pixelated;
-  box-shadow:inset 0 -3px 0 var(--zc)}
-.acact small{color:color-mix(in srgb,var(--zc) 60%,#fff);text-transform:uppercase;letter-spacing:.08em;font-size:.75em}
-.acact b{font-size:1.35em;color:#fff3d6;text-shadow:0 2px 0 #000}
-.accol.endless .acact{background:radial-gradient(circle at 50% 40%,rgba(181,140,240,.45),rgba(8,6,4,.92) 70%)}
-.acportal{position:absolute;top:8px;left:50%;transform:translateX(-50%);height:60%;width:auto}
+/* the categories down the left (js/screens/achievements.js rail) */
+.aclist{position:absolute;top:70px;bottom:34px;left:16px;width:270px;display:flex;flex-direction:column;gap:6px}
+.acitem{flex:0 1 74px;min-height:0;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:1fr auto;align-items:center;gap:2px 10px;
+  padding:6px 10px 7px 6px;text-align:left;border:none;border-image:none;border-radius:3px;position:relative;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--zc) 18%,rgba(8,6,4,.82)),rgba(8,6,4,.72));box-shadow:inset 3px 0 0 color-mix(in srgb,var(--zc) 55%,transparent)}
+.acitem:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--zc) 30%,rgba(8,6,4,.82)),rgba(8,6,4,.72))}
+.acitem.on{background:linear-gradient(90deg,color-mix(in srgb,var(--zc) 42%,rgba(8,6,4,.8)),rgba(8,6,4,.7));box-shadow:inset 4px 0 0 var(--zc),inset 0 0 0 1px color-mix(in srgb,var(--zc) 70%,transparent)}
+.acpic{grid-row:1/3;width:48px;height:100%;max-height:58px;align-self:stretch;background:var(--zart,none) center/cover;image-rendering:pixelated;border-radius:2px;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.acpic img{width:100%;height:100%;object-fit:cover;object-position:top;image-rendering:pixelated}
+.acnames{display:flex;flex-direction:column;min-width:0;line-height:1.1}
+.acnames small{color:color-mix(in srgb,var(--zc) 55%,#fff);font-size:.72em;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acnames b{color:#fff3d6;font-size:1.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acn{color:#c9b9a0;font-size:.8em;white-space:nowrap}
+.acitem.full .acn{color:#8be28b}
+.acmini{grid-column:2/4;height:4px;background:#14110d;box-shadow:0 0 0 1px #000}
+.acmini i{display:block;height:100%;background:var(--zc)}
+.acitem.full .acmini i{background:#5fbf5f}
+.acdot{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e8c46a;color:#1d1600;font-size:.75em;font-weight:700;
+  line-height:20px;text-align:center;box-shadow:0 0 0 2px #2a1408,0 0 10px rgba(232,196,106,.6)}
+.acitem.ready{box-shadow:inset 3px 0 0 #e8c46a}
+.acitem.ready.on{box-shadow:inset 4px 0 0 var(--zc),inset 0 0 0 1px #e8c46a}
+.actabn{display:inline-block;margin-left:6px;min-width:18px;padding:0 4px;border-radius:9px;background:#e8c46a;color:#1d1600;font:700 .62em/18px system-ui,sans-serif;vertical-align:4px;text-shadow:none}
+#screen-achievements button#acCount{border:none;border-image:none;background:none;box-shadow:none;padding:10px 0 0;cursor:pointer;color:#8be28b;font:700 15px/1.2 system-ui,sans-serif;text-shadow:0 2px 0 #000;transform:none}
+#screen-achievements button#acCount:hover{color:#b8f5b8;text-decoration:underline}
+#screen-achievements button#acCount:empty{display:none}
+/* the chosen category: its banner, its goals as cards (as many as fit), the pager */
+.acmain{position:absolute;top:70px;bottom:34px;left:302px;right:16px}
+.acbanner{position:relative;height:92px;display:flex;align-items:center;gap:16px;padding:0 18px 0 0;overflow:hidden;
+  background:linear-gradient(90deg,rgba(8,6,4,.25),rgba(8,6,4,.9) 55%),color-mix(in srgb,var(--zc) 30%,rgba(8,6,4,.85));box-shadow:inset 0 -3px 0 var(--zc)}
+.acbpic{flex:0 0 220px;align-self:stretch;background:var(--zart,none) center/cover;image-rendering:pixelated;display:flex;justify-content:center;
+  -webkit-mask-image:linear-gradient(90deg,#000 60%,transparent);mask-image:linear-gradient(90deg,#000 60%,transparent)}
+.acbpic img{height:100%;width:auto;object-fit:cover;object-position:top;image-rendering:pixelated}
+.acbnames{display:flex;flex-direction:column;line-height:1.1;min-width:0}
+.acbnames small{color:color-mix(in srgb,var(--zc) 60%,#fff);text-transform:uppercase;letter-spacing:.08em;font-size:.8em}
+.acbnames b{font-size:1.6em;color:#fff3d6;text-shadow:0 2px 0 #000;white-space:nowrap}
+.acbbar{margin-left:auto;flex:0 1 280px;height:20px}
+.acbbar span{line-height:20px}
+.acgrid{position:absolute;top:104px;bottom:40px;left:0;right:0;display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));
+  grid-template-rows:repeat(var(--rows,3),150px);gap:12px;align-content:start}
+.acpager{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:14px;font-family:var(--pixel);color:#fff3d6}
+.acpager[hidden]{display:none}
+.acpager button{padding:.25em .8em}
 .accard{flex:1;display:flex;flex-direction:column;gap:5px;padding:9px 10px;min-height:0;background:rgba(0,0,0,.35);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .accard.ready{background:color-mix(in srgb,#e8c46a 14%,rgba(0,0,0,.4));box-shadow:inset 0 0 0 2px #e8c46a,0 0 14px rgba(232,196,106,.35)}
@@ -1383,19 +1415,6 @@ body.rarmarks #shopCard .relicchip[data-rar]::before{position:absolute;left:2px;
 .actitle{color:#e8c46a;font-style:italic}
 .acclaim{flex:0 0 auto;padding:0 10px 2px;font-size:.85em;line-height:1.3;margin:-3px -4px -3px 0}
 .mbadge{position:absolute;top:-11px;right:-12px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#c8372d;color:#fff;font-size:.8em;line-height:22px;text-align:center;box-shadow:0 0 0 2px #2a1408;text-shadow:0 1px 0 #000}
-.acbody.heroes{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:8px;padding:0 12px 4px}
-.achero{display:flex;gap:10px;min-height:0;padding:8px;background:linear-gradient(90deg,rgba(8,6,4,.85),rgba(8,6,4,.6))}
-.acface{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;text-align:center}
-.acface img{flex:1;min-height:0;max-width:96px;object-fit:contain;object-position:bottom;image-rendering:pixelated}
-.acface b{color:#fff3d6}.acface small{font-size:.8em}
-.accards{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
-.achero .accard{padding:5px 8px;gap:3px;position:relative}
-/* hero cards are short: Claim is a flat gold tag in the name row */
-.achero .acclaim{border:none;border-image:none;background:linear-gradient(180deg,#f5d77e,#c9962f);color:#1d1600;text-shadow:none;margin:0;padding:0 10px;font-size:.78em;line-height:17px;box-shadow:0 0 0 1px #3a2608,0 0 8px rgba(232,196,106,.5)}
-.achero .acclaim:hover{filter:brightness(1.12)}
-.achero .acdesc{display:none}
-.achero .achead{height:17px;align-items:center}.achero .achead b{line-height:17px}
-.achero .acbar{height:13px}.achero .acbar span{line-height:13px;font-size:.72em}
 
 
 
@@ -2128,9 +2147,11 @@ body.calm #waveBanner.show,body.calm #gold.bump,body.calm #lives.hurt,body.calm 
 
 <section id="screen-achievements" class="screen scene" hidden>
   <button id="acBack" class="acback">Back</button>
-  <div class="tabs actabs" id="acTabs" role="tablist"><button data-tab="act" class="on">Acts</button><button data-tab="hero">Heroes</button></div>
-  <div class="acright"><span class="account" id="acCount"></span><div class="actitles" id="acTitles"></div></div>
-  <div class="acbody acts" id="acBody"></div>
+  <div class="tabs actabs" id="acTabs" role="tablist"></div>
+  <div class="acright"><button class="account" id="acCount"></button><div class="actitles" id="acTitles"></div></div>
+  <nav class="aclist" id="acList"></nav>
+  <div class="acmain"><div class="acbanner" id="acBanner"></div><div class="acgrid" id="acBody"></div>
+    <div class="acpager" id="acPager" hidden><button id="acPrev">Prev</button><span id="acPage"></span><button id="acNext">Next</button></div></div>
   <p class="msg acmsg" id="acMsg"></p>
 </section>
 

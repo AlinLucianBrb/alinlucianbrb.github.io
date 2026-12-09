@@ -41,6 +41,21 @@ const HEROES_ACH = HEROES.flatMap(h => [
     desc: 'Win a level of Act ' + ZONES.length + ' with the ' + h.name + ' in your lineup.', gold: 1000, materials: [0, 4, 4, 2], title: HERO_TITLES[h.id] }
 ]);
 export const ACHIEVEMENTS = [...ACTS, ...ENDLESS_ACH, ...HEROES_ACH];
+
+/* How the Achievements screen sorts them (js/screens/achievements.js): a GROUP is a tab along the top, a CATEGORY an entry in
+   the list down the left, and the chosen category's goals fill the rest of the window as cards (in pages when there are
+   more than fit). To add goals: put them in ACHIEVEMENTS with `cat` (a category id; without it the act, Endless or hero
+   decides). A new category: add it to CATEGORIES; a new tab: add it to GROUPS. The screen needs nothing else.
+   A category: { id, group, name, sub (the small line above the name), and its picture: art (a background image),
+   portrait (a hero's) or icon (a sprite); color (its accent) }. */
+export const GROUPS = [{ id: 'act', name: 'Acts' }, { id: 'hero', name: 'Heroes' }];
+export const CATEGORIES = [
+  ...ZONES.map((z, i) => ({ id: 'act' + (i + 1), group: 'act', name: z.name, sub: 'Act ' + (i + 1), art: 'assets/level_' + (i + 1) + '.png', act: i + 1 })),
+  { id: 'endless', group: 'act', name: 'The portal', sub: 'Endless', icon: 'map_portal', color: '#b58cf0' },
+  ...HEROES.map(h => ({ id: h.id, group: 'hero', name: h.name, sub: HERO_TITLES[h.id], portrait: h.id, color: h.color }))
+];
+export const catOf = a => a.cat || (a.kind === 'endless' ? 'endless' : a.group === 'act' ? 'act' + a.act : a.hero);
+export const inCategory = id => ACHIEVEMENTS.filter(a => catOf(a) === id);
 export const ACHIEVEMENT = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));
 export const TITLES = ACHIEVEMENTS.filter(a => a.title).map(a => a.title);
 

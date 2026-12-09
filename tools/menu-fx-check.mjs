@@ -64,8 +64,13 @@ if (scenes.includes('talents')) await scene('talents', go('talents'), `(async ()
 
 if (scenes.includes('claim')) await scene('claim', go('achievements').replace("window.__tables = {", 'window.__tables = { player_progress: Array.from({ length: 12 }, (_, i) => ({ key: "win:" + (i + 1), value: 3 })),'), `(async () => {
   window.__rpc = async () => ({ data: { gold: 51000 }, error: null });
-  const b = [...document.querySelectorAll('button')].find(x => /claim/i.test(x.textContent) && !x.disabled); if (b) { b.focus(); b.click(); } else console.log('nothing to claim');
+  const b = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === 'Claim' && !x.disabled); if (b) { b.focus(); b.click(); } else console.log('nothing to claim');
 })()`, 40);
+/* The Achievements screen's Heroes tab (a hero's goals, one ready to claim). */
+if (scenes.includes('achheroes')) await scene('achheroes', go('achievements').replace("window.__tables = {", 'window.__tables = { player_progress: [{ key: "hero:mage:1", value: 6 }, { key: "hero:warrior:2", value: 2 }],'), `(async () => {
+  const t = [...document.querySelectorAll('#acTabs button')].find(x => x.textContent.startsWith('Heroes')); if (t) t.click();
+  const ov = [...document.querySelectorAll('body *')].filter(e => e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY)); console.log('CHECK scrollable boxes: ' + ov.length);
+})()`, 3);
 const GEM = (id, type, rarity) => ({ id, gem_type: type, stat: type + 'Damage', rarity, ilvl: 10, item: null, socket: 0, created_at: '2026-12-01' });
 if (scenes.includes('gems')) await scene('gems', go('inventory', { tab: 'gems' }).replace("window.__tables = {", `window.__tables = { player_gems: [${['g1', 'g2', 'g3'].map(i => `(${GEM.toString()})('${i}', 'fire', 0)`).join(',')}],`), `(async () => {
   window.__rpc = async n => n === 'craft_gem' ? { data: { profile: { gold: 49900, stones: 20 }, gem: (${GEM.toString()})('new', 'cold', 1) }, error: null }

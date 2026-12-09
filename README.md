@@ -252,6 +252,19 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Achievements screen rebuilt to grow (Dec 9, v0.117.0)
+
+- **Tabs, a list, cards**: the tabs along the top are the groups (Acts, Heroes), the list down the left the group's
+  categories (each act and Endless, each hero) with their picture, how many goals are done, a bar, and a gold mark with
+  how many wait to be claimed. The chosen category gets a banner (its picture, name, progress) and its goals as cards,
+  ready ones first and claimed ones last, as many as fit the window, with a pager when there are more (no scroll bars).
+- **Made to grow**: `GROUPS` and `CATEGORIES` in `js/content/achievements.js` decide the tabs and the list; a goal goes
+  in a category by its act, Endless or hero, or by `cat`. Adding goals, categories or tabs needs no change to the screen.
+- A tab shows how many goals in it wait to be claimed; "N to claim" (top right) jumps to the next one. The screen opens on
+  a category with something to claim.
+- `tools/menu-fx-check.mjs`: the `achheroes` scene (it also checks that nothing on the screen scrolls).
+- No SQL change; rules unchanged.
+
 ## Wind: swaying trees and drifting leaves (Dec 9, v0.116.0)
 
 - **A breeze**: the trees around the map step their leaves 1 art pixel downwind and back, each on its own beat; bushes

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installFakeDom } from './fake-dom.mjs';
 import { ZONES, STAGES, HEROES } from '../js/content/data.js';
-import { ACHIEVEMENTS, ACHIEVEMENT, TITLES, COUNTER_KEYS, progressOf, isDone } from '../js/content/achievements.js';
+import { ACHIEVEMENTS, ACHIEVEMENT, TITLES, COUNTER_KEYS, GROUPS, CATEGORIES, catOf, inCategory, progressOf, isDone } from '../js/content/achievements.js';
 
 const sql = readFileSync(new URL('../supabase-update.sql', import.meta.url), 'utf8');
 const levelsOf = act => STAGES.map((s, i) => ({ n: i + 1, zone: s.zone })).filter(s => s.zone === act).map(s => s.n);
@@ -21,6 +21,15 @@ test('achievements: three per act, three for Endless, three per hero; unique ids
   }
   for (const h of HEROES) assert.equal(ACHIEVEMENTS.filter(a => a.hero === h.id).length, 3, h.id);
   assert.equal(ACHIEVEMENT.act1_clear.target, levelsOf(1).length);
+});
+
+test('every goal is in a category, every category in a group and not empty', () => {
+  const ids = CATEGORIES.map(c => c.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const a of ACHIEVEMENTS) assert.ok(ids.includes(catOf(a)), a.id + ' in ' + catOf(a));
+  for (const c of CATEGORIES) { assert.ok(GROUPS.some(g => g.id === c.group), c.id); assert.ok(inCategory(c.id).length > 0, c.id + ' has goals'); }
+  assert.deepEqual(inCategory('act1').map(a => a.id), ['act1_clear', 'act1_wins', 'act1_bosses']);
+  assert.equal(catOf({ ...ACHIEVEMENT.act1_wins, cat: 'mage' }), 'mage', 'a goal can name its category');
 });
 
 test('progress: levels won, wins and bosses count in their act only; hero wins add up over the acts; Endless is the best wave', () => {
@@ -69,27 +78,28 @@ const { claimable, unlockedTitles } = await import('../js/screens/achievements.j
 const { byId } = dom;
 const find = (root, pred) => (pred(root) ? root : root.children.map(c => find(c, pred)).find(Boolean));
 const findAll = (root, pred, out = []) => { if (pred(root)) out.push(root); root.children.forEach(c => findAll(c, pred, out)); return out; };
-const tabBtn = id => Object.assign(document.createElement('button'), { dataset: { tab: id } });
-byId.acTabs = byId.acTabs || document.getElementById('acTabs');
-byId.acTabs.querySelectorAll = () => byId.acTabs.children;
-byId.acTabs.children.push(tabBtn('act'), tabBtn('hero'));
+const buttons = (root, text) => findAll(root, e => e.tag === 'button' && e._text === text);
 
-test('screen: a column per act and Endless; Claim only on finished goals not claimed yet; the menu count agrees', async () => {
+test("screen: tabs per group, the group's categories down the left, the chosen one's goals; Claim only on finished goals", async () => {
   state.profile = { username: 'Tester', gold: 0, title: null, endless_wave: 0 };
   await screen.mount();
-  assert.equal(byId.acBody.children.length, ZONES.length + 1);
-  const claimBtns = findAll(byId.acBody, e => e.tag === 'button' && e._text === 'Claim');
-  assert.equal(claimBtns.length, 1, 'only Act 1 wins is done (20 wins on one level: not every level, no bosses)');
+  assert.equal(byId.acTabs.children.length, GROUPS.length);
+  assert.equal(byId.acList.children.length, CATEGORIES.filter(c => c.group === 'act').length, 'each act and Endless');
+  assert.equal(byId.acBody.children.length, 3, 'Act 1 opens first: it has one to claim');
+  assert.equal(buttons(byId.acBody, 'Claim').length, 1, 'only Act 1 wins is done (20 wins on one level: not every level, no bosses)');
   assert.equal(claimable(counters, ['endless_25'], state.profile), 2, 'and the Mage’s 5 wins (Heroes tab)');
-  claimBtns[0].onclick();
+  buttons(byId.acBody, 'Claim')[0].onclick();
   await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(claims, ['act1_wins'], 'claimed through the server');
-  assert.equal(findAll(byId.acBody, e => e.tag === 'button' && e._text === 'Claim').length, 0, 'no second claim');
+  assert.equal(buttons(byId.acBody, 'Claim').length, 0, 'no second claim');
   assert.equal(state.profile.gold, 999);
 });
 
-test('screen: Heroes tab shows a block per hero; titles come from claimed achievements only', async () => {
+test('screen: the Heroes tab lists every hero and opens the one with something to claim; titles come from claimed achievements', async () => {
   byId.acTabs.children[1].onclick();
-  assert.equal(byId.acBody.children.length, HEROES.length);
+  assert.equal(byId.acList.children.length, HEROES.length);
+  assert.equal(buttons(byId.acBody, 'Claim').length, 1, 'the Mage: 5 wins');
+  byId.acList.children[0].onclick();
+  assert.equal(buttons(byId.acBody, 'Claim').length, 0, 'the Warrior: nothing yet');
   assert.deepEqual(unlockedTitles(['act1_wins', 'act1_clear', 'mage_act5']), [ACHIEVEMENT.act1_clear.title, ACHIEVEMENT.mage_act5.title]);
 });
