@@ -252,6 +252,16 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Camera: tilt 0.88, the same size front and back (Dec 9, v0.113.1)
+
+- `js/game/camera.js`: `TILT` 0.88 (was 0.8) and `FAR` 1 (was 0.8). The map's far side is no longer shrunk, so heroes,
+  enemies and trees at the back are the same size as at the front, and a hero's range is a plain oval.
+- With `FAR` 1 there is no perspective, and the pinhole formulas would divide by zero, so `project`, `unproject` and
+  `zoomAt` have a flat case (`X = x - OX`, `Y = TILT * (y - OY)`); a `FAR` below 1 still works as before.
+- The camera tests check the angle (the far edge as wide as the near one, the depth squashed by the tilt) instead of
+  the horizon, which a flat camera does not have.
+- No rules or SQL changed.
+
 ## Fixes from the Dec 9 notes: coins, range circle, HUD gap, where gold comes from, item stats (Dec 9, v0.113.0)
 
 - **Coins from kills**: every kill that pays now shows its coin at every speed (at x2 and x3 some were skipped on

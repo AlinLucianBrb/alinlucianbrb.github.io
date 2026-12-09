@@ -16,9 +16,12 @@
    map fits", so heroes read bigger. */
 import { COLS, ROWS, T } from '../content/data.js';
 
-export const TILT = 0.8, FAR = 0.8, FIT_CLOSER = 1.12;
+/* Dec 9: TILT 0.88 and FAR 1 (Alin: heroes at the back the same size as at the front). With FAR 1 there is no
+   perspective (FLAT): s is 1 everywhere and the picture is X = x - OX, Y = TILT * (y - OY), the limit of the formulas
+   above; each function below has that case, since the pinhole formulas would divide by zero. */
+export const TILT = 0.88, FAR = 1, FIT_CLOSER = 1.12;
 const MAP_W = COLS * T, MAP_H = ROWS * T, CX = MAP_W / 2;
-const PERSP_B = (1 / FAR - 1) / MAP_H, C = TILT * MAP_H - TILT / PERSP_B;
+const FLAT = FAR >= 1, PERSP_B = FLAT ? 0 : (1 / FAR - 1) / MAP_H, C = FLAT ? 0 : TILT * MAP_H - TILT / PERSP_B;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /* Where the camera is over the board: OX across, OY in depth (negative: further in), in world px. The camera in use sets
@@ -28,8 +31,9 @@ export const setView = (ox = 0, oy = 0) => { OX = ox; OY = oy; };
 export const viewOf = () => [OX, OY];
 /* How big things are drawn at world depth y (1 on the map's near edge, FAR on its far edge, with the camera at the start). */
 export const scaleAt = y => 1 / Math.max(0.05, 1 + PERSP_B * (MAP_H + OY - y));
-export const project = (x, y) => { const s = scaleAt(y); return [CX + (x - CX - OX) * s, C + (TILT / PERSP_B) * s]; };
+export const project = (x, y) => { if (FLAT) return [x - OX, TILT * (y - OY)]; const s = scaleAt(y); return [CX + (x - CX - OX) * s, C + (TILT / PERSP_B) * s]; };
 export function unproject(X, Y) {
+  if (FLAT) return [X + OX, Y / TILT + OY];
   const s = (Y - C) * PERSP_B / TILT;
   if (s <= 0) return [CX + OX, -1e9];   /* above the horizon: infinitely far */
   return [CX + OX + (X - CX) / s, MAP_H + OY - (1 / s - 1) / PERSP_B];
@@ -79,7 +83,9 @@ export function zoomAt(cam, px, py, factor) {
   const [wx, wy] = toWorld(cam, px, py);
   cam.z = z2; pin(cam); cam.touched = true;
   if (wy < -1e8) return;                                     /* the sky: nothing to keep under the pointer */
-  const X = (px - cam.x) / z2, Y = (py - cam.y) / z2, s = (Y - C) * PERSP_B / TILT;
+  const X = (px - cam.x) / z2, Y = (py - cam.y) / z2;
+  if (FLAT) { cam.ox = wx - X; cam.oy = wy - Y / TILT; clampCamera(cam); return; }
+  const s = (Y - C) * PERSP_B / TILT;
   if (s <= 0) return;
   cam.ox = wx - CX - (X - CX) / s;
   cam.oy = wy - MAP_H + (1 / s - 1) / PERSP_B;

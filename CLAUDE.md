@@ -44,7 +44,7 @@ He found plain planks tiring and repetitive styles boring: keep variety between 
 ## Art direction
 - Heroes: detailed anime/heroic pixel art at about 128 px, "lots of detail at a low resolution", coloured outlines,
   epic rather than goofy. Enemies (goblins, orcs, trolls) in the same style. Camera: Arknights-like 2.5D board
-  (`TILT` 0.8, `FAR` 0.8).
+  (`TILT` 0.88, `FAR` 1: no perspective, the same size front and back, since Dec 9).
 - Evolutions are the SAME person as the base hero (face, hair, height, build) with gear replaced or added on top, and
   they must look grander so the player sees the progress.
 - Attacks: simple, readable at match zoom, 4 frames, and not tiring when sped up x3 or at high attack speed.
