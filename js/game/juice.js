@@ -271,12 +271,17 @@ export function onKill(e, lift, h, face, speed) {
   } else if (big) shakeBy(0.3, speed);
 }
 /* An ultimate: two rings in the hero's colour run out over the ground, glints spring up round it, a short shake. */
+/* An ultimate (Disney's rules, CLAUDE.md): anticipation, a ring pulling in to the hero's feet for two pictures (game.js
+   lights the hero white as it closes, ULT_WIND later); then the rings snap out, the bright one overtaking the slow one
+   (timing), glints thrown up on arcs (they fall back: follow-through) and a shake. */
+export const ULT_WIND = 2 * STEP;
 export function onUltimate(h, color, speed) {
-  add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 5 * STEP, r0: 14, r1: 80, c: color });
-  add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 4 * STEP, t: -STEP, r0: 8, r1: 48, c: '#fff4d0' });
+  add({ kind: 'ring', wx: h.x, wy: h.y, ttl: ULT_WIND, r0: 46, r1: 10, c: color });
+  add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 5 * STEP, t: -ULT_WIND, r0: 14, r1: 80, c: color });
+  add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 3 * STEP, t: -ULT_WIND, r0: 8, r1: 56, c: '#fff4d0' });
   const n = budget(6, speed);
-  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'glint', wx: h.x, wy: h.y, ox: Math.cos(a) * 22, od: Math.sin(a) * 14, oz: 6, vz: rnd(70, 110), drag: 2, ttl: 6 * STEP, a: 2, c: color }); }
-  shakeBy(0.3, speed);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'glint', wx: h.x, wy: h.y, t: -ULT_WIND, ox: Math.cos(a) * 22, od: Math.sin(a) * 14, oz: 6, vz: rnd(90, 130), vx: Math.cos(a) * 30, vd: Math.sin(a) * 18, g: 260, drag: 1, ttl: 8 * STEP, a: 2, c: color }); }
+  shake(0.3, speed, ULT_WIND / Math.max(1, speed));
 }
 /* The Mage's Fusion orb bursting: rings in fire, cold and lightning colours, one after another, and the explosion's chunks. */
 export function onOrb(x, y, r, speed) {
@@ -517,11 +522,14 @@ export function onWin(heroes) {
 export const isCursed = e => cursed.has(e);
 /* A hero lit up for a moment (an ultimate, an evolution): render.js draws its figure again, added on top, by heroFlash. */
 const heroFlashes = new WeakMap();
-export function flashHero(h, dur = 0.2) { heroFlashes.set(h, { end: st.clock + dur, dur }); }
-export function heroFlash(h) { const f = heroFlashes.get(h); return f ? Math.max(0, (f.end - st.clock) / f.dur) : 0; }
-/* a shake on its own (the pixel effects bring the rest) */
-export const shake = (amount, speed) => shakeBy(amount, speed);
-export function clear() { for (const p of parts) pool.push(p); parts.length = 0; pushes.clear(); st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
+/* delay: real seconds before it lights (after an effect's anticipation) */
+export function flashHero(h, dur = 0.2, delay = 0) { heroFlashes.set(h, { start: st.clock + delay, end: st.clock + delay + dur, dur }); }
+export function heroFlash(h) { const f = heroFlashes.get(h); return f && st.clock >= f.start ? Math.max(0, (f.end - st.clock) / f.dur) : 0; }
+/* a shake on its own (the pixel effects bring the rest), after delay real seconds */
+const cues = [];
+export function shake(amount, speed, delay = 0) { if (delay > 0) cues.push({ at: st.clock + delay, amount, speed }); else shakeBy(amount, speed); }
+export function clear() {
+  cues.length = 0; for (const p of parts) pool.push(p); parts.length = 0; pushes.clear(); st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
 
 /* ---- time ---- */
 /* dt: game seconds this frame (already times the speed); real: seconds of real time (the shake fades in real time) */
@@ -558,6 +566,7 @@ export function tick(dt, real) {
   }
   parts.length = j;
   st.shake = Math.max(0, st.shake - real * 2.2);
+  for (let i = cues.length - 1; i >= 0; i--) if (cues[i].at <= st.clock) { shakeBy(cues[i].amount, cues[i].speed); cues.splice(i, 1); }   /* shakes waiting for their moment */
   st.hurt = Math.max(0, st.hurt - real);
   const s = st.shake * st.shake * 7;   /* trauma squared: small shakes stay small */
   st.sx = s ? (Math.random() * 2 - 1) * s : 0; st.sy = s ? (Math.random() * 2 - 1) * s : 0;

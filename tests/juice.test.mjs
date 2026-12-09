@@ -1,7 +1,7 @@
 /* js/game/juice.js: the code-drawn game feel (no drawing here, only its bookkeeping). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { JUICE, onKill, onUltimate, onExplode, tick, clear, shakeOffset, _juice } from '../js/game/juice.js';
+import { JUICE, onKill, onUltimate, onExplode, tick, clear, shakeOffset, _juice, ULT_WIND } from '../js/game/juice.js';
 
 const enemy = (type, boss = false) => ({ type, x: 100, y: 100, d: 0, def: { boss } });
 
@@ -33,8 +33,9 @@ test('every death style works, and fewer pieces are made at x3', () => {
 });
 
 test('ultimates and explosions shake a little, less when sped up; the pieces are capped', () => {
-  clear(); onUltimate({ x: 0, y: 0 }, '#c7ced6', 1); const s1 = _juice().st.shake;
-  clear(); onUltimate({ x: 0, y: 0 }, '#c7ced6', 3); const s3 = _juice().st.shake;
+  /* the shake waits for the wind-up (ULT_WIND, real time: shorter when sped up) */
+  clear(); onUltimate({ x: 0, y: 0 }, '#c7ced6', 1); assert.equal(_juice().st.shake, 0, 'not during the wind-up'); tick(0, ULT_WIND); const s1 = _juice().st.shake;
+  clear(); onUltimate({ x: 0, y: 0 }, '#c7ced6', 3); tick(0, ULT_WIND / 3); const s3 = _juice().st.shake;
   assert.ok(s1 > s3 && s3 > 0);
   clear();
   for (let i = 0; i < 500; i++) onExplode(0, 0, 1);

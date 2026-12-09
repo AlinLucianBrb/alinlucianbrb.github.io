@@ -65,3 +65,18 @@ test('a palette from one colour: 8 steps from dark to white, the colour in the m
   const r = rampOf('#e05a4a');
   assert.equal(r.length, 8); assert.equal(r[7], '#ffffff'); assert.equal(r[4], '#e05a4a');
 });
+
+/* Disney's rules (CLAUDE.md) in the moments on a hero: each has its anticipation before the main move. */
+const bounds = (mod, o, t) => {
+  const [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin, f = createFrame(w, h), fx = createFx(mod, { x: ox, y: oy, ...o });
+  fx.update(t); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+  let top = h, n = 0; for (let i = 0; i < f.color.length; i++) if (f.color[i]) { n++; top = Math.min(top, Math.floor(i / w)); }
+  return { top: top - oy, n };
+};
+test('a relic comes out like loot: it wobbles low at the chest first, then hangs over the head; the burst of an evolution waits for its gathering', () => {
+  const icon = { w: 8, h: 8, c: new Uint32Array(64).fill(0xff3366ff) }, relic = MODS['game/relic-pop'], evo = MODS['game/evolve-burst'];
+  const low = bounds(relic, { icon }, 0.12), high = bounds(relic, { icon }, 0.9);
+  assert.ok(low.top > high.top + 20, 'at the chest first (' + low.top + '), over the head after (' + high.top + ')');
+  assert.ok(bounds(evo, { name: 'Berserker' }, 0.2).n < bounds(evo, { name: 'Berserker' }, 0.45).n, 'the gathering is quieter than the burst');
+  assert.equal(bounds(MODS['game/relic-pop'], { icon, big: true }, 0.12).n > 0, true);
+});

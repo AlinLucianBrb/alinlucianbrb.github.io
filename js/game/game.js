@@ -20,6 +20,7 @@ import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
 import { preload as preloadArt, get as sprite, heroAnim, strikeDelay, attackPeriod, relicIcon, ultRelicIcon } from './sprites.js';
 import { LEGENDARIES } from '../content/legendaries.js';
+import { BURST as EVOLVE_BURST } from './fx/evolve-burst.js';
 import { createCamera, fitCamera, clampCamera, zoomAt, panBy, toWorld, toScreen, scaleAt } from './camera.js';
 import * as ui from './ui.js';
 import { createHost, createGuest } from '../net/lockstep.js';
@@ -97,14 +98,14 @@ function newRun(resumeLog = null) {
     const hs = w.heroes.filter(h => (h.owner || 0) === player && !h.echoOf), l = LEGENDARIES[id], icon = l ? pfx.imageCells(sprite(ultRelicIcon(l))) : null;
     const o = { color: LEGENDARY_RELIC.color, big: true, icon };
     if (!hs.length || !hs.every(h => pfx.playOn('legendary', h.x, h.y + HERO_FEET, 0, null, o) && pfx.playOn('legendaryColumn', h.x, h.y + HERO_FEET, 0, null, { ...o, column: true }))) juice.onLegendary(hs, v.speed);
-    else juice.shake(0.3, v.speed);
+    else juice.shake(0.3, v.speed, 0.44 / pfx.USES.legendary.speed / Math.max(1, v.speed));   /* when the icon slams in (relic-pop.js SLAM) */
   });
   w.ev.on('gamble', ({ player, result }) => { if (!calm() && player === (coopInfo ? coopInfo.me : 0)) { gambleFx = result.id; } });   /* shown out of the result box once it is up (render) */
   w.ev.on('lifeRefund', () => { if (w.fx && !calm()) { bump('lives', 'saved'); banner('Second Chance', 'start'); } });
   w.ev.on('tile', ({ tile: t, up }) => {   /* laid down: a ring and dust; upgraded: the tile's square lights up, flat on the ground */
     if (!fxOn()) return;
     const x = (t.cx + 0.5) * T, y = (t.cy + 0.5) * T, color = (TILE_EFFECTS[t.effect] || { color: '#ffd84a' }).color;
-    if (!up || !pfx.playOn('tile', x, y, 0, null, { color, level: t.level, half: T / 2 / pfx.SIZE[pfx.USES.tile.size] })) juice.onTile(x, y, color, t.level, up, v.speed);
+    if (!up || !pfx.playOn('tile', x, y, 0, null, { color, level: t.level, half: T / 2 / pfx.drawScale('tile') })) juice.onTile(x, y, color, t.level, up, v.speed);
   });
   w.ev.on('effect', ({ id }) => {   /* a boon or the map's effect chosen (the vote closed): a banner, glints on every hero, its chip flashes */
     const m = MAP_EFFECTS[id], e = MATCH_EFFECTS[id]; if (!fxOn() || !(m || e)) return;
@@ -122,7 +123,8 @@ function newRun(resumeLog = null) {
   w.ev.on('evolve', ({ hero }) => {   /* the hero lights up, a burst in the form's colour and its name (pixelfx.js) */
     if (calm() || hero.echoOf) return;
     const color = hero.def.color || '#ffd84a';
-    if (pfx.playOn('evolve', hero.x, hero.y + HERO_FEET, 0, null, { color, name: hero.def.name })) { juice.flashHero(hero, 0.45); juice.shake(0.35, v.speed); }
+    const wait = EVOLVE_BURST / Math.max(1, v.speed);   /* the burst comes after its gathering light: the flash and shake with it */
+    if (pfx.playOn('evolve', hero.x, hero.y + HERO_FEET, 0, null, { color, name: hero.def.name })) { juice.flashHero(hero, 0.45, wait); juice.shake(0.35, v.speed, wait); }
     else juice.onEvolve(hero, color, v.speed);
   });
   w.ev.on('escape', () => { if (w.fx && !calm()) { juice.onEscape(); bump('lives', 'hurt'); } });
@@ -160,7 +162,7 @@ function newRun(resumeLog = null) {
   });
   w.ev.on('killGold', ({ player, gold }) => { if (player === mine()) v.killGold = (v.killGold || 0) + gold; });
   w.ev.on('wavePay', ({ player, gold }) => { if (w.fx && player === mine() && gold > 0) goldPop(gold); });
-  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { juice.onUltimate(hero, hero.def.color || '#ffd84a', v.speed); juice.flashHero(hero, 0.2); } });   /* rings on the ground (only an ultimate has them) and a flash
+  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { juice.onUltimate(hero, hero.def.color || '#ffd84a', v.speed); juice.flashHero(hero, 0.2, juice.ULT_WIND * 0.6 / Math.max(1, v.speed)); } });   /* rings on the ground (only an ultimate has them) and a flash
   /* the map's life (pixelfx.js): a portal where the enemies come in, torches either side of where they head, the zone's weather */
   pfx.clearBoard();
   if (w.path && w.path.length) {

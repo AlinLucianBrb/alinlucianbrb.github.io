@@ -48,6 +48,17 @@ He found plain planks tiring and repetitive styles boring: keep variety between 
 - Evolutions are the SAME person as the base hero (face, hair, height, build) with gear replaced or added on top, and
   they must look grander so the player sees the progress.
 - Attacks: simple, readable at match zoom, 4 frames, and not tiring when sped up x3 or at high attack speed.
+- IMPORTANT, every effect, particle and animation follows Disney's 1930s rules: 1. Anticipation (a short wind-up or
+  gather before the burst), 2. Squash & stretch, 3. Follow-through (things settle, overshoot, trail after the main move),
+  4. Timing (fast for light/small, slower for big/heavy; holds on the key moment), 5. Arcs (things move on curves, not
+  straight lines). Say in the summary how a new effect uses them.
+- Loot (and relics) appear in this order: 1. wobble + squash, 2. stretch, 3. slam, 4. light, 5. shockwave, 6. effect
+  particles. (The result screen's loot chest does this, `result-fx.js`.)
+- Hits feel good: 1. the enemy turns white for just a few frames, 2. a sound (later, when audio comes), 3. particles fly
+  out in the direction of the hit, 4. the enemy bounces / is pushed back a little (drawn only, not real knockback).
+  (`juice.js` onHit does 1, 3 and 4.)
+- One pixel size on the board (`js/game/pixels.js`, since v0.121.0): 80 art px a tile, the board drawn 1:1 and scaled by a
+  whole number. Never scale art by a number that is not whole. `PIXEL-ART-TODO.md` lists the art still to remake.
 
 ## Art pipeline (Pixel Lab)
 Art is made with the Pixel Lab MCP tools and built into `assets/` by the Python scripts in `art/pixellab/`.

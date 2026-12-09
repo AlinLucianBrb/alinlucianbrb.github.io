@@ -255,6 +255,23 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Hero moments with Disney's rules (Dec 9, v0.122.0)
+The moments on a hero follow the animation rules now kept in CLAUDE.md (anticipation, squash & stretch, follow-through,
+timing, arcs), and a relic comes out the way loot does (wobble + squash, stretch, slam, light, shockwave, particles):
+- Relic: its icon wobbles squashed at the hero's chest, stretches as it shoots up (with a smear), slams in over his head,
+  sinks and springs back, flashes, sends a shockwave ring and throws sparks out on arcs. A legendary relic does the same,
+  twice as big, riding up a column of light that flares when it lands.
+- Level up: gold motes gather in to his feet first; the arrows launch fast, long while fast and squat as they slow, the
+  outer two curving out; LEVEL UP crouches, jumps stretched, lands squashed and springs back.
+- Evolution: light spirals in to his chest and a ring pulls in on the ground before the burst; the hero's white flash and
+  the shake wait for it. Shards fly on arcs, stretched while fast, and bounce once. The form's name lands letter by letter.
+- Tile upgrade: the square pulls in, snaps out past the tile and settles, with a shockwave square.
+- Ultimate: a ring pulls in to the hero's feet before the rings snap out; the flash and shake come with them; the glints
+  are thrown up and fall back.
+- `js/game/fx/_moves.js`: the shared moves (keyframes, a spring, squash and stretch done with whole pixels, sparks on arcs).
+- CLAUDE.md keeps the rules: Disney's five, the loot reveal in six steps, and what makes a hit feel good.
+- No rule change, no SQL change.
+
 ## One pixel size on the match screen (Dec 9, v0.121.0)
 Scaling pixel art by a number that is not whole makes its pixels uneven (nearest filter) or blurry (smooth filter), and a
 2x picture next to a 1x one gives the scene two pixel sizes. Now the board is drawn as one picture at 1:1 and scaled up whole:

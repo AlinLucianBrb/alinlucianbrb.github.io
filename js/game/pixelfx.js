@@ -54,6 +54,8 @@ export const MODS = {
   'game/level-up': levelUpFx, 'game/relic-pop': relicPop, 'game/evolve-burst': evolveBurst, 'game/tile-glow': tileGlow
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
+/* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
+export const drawScale = key => snapK(SIZE[(USES[key] || {}).size] || 1);
 const C = { mirror: false, character: false, seed: 1, backdrop: 'none' };   /* the controls every use shares */
 export const USES = {
   /* combat */
