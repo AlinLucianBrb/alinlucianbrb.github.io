@@ -18,7 +18,8 @@ import { draw, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickA
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
-import { preload as preloadArt, get as sprite, heroAnim, strikeDelay, attackPeriod } from './sprites.js';
+import { preload as preloadArt, get as sprite, heroAnim, strikeDelay, attackPeriod, relicIcon, ultRelicIcon } from './sprites.js';
+import { LEGENDARIES } from '../content/legendaries.js';
 import { createCamera, fitCamera, clampCamera, zoomAt, panBy, toWorld, toScreen, scaleAt } from './camera.js';
 import * as ui from './ui.js';
 import { createHost, createGuest } from '../net/lockstep.js';
@@ -91,10 +92,20 @@ function newRun(resumeLog = null) {
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates ring out and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
   w.ev.on('damage', ({ hero, enemy, kind, type }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share, hero ? [hero.x, hero.y] : null); });
-  w.ev.on('legendary', ({ player }) => { if (w.fx && !calm() && player === (coopInfo ? coopInfo.me : 0)) juice.onLegendary(w.heroes.filter(h => (h.owner || 0) === player), v.speed); });
+  w.ev.on('legendary', ({ player, id }) => {   /* its icon, twice as big, on a column of light (only a legendary has one) over each hero */
+    if (!w.fx || calm() || player !== (coopInfo ? coopInfo.me : 0)) return;
+    const hs = w.heroes.filter(h => (h.owner || 0) === player && !h.echoOf), l = LEGENDARIES[id], icon = l ? pfx.imageCells(sprite(ultRelicIcon(l))) : null;
+    const o = { color: LEGENDARY_RELIC.color, big: true, icon };
+    if (!hs.length || !hs.every(h => pfx.playOn('legendary', h.x, h.y + HERO_FEET, 0, null, o) && pfx.playOn('legendaryColumn', h.x, h.y + HERO_FEET, 0, null, { ...o, column: true }))) juice.onLegendary(hs, v.speed);
+    else juice.shake(0.3, v.speed);
+  });
   w.ev.on('gamble', ({ player, result }) => { if (!calm() && player === (coopInfo ? coopInfo.me : 0)) { gambleFx = result.id; } });   /* shown out of the result box once it is up (render) */
   w.ev.on('lifeRefund', () => { if (w.fx && !calm()) { bump('lives', 'saved'); banner('Second Chance', 'start'); } });
-  w.ev.on('tile', ({ tile: t, up }) => { if (fxOn()) juice.onTile((t.cx + 0.5) * T, (t.cy + 0.5) * T, (TILE_EFFECTS[t.effect] || { color: '#ffd84a' }).color, t.level, up, v.speed); });
+  w.ev.on('tile', ({ tile: t, up }) => {   /* laid down: a ring and dust; upgraded: the tile's square lights up, flat on the ground */
+    if (!fxOn()) return;
+    const x = (t.cx + 0.5) * T, y = (t.cy + 0.5) * T, color = (TILE_EFFECTS[t.effect] || { color: '#ffd84a' }).color;
+    if (!up || !pfx.playOn('tile', x, y, 0, null, { color, level: t.level, half: T / 2 / pfx.SIZE[pfx.USES.tile.size] })) juice.onTile(x, y, color, t.level, up, v.speed);
+  });
   w.ev.on('effect', ({ id }) => {   /* a boon or the map's effect chosen (the vote closed): a banner, glints on every hero, its chip flashes */
     const m = MAP_EFFECTS[id], e = MATCH_EFFECTS[id]; if (!fxOn() || !(m || e)) return;
     const c = m ? m.color : SOURCES.boon.color;
@@ -104,11 +115,16 @@ function newRun(resumeLog = null) {
     setTimeout(() => { const bar = $('fxBar'); const chip = bar && bar.children && [...bar.children].find(x => x.firstChild && x.firstChild.textContent === (m || e).name); if (chip) { uiPulse(chip, 'made'); uiBurst(chip, c, { n: 10, a: 2 }); } }, 60);
   });
   w.ev.on('prize', ({ enemy, gold }) => { if (w.fx && !calm() && gold > 0) { pfx.playOn('prize', enemy.x, enemy.y); juice.onPrize(enemy, bodyOf(enemy).lift, v.speed); banner('Boss prize +' + gold + ' gold', 'start'); } });
-  w.ev.on('levelUp', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { juice.onLevelUp(hero, v.speed); pfx.playOn('levelUp', hero.x, hero.y); } });
+  w.ev.on('levelUp', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf && !pfx.playOn('levelUp', hero.x, hero.y + HERO_FEET)) juice.onLevelUp(hero, v.speed); });   /* gold arrows and LEVEL UP (pixelfx.js)
   /* Pixel effects (pixelfx.js) on ailments: burning, a zap, ice closing in, an acid splash; and a snowflake burst on cold hits */
   w.ev.on('ailment', ({ enemy, id }) => { if (w.fx && pfx.USES[id] && !enemy.dead) pfx.playOn(id, enemy.x, enemy.y, bodyOf(enemy).lift, enemy); });
   w.ev.on('damage', ({ enemy, type, kind }) => { if (w.fx && type === 'cold' && kind !== 'ailment' && !enemy.dead) pfx.playOn('chill', enemy.x, enemy.y, bodyOf(enemy).lift, enemy); });
-  w.ev.on('evolve', ({ hero }) => { if (!calm() && !hero.echoOf) { juice.onEvolve(hero, hero.def.color || '#ffd84a', v.speed); pfx.playOn('evolve', hero.x, hero.y); } });
+  w.ev.on('evolve', ({ hero }) => {   /* the hero lights up, a burst in the form's colour and its name (pixelfx.js) */
+    if (calm() || hero.echoOf) return;
+    const color = hero.def.color || '#ffd84a';
+    if (pfx.playOn('evolve', hero.x, hero.y + HERO_FEET, 0, null, { color, name: hero.def.name })) { juice.flashHero(hero, 0.45); juice.shake(0.35, v.speed); }
+    else juice.onEvolve(hero, color, v.speed);
+  });
   w.ev.on('escape', () => { if (w.fx && !calm()) { juice.onEscape(); bump('lives', 'hurt'); } });
   w.ev.on('waveClear', ({ wave }) => { if (w.fx) banner('Wave ' + wave + ' cleared'); });
   w.ev.on('waveStart', ({ wave }) => {
@@ -136,10 +152,15 @@ function newRun(resumeLog = null) {
   w.ev.on('ward', ({ enemy, type }) => { if (fxOn()) juice.onWard(enemy, type, bodyOf(enemy).lift, v.speed); });
   w.ev.on('steal', ({ enemy, gold }) => { if (fxOn() && gold[mine()] > 0) { juice.onSteal(enemy, bodyOf(enemy).lift, v.speed); goldPop(-gold[mine()]); } });
   w.ev.on('blink', ({ enemy, x, y }) => { if (fxOn()) juice.onBlink(enemy, x, y, v.speed); });
-  w.ev.on('relic', ({ player, relic, ri }) => { if (fxOn() && player === mine()) juice.onRelic(w.heroes.filter(h => (h.owner || 0) === player), relic && relic.match ? LEGENDARY_RELIC.color : (RARITIES[ri] || RARITIES[0]).color, v.speed); });
+  w.ev.on('relic', ({ player, relic, ri }) => {   /* the relic's own icon pops up over each hero, in its rarity's colour (pixelfx.js) */
+    if (!fxOn() || player !== mine()) return;
+    const hs = w.heroes.filter(h => (h.owner || 0) === player && !h.echoOf), color = relic && relic.match ? LEGENDARY_RELIC.color : (RARITIES[ri] || RARITIES[0]).color;
+    const icon = relic ? pfx.imageCells(sprite(relic.icon || relicIcon(relic.name))) : null;
+    if (!hs.length || !hs.every(h => pfx.playOn('relic', h.x, h.y + HERO_FEET, 0, null, { color, icon }))) juice.onRelic(hs, color, v.speed);
+  });
   w.ev.on('killGold', ({ player, gold }) => { if (player === mine()) v.killGold = (v.killGold || 0) + gold; });
   w.ev.on('wavePay', ({ player, gold }) => { if (w.fx && player === mine() && gold > 0) goldPop(gold); });
-  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) juice.onUltimate(hero, hero.def.color || '#ffd84a', v.speed); });
+  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { juice.onUltimate(hero, hero.def.color || '#ffd84a', v.speed); juice.flashHero(hero, 0.2); } });   /* rings on the ground (only an ultimate has them) and a flash
   /* the map's life (pixelfx.js): a portal where the enemies come in, torches either side of where they head, the zone's weather */
   pfx.clearBoard();
   if (w.path && w.path.length) {
@@ -296,6 +317,8 @@ const closeMenu = () => { if (hooks.coop) { $('menuConfirm').hidden = true; $('m
 /* A boss comes onto the map (a wave's or a summoned one; not the halves of a split): solo, the match holds still for
    BOSS_HOLD seconds of real time so it can be seen, while its arrival and the screen keep moving (Dec 9 notes). Co-op
    never holds (everyone shares one clock). */
+/* The hero's feet above its tile's middle (render.js HERO_FOOT): where the moments on a hero play from. */
+const HERO_FEET = T * 0.3;
 /* Empower's Ground slam: its ring and dust wait this long (s at x1) for the Warrior's blade to come down (his attack's
    wind-up, art/pixellab/attacks). */
 const SLAM_LANDS = 0.35;

@@ -514,6 +514,12 @@ export function onWin(heroes) {
   }
 }
 export const isCursed = e => cursed.has(e);
+/* A hero lit up for a moment (an ultimate, an evolution): render.js draws its figure again, added on top, by heroFlash. */
+const heroFlashes = new WeakMap();
+export function flashHero(h, dur = 0.2) { heroFlashes.set(h, { end: st.clock + dur, dur }); }
+export function heroFlash(h) { const f = heroFlashes.get(h); return f ? Math.max(0, (f.end - st.clock) / f.dur) : 0; }
+/* a shake on its own (the pixel effects bring the rest) */
+export const shake = (amount, speed) => shakeBy(amount, speed);
 export function clear() { for (const p of parts) pool.push(p); parts.length = 0; pushes.clear(); st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
 
 /* ---- time ---- */

@@ -255,6 +255,19 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Hero moments you can tell apart (Dec 9, v0.120.0)
+Every moment on a hero used to be a column, a ring and some glints, so they all looked alike. Now each has its own shape,
+made with pixelfx's drawing tools as the game's own effects (`js/game/fx/`):
+- Ultimate: the rings on the ground stay (only an ultimate has rings), and the hero flashes white for a moment.
+- Level up: gold arrows rise up the hero and LEVEL UP jumps up over the head. No column, no ring.
+- Relic: the relic's own icon pops up over the hero's head on a star of rays in its rarity's colour, then floats away.
+- Legendary relic: the same icon pop, twice as big and orange, on a column of light behind the hero (the only moment with a column).
+- Evolution: the hero flashes white, a burst of rays and shards in the new form's colour, and the form's name stamps in over the head a letter at a time.
+- Shop tile upgrade: the tile's square lights up from its edges, flat on the ground (a new tile still gets its ring and dust).
+- The old looks stay only as the fallback when pixel effects can't play. `pixelfx.js` can now make a palette from one colour
+  and draw an effect flat on the ground. The old collect-burst and holy-pillar effects were removed from the vendored copy.
+- No rule change, no SQL change.
+
 ## Fix: the game did not load on GitHub Pages (Dec 9, v0.119.1)
 
 v0.119.0's pixel effects library has helper files named `_lib.js`. GitHub Pages builds the site with Jekyll, which leaves

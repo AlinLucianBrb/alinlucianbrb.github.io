@@ -10,8 +10,8 @@ const all = [...Object.values(USES), ...Object.values(WEATHER.zone), ...Object.v
 test('every use sets the block\'s controls: an effect the game copied, a palette, speed, size, no stand-in character', () => {
   for (const u of all) {
     assert.ok(MODS[u.effect], u.effect);
-    assert.ok(existsSync('js/vendor/pixelfx/fx/' + u.effect + '.js'), u.effect + ' copied');
-    assert.ok(u.palette === 'own' || PAL[u.palette], u.effect + ' palette ' + u.palette);
+    assert.ok(existsSync(u.effect.startsWith('game/') ? 'js/game/fx/' + u.effect.slice(5) + '.js' : 'js/vendor/pixelfx/fx/' + u.effect + '.js'), u.effect + ' there');
+    assert.ok(u.palette === 'own' || u.palette === 'auto' || PAL[u.palette], u.effect + ' palette ' + u.palette);
     assert.ok(u.speed >= 0.1 && u.speed <= 3, u.effect + ' speed');
     assert.equal(u.character, false); assert.equal(u.mirror, false); assert.ok(u.seed >= 1 && u.seed <= 9999);
   }
@@ -22,7 +22,7 @@ test('js/vendor/pixelfx holds the library\'s core, its licence and only the effe
   assert.ok(existsSync('js/vendor/pixelfx/LICENSE') && existsSync('js/vendor/pixelfx/core/index.js'));
   const copied = readdirSync('js/vendor/pixelfx/fx', { recursive: true }).map(String).map(f => f.split(String.fromCharCode(92)).join('/'))
     .filter(f => f.endsWith('.js') && !f.split('/').pop().startsWith('_')).map(f => f.slice(0, -3)).sort();
-  assert.deepEqual(copied, Object.keys(MODS).sort());
+  assert.deepEqual(copied, Object.keys(MODS).filter(k => !k.startsWith('game/')).sort(), "the game's own effects live in js/game/fx");
 });
 
 test('on the board: one-shots end, a use with "every" plays on the same enemy at most that often, the portal and torches stay', () => {
@@ -39,4 +39,29 @@ test('on the board: one-shots end, a use with "every" plays on the same enemy at
 
 test('GitHub Pages serves the library\'s _lib.js files: .nojekyll is there (Jekyll skips files starting with _)', () => {
   assert.ok(existsSync('.nojekyll'));
+});
+
+/* The game's own effects (js/game/fx), one per moment on a hero, so they can be told apart. */
+import { createFrame, clearFrame, createFx } from '../js/vendor/pixelfx/core/index.js';
+import { rampOf } from '../js/game/pixelfx.js';
+const inked = (mod, o, t) => {
+  const [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin, f = createFrame(w, h), fx = createFx(mod, { x: ox, y: oy, ...o });
+  fx.update(t); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+  let n = 0; for (let i = 0; i < f.color.length; i++) if (f.color[i] || f.light[i]) n++;
+  return { n, done: fx.done() };
+};
+test('the moments on a hero: level up, relic, legendary relic, evolution and a tile upgrade each draw, then end', () => {
+  const icon = { w: 4, h: 4, c: new Uint32Array(16).fill(0xff3366ff) };
+  for (const [key, o] of [['levelUp', {}], ['relic', { icon }], ['legendary', { icon, big: true }], ['evolve', { name: 'Berserker' }], ['tile', { level: 2 }]]) {
+    const mod = MODS[USES[key].effect];
+    assert.ok(USES[key].effect.startsWith('game/'), key);
+    assert.ok(inked(mod, o, 0.5).n > 40, key + ' draws');
+    assert.ok(inked(mod, o, mod.meta.duration + 0.1).done, key + ' ends');
+  }
+  assert.ok(inked(MODS['game/relic-pop'], { icon, big: true }, 0.5).n > inked(MODS['game/relic-pop'], { icon }, 0.5).n, 'a legendary relic\'s is bigger');
+  assert.ok(USES.tile.flat, 'a tile\'s glow lies on the ground');
+});
+test('a palette from one colour: 8 steps from dark to white, the colour in the middle', () => {
+  const r = rampOf('#e05a4a');
+  assert.equal(r.length, 8); assert.equal(r[7], '#ffffff'); assert.equal(r[4], '#e05a4a');
 });

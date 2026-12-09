@@ -223,6 +223,25 @@ if (scenes.includes('wind')) await scene('wind', go('play', { stage: 12 }), `(as
   const t0 = performance.now() / 1000; let most = 0; for (let t = 0; t < 8; t += 0.1) most = Math.max(most, gustAt(t0 + t));
   console.log('CHECK strongest gust in the next 8 s: ' + most.toFixed(2));
 })()`, 240);
+/* Every moment that plays on a hero, one after another every 1.5 s (zoomed on the Warrior), to compare them: ultimate,
+   level up, relic, legendary relic, evolution, shop tile upgrade. The page logs each one's name when it starts. */
+if (scenes.includes('herofx')) await scene('herofx', go('play', { stage: 2 }), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt } = await import('./js/game/camera.js');
+  const juice = await import('./js/game/juice.js'), pfx = await import('./js/game/pixelfx.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  const c = w.path[4]; let h; for (let r = 1; r <= 3 && !h; r++) for (let a = -r; a <= r && !h; a++) for (const b of [-r, r]) if (!h && apply(w, { type: 'place', hero: 'warrior', cx: c[0] + a, cy: c[1] + b }).ok) h = w.heroes[0];
+  const [sx, sy] = toScreen(d.view.cam, h.x, h.y - 30); zoomAt(d.view.cam, sx, sy, 2.2); d.view.cam.touched = true; { const { panBy } = await import('./js/game/camera.js'), [hx, hy] = toScreen(d.view.cam, h.x, h.y - 30); panBy(d.view.cam, innerWidth / 2 - hx, innerHeight / 2 - hy); }
+  const { MATCH_RELICS } = await import('./js/content/match-relics.js'), { LEGENDARIES } = await import('./js/content/legendaries.js'), { TILE_EFFECTS } = await import('./js/content/shop.js');
+  const E = (n, d) => w.ev.emit(n, d);
+  const steps = [   /* through the game's own events, as in a match */
+    ['ultimate', () => E('ultimate', { hero: h })],
+    ['level up', () => E('levelUp', { hero: h })],
+    ['relic', () => E('relic', { player: 0, relic: MATCH_RELICS[0], ri: 2 })],
+    ['legendary relic', () => E('legendary', { player: 0, id: Object.keys(LEGENDARIES)[0] })],
+    ['evolution', () => { h.def = { ...h.def, name: 'Berserker', color: '#d0443a' }; E('evolve', { hero: h }); }],
+    ['shop tile upgrade', () => E('tile', { tile: { cx: h.cx, cy: h.cy, effect: Object.keys(TILE_EFFECTS)[0], level: 2 }, up: true })]];
+  steps.forEach(([n, f], i) => setTimeout(() => { console.log('CHECK fx ' + n); f(); }, 600 + i * 1500));
+})()`, 300);
 /* Pixel effects (Dec 9, js/game/pixelfx.js): a match in Deep Forest (fireflies) and the Ashlands (ash), the portal and the
    torches, the Warrior's slam and the Mage's orb, burning, zaps and frost on the enemies. */
 for (const [name, stage] of [['pfxforest', 7], ['pfxash', 23]]) if (scenes.includes(name)) await scene(name, go('play', { stage }).replace("lineup: ['warrior']", "lineup: ['warrior', 'mage']"), `(async () => {

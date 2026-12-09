@@ -27,8 +27,6 @@ import * as zapHit from '../vendor/pixelfx/fx/lightning/zap-hit.js';
 import * as freeze from '../vendor/pixelfx/fx/ice/freeze.js';
 import * as acidSplash from '../vendor/pixelfx/fx/nature/acid-splash.js';
 import * as snowflakeBurst from '../vendor/pixelfx/fx/ice/snowflake-burst.js';
-import * as collectBurst from '../vendor/pixelfx/fx/pickups/collect-burst.js';
-import * as holyPillar from '../vendor/pixelfx/fx/holy/holy-pillar.js';
 import * as coinDrop from '../vendor/pixelfx/fx/spawn/coin-drop.js';
 import * as portal from '../vendor/pixelfx/fx/arcane/portal.js';
 import * as torch from '../vendor/pixelfx/fx/fire/torch.js';
@@ -39,14 +37,20 @@ import * as snow from '../vendor/pixelfx/fx/weather/snow.js';
 import * as rain from '../vendor/pixelfx/fx/weather/rain.js';
 import * as confetti from '../vendor/pixelfx/fx/ui/confetti.js';
 import * as fireworkBurst from '../vendor/pixelfx/fx/explosions/firework-burst.js';
+/* the game's own effects, made with the library's drawing tools (js/game/fx) */
+import * as levelUpFx from './fx/level-up.js';
+import * as relicPop from './fx/relic-pop.js';
+import * as evolveBurst from './fx/evolve-burst.js';
+import * as tileGlow from './fx/tile-glow.js';
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
   'status/burning': burning, 'lightning/zap-hit': zapHit, 'ice/freeze': freeze, 'nature/acid-splash': acidSplash,
-  'ice/snowflake-burst': snowflakeBurst, 'pickups/collect-burst': collectBurst, 'holy/holy-pillar': holyPillar,
+  'ice/snowflake-burst': snowflakeBurst,
   'spawn/coin-drop': coinDrop, 'arcane/portal': portal, 'fire/torch': torch, 'weather/fireflies': fireflies,
   'weather/fog': fog, 'weather/god-rays': godRays, 'weather/snow': snow, 'weather/rain': rain, 'ui/confetti': confetti,
-  'explosions/firework-burst': fireworkBurst
+  'explosions/firework-burst': fireworkBurst,
+  'game/level-up': levelUpFx, 'game/relic-pop': relicPop, 'game/evolve-burst': evolveBurst, 'game/tile-glow': tileGlow
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 const C = { mirror: false, character: false, seed: 1, backdrop: 'none' };   /* the controls every use shares */
@@ -60,9 +64,15 @@ export const USES = {
   chill:    { ...C, effect: 'ice/snowflake-burst', palette: 'ice', speed: 3, size: 'small', layer: 'over', lift: 'body', every: 3 },
   freeze:   { ...C, effect: 'ice/freeze', palette: 'ice', speed: 2, size: 'medium', layer: 'over', every: 2 },
   poison:   { ...C, effect: 'nature/acid-splash', palette: 'poison', speed: 2, size: 'small', layer: 'under', every: 2 },
-  /* rewards on the board */
-  levelUp:  { ...C, effect: 'pickups/collect-burst', palette: 'gold', speed: 1, size: 'medium', layer: 'over', lift: 30 },
-  evolve:   { ...C, effect: 'holy/holy-pillar', palette: 'gold', speed: 1.4, size: 'medium', layer: 'over' },
+  /* moments on a hero: each its own shape, so they can be told apart (Dec 9). Ground rings are an ultimate (juice.js), a
+     column a legendary relic (juice.js), words a milestone, an icon a relic. palette 'auto': made from the colour the
+     moment gives (the form's, the rarity's, the tile's). */
+  levelUp:  { ...C, effect: 'game/level-up', palette: 'own', speed: 1, size: 'medium', layer: 'over' },   /* gold arrows, LEVEL UP */
+  evolve:   { ...C, effect: 'game/evolve-burst', palette: 'auto', speed: 1, size: 'medium', layer: 'over' },   /* a burst, the form's name */
+  relic:    { ...C, effect: 'game/relic-pop', palette: 'auto', speed: 1, size: 'medium', layer: 'over' },   /* the relic's icon pops up */
+  legendary: { ...C, effect: 'game/relic-pop', palette: 'auto', speed: 0.85, size: 'medium', layer: 'over' },   /* the same, twice as big */
+  legendaryColumn: { ...C, effect: 'game/relic-pop', palette: 'auto', speed: 0.85, size: 'medium', layer: 'under' },   /* its column, behind the hero */
+  tile:     { ...C, effect: 'game/tile-glow', palette: 'auto', speed: 1, size: 'medium', layer: 'under', flat: true },   /* a shop tile upgraded */
   prize:    { ...C, effect: 'spawn/coin-drop', palette: 'gold', speed: 1.2, size: 'medium', layer: 'over' },
   /* the map's life: where the enemies come in, the torches at the gate they head for */
   portal:   { ...C, effect: 'arcane/portal', palette: 'shadow', speed: 0.8, size: 'small', layer: 'under' },
@@ -84,12 +94,35 @@ export const WEATHER = {
 };
 export const MAX = 24;
 
-/* One live effect: the block's instance, its frame and the canvas it is shown through. */
-function make(use, x, y, extra = {}) {
+/* A dark-to-light ramp of 8 made from one colour (#rrggbb): black into it, then it into white. */
+export function rampOf(color) {
+  const c = String(color || '#ffd84a').replace('#', ''), rgb = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16) || 0);
+  const at = t => '#' + rgb.map(v => Math.round(t < 0.5 ? v * (0.15 + 1.7 * t) : v + (255 - v) * (t - 0.5) * 2)).map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+  return [0.05, 0.2, 0.32, 0.42, 0.5, 0.65, 0.82, 1].map(at);
+}
+/* The pixels of a loaded image ({ w, h, c: 32-bit colours as the library keeps them }), kept per image; null without a page. */
+const cells = new WeakMap();
+export function imageCells(img) {
+  if (!img || !img.width || typeof document === 'undefined') return null;
+  if (cells.has(img)) return cells.get(img);
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+  const x = cv.getContext && cv.getContext('2d'); if (!x || !x.getImageData) return null;
+  x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, img.width, img.height).data, c = new Uint32Array(img.width * img.height);
+  for (let i = 0; i < c.length; i++) c[i] = ((d[i * 4 + 3] << 24) | (d[i * 4 + 2] << 16) | (d[i * 4 + 1] << 8) | d[i * 4]) >>> 0;
+  const out = { w: img.width, h: img.height, c }; cells.set(img, out);
+  return out;
+}
+
+/* One live effect: the block's instance, its frame and the canvas it is shown through. opts: the effect's own options for
+   this time (a palette made from a colour with color, an icon, a name...). */
+function make(use, x, y, extra = {}, opts = {}) {
   const mod = MODS[use.effect];
   if (!mod) return null;
   const [w, h] = mod.meta.size || [320, 180], [ox, oy] = mod.meta.origin || [w / 2, h / 2];
-  const fx = createFx(mod, { x: ox, y: oy, flip: !!use.mirror, seed: use.seed || 1, ...(use.palette !== 'own' && PAL[use.palette] ? { palette: PAL[use.palette] } : {}) });
+  const { color, ...own } = opts;
+  const pal = use.palette === 'auto' ? (color ? rampOf(color) : null) : use.palette !== 'own' && PAL[use.palette] ? PAL[use.palette] : null;
+  const fx = createFx(mod, { x: ox, y: oy, flip: !!use.mirror, seed: use.seed || 1, ...(pal ? { palette: pal } : {}), ...own });
   const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : null;
   let c2 = cv && cv.getContext && cv.getContext('2d'), img = c2 && c2.createImageData && c2.createImageData(w, h);
   if (!img || !img.data) c2 = img = null;   /* no real canvas (the tests' stand-in): it plays, unseen */
@@ -120,14 +153,14 @@ export const board = [];
    nothing else has started on it for ONE_AT_A_TIME s (an orb's burst burns, chills and shocks at once: one shows). */
 export const ONE_AT_A_TIME = 0.8;
 const lastOn = new WeakMap();
-export function playOn(key, x, y, body = 0, who = null) {
+export function playOn(key, x, y, body = 0, who = null, opts = {}) {
   const use = USES[key];
   if (who && use && use.every) {
     const seen = lastOn.get(who) || {}, now = performance.now() / 1000;
     if (now - (seen[key] ?? -1e9) < use.every || now - (seen.any ?? -1e9) < ONE_AT_A_TIME) return null;
     seen[key] = seen.any = now; lastOn.set(who, seen);
   }
-  return use && !calm() ? add(board, make(use, x, y, { lift: use.lift === 'body' ? body : use.lift || 0, k: SIZE[use.size] || 1 })) : null;
+  return use && !calm() ? add(board, make(use, x, y, { lift: use.lift === 'body' ? body : use.lift || 0, k: SIZE[use.size] || 1 }, opts)) : null;
 }
 /* A looping effect that stays (the portal, the torches) until clearBoard. */
 export function keepOn(key, x, y) { const p = playOn(key, x, y); if (p) p.kept = true; return p; }
@@ -137,12 +170,14 @@ export function tickBoard(dt) {
   for (const p of board) if (step(p, dt)) board[j++] = p;
   board.length = j;
 }
-/* Draws the board's effects of one layer; at(ctx, x, y, fn) places a picture upright at a spot on the board (sprites.js). */
+/* Draws the board's effects of one layer; at(ctx, x, y, fn) places a picture at a spot on the board (sprites.js), lying on
+   the ground; standing up (unsquash) unless the use is flat (a tile's glow). */
 export function drawBoard(ctx, layer, at, unsquash) {
   for (const p of board) {
     if ((p.use.layer || 'over') !== layer || !p.c2) continue;
+    const up = p.use.flat ? 1 : unsquash();
     at(ctx, p.x, p.y, () => {
-      ctx.save(); ctx.translate(p.x, p.y - p.lift * unsquash()); ctx.scale(1, unsquash());
+      ctx.save(); ctx.translate(p.x, p.y - p.lift * up); ctx.scale(1, up);
       ctx.drawImage(p.cv, -p.ox * p.k, -p.oy * p.k, p.w * p.k, p.h * p.k);
       ctx.restore();
     });

@@ -6,7 +6,7 @@ import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
-import { drawEnemyFx, drawJuice, trail, pushOf } from './juice.js';
+import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash } from './juice.js';
 import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather } from './pixelfx.js';
 import { calm } from '../core/prefs.js';
@@ -1024,6 +1024,8 @@ function drawHeroHere(ctx, g, v, t) {
   }
   figure();
   if ('filter' in ctx) ctx.filter = 'none';
+  const flash = heroFlash(t);   /* an ultimate or an evolution: the figure again, added on top, so it lights up white */
+  if (flash > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = base * Math.min(1, flash * 1.4); figure(); ctx.restore(); }
   if (!art) {
     if (n) poly(ctx, t.x, t.y, 15, n, rot); else { ctx.beginPath(); ctx.arc(t.x, t.y, 13, 0, 7); }
     ctx.fillStyle = d.color; ctx.fill(); ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 2; ctx.stroke();
