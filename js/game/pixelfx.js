@@ -43,6 +43,7 @@ import * as levelUpFx from './fx/level-up.js';
 import * as relicPop from './fx/relic-pop.js';
 import * as evolveBurst from './fx/evolve-burst.js';
 import * as tileGlow from './fx/tile-glow.js';
+import * as ultWings from './fx/ult-wings.js';
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
@@ -51,7 +52,7 @@ export const MODS = {
   'spawn/coin-drop': coinDrop, 'arcane/portal': portal, 'fire/torch': torch, 'weather/fireflies': fireflies,
   'weather/fog': fog, 'weather/god-rays': godRays, 'weather/snow': snow, 'weather/rain': rain, 'ui/confetti': confetti,
   'explosions/firework-burst': fireworkBurst,
-  'game/level-up': levelUpFx, 'game/relic-pop': relicPop, 'game/evolve-burst': evolveBurst, 'game/tile-glow': tileGlow
+  'game/level-up': levelUpFx, 'game/relic-pop': relicPop, 'game/evolve-burst': evolveBurst, 'game/tile-glow': tileGlow, 'game/ult-wings': ultWings
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -67,7 +68,7 @@ export const USES = {
   chill:    { ...C, effect: 'ice/snowflake-burst', palette: 'ice', speed: 3, size: 'small', layer: 'over', lift: 'body', every: 3 },
   freeze:   { ...C, effect: 'ice/freeze', palette: 'ice', speed: 2, size: 'medium', layer: 'over', every: 2 },
   poison:   { ...C, effect: 'nature/acid-splash', palette: 'poison', speed: 2, size: 'small', layer: 'under', every: 2 },
-  /* moments on a hero: each its own shape, so they can be told apart (Dec 9). Ground rings are an ultimate (juice.js), a
+  /* moments on a hero: each its own shape, so they can be told apart (Dec 9). Wings of light are an ultimate, a
      column a legendary relic (juice.js), words a milestone, an icon a relic. palette 'auto': made from the colour the
      moment gives (the form's, the rarity's, the tile's). */
   levelUp:  { ...C, effect: 'game/level-up', palette: 'own', speed: 1, size: 'medium', layer: 'over' },   /* gold arrows, LEVEL UP */
@@ -76,6 +77,7 @@ export const USES = {
   legendary: { ...C, effect: 'game/relic-pop', palette: 'auto', speed: 0.85, size: 'medium', layer: 'over' },   /* the same, twice as big */
   legendaryColumn: { ...C, effect: 'game/relic-pop', palette: 'auto', speed: 0.85, size: 'medium', layer: 'under' },   /* its column, behind the hero */
   tile:     { ...C, effect: 'game/tile-glow', palette: 'auto', speed: 1, size: 'medium', layer: 'under', flat: true },   /* a shop tile upgraded */
+  ultimate: { ...C, effect: 'game/ult-wings', palette: 'auto', speed: 1, size: 'medium', layer: 'under' },   /* wings of light, behind the hero */
   prize:    { ...C, effect: 'spawn/coin-drop', palette: 'gold', speed: 1.2, size: 'medium', layer: 'over' },
   /* the map's life: where the enemies come in, the torches at the gate they head for */
   portal:   { ...C, effect: 'arcane/portal', palette: 'shadow', speed: 0.8, size: 'small', layer: 'under' },

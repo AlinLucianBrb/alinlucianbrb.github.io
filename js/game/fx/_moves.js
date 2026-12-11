@@ -63,12 +63,6 @@ export function text(p, str, cx, bottom, shade, opt = {}) {
   return total;
 }
 
-/* A thin ring lying on the ground (an ellipse, half as deep as wide), radius r, in whole pixels. */
-export function groundRing(p, cx, cy, r, c, a = 1, depth = 0.45) {
-  const n = Math.max(12, Math.round(r * 6));
-  for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2; p.dot(Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r * depth), c, a); }
-}
-
 /* A spark flying on an arc (thrown at vx, vy, pulled down by g), drawn stretched along its path while fast and squashed
    to a dot as it slows (squash & stretch). Returns its position. floor: where it bounces once (y, local), or none. */
 export function spark(p, s, t, c, a = 1, floor = null) {

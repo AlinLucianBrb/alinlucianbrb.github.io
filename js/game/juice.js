@@ -10,6 +10,7 @@
 
    Particles hang from a point on the ground (wx, wy) and move in world px around it: ox sideways, oz up, od in depth. */
 import { project, scaleAt, TILT } from './camera.js';
+import { WIND } from './fx/ult-wings.js';
 import { get as sprite, ENEMY_ANIM, unsquash } from './sprites.js';
 import { PX, snapK } from './pixels.js';
 import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT, TRAIL, BLOCKED, REWARD, BOSS_LOOK } from './juice-looks.js';
@@ -270,18 +271,15 @@ export function onKill(e, lift, h, face, speed) {
     shakeBy(big ? 0.45 : 0.12, speed);
   } else if (big) shakeBy(0.3, speed);
 }
-/* An ultimate: two rings in the hero's colour run out over the ground, glints spring up round it, a short shake. */
-/* An ultimate (Disney's rules, CLAUDE.md): anticipation, a ring pulling in to the hero's feet for two pictures (game.js
-   lights the hero white as it closes, ULT_WIND later); then the rings snap out, the bright one overtaking the slow one
-   (timing), glints thrown up on arcs (they fall back: follow-through) and a shake. */
-export const ULT_WIND = 2 * STEP;
-export function onUltimate(h, color, speed) {
-  add({ kind: 'ring', wx: h.x, wy: h.y, ttl: ULT_WIND, r0: 46, r1: 10, c: color });
-  add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 5 * STEP, t: -ULT_WIND, r0: 14, r1: 80, c: color });
-  add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 3 * STEP, t: -ULT_WIND, r0: 8, r1: 56, c: '#fff4d0' });
+/* An ultimate: the picture is the wings of light (js/game/fx/ult-wings.js, played by game.js); here the shake when they
+   open, ULT_WIND after it starts. drawn false (the effect could not play): glints thrown up on arcs instead. No rings
+   on the ground (Dec 11). */
+export const ULT_WIND = WIND;
+export function onUltimate(h, color, speed, drawn = false) {
+  shake(0.3, speed, ULT_WIND / Math.max(1, speed));
+  if (drawn) return;
   const n = budget(6, speed);
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'glint', wx: h.x, wy: h.y, t: -ULT_WIND, ox: Math.cos(a) * 22, od: Math.sin(a) * 14, oz: 6, vz: rnd(90, 130), vx: Math.cos(a) * 30, vd: Math.sin(a) * 18, g: 260, drag: 1, ttl: 8 * STEP, a: 2, c: color }); }
-  shake(0.3, speed, ULT_WIND / Math.max(1, speed));
 }
 /* The Mage's Fusion orb bursting: rings in fire, cold and lightning colours, one after another, and the explosion's chunks. */
 export function onOrb(x, y, r, speed) {

@@ -90,7 +90,7 @@ function newRun(resumeLog = null) {
   w.ev.on('crit', ({ enemy }) => { if (w.fx && !calm() && !pfx.playOn('crit', enemy.x, enemy.y, bodyOf(enemy).lift, enemy)) addImpact(v.vfx, 'fx_crit', enemy, 0.75, 0.45); });   /* a burst of hot streaks on critical hits */
   w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) { addImpact(v.vfx, 'fx_impact_physical', enemy, 0.9, 0.35); const b = bodyOf(enemy); juice.onKill(enemy, b.lift, b.h, b.face, v.speed); if (!enemy.def.minion && !enemy.def.summoned) juice.onCoin(enemy, b.lift); }   /* minions pay nothing; a summoned boss has its prize */ });
   w.ev.on('explode', ({ zone }) => { if (w.fx) { addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
-  /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates ring out and shake */
+  /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates spread wings of light and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
   w.ev.on('damage', ({ hero, enemy, kind, type }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share, hero ? [hero.x, hero.y] : null); });
   w.ev.on('legendary', ({ player, id }) => {   /* its icon, twice as big, on a column of light (only a legendary has one) over each hero */
@@ -162,7 +162,7 @@ function newRun(resumeLog = null) {
   });
   w.ev.on('killGold', ({ player, gold }) => { if (player === mine()) v.killGold = (v.killGold || 0) + gold; });
   w.ev.on('wavePay', ({ player, gold }) => { if (w.fx && player === mine() && gold > 0) goldPop(gold); });
-  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { juice.onUltimate(hero, hero.def.color || '#ffd84a', v.speed); juice.flashHero(hero, 0.2, juice.ULT_WIND * 0.6 / Math.max(1, v.speed)); } });   /* rings on the ground (only an ultimate has them) and a flash
+  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = hero.def.color || '#ffd84a'; juice.onUltimate(hero, col, v.speed, !!pfx.playOn('ultimate', hero.x, hero.y + HERO_FEET, 0, null, { color: col })); juice.flashHero(hero, 0.2, juice.ULT_WIND * 0.6 / Math.max(1, v.speed)); } });   /* rings on the ground (only an ultimate has them) and a flash
   /* the map's life (pixelfx.js): a portal where the enemies come in, torches either side of where they head, the zone's weather */
   pfx.clearBoard();
   if (w.path && w.path.length) {

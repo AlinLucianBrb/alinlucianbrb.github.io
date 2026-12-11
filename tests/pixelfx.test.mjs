@@ -80,3 +80,12 @@ test('a relic comes out like loot: it wobbles low at the chest first, then hangs
   assert.ok(bounds(evo, { name: 'Berserker' }, 0.2).n < bounds(evo, { name: 'Berserker' }, 0.45).n, 'the gathering is quieter than the burst');
   assert.equal(bounds(MODS['game/relic-pop'], { icon, big: true }, 0.12).n > 0, true);
 });
+
+test('an ultimate spreads wings of light (Dec 11): folded tight in the wind-up, wide once open, gone at the end', () => {
+  const m = MODS['game/ult-wings'], [w, h] = m.meta.size, [ox, oy] = m.meta.origin;
+  const span = t => { const f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy }); fx.update(t); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    let lo = w, hi = -1, n = 0; for (let i = 0; i < f.color.length; i++) if (f.color[i]) { n++; lo = Math.min(lo, i % w); hi = Math.max(hi, i % w); } return { wide: hi - lo, n }; };
+  assert.ok(span(0.15).wide < 30, 'folded during the wind-up');
+  assert.ok(span(0.45).wide > 60, 'spread wide');
+  assert.equal(span(m.meta.duration + 0.05).n, 0);
+});

@@ -255,6 +255,16 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The ultimate spreads wings of light (Dec 11, v0.123.0)
+- An ultimate no longer draws rings on the ground. Wings of light in the hero's colour sit folded tight up his back while
+  they gather light (anticipation), sweep open upward on curves, overshoot and settle, beat once, and shed feathers that
+  drift down swaying (follow-through). The hero flashes white and the view shakes as they open. It's a pixelfx effect
+  (`js/game/fx/ult-wings.js`); juice.js keeps only the shake.
+- The evolution lost its rings on the ground too (the light gathering at the chest and the burst stay).
+- `EFFECTS-SPEC.md`: the plan for every other effect. Each gets its own signature move, all share one look, there are
+  no rings on the ground, and every effect becomes a pixelfx effect.
+- No rule change, no SQL change.
+
 ## Hero moments with Disney's rules (Dec 9, v0.122.0)
 The moments on a hero follow the animation rules now kept in CLAUDE.md (anticipation, squash & stretch, follow-through,
 timing, arcs), and a relic comes out the way loot does (wobble + squash, stretch, slam, light, shockwave, particles):

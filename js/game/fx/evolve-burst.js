@@ -1,14 +1,14 @@
 /* An evolution (the game's own pixelfx effect, js/game/pixelfx.js), the biggest moment on a hero, after Disney's rules
    (CLAUDE.md):
-   - anticipation (BURST s): light spirals in to his chest and a dark ring pulls in on the ground under him;
-   - then the burst: a white flash (the game lights his figure at BURST too), rays, and a shockwave on the ground;
+   - anticipation (BURST s): light spirals in to his chest, glowing brighter;
+   - then the burst: a white flash (the game lights his figure at BURST too) and rays (no rings on the ground, Dec 11);
    - arcs and squash & stretch: shards are flung out on arcs, long while fast, and bounce once where they land;
    - timing: heavy and slow to clear, longer than any other moment;
    - follow-through: the form's name stamps in letter by letter, each stretched as it drops and squashed as it lands,
      springing back; motes drift up after.
    No column (that means a legendary relic). Options: name, palette (the form's colour as a dark-to-light ramp), top. */
 import { fit, ease, seg, Rng, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
-import { settle, text, spark, groundRing } from './_moves.js';
+import { settle, text, spark } from './_moves.js';
 
 export const BURST = 0.35;
 export const meta = {
@@ -34,16 +34,12 @@ export function create(o) {
           p.dot(Math.round(Math.cos(an) * r), Math.round(chest + Math.sin(an) * r * 0.8), m.c ? C[5] : C[7], 0.3 + 0.7 * u);
           p.dot(Math.round(Math.cos(an - 0.15) * r * 1.08), Math.round(chest + Math.sin(an - 0.15) * r * 0.86), C[4], 0.3 * u);
         }
-        groundRing(p, 0, 0, 30 - 22 * ease.inQuad(g), C[1], 0.8);
         p.glow(0, chest, 6 + 14 * g, C[5], 0.25 + 0.5 * g);
         return;
       }
       const b = t - BURST;
       /* the flash */
       if (b < 0.1) { p.circle(0, chest, 7 * (1 - b / 0.1) + 2, WHITE); p.glow(0, chest, 40, C[6], 0.8 * (1 - b / 0.1)); }   /* small: the hero's own figure lights up white (game.js) */
-      /* the shockwave along the ground */
-      const sw = seg(b, 0, 0.45);
-      if (sw < 1) { groundRing(p, 0, 0, 8 + ease.outExpo(sw) * 60, sw < 0.25 ? WHITE : C[5], 1 - sw); groundRing(p, 0, 0, 6 + ease.outExpo(sw) * 44, C[4], 0.6 * (1 - sw)); }
       /* rays shooting out and thinning */
       const u = seg(b, 0.02, 0.6);
       if (u > 0 && u < 1) for (const r of rays) {
