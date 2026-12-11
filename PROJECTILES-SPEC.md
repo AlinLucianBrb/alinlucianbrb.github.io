@@ -57,7 +57,10 @@ with `shots`, `shots3` (x3) and `shotsd` (the Druid).
 | Warlock | `proj_skullflame` + `fx_impact_shadow` | A skull trailing purple flame that waves; on landing the skull **bursts into a dark cloud** with pink cracks. |
 | Druid | `proj_leaf` + `fx_impact_nature` | A whirling leaf flying on a wavy path; on landing it **scatters** into small leaves spinning out and settling. |
 
-### Batch 2: arrows and thrown weapons (physical)
+### Batch 2: arrows and thrown weapons (physical) (DONE, v0.131.0)
+Built in `js/game/fx/weapons.js`. The sword does not stop in a target (it flies through enemies to its range), so it has
+no thunk: it gets the physical hit like the rest. The spear's landing (the push-back) is left for batch 6 with the other
+ability moments. Check them close up with `node tools/menu-fx-check.mjs <out> weaponbench`.
 | Shot | Reference | Signature move |
 |---|---|---|
 | Arrows (plain, gold Marksman, toxic Hunter) | `proj_arrow*` | Thin and fast, a short pale streak behind; it **sticks and quivers** for 2 pictures where it hits. |

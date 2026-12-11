@@ -255,6 +255,26 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Arrows and thrown weapons as pixel effects (Dec 12, v0.131.0)
+Batch 2 of `PROJECTILES-SPEC.md`, in the same style as the casters' shots (glow, light, particles left hanging in the air),
+in `js/game/fx/weapons.js`; the Pixel Lab sheets stay as the reference.
+- **Arrows**: a steel head, a wooden shaft and fletching, a pale streak of air behind. The Marksman's are gold with gold
+  twinkles, the Hunter's green and dripping poison.
+- **Dart** and the **Toxicologist's dagger**: short blades spinning end over end; the dagger leaves green bubbles that pop.
+- **Piercing shot** (Marksman): light pulled in round the bow for the whole wind-up, a flash, then a long white-gold streak
+  shedding motes.
+- **Commander's sword**: steel, a brass guard and a blue gem, a wake of air either side and a glint running on the blade.
+- **Crusader's spear**: a long shaft with a leaf-shaped steel tip and pale-gold light along it.
+- **Boomerang** (and the blades orbiting in its ultimate): a green chevron spinning, a blur of its spin behind it.
+- **Physical hit** (arrows, darts, daggers and any shot without a hit of its own, and a kill with no spirit): a flash
+  squashed across the blow, a four-point glint that swells and shrinks, sparks sprayed with the blow. An arrow sticks in
+  the target and quivers for two pictures, then blinks out.
+- `drawShot` can pass more for a shot to read each frame (an arrow's kind, the piercing shot's wind-up).
+- No longer loaded: `proj_arrow*`, `proj_dart`, `proj_dagger_toxic`, `proj_piercing`, `proj_sword`, `proj_boomerang`,
+  `fx_impact_physical`, and batch 1's `proj_bolt_arcane`, `proj_seed`, `proj_holy`, `proj_shadow`.
+- `tools/menu-fx-check.mjs`: scene `weaponbench` (each one close up), `shotsr`, `shotsr3` (the Ranger in a match).
+No SQL or rules changed.
+
 ## The casters' shots as pixel effects (Dec 11, v0.130.0)
 Batch 1 of `PROJECTILES-SPEC.md`: the shots of the base Mage, Priest, Warlock and Druid and where they land are now pixel
 effects made the way the pixelfx library's own are (glow, lights, simulated particles), in `js/game/fx/shots.js`. The

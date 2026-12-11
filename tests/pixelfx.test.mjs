@@ -182,3 +182,24 @@ test('the casters\' shots: a gather first, then the head with light round it and
     assert.equal(USES[key].lift, 'body');
   }
 });
+
+/* PROJECTILES-SPEC.md batch 2 (Dec 12): arrows and thrown weapons, and the physical hit. */
+test('arrows and thrown weapons: a glint first, then the weapon with what it drops behind it; the hit ends; an arrow sticks', async () => {
+  for (const [key, live] of [['arrowShot', { kind: 'plain' }], ['arrowShot', { kind: 'gold' }], ['arrowShot', { kind: 'toxic' }], ['dartShot', {}], ['daggerShot', {}], ['swordShot', {}], ['spearShot', {}], ['pierceShot', { charge: 0 }]]) {
+    const m = MODS[USES[key].effect], aim = () => ({ a: 0, vx: 400, vy: 0, ...live });
+    const first = ink(m, { aim: aim() }, 0.015).n, flying = ink(m, { aim: aim() }, 0.4);
+    assert.ok(first > 0 && first < flying.n, key + ' ' + (live.kind || '') + ': a small glint first');
+    assert.ok(flying.mx < -3, key + ' ' + (live.kind || '') + ': flying right, it trails behind (left)');
+    assert.equal(USES[key].fps, 0, key + ' drawn every frame');
+  }
+  const pm = MODS['game/pierce'];
+  assert.ok(ink(pm, { aim: { a: 0, charge: 0.1 } }, 0.2).n > 0, 'the piercing shot gathers light while it winds up');
+  const bm = MODS['game/boomerang'], spin = a => ink(bm, { aim: { a, vx: 0, vy: 0 } }, 0.1).n;
+  assert.ok(spin(0) > 10 && spin(1) > 10, 'the boomerang shows at any point of its spin');
+  const h = MODS[USES.physHit.effect];
+  assert.ok(ink(h, { dir: [1, 0] }, 0.03).n > 0, 'the hit shows at once');
+  assert.ok(ink(h, { dir: [1, 0] }, 0.12).mx > 0.5, 'its sparks fly with the blow');
+  assert.equal(ink(h, { dir: [1, 0] }, h.meta.duration + 0.05).n, 0, 'the hit ends');
+  assert.ok(ink(h, { dir: [1, 0], stick: 'gold' }, 0.1).mx < ink(h, { dir: [1, 0] }, 0.1).mx, 'an arrow sticks in, its shaft out the side it came from');
+  assert.equal(USES.physHit.lift, 'body');
+});

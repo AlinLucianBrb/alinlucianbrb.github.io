@@ -48,14 +48,14 @@ export function shape(p, x0, y0, a, bx, shade, ol = 0, al = 1) {
   }
 }
 /* a point u ahead, v to the side, along angle a */
-const along = (a, u, v) => [u * Math.cos(a) - v * Math.sin(a), u * Math.sin(a) + v * Math.cos(a)];
-const aimOf = o => (o.aim ? o.aim.a : o.angle || 0), bigOf = o => (o.aim && o.aim.big ? 1.3 : 1);
-const dirOf = o => (o.dir && Math.hypot(o.dir[0], o.dir[1]) > 0.01 ? Math.atan2(o.dir[1], o.dir[0]) : 0);
+export const along = (a, u, v) => [u * Math.cos(a) - v * Math.sin(a), u * Math.sin(a) + v * Math.cos(a)];
+export const aimOf = o => (o.aim ? o.aim.a : o.angle || 0), bigOf = o => (o.aim && o.aim.big ? 1.3 : 1);
+export const dirOf = o => (o.dir && Math.hypot(o.dir[0], o.dir[1]) > 0.01 ? Math.atan2(o.dir[1], o.dir[0]) : 0);
 
 /* What a shot leaves behind: the library's particles plus its own bits (wisps of flame, little leaves), all moved back
    by the shot's own motion each step so they hang where they were dropped. drop(n per px flown + per s) spawns along the
    step's path. */
-class Wake {
+export class Wake {
   constructor(o, R, sparks) { this.o = o; this.R = R; this.ps = new Particles({ rng: R, sparks }); this.bits = []; this.acc = 0; }
   step(dt) {
     const m = this.o.aim || {}, dx = (m.vx || 0) * dt, dy = (m.vy || 0) * dt;
@@ -63,7 +63,7 @@ class Wake {
     if (dx || dy) { for (const q of this.ps.list) { q.x -= dx; q.y -= dy; } for (const b of this.bits) { b.x -= dx; b.y -= dy; } }
     this.ps.update(dt);
     for (let i = this.bits.length - 1; i >= 0; i--) { const b = this.bits[i]; if ((b.age += dt) >= b.life) { this.bits.splice(i, 1); continue; } b.x += b.vx * dt; b.y += b.vy * dt; if (b.move) b.move(b, dt); }
-    const far = 62; for (let i = this.ps.list.length - 1; i >= 0; i--) { const q = this.ps.list[i]; if (Math.abs(q.x) > far || Math.abs(q.y) > far) this.ps.list.splice(i, 1); }
+    const far = this.far || 62; for (let i = this.ps.list.length - 1; i >= 0; i--) { const q = this.ps.list[i]; if (Math.abs(q.x) > far || Math.abs(q.y) > far) this.ps.list.splice(i, 1); }
   }
   /* how many to drop this step: perPx for each px flown, perS for each second (so a resting shot still sheds a little) */
   count(dt, perPx, perS) { this.acc += this.flown * perPx + dt * perS; const n = Math.floor(this.acc); this.acc -= n; return n; }
@@ -71,9 +71,9 @@ class Wake {
   on(x, y) { const f = this.R.next(); return [x - this.dx * f, y - this.dy * f]; }
   bit(b) { this.bits.push({ age: 0, vx: 0, vy: 0, ...b }); }
 }
-const SHOT_META = (name, pal) => ({ name, size: [128, 128], origin: [64, 64], duration: 30, loop: false, fps: 0, options: { palette: pal, aim: null, seed: 1 } });
+export const SHOT_META = (name, pal, size = 128) => ({ name, size: [size, size], origin: [size / 2, size / 2], duration: 30, loop: false, fps: 0, options: { palette: pal, aim: null, seed: 1 } });
 /* the gather at the hand: a point of light swelling, light pulled in round it (anticipation) */
-function gather(p, t, c, tip, glowC) {
+export function gather(p, t, c, tip, glowC) {
   const u = t / GATHER;
   sparkle(p, 0, 0, 1 + u * 2.5, c, tip, 0.5 + u * 0.4);
   p.glow(0, 0, 10 - u * 4, glowC, 0.35 + u * 0.3);
@@ -295,9 +295,9 @@ export const SHARD = {
 };
 
 /* ---- where they land (112 x 112, the origin at the body's middle; o.dir: the shot's direction) ---- */
-const HIT_META = (name, pal, dur) => ({ name, size: [112, 112], origin: [56, 56], duration: dur, loop: false, fps: 30, options: { palette: pal, dir: null, seed: 1 } });
+export const HIT_META = (name, pal, dur) => ({ name, size: [112, 112], origin: [56, 56], duration: dur, loop: false, fps: 30, options: { palette: pal, dir: null, seed: 1 } });
 /* the contact: a white flash squashed across the blow for two pictures, light thrown out */
-function contact(p, t, d, c) {
+export function contact(p, t, d, c) {
   if (t >= 0.07) return;
   const u = t / 0.07;
   p.ellipse(0, 0, 3 * (1 - u) + 1, 6 * (1 - u) + 1, WHITE);   /* squashed across the blow */

@@ -1,0 +1,292 @@
+/* Arrows and thrown weapons and the physical hit (PROJECTILES-SPEC.md batch 2, Dec 12), in the pixelfx library's style
+   like the casters' shots (shots.js: a lit head, a trail of particles left hanging in the air), after the Pixel Lab sheets
+   (proj_arrow, proj_arrow_gold, proj_arrow_toxic, proj_dart, proj_dagger_toxic, proj_piercing, proj_sword,
+   proj_boomerang, fx_impact_physical). Each follows its projectile (pixelfx.js drawShot); o.aim.a is where it points (the
+   boomerang: its spin), o.aim.vx, vy how fast it moves, o.aim.kind the arrow's kind, o.aim.charge the piercing shot's wind-up.
+   Disney's rules: a glint at the bow or hand first (anticipation; the piercing shot gathers light for its whole wind-up),
+   the streak behind long when it leaves then settling (stretch, follow-through), arrows and darts fast and thin, the sword
+   and spear heavier with a wider wake (timing), darts, daggers and the boomerang spinning, drips falling, motes drifting
+   off on curves (arcs). The hit: a squashed flash, a four-point glint that swells and shrinks, sparks sprayed with the
+   blow; an arrow sticks in the target and quivers for two pictures. Local px at the board's pixel. */
+import { Particles, Lights, P, Rng, hex, sparkle, ease, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { shape, snapAng, stretchOf, along, aimOf, bigOf, dirOf, Wake, SHOT_META, HIT_META, gather, contact, GATHER } from './shots.js';
+
+const H = s => s.split(' ').map(hex);
+/* the references' colours */
+export const WOOD = H('#2a1a0e #4a2e18 #7a4b26 #a06a38');
+export const STEEL = H('#3a4250 #7d8a9c #c9d6e6 #eef3f8');
+export const BRASS = H('#5a3a14 #c9a24a #ffd76a #fff0b0');
+export const TOXIC = H('#123a14 #3f8a2a #7ad04b #e8ffd0');
+export const SAGE = H('#1e3a1e #4c8a4c #8be28b #d4ffcc');
+export const OUT = hex('#121a14');
+/* the physical hit, dark to light */
+export const PHYS = H('#1a0802 #7a2a0c #c2501a #f08a24 #ffc23d #ffe98a #fffbe3 #ffffff');
+/* the fletching and the light of each kind of arrow */
+const KINDS = { plain: { feather: H('#8a8478 #d9d3c7'), glow: STEEL[2] }, gold: { feather: [BRASS[1], BRASS[2]], glow: BRASS[2] }, toxic: { feather: [TOXIC[1], TOXIC[2]], glow: TOXIC[2] } };
+const kindOf = o => KINDS[(o.aim && o.aim.kind) || o.kind] || KINDS.plain;
+
+/* An arrow pointing along a, its tip at (x, y), L px long: a steel head, a wooden shaft, the fletching. */
+export function arrow(p, x, y, a, L, kind, al = 1) {
+  shape(p, x, y, a, [-L, 0, -2.6, 2.6], (u, v) => {
+    const av = Math.abs(v);
+    if (u > -5) return av <= -u * 0.5 + 0.2 ? (v < 0 ? STEEL[3] : STEEL[2]) : 0;   /* the head */
+    if (u < -L + 6 && av > 0.6 && av <= 2.4 - (u + L) * 0.15) return v < 0 ? kind.feather[1] : kind.feather[0];   /* the fletching */
+    return av < 0.75 ? (u < -L + 1 ? WOOD[1] : v < 0 ? WOOD[3] : WOOD[2]) : 0;   /* the shaft */
+  }, OUT, al);
+}
+/* a pale streak of the air it cut, behind the tip */
+function streak(p, a, L, c, k = 1) {
+  const [tx, ty] = along(a, -L, 0), [mx, my] = along(a, -L * 0.5, 0);
+  p.glowLine(0, 0, tx, ty, 4, c, 0.22 * k);
+  p.line(mx, my, tx, ty, c, 0.35 * k);
+}
+
+/* ---- arrows: plain, the Marksman's gold, the Hunter's toxic ---- */
+export const ARROW = {
+  meta: SHOT_META('Arrow', PHYS),
+  create(o) {
+    const R = new Rng(o.seed), B = bigOf(o), K = kindOf(o), kind = (o.aim && o.aim.kind) || 'plain', w = new Wake(o, R, [WHITE, K.glow, K.feather[0], OUT]);
+    let t = 0;
+    return {
+      update(dt) {
+        t += dt; w.step(dt);
+        if (t < GATHER * 0.5) return;
+        const a = aimOf(o);
+        if (kind === 'gold') for (let i = w.count(dt, 0.12, 6); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(4, 20), 0)); w.ps.spawn(P.STAR, x, y, R.range(-5, 5), R.range(-8, 0), R.range(0.25, 0.45), R.pick([BRASS[2], BRASS[3]]), R.chance(0.3) ? 1.5 : 0.7); }
+        else if (kind === 'toxic') for (let i = w.count(dt, 0.1, 6); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(2, 10), 0)); w.bit({ k: 'drip', x, y, vx: R.range(-6, 6), vy: R.range(0, 10), life: R.range(0.3, 0.45), move: (b, d) => { b.vy += 220 * d; } }); }
+        else for (let i = w.count(dt, 0.05, 3); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(6, 22), R.range(-1.5, 1.5))); w.ps.spawn(P.FLAKE, x, y, R.range(-4, 4), R.range(-4, 4), R.range(0.2, 0.3), STEEL[2], 0.8); }
+      },
+      draw(p) {
+        if (t < GATHER * 0.5) { sparkle(p, 0, 0, 1 + t / GATHER * 3, K.glow, K.feather[0], 0.5); return; }   /* the glint at the bow: arrows are quick */
+        const a = snapAng(aimOf(o)), L = 30 * B;
+        streak(p, a, L * 0.9 * stretchOf(t), kind === 'plain' ? STEEL[3] : K.glow);
+        if (kind !== 'plain') p.glow(0, 0, 8 * B, K.glow, 0.35);
+        w.ps.draw(p, 'front');
+        for (const b of w.bits) if (b.k === 'drip') { const u = b.age / b.life; p.px(b.x, b.y, u < 0.5 ? TOXIC[3] : TOXIC[2]); if (u < 0.6) p.px(b.x, b.y - 1, TOXIC[2]); }
+        arrow(p, 0, 0, a, L, K);
+      },
+    };
+  },
+};
+
+/* ---- a dart, the Toxicologist's dagger: a short blade spinning end over end; the dagger drips green bubbles ---- */
+function blade(p, x, y, a, B, toxic) {
+  if (!toxic) {   /* the dart: a steel needle with a green flight */
+    shape(p, x, y, a, [-7 * B, 6 * B, -2, 2], (u, v) => { const av = Math.abs(v); if (u > 0) return av <= (6 * B - u) * 0.25 ? (v < 0 ? STEEL[3] : STEEL[2]) : 0; if (u > -4 * B) return av < 0.7 ? WOOD[2] : 0; return av <= 1.8 ? (v < 0 ? TOXIC[3] : TOXIC[2]) : 0; }, OUT);
+    return;
+  }
+  /* the dagger: a green blade, a brass guard, a wooden grip */
+  shape(p, x, y, a, [-7 * B, 9 * B, -3, 3], (u, v) => {
+    const av = Math.abs(v);
+    if (u > 0) return av <= 1.6 * (1 - u / (9 * B)) + 0.4 ? (av < 0.5 ? TOXIC[3] : v < 0 ? TOXIC[2] : TOXIC[1]) : 0;
+    if (u > -1.5) return av <= 2.6 ? BRASS[av < 1 ? 2 : 1] : 0;
+    return av < 0.8 ? WOOD[2] : 0;
+  }, OUT);
+}
+const DART_META = (name, toxic) => ({ ...SHOT_META(name, PHYS), options: { palette: PHYS, aim: null, seed: 1, toxic } });
+function makeBlade(o) {
+  const R = new Rng(o.seed), B = bigOf(o), toxic = !!o.toxic, w = new Wake(o, R, [WHITE, TOXIC[3], TOXIC[2], OUT]);
+  let t = 0;
+  return {
+    update(dt) {
+      t += dt; w.step(dt);
+      if (t < GATHER * 0.5) return;
+      if (toxic) {
+        for (let i = w.count(dt, 0.12, 8); i > 0; i--) { const [x, y] = w.on(R.range(-2, 2), R.range(-2, 2)); w.bit({ k: 'bubble', x, y, vx: R.range(-8, 8), vy: R.range(-6, 4), life: R.range(0.3, 0.5), r: R.chance(0.4) ? 2 : 1, move: (b, d) => { b.vy += 40 * d; b.vx -= b.vx * 2 * d; } }); }
+      } else for (let i = w.count(dt, 0.12, 6); i > 0; i--) { const [x, y] = w.on(R.range(-2, 2), R.range(-2, 2)); w.ps.spawn(P.FLAKE, x, y, R.range(-4, 4), R.range(-4, 4), R.range(0.2, 0.3), R.pick([STEEL[2], TOXIC[3]]), R.chance(0.3) ? 1.6 : 0.8); }   /* glints of steel and its green flight */
+    },
+    draw(p) {
+      if (t < GATHER * 0.5) { sparkle(p, 0, 0, 1 + t / GATHER * 3, STEEL[3], TOXIC[2], 0.4); return; }
+      const a = aimOf(o), spin = a + t * TAU * 3.5;   /* end over end */
+      streak(p, a, 22 * stretchOf(t), toxic ? TOXIC[2] : STEEL[3], 0.9);
+      w.ps.draw(p, 'front');
+      for (const b of w.bits) if (b.k === 'bubble') {   /* a bubble: a ring with a light on it, popping at the end */
+        const u = b.age / b.life;
+        if (u > 0.85) { for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) p.px(b.x + dx, b.y + dy, TOXIC[3]); continue; }
+        if (b.r > 1) { p.ring(b.x, b.y, 2, 1, TOXIC[2], 0.9); p.px(b.x - 1, b.y - 1, TOXIC[3]); } else p.px(b.x, b.y, TOXIC[2]);
+      }
+      if (toxic) p.glow(0, 0, 8, TOXIC[2], 0.3);
+      blade(p, 0, 0, snapAng(spin), B, toxic);
+    },
+  };
+}
+export const DART = { meta: DART_META('Dart', false), create: makeBlade };
+export const DAGGER = { meta: DART_META('Toxic dagger', true), create: makeBlade };
+
+/* ---- the Marksman's piercing shot: light gathering on the bow for the whole wind-up, then a long white-gold streak ---- */
+const GOLDEN = H('#7a5a1a #c9a24a #ffe08a #fff6c8');
+export const PIERCE = {
+  meta: SHOT_META('Piercing shot', GOLDEN, 224),
+  create(o) {
+    const R = new Rng(o.seed), w = new Wake(o, R, [WHITE, GOLDEN[3], GOLDEN[2], GOLDEN[1]]), lights = new Lights();
+    w.far = 108;
+    let t = 0, flew = -1;
+    const charging = () => o.aim && o.aim.charge > 0;
+    return {
+      update(dt) {
+        t += dt; w.step(dt); lights.update(dt);
+        if (charging()) {   /* light pulled in from round the bow */
+          for (let i = w.count(dt, 0, 50); i > 0; i--) { const b = R.range(0, TAU), r = R.range(14, 26); w.ps.spawn(P.MOTE, Math.cos(b) * r, Math.sin(b) * r, -Math.cos(b) * r * 4, -Math.sin(b) * r * 4, 0.2, R.pick([GOLDEN[2], GOLDEN[3], WHITE]), 0.8); }
+          return;
+        }
+        if (flew < 0) { flew = t; lights.add(0, 0, 40, GOLDEN[2], 0.8, 0.25); }   /* the release: a flash at the bow */
+        const a = aimOf(o);
+        for (let i = w.count(dt, 0.25, 0); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(0, 30), R.range(-3, 3))), b = a + Math.PI + R.sign() * R.range(0.4, 1.2); w.ps.spawn(P.MOTE, x, y, Math.cos(b) * 40, Math.sin(b) * 40, R.range(0.2, 0.35), R.pick([GOLDEN[2], GOLDEN[3]]), 0.8); }
+        for (let i = w.count(dt, 0.06, 0); i > 0; i--) { const [x, y] = w.on(R.range(-4, 4), R.range(-4, 4)); w.ps.spawn(P.STAR, x, y, 0, -R.range(3, 10), R.range(0.3, 0.5), GOLDEN[3], R.chance(0.4) ? 2 : 0.8); }
+      },
+      drawBack(p) { if (!charging() && flew >= 0) { const a = aimOf(o), u = t - flew, [tx, ty] = along(a, -84 * stretchOf(u + GATHER), 0); p.glowLine(0, 0, tx, ty, 10, GOLDEN[2], 0.35); } },
+      draw(p) {
+        if (charging()) {
+          const k = 1 - o.aim.charge / 0.35;
+          w.ps.draw(p, 'front');
+          p.glow(0, 0, 8 + 14 * k, GOLDEN[2], 0.3 + 0.4 * k);
+          sparkle(p, 0, 0, 1 + 5 * k, GOLDEN[3], GOLDEN[2], 0.5 + 0.3 * k);
+          return;
+        }
+        const a = snapAng(aimOf(o)), u = t - Math.max(0, flew), L = 84 * stretchOf(u + GATHER);
+        shape(p, 0, 0, a, [-L, 4, -4, 4], (uu, v) => {   /* the streak: a white core, gold round it, thinning behind */
+          const k = 1 + uu / L, av = Math.abs(v);
+          if (uu > 0) return av <= 3 - uu * 0.7 ? (av < 1.2 ? WHITE : GOLDEN[3]) : 0;
+          if (av > 3.4 * k) return 0;
+          return av < 1.2 * k && k > 0.25 ? WHITE : av < 2.3 * k ? GOLDEN[3] : GOLDEN[2];
+        });
+        w.ps.draw(p, 'front');
+        p.glow(0, 0, 16, GOLDEN[2], 0.55); p.glow(0, 0, 6, WHITE, 0.4);
+        lights.draw(p);
+      },
+    };
+  },
+};
+
+/* ---- the Commander's sword: a steel blade with a brass guard and a blue gem, cutting a wake of air ---- */
+const GEM = hex('#7fb3ff');
+export function sword(p, x, y, a, B, al = 1) {
+  const L = 30 * B;
+  shape(p, x, y, a, [-L - 9, 0, -5, 5], (u, v) => {
+    const av = Math.abs(v);
+    if (u > -L) { const w = u > -5 ? 2.2 * (-u / 5) + 0.3 : 2.4; return av <= w ? (av < 0.6 ? STEEL[3] : v < 0 ? STEEL[2] : STEEL[1]) : 0; }   /* the blade */
+    if (u > -L - 2) return av <= 5 ? (av < 4 ? BRASS[2] : BRASS[1]) : 0;   /* the guard */
+    if (u > -L - 7) return av < 1.1 ? (v < 0 ? WOOD[3] : WOOD[1]) : 0;   /* the grip */
+    return av < 1.6 ? GEM : 0;   /* the gem */
+  }, OUT, al);
+}
+export const SWORD = {
+  meta: SHOT_META('Thrown sword', PHYS),
+  create(o) {
+    const R = new Rng(o.seed), B = bigOf(o), w = new Wake(o, R, [WHITE, STEEL[3], STEEL[2], STEEL[1]]);
+    let t = 0;
+    return {
+      update(dt) {
+        t += dt; w.step(dt);
+        if (t < GATHER) return;
+        const a = aimOf(o);
+        for (let i = w.count(dt, 0.12, 6); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(5, 30), R.sign() * R.range(3, 6))); w.ps.spawn(P.STREAK, x, y, Math.cos(a) * 20, Math.sin(a) * 20, R.range(0.1, 0.18), STEEL[3], 1); }
+        for (let i = w.count(dt, 0.04, 2); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(0, 20), 0)); w.ps.spawn(P.STAR, x, y, 0, -R.range(2, 6), R.range(0.2, 0.35), hex('#c8dcff'), 0.8); }
+      },
+      draw(p) {
+        if (t < GATHER) { gather(p, t, STEEL[3], GEM, GEM); return; }
+        const a = snapAng(aimOf(o)), L = 40 * B * stretchOf(t);
+        for (const s of [-1, 1]) { const [x0, y0] = along(a, -6, s * 4), [x1, y1] = along(a, -L, s * 5); p.glowLine(x0, y0, x1, y1, 3, STEEL[2], 0.18); }   /* the wake of air either side */
+        p.glow(...along(a, -14, 0), 14 * B, GEM, 0.22);
+        w.ps.draw(p, 'front');
+        sword(p, 0, 0, a, B);
+        if (Math.floor(t * 15) % 4 === 0) sparkle(p, ...along(a, -2, 0), 2, STEEL[3], GEM, 0.4);   /* a glint running on the steel */
+      },
+    };
+  },
+};
+
+/* ---- the Crusader's spear: a long shaft, a bright steel tip, pale-gold light along it ---- */
+const HALO = hex('#ffe9a0');
+export const SPEAR = {
+  meta: SHOT_META('Thrown spear', PHYS),
+  create(o) {
+    const R = new Rng(o.seed), w = new Wake(o, R, [WHITE, HALO, BRASS[2], BRASS[1]]);
+    let t = 0;
+    return {
+      update(dt) {
+        t += dt; w.step(dt);
+        if (t < GATHER) return;
+        const a = aimOf(o);
+        for (let i = w.count(dt, 0.15, 8); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(0, 50), R.range(-2, 2))); w.ps.spawn(P.MOTE, x, y, R.range(-8, 8), R.range(-14, -2), R.range(0.25, 0.4), R.pick([HALO, BRASS[3]]), 0.7); }
+      },
+      draw(p) {
+        if (t < GATHER) { gather(p, t, HALO, BRASS[2], HALO); return; }
+        const a = snapAng(aimOf(o)), L = 56, [tx, ty] = along(a, -L, 0);
+        p.glowLine(0, 0, tx, ty, 7, HALO, 0.3);
+        w.ps.draw(p, 'front');
+        shape(p, 0, 0, a, [-L, 3, -3, 3], (u, v) => {
+          const av = Math.abs(v);
+          if (u > -9) return av <= 2.6 * (1 - Math.abs(u + 3) / 6.5) + 0.3 ? (av < 0.6 ? STEEL[3] : v < 0 ? STEEL[2] : STEEL[1]) : 0;   /* the leaf-shaped tip */
+          if (u > -11) return av < 1.6 ? BRASS[2] : 0;
+          return av < 0.8 ? (v < 0 ? WOOD[3] : WOOD[2]) : 0;
+        }, OUT);
+        p.glow(0, 0, 8, WHITE, 0.3);
+      },
+    };
+  },
+};
+
+/* ---- the boomerang: a green chevron spinning on its curved path, a blur of its spin behind it, motes left in the air ---- */
+export function boomerang(p, x, y, a, B, al = 1) {
+  const S = 8 * B, seg = (u, v, bu, bv) => { const k = Math.max(0, Math.min(1, (u * bu + v * bv) / (bu * bu + bv * bv))); return Math.hypot(u - bu * k, v - bv * k); };
+  shape(p, x, y, a, [-S - 2, 2, -S - 2, S + 2], (u, v) => {
+    const d = Math.min(seg(u, v, -S, -S), seg(u, v, -S, S));
+    return d <= 1.9 * B ? (d < 0.7 ? SAGE[3] : u + Math.abs(v) * 0.2 > -S * 0.5 ? SAGE[2] : SAGE[1]) : 0;
+  }, OUT, al);
+}
+export const BOOMERANG = {
+  meta: SHOT_META('Boomerang', PHYS),
+  create(o) {
+    const R = new Rng(o.seed), B = bigOf(o), w = new Wake(o, R, [WHITE, SAGE[3], SAGE[2], SAGE[1]]);
+    let t = 0;
+    return {
+      update(dt) {
+        t += dt; w.step(dt);
+        for (let i = w.count(dt, 0.12, 10); i > 0; i--) { const [x, y] = w.on(R.range(-4, 4), R.range(-4, 4)); w.ps.spawn(P.MOTE, x, y, R.range(-10, 10), R.range(-10, 10), R.range(0.2, 0.35), R.pick([SAGE[2], SAGE[3]]), 0.7); }
+      },
+      draw(p) {
+        const a = aimOf(o);
+        p.glow(0, 0, 12 * B, SAGE[2], 0.3);
+        w.ps.draw(p, 'front');
+        boomerang(p, 0, 0, snapAng(a - 0.8), B, 0.3);   /* the blur of where it just was in its spin (follow-through) */
+        boomerang(p, 0, 0, snapAng(a - 0.4), B, 0.55);
+        boomerang(p, 0, 0, snapAng(a), B);
+      },
+    };
+  },
+};
+
+/* ---- the physical hit: a squashed flash, a four-point glint that swells and shrinks, sparks sprayed with the blow; an
+   arrow (o.stick: its kind) sticks in the target, quivers for two pictures, then fades. ---- */
+export const PHYS_HIT = {
+  meta: { ...HIT_META('Physical hit', PHYS, 0.5), options: { palette: PHYS, dir: null, seed: 1, stick: null, big: false } },
+  create(o) {
+    const C = PHYS, R = new Rng(o.seed), d = dirOf(o), S = o.big ? 1.4 : 1, ps = new Particles({ rng: R, sparks: [C[7], C[5], C[4], C[2]] }), lights = new Lights();
+    lights.add(0, 0, 22 * S, C[4], 0.5, 0.22);
+    for (let i = 0; i < 7; i++) { const a = d + R.range(-0.9, 0.9), sp = R.range(110, 200) * S; ps.spawn(P.SPARK, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp - 30, R.range(0.18, 0.32), WHITE, 1, 0.03); }
+    for (let i = 0; i < 4; i++) { const a = d + R.range(-1.4, 1.4), sp = R.range(30, 70); ps.spawn(P.STAR, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.25, 0.4), C[6], R.chance(0.5) ? 1.6 : 0.8, R.range(0.04, 0.1)); }
+    const K = o.stick && KINDS[o.stick];
+    let t = 0;
+    return {
+      update(dt) { t += dt; ps.update(dt); lights.update(dt); },
+      draw(p, tt) {
+        if (K && tt < 0.4 && !(tt > 0.3 && Math.floor(tt * 30) % 2)) {   /* the arrow stuck in it, quivering for two pictures */
+          const q = tt < 0.07 ? (Math.floor(tt * 30) % 2 ? 1 : -1) * 0.12 : 0, [x, y] = along(d, -3, 0);
+          arrow(p, x, y, snapAng(d + q), 24, K);
+        }
+        contact(p, tt, d, C[4]);
+        /* the glint: out with an overshoot, then shrinking (a four-point star, longer along the blow) */
+        const g = tt < 0.06 ? ease.outBack(tt / 0.06) : Math.max(0, 1 - (tt - 0.06) / 0.2);
+        if (g > 0.05) {
+          const L = 9 * S * g, Wd = 6 * S * g;
+          for (let r = -L; r <= L; r++) { const k = 1 - Math.abs(r) / L; p.dot(Math.round(r), 0, k > 0.6 ? WHITE : k > 0.3 ? C[5] : C[4]); }
+          for (let r = -Wd; r <= Wd; r++) { const k = 1 - Math.abs(r) / Wd; p.dot(0, Math.round(r), k > 0.6 ? WHITE : k > 0.3 ? C[5] : C[4]); }
+          p.circle(0, 0, 1.5 * g, C[6]);
+          p.glow(0, 0, 10 * S * g, C[4], 0.45 * g);
+        }
+        ps.draw(p, 'front'); lights.draw(p);
+      },
+    };
+  },
+};

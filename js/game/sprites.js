@@ -210,14 +210,14 @@ export const SPRITES = [...new Set([
   ...Object.values(ENEMY_ANIM).map(a => a.name),
   ...Object.keys(ENEMIES).filter(id => !VARIANTS[id]).flatMap(id => ['enemy_' + id, 'enemy_' + id + '_2']),   /* the older still art, shown until the walk has loaded */
   ...Object.keys(ITEMS).flatMap(id => [0, 1, 2, 3].map(r => 'item_' + id + '_' + r)),
-  ...['arrow', 'arrow_gold', 'arrow_toxic', 'bolt_arcane', 'fireball', 'ice_shard', 'spark', 'dagger_toxic', 'flask_fire', 'flask_toxic',
-    'boomerang', 'sword', 'piercing', 'seed', 'holy', 'shadow', 'hellfire', 'dart'].map(n => 'proj_' + n),
+  /* the shots still drawn from Pixel Lab sheets (the others are pixelfx now: js/game/fx/shots.js, weapons.js) */
+  ...['fireball', 'ice_shard', 'spark', 'flask_fire', 'flask_toxic', 'hellfire'].map(n => 'proj_' + n),
   ...['flame', 'frost', 'storm'].map(n => 'minion_totem_' + n),
   ...['imp', 'demon', 'golem'].flatMap(n => ['minion_' + n, 'minion_' + n + '_2']),
   ...MATERIALS.map(m => m.icon),
   'fx_judgement', ...RELICS.map(r => relicIcon(r.name)), ...MATCH_RELICS.map(r => r.icon), ...Object.values(LEGENDARIES).map(ultRelicIcon),
   'fx_swing', 'fx_slash2', 'fx_crit',   /* the casters' shots and their impacts are pixelfx now (fx/shots.js) */
-  ...['physical', 'lightning'].map(n => 'fx_impact_' + n),
+  'fx_impact_lightning',
   'fx_hit', 'fx_slash', 'fx_explosion', 'fx_strike', 'fx_spikes', 'fx_moon', 'fx_moonburst', 'minion_wolf', 'minion_wolf_2',
   ...['bleed', 'burn', 'poison', 'slow', 'freeze', 'shock', 'root', 'corruption', 'hex', 'doom', 'verdict', 'purge', 'link', 'stun'].map(n => 'ail_' + n),
   ...['poison', 'oil', 'storm_cloud', 'barrier', 'trap', 'thorns'].map(n => 'zone_' + n),

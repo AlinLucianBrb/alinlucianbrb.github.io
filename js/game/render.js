@@ -37,12 +37,11 @@ function boltSprite(p) {
 /* Effect art in the new style (Pixel Lab, art/pixellab/): frames side by side, each w x h, drawn around its anchor (ax, ay)
    (a projectile's head, a swing's centre, an impact's middle), n frames. */
 export const FX = {
-  proj_arrow: { w: 48, h: 16, n: 1, ax: 44, ay: 8 },
   fx_swing: { w: 61, h: 57, n: 9, ax: 27, ay: 34 },
   fx_slash2: { w: 109, h: 55, n: 13, ax: 7, ay: 27 },
   /* the casters' hits (m: scales the size the caller asks for) */
   /* grow: these sheets show most of their shape on frame 1, so they open out from their middle first (GROW s) */
-  fx_impact_physical: { w: 45, h: 43, n: 6, ax: 21, ay: 22 }, fx_impact_lightning: { w: 70, h: 52, n: 10, ax: 28, ay: 22, grow: true },
+  fx_impact_lightning: { w: 70, h: 52, n: 10, ax: 28, ay: 22, grow: true },
   fx_crit: { w: 66, h: 69, n: 8, ax: 35, ay: 30 }
 };
 /* An impact that would pop in whole opens out from its middle over its first GROW s (Disney's timing: a quick build
@@ -64,13 +63,16 @@ function drawFx(ctx, name, f, x, y, k, a = 0, open = 1) {
 /* The base casters' shots (pixelfx, fx/shots.js; their Pixel Lab sheets are the reference), by the old sprite's name: the
    Mage's fusion bolt, the Priest's bolt of light, the Warlock's skull flame, the Druid's whirling leaf, the crystal shard
    for any other spell bolt without a look of its own, and where each lands. */
-export const SHOT_FX = { proj_fusion: 'fusionShot', proj_bolt_arcane: 'shardShot', proj_holy: 'lightShot', proj_shadow: 'skullShot', proj_seed: 'leafShot' };
+export const SHOT_FX = { proj_fusion: 'fusionShot', proj_bolt_arcane: 'shardShot', proj_holy: 'lightShot', proj_shadow: 'skullShot', proj_seed: 'leafShot',
+  proj_arrow: 'arrowShot', proj_arrow_gold: 'arrowShot', proj_arrow_toxic: 'arrowShot', proj_dart: 'dartShot', proj_dagger_toxic: 'daggerShot' };
+/* each arrow's kind (fletching and light), passed to its shot and to the hit, where it sticks */
+const ARROW_KIND = { proj_arrow: { kind: 'plain' }, proj_arrow_gold: { kind: 'gold' }, proj_arrow_toxic: { kind: 'toxic' } };
 export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'lightHit', proj_shadow: 'skullHit', proj_seed: 'leafHit' };
 /* Which impact plays where a bolt lands. */
 const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_spark: 'fx_impact_lightning' };
 /* Old sheets that show their whole shape on frame 1: a faint flicker first, for this many seconds. */
 const FLICKER = { fx_strike: 0.05 };
-export const impactOf = p => IMPACT[boltSprite(p)] || 'fx_impact_physical';
+export const impactOf = p => IMPACT[boltSprite(p)] || null;
 /* Bolts that landed since the last frame (gone from the world while their target was still there to be hit): their impact
    plays on the target. v.bolts: the bolts in flight last frame. */
 export function boltImpacts(g, v) {
@@ -79,8 +81,9 @@ export function boltImpacts(g, v) {
   if (v.bolts) for (const p of v.bolts) if (!now.has(p) && p.owner && p.owner.def && p.owner.def.archetype) {
     const tg = p.target, k = (p.size > 5 ? 0.85 : 0.65);
     if (Math.hypot(tg.x - p.x, tg.y - p.y) >= 30) continue;
-    const hit = HIT_FX[boltSprite(p)];
-    if (hit) pfxOn(hit, tg.x, tg.y, bodyLift(tg), null, { dir: [p.dx, p.dy] }); else addImpact(v.vfx, impactOf(p), tg, k);
+    const sp = boltSprite(p), old = IMPACT[sp], hit = HIT_FX[sp] || (old ? null : 'physHit');   /* any other: the physical hit (fx/weapons.js) */
+    if (hit) pfxOn(hit, tg.x, tg.y, bodyLift(tg), null, { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] ? ARROW_KIND[sp].kind : null });
+    else addImpact(v.vfx, old, tg, k);
   }
   v.bolts = now;
 }
@@ -101,9 +104,8 @@ function drawFusion(ctx, p, big) {
 const PROJ_DRAW = {
   bolt(ctx, p) {
     const sp = boltSprite(p), big = p.size > 5 ? 1.35 : 1, ang = Math.atan2(p.dy, p.dx);
-    if (SHOT_FX[sp] && drawShot(ctx, SHOT_FX[sp], p, p.x, p.y, ang, unsquash, big > 1)) return;   /* pixelfx, following the shot */
+    if (SHOT_FX[sp] && drawShot(ctx, SHOT_FX[sp], p, p.x, p.y, ang, unsquash, big > 1, ARROW_KIND[sp])) return;   /* pixelfx, following the shot */
     if (sp === 'proj_fusion' && drawFusion(ctx, p, big)) return;
-    if (sp === 'proj_arrow' && drawFx(ctx, sp, 0, p.x, p.y, 0.62 * big, ang)) return;
     if (p.look === 'flask' ? drawSprite(ctx, sp, p.x, p.y, 22) : drawSprite(ctx, sp, p.x - p.dx * 6, p.y - p.dy * 6, 26 * big, Math.atan2(p.dy, p.dx))) return;
     if (p.look === 'arrow') {                 /* a shaft with a head, pointing where it flies */
       const L = p.size > 5 ? 20 : 14, hx = p.x, hy = p.y, tx = hx - p.dx * L, ty = hy - p.dy * L;
@@ -140,6 +142,8 @@ const PROJ_DRAW = {
   },
   /* Charging: a growing glow on the Marksman; flying: a long bright streak. */
   pierce(ctx, p) {
+    /* pixelfx (fx/weapons.js): light gathering on the bow while it winds up, then the streak */
+    if (drawShot(ctx, 'pierceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, { charge: Math.max(0, p.charge || 0) })) return;
     if (p.charge > 0) {
       const k = 1 - p.charge / 0.35;
       ctx.beginPath(); ctx.arc(p.x, p.y, 8 + 14 * k, 0, 7); ctx.fillStyle = 'rgba(255,246,200,' + (0.25 + 0.4 * k) + ')'; ctx.fill();
@@ -163,6 +167,7 @@ const PROJ_DRAW = {
   line(ctx, p) { PROJ_DRAW.bolt(ctx, p); },   /* the Ranger's arrows: drawn like his homing ones */
   /* Commander's sword: a blade with a crossguard, pointing where it flies. */
   sword(ctx, p) {
+    if (drawShot(ctx, 'swordShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash)) return;   /* pixelfx (fx/weapons.js) */
     if (drawSprite(ctx, 'proj_sword', p.x - p.dx * 12, p.y - p.dy * 12, 48, Math.atan2(p.dy, p.dx))) return;
     const hx = p.x, hy = p.y, bx = hx - p.dx * 22, by = hy - p.dy * 22;
     ctx.strokeStyle = p.color; ctx.lineWidth = 4; ctx.lineCap = 'round';
@@ -171,6 +176,7 @@ const PROJ_DRAW = {
     ctx.beginPath(); ctx.moveTo(bx - p.dy * 7, by + p.dx * 7); ctx.lineTo(bx + p.dy * 7, by - p.dx * 7); ctx.stroke();
   },
   boomerang(ctx, p) {
+    if (drawShot(ctx, 'boomerangShot', p, p.x, p.y, p.rot || 0, unsquash)) return;   /* pixelfx, spinning (fx/weapons.js) */
     if (drawSprite(ctx, 'proj_boomerang', p.x, p.y, 28, p.rot || 0.001)) return;
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
     ctx.strokeStyle = '#8be28b'; ctx.lineWidth = 5; ctx.lineCap = 'round';
@@ -180,6 +186,8 @@ const PROJ_DRAW = {
 };
 
 Object.assign(PROJ_DRAW, KIT_PROJ);
+/* the Crusader's spear: pixelfx (fx/weapons.js), the kit's drawing if it can't */
+PROJ_DRAW.spear = (ctx, p) => { if (!drawShot(ctx, 'spearShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash)) KIT_PROJ.spear(ctx, p); };
 
 /* Short-lived visuals, pooled so busy fights don't create garbage. vfx = { beams: [], slashes: [] } belongs to the screen. */
 const pool = [];

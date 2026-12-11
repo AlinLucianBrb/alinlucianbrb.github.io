@@ -59,6 +59,7 @@ import { BURN, SHOCK, CHILL, FREEZE, POISON } from './fx/ailments.js';
 import * as pinata from './fx/pinata.js';
 import { FORGE, SPIRAL, CLINK, CRUMBLE, FILL } from './fx/screen.js';
 import { SHARD, LIGHT, SKULLFLAME, WHIRL, FUSION, SHATTER, STARBURST, DARKBURST, SCATTER, FUSION_BURST } from './fx/shots.js';
+import { ARROW, DART, DAGGER, PIERCE, SWORD, SPEAR, BOOMERANG, PHYS_HIT } from './fx/weapons.js';
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
@@ -76,7 +77,9 @@ export const MODS = {
   'game/forge': FORGE, 'game/spiral': SPIRAL, 'game/clink': CLINK, 'game/crumble': CRUMBLE, 'game/fill': FILL,
   'game/shard': SHARD, 'game/light': LIGHT, 'game/skullflame': SKULLFLAME, 'game/whirl': WHIRL,
   'game/shatter': SHATTER, 'game/starburst': STARBURST, 'game/darkburst': DARKBURST, 'game/scatter': SCATTER,
-  'game/fusion': FUSION, 'game/fusion-burst': FUSION_BURST
+  'game/fusion': FUSION, 'game/fusion-burst': FUSION_BURST,
+  'game/arrow': ARROW, 'game/dart': DART, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD, 'game/spear': SPEAR,
+  'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -108,6 +111,15 @@ export const USES = {
   skullHit:  { ...C, effect: 'game/darkburst', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   leafHit:   { ...C, effect: 'game/scatter', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   fusionHit: { ...C, effect: 'game/fusion-burst', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  /* arrows and thrown weapons and the physical hit (PROJECTILES-SPEC.md batch 2; js/game/fx/weapons.js) */
+  arrowShot: { ...C, effect: 'game/arrow', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
+  dartShot: { ...C, effect: 'game/dart', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
+  daggerShot: { ...C, effect: 'game/dagger', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
+  pierceShot: { ...C, effect: 'game/pierce', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Marksman's ultimate */
+  swordShot: { ...C, effect: 'game/sword', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Commander */
+  spearShot: { ...C, effect: 'game/spear', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Crusader's ultimate */
+  boomerangShot: { ...C, effect: 'game/boomerang', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
+  physHit: { ...C, effect: 'game/phys-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   /* boss abilities (Dec 11): the enemy look, things pull in, dark with a bright core */
   bossArrive: { ...C, effect: 'game/boss-arrive', palette: 'own', speed: 1, size: 'small', layer: 'under' },   /* the ground darkens, a stomp */
   split:    { ...C, effect: 'game/split', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* a crack, it tears */
@@ -241,12 +253,13 @@ export function playOn(key, x, y, body = 0, who = null, opts = {}) {
    moment (sweepShots, from tickBoard). */
 const shots = new Map();
 export const shotCount = () => shots.size;
-export function drawShot(ctx, key, who, x, y, ang, unsquash, big = false) {
+/* live: more for the effect to read each frame, kept on its aim (an arrow's kind, the piercing shot's wind-up) */
+export function drawShot(ctx, key, who, x, y, ang, unsquash, big = false, live = null) {
   const use = USES[key]; if (!use) return false;
   const now = performance.now() / 1000;
   let s = shots.get(who);
   if (!s || s.use !== use) {
-    const aim = { a: ang, big, vx: 0, vy: 0 };
+    const aim = { a: ang, big, vx: 0, vy: 0, ...live };
     s = make(use, 0, 0, { k: SIZE[use.size] || 1, aim, last: now }, { aim });
     if (!s) return false;
     shots.set(who, s);
@@ -256,7 +269,7 @@ export function drawShot(ctx, key, who, x, y, ang, unsquash, big = false) {
      simulation's steps): what it drops behind is moved back by it, so it stays put */
   const m = ctx.getTransform ? ctx.getTransform() : null, sx = m ? m.a * x + m.c * y + m.e : x, sy = m ? m.b * x + m.d * y + m.f : y, z = (m ? Math.hypot(m.a, m.b) : 1) * k;
   if (s.px !== undefined && dt > 0) { s.aim.vx = (sx - s.px) / z / dt; s.aim.vy = (sy - s.py) / z / dt; }
-  s.px = sx; s.py = sy; s.aim.a = ang; s.seen = now;
+  s.px = sx; s.py = sy; s.aim.a = ang; s.seen = now; if (live) Object.assign(s.aim, live);
   if (!step(s, dt)) { shots.delete(who); return false; }
   if (!s.c2) return true;
   ctx.save(); ctx.translate(x, y); ctx.scale(1, unsquash ? unsquash() : 1);

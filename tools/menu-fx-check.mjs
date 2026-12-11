@@ -324,7 +324,7 @@ if (scenes.includes('rewardfx')) await scene('rewardfx', go('play', { stage: 2 }
 })()`, 300);
 /* PROJECTILES-SPEC.md batch 1 (Dec 11): the Mage, Priest, Warlock and Druid shooting (pixelfx shots and landings), close
    up; 'shots3' at x3. */
-for (const [nm, sp, team] of [['shots', 1, ['mage', 'priest', 'warlock']], ['shots3', 3, ['mage', 'priest', 'warlock']], ['shotsd', 1, ['druid', 'mage', 'priest']]]) if (scenes.includes(nm)) await scene(nm, go('play', { stage: 7 }).replace("lineup: ['warrior']", 'lineup: ' + JSON.stringify(team)), `(async () => {
+for (const [nm, sp, team] of [['shots', 1, ['mage', 'priest', 'warlock']], ['shots3', 3, ['mage', 'priest', 'warlock']], ['shotsd', 1, ['druid', 'mage', 'priest']], ['shotsr', 1, ['ranger', 'rogue', 'mage']], ['shotsr3', 3, ['ranger', 'rogue', 'mage']]]) if (scenes.includes(nm)) await scene(nm, go('play', { stage: 7 }).replace("lineup: ['warrior']", 'lineup: ' + JSON.stringify(team)), `(async () => {
   const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt, panBy } = await import('./js/game/camera.js');
   const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
   const c = w.path[6];
@@ -335,25 +335,35 @@ for (const [nm, sp, team] of [['shots', 1, ['mage', 'priest', 'warlock']], ['sho
   apply(w, { type: 'wave' }); w.spawnLeft = 1e9;
 })()`, 90, 0, true);
 /* The casters' shots side by side, big (x4), each flying across then landing, on the board's ground colour: a review bench. */
-if (scenes.includes('shotbench')) await scene('shotbench', go('menu'), `(async () => {
+/* Shots side by side, big (x4), each flying across then landing, on the board's ground colour: review benches.
+   rows: [shot, hit, label, { live: more on its aim, hit: the hit's options, tilt: px it climbs, charge: s of wind-up, spin }] */
+const BENCHES = {
+  shotbench: [['fusionShot', 'fusionHit', 'Mage'], ['lightShot', 'lightHit', 'Priest'], ['skullShot', 'skullHit', 'Warlock'], ['leafShot', 'leafHit', 'Druid', { tilt: 25 }], ['shardShot', 'shardHit', 'other spells']],
+  weaponbench: [['arrowShot', 'physHit', 'arrow', { live: { kind: 'plain' }, hit: { stick: 'plain' } }], ['arrowShot', 'physHit', 'Marksman', { live: { kind: 'gold' }, hit: { stick: 'gold' } }],
+    ['arrowShot', 'physHit', 'Hunter', { live: { kind: 'toxic' }, hit: { stick: 'toxic' } }], ['dartShot', 'physHit', 'dart'], ['daggerShot', 'physHit', 'Toxicologist'],
+    ['swordShot', 'physHit', 'Commander', { hit: { big: true } }], ['spearShot', 'physHit', 'Crusader', { hit: { big: true } }], ['pierceShot', 'physHit', 'piercing shot', { charge: 0.35, live: { charge: 0 } }],
+    ['boomerangShot', 'physHit', 'boomerang', { spin: true, tilt: 18 }]]
+};
+for (const [bench, rows] of Object.entries(BENCHES)) if (scenes.includes(bench)) await scene(bench, go('menu'), `(async () => {
   const { MODS, USES } = await import('./js/game/pixelfx.js'), core = await import('./js/vendor/pixelfx/core/index.js');
-  const rows = [['fusionShot', 'fusionHit', 'Mage'], ['lightShot', 'lightHit', 'Priest'], ['skullShot', 'skullHit', 'Warlock'], ['leafShot', 'leafHit', 'Druid'], ['shardShot', 'shardHit', 'other spells']];
-  const K = 4, W = 320, cv = document.createElement('canvas'); cv.width = W * K; cv.height = rows.length * 40 * K;
-  Object.assign(cv.style, { position: 'fixed', left: '20px', top: '20px', zIndex: 99, imageRendering: 'pixelated', background: '#3d5a2c', width: W * K / 2 + 'px', height: rows.length * 40 * K / 2 + 'px' });
+  const rows = ${JSON.stringify(rows)}, RH = rows.length > 6 ? 32 : 40;
+  const K = 4, W = 320, cv = document.createElement('canvas'); cv.width = W * K; cv.height = rows.length * RH * K;
+  Object.assign(cv.style, { position: 'fixed', left: '20px', top: '20px', zIndex: 99, imageRendering: 'pixelated', background: '#3d5a2c', width: W * K / 2 + 'px', height: rows.length * RH * K / 2 + 'px' });
   document.body.append(cv); const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
   const make = (key, o) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin; return { fx: core.createFx(m, { x: ox, y: oy, ...o }), f: core.createFrame(w, h), w, h, ox, oy, img: new ImageData(w, h) }; };
   const paint = (e, x, y) => { core.clearFrame(e.f); e.fx.draw(e.f, 'back'); e.fx.draw(e.f, 'front'); core.composite(e.f, e.img.data, null); const c2 = new OffscreenCanvas(e.w, e.h); c2.getContext('2d').putImageData(e.img, 0, 0); ctx.drawImage(c2, (x - e.ox) * K, (y - e.oy) * K, e.w * K, e.h * K); };
-  const state = rows.map((r, i) => ({ r, i, t: 0, shot: null, hit: null, aim: { a: i === 3 ? -0.25 : 0, vx: 230 / 0.8, vy: i === 3 ? -25 : 0 } }));
+  const state = rows.map((r, i) => { const o = r[3] || {}; return { r, o, i, t: 0, shot: null, hit: null, aim: null }; });
   let last = performance.now();
   const tick = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; ctx.clearRect(0, 0, cv.width, cv.height);
-    for (const s of state) { s.t += dt; const y = 20 + s.i * 40, T = s.t % 1.5;
-      if (T < dt || !s.shot) { s.shot = make(s.r[0], { aim: s.aim }); s.hit = null; }
-      if (T < 0.8) { s.shot.fx.update(dt); paint(s.shot, 30 + T / 0.8 * 230, y + (s.i === 3 ? -T * 25 : 0)); }
-      else { if (!s.hit) s.hit = make(s.r[1], { dir: [1, 0] }); s.hit.fx.update(dt); paint(s.hit, 262, y - (s.i === 3 ? 20 : 0)); }
-      ctx.fillStyle = '#fff'; ctx.font = (6 * K) + 'px monospace'; ctx.fillText(s.r[2], 4 * K, (y - 9) * K); }
+    for (const s of state) { s.t += dt; const o = s.o, y = RH / 2 + s.i * RH, ch = o.charge || 0, T = s.t % (1.5 + ch), tilt = o.tilt || 0;
+      if (T < dt || !s.shot) { s.aim = { a: tilt ? -Math.atan2(tilt, 230) : 0, vx: 230 / 0.8, vy: -tilt / 0.8, ...(o.live || {}) }; if (ch) s.aim.charge = ch; s.shot = make(s.r[0], { aim: s.aim }); s.hit = null; }
+      if (T < ch) { s.aim.charge = ch - T; s.aim.vx = s.aim.vy = 0; s.shot.fx.update(dt); paint(s.shot, 30, y); }
+      else if (T < ch + 0.8) { const u = (T - ch) / 0.8; if (ch) { s.aim.charge = 0; s.aim.vx = 230 / 0.8; } if (o.spin) s.aim.a += dt * 25; s.shot.fx.update(dt); paint(s.shot, 30 + u * 230, y - u * tilt); }
+      else { if (!s.hit) s.hit = make(s.r[1], { dir: [1, 0], ...(o.hit || {}) }); s.hit.fx.update(dt); paint(s.hit, 262, y - tilt); }
+      ctx.fillStyle = '#fff'; ctx.font = (6 * K) + 'px monospace'; ctx.fillText(s.r[2], 4 * K, (y - RH / 2 + 7) * K); }
     requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
-})()`, 80);
+})()`, 90);
 /* The Pixel Lab effect sheets that used to pop in whole (render.js FX grow, FLICKER): each plays once, side by side. */
 if (scenes.includes('sheets')) await scene('sheets', go('play', { stage: 2 }), `(async () => {
   const { _debug } = await import('./js/game/game.js'), { addFx, addAnim } = await import('./js/game/render.js'), { toScreen, zoomAt, panBy } = await import('./js/game/camera.js');
