@@ -255,6 +255,18 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The melee slash as a pixel effect (Dec 12, v0.133.0)
+Batch 4 of `PROJECTILES-SPEC.md`, in `js/game/fx/slash.js`, after the Pixel Lab sheet `fx_slash2` (kept as the reference).
+- Every sword arc (the Warrior's, Rogue's and Paladin's swings, their forms, the Rogue's double swing, echoes) is now a
+  crescent drawn along the blade's arc: its head sweeps from one end to the other in a few pictures, a white-hot leading
+  edge that shines with the hero's colour on its rim, fading inwards into a see-through smear tinted by the hero; thick
+  at the head and thin at its tail, then flung a little outwards while its tail is eaten away, sparks flying off the head.
+  A critical hit's slash is gold, as before. It still waits for the blade to land on hand-timed attacks.
+- Each slash gets a frame just around its arc (`slashBox`), so a long reach costs little (about 0.4 ms a picture).
+- The old Pixel Lab sheets only show with "Fewer effects" on. The full-circle sweeps (auras, slams) are unchanged.
+- `tools/menu-fx-check.mjs`: scenes `slashes`, `slashes3` (the three melee heroes' forms on a wave, at x1 and x3).
+No SQL or rules changed.
+
 ## Elemental and lobbed shots as pixel effects (Dec 12, v0.132.0)
 Batch 3 of `PROJECTILES-SPEC.md`, in the same style (glow, light, particles left hanging in the air), in
 `js/game/fx/elements.js`; the Pixel Lab sheets stay as the reference.

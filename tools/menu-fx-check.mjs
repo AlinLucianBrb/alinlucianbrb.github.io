@@ -335,6 +335,21 @@ for (const [nm, sp, team] of [['shots', 1, ['mage', 'priest', 'warlock']], ['sho
   apply(w, { type: 'wave' }); w.spawnLeft = 1e9;
 })()`, 90, 0, true);
 /* The casters' shots side by side, big (x4), each flying across then landing, on the board's ground colour: a review bench. */
+/* Batch 4 in a match: the melee slash, the Warrior's, Rogue's and Paladin's first evolved forms (hand-timed attacks) on a
+   wave. 'slashes3' at x3. */
+for (const [nm, sp] of [['slashes', 1], ['slashes3', 3]]) if (scenes.includes(nm)) await scene(nm, go('play', { stage: 7 }).replace("lineup: ['warrior']", "lineup: ['warrior', 'rogue', 'paladin']"), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt, panBy } = await import('./js/game/camera.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  const c = w.path[6];
+  for (const id of ['warrior', 'rogue', 'paladin']) { let ok = false; for (let r = 1; r <= 2 && !ok; r++) for (let a = -r; a <= r && !ok; a++) for (const b of [-r, r]) if (!ok && apply(w, { type: 'place', hero: id, cx: c[0] + a, cy: c[1] + b }).ok) ok = true; }
+  for (const h of w.heroes) { h.level = 15; h.xp = 0; apply(w, { type: 'evolve', id: h.id, choice: 0 }); }
+  const [sx, sy] = toScreen(d.view.cam, (c[0] + 0.5) * 40, (c[1] + 0.5) * 40); zoomAt(d.view.cam, sx, sy, 2.4); d.view.cam.touched = true;
+  { const [hx, hy] = toScreen(d.view.cam, (c[0] + 0.5) * 40, (c[1] + 0.5) * 40); panBy(d.view.cam, innerWidth / 2 - hx, innerHeight / 2 - hy); }
+  d.view.speed = ${sp};
+  apply(w, { type: 'wave' }); w.spawnLeft = 1e9;
+  setInterval(() => w.enemies.forEach((e, i) => { e.hp = e.max = 1e7; if (e.d > 270) e.d = 190 + (i * 23) % 50; }), 50);   /* they stay in reach and live */
+})()`, 110, 0, true);
+
 /* Batch 3 in a match: the Mage's shots and ultimate things fired straight into the world from the heroes (they only come
    with evolved forms and ultimates): fire, cold and lightning bolts, both bottles, Hellfire, the Fusion orb, the lance,
    the locusts. 'lobs3' at x3. */

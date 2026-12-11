@@ -84,7 +84,9 @@ it goes with batch 6. Check them close up with `node tools/menu-fx-check.mjs <ou
 | Fusion orb (Mage's Empower) | three shards in three colours | Like the fusion bolt (done in batch 1), bigger. |
 | Lance of light, swarm of locusts | shapes today | The lance stretches out like the piercing shot; the swarm is a buzzing cloud of specks. |
 
-### Batch 4: the melee slash over the sword swing
+### Batch 4: the melee slash over the sword swing (DONE, v0.133.0)
+Built in `js/game/fx/slash.js`; every sword arc uses it (one crescent, sized by the reach, so the old small `fx_slash` /
+`fx_swing` need no version of their own). Check it with `node tools/menu-fx-check.mjs <out> slashes,slashes3`.
 | Effect | Reference | Signature move |
 |---|---|---|
 | Slash (hand-timed attacks) | `fx_slash2` | A white crescent flung out when the blade lands, in the hero's colour along the edge, **following the blade's arc** and thinning from its tail. |

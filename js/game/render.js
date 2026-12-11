@@ -8,7 +8,8 @@ import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
 import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf } from './juice.js';
 import { swayAt, tickWind, drawWind } from './wind.js';
-import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn } from './pixelfx.js';
+import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE } from './pixelfx.js';
+import { slashBox } from './fx/slash.js';
 import { calm } from '../core/prefs.js';
 import { ART_PX, snapK, fitSize, scaleOf } from './pixels.js';
 import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
@@ -275,14 +276,25 @@ export function tickBeams(vfx, dt) {
   list.length = j;
 }
 const spool = [];
+const SLASH_K = snapK(SIZE.small);   /* world px per effect px */
+function slashFx(s) {
+  const r = s.r / SLASH_K, box = slashBox(s.a, s.h, r);
+  return pfxOn('slash', s.x, s.y, 0, null, { a: s.a, h: s.h, r, color: s.c, box });
+}
 export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0) {
   const s = spool.pop() || {};
-  s.delay = delay; s.x = x; s.y = y; s.a = ang; s.h = half; s.r = r; s.t = s.ttl = ttl * 1.8; s.c = color;   /* shown a little longer than the hit lasts, so the swing reads */
+  s.fx = undefined; s.delay = delay; s.x = x; s.y = y; s.a = ang; s.h = half; s.r = r; s.t = s.ttl = ttl * 1.8; s.c = color;   /* shown a little longer than the hit lasts, so the swing reads */
   vfx.slashes.push(s);
 }
 export function tickSlashes(vfx, dt) {
   const list = vfx.slashes; let j = 0;
-  for (let i = 0; i < list.length; i++) { const s = list[i]; if (s.delay > 0) { s.delay -= dt; list[j++] = s; continue; } if ((s.t -= dt) > 0) list[j++] = s; else spool.push(s); }
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i];
+    if (s.delay > 0) { s.delay -= dt; list[j++] = s; continue; }
+    /* a sword arc: the pixelfx slash (fx/slash.js) once the blade lands; the Pixel Lab sheet only if it can't play */
+    if (s.fx === undefined) s.fx = s.h < Math.PI - 0.01 && !!slashFx(s);
+    if (!s.fx && (s.t -= dt) > 0) list[j++] = s; else spool.push(s);
+  }
   list.length = j;
 }
 

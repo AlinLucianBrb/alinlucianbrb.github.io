@@ -231,3 +231,25 @@ test('elemental and lobbed shots: a gather, a trail behind; a lobbed one is up i
     assert.equal(ink(m, { dir: [1, 0], ...o }, m.meta.duration + 0.05).n, 0, key + ' ' + JSON.stringify(o) + ' ends');
   }
 });
+
+/* PROJECTILES-SPEC.md batch 4 (Dec 12): the melee slash. */
+test('the slash: sweeps along the blade\'s arc at the reach, the hero\'s colour on its edge, then ends', async () => {
+  const { slashBox } = await import('../js/game/fx/slash.js');
+  const m = MODS[USES.slash.effect], o = { a: 0, h: 1, r: 100, color: '#ff0000' };
+  const box = slashBox(0, 1, 100);
+  assert.ok(box[0] < 150 && box[2] < 30, 'its frame is just the box round the arc, in front of the hero');
+  const at = t => {
+    const [w, h, ox, oy] = box, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120);
+    clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    let n = 0, red = 0, far = 0, ys = [];
+    for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) { const x = i % w - ox, y = Math.floor(i / w) - oy; n++; { const c = f.color[i], r = c & 255, g = (c >>> 8) & 255; if (r > g + 40) red++; } if (Math.hypot(x, y) > 70) { far++; ys.push(y); } }
+    return { n, red, far, spread: ys.length ? Math.max(...ys) - Math.min(...ys) : 0 };
+  };
+  const early = at(0.03), mid = at(0.1), late = at(0.36);
+  assert.ok(early.n > 0 && early.spread < mid.spread, 'the head sweeps along the arc');
+  assert.ok(mid.far > mid.n * 0.6, 'out at the reach, not round the hero');
+  assert.ok(mid.red > 10, 'the hero\'s colour along its edge');
+  assert.ok(late.n < mid.n, 'thinning away');
+  assert.equal(at(m.meta.duration + 0.05).n, 0, 'ends');
+});
