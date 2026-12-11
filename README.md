@@ -255,6 +255,19 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Rewards in a match: a pinata prize, three gamble looks, heroes jumping on a win (Dec 11, v0.127.0)
+Batch 4 of `EFFECTS-SPEC.md`:
+- A boss's prize pops like a pinata (`js/game/fx/pinata.js`): a ball of gold light swells where it fell and wobbles
+  (flat, tall, flat), bursts in a white star with gold shards arcing out and bouncing, and only then the coins come out,
+  bounce and fly to the gold counter. No ring, no column.
+- The gamble's results each look different: a jackpot pops the result box (squashed, then stretched up), glints rain out
+  of it and coins fly to the gold; a relic is a short sparkle on the box; nothing sags the box and one grey puff drops
+  off it; a curse sags it and violet puffs rise.
+- The win: no column. Each hero jumps for joy, one after another: a crouch, up stretched on an arc, down squashed, a
+  smaller second hop, with dust where it lands (it plays though the game has stopped); the fireworks stay.
+- `node tools/menu-fx-check.mjs <out> rewardfx` records them.
+- No rule change, no SQL change.
+
 ## Hero abilities and ailments, each with its own move (Dec 11, v0.126.0)
 Batch 3 of `EFFECTS-SPEC.md`: pixelfx effects in `js/game/fx/abilities.js` and `js/game/fx/ailments.js`, the hero look
 (light pushed out), and no rings on the ground anywhere now (the hero landing and the tile laid down lost theirs too).

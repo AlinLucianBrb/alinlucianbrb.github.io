@@ -141,3 +141,11 @@ test('hero abilities and ailments: a wind-up, then the move; each ends', () => {
     const m = MODS[fx]; assert.ok(ink(m, {}, 0.03).n < ink(m, {}, 0.2).n, fx + ': the wind-up is quieter than the move');
   }
 });
+
+/* Batch 4 (Dec 11): the boss prize pops like a pinata: it swells and wobbles, then bursts; it ends. */
+test('the prize swells and wobbles, then bursts; it ends', () => {
+  const m = MODS['game/pinata'];
+  assert.ok(ink(m, {}, 0.02).n > 0 && ink(m, {}, 0.02).n < ink(m, {}, 0.25).n, 'it swells');
+  assert.ok(ink(m, {}, 0.4).n > 0, 'the burst');
+  assert.equal(ink(m, {}, m.meta.duration + 0.05).n, 0);
+});

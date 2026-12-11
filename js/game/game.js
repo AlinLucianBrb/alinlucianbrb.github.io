@@ -394,6 +394,7 @@ function render(dt, real = 0) {
       const a = t.getBoundingClientRect(), r = cv.getBoundingClientRect(), k = cv.width / (r.width || 1);
       juice.onGamble(gambleFx, [(a.left + a.width / 2 - r.left) * k, (a.top + a.height / 2 - r.top) * k, a.width / 2 * k, a.height / 2 * k], Math.max(2, Math.round(3 * k)));
       if (gambleFx === 'jackpot') bump('gold', 'bump');
+      if (juice.GAMBLE_BOX[gambleFx]) bump('gambleToast', juice.GAMBLE_BOX[gambleFx]);   /* the box pops (a win) or sags (a loss) */
       gambleFx = null;
     } else if (!t || !t.getBoundingClientRect) { juice.onGamble(gambleFx); gambleFx = null; }
   }

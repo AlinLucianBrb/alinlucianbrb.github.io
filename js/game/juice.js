@@ -17,6 +17,7 @@ import { imageCells, playOn, USES as PFX } from './pixelfx.js';
 import { STOMP } from './fx/boss-arrive.js';
 import { TEAR } from './fx/split.js';
 import { POP } from './fx/summon.js';
+import { BURST } from './fx/pinata.js';
 const HERO_FEET = 12;   /* a hero's feet below its tile's middle (game.js: T * 0.3) */
 import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT, TRAIL, BLOCKED, REWARD, BOSS_LOOK } from './juice-looks.js';
 import { isShielded } from '../engine/enemy-abilities.js';
@@ -538,31 +539,51 @@ export function onLegendary(heroes, speed) {
 }
 /* Pieces drawn on the screen itself (canvas px), over the panels (drawScreen): the gamble's results. */
 function onScreen(p) { const q = add({ ...p, wx: 0, wy: 0, screen: true }); return q; }
-/* The gamble, out of its result box (box: [centre x, centre y, half width, half height] in canvas px; u: a pixel's size):
-   a jackpot throws a shower of coins out of it that fly into the gold counter, a relic (two: more, and white) bursts gold
-   glints out all round it, nothing lets grey puffs off it and a curse violet ones. id: js/content/shop.js OUTCOMES. */
+/* The gamble, out of its result box (box: [centre x, centre y, half width, half height] in canvas px; u: a pixel's size).
+   Each result looks different (EFFECTS-SPEC.md batch 4; the box itself pops or sags, game.js and index.html):
+   - jackpot: the box stretches, glints rain down out of its bottom and a shower of coins flies to the gold counter;
+   - relic, two relics: a short sparkle, glints winking on its edges (more, and white, for two);
+   - nothing: the box sags and one grey puff drops off it; a curse: violet puffs rise off it.
+   id: js/content/shop.js OUTCOMES. */
+export const GAMBLE_BOX = { jackpot: 'pop', relic: 'pop', two: 'pop', nothing: 'sag', curse: 'sag' };
 export function onGamble(id, box, u = 3) {
   const [x, y, hw, hh] = box || [...(st.gold || [80, 40]), 40, 20], edge = () => { const a = rnd(0, Math.PI * 2); return [a, x + Math.cos(a) * hw, y + Math.sin(a) * hh]; };
   if (id === 'jackpot') {
-    for (let i = 0; i < 16; i++) { const [a, sx, sy] = edge(), sp = rnd(160, 320) * u / 3; onScreen({ kind: 'glint', sx, sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 5, ttl: rnd(4, 7) * STEP, a: 1 + (i % 3), u, c: i % 2 ? REWARD.gambleWin : GOLD }); }
+    for (let i = 0; i < 12; i++) onScreen({ kind: 'glint', sx: x + rnd(-hw, hw), sy: y + hh, vx: rnd(-20, 20) * u / 3, vy: rnd(90, 200) * u / 3, drag: 1.5, ttl: rnd(5, 8) * STEP, a: 1 + (i % 2), u, c: i % 2 ? REWARD.gambleWin : GOLD });
     for (let i = 0; i < 14; i++) onScreen({ kind: 'coin', fly: -0.15 - i * 0.05, sx: x + rnd(-hw, hw), sy: y + hh + rnd(4, 30) * u / 3, u: u + 1, ttl: 99 });
   } else if (id === 'relic' || id === 'two') {
-    for (let i = 0; i < (id === 'two' ? 26 : 16); i++) { const [a, sx, sy] = edge(), sp = rnd(140, 300) * u / 3; onScreen({ kind: 'glint', sx, sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 4, ttl: rnd(6, 10) * STEP, a: 1 + (i % 3), u, c: id === 'two' && i % 2 ? '#ffffff' : REWARD.gambleWin }); }
-  } else for (let i = 0; i < 9; i++) { const [, sx, sy] = edge(); onScreen({ kind: 'puff', sx, sy, vx: rnd(-20, 20) * u / 3, vy: rnd(-50, -20) * u / 3, ttl: rnd(6, 9) * STEP, n: 3, u, c: id === 'curse' ? REWARD.curse : REWARD.gambleLoss }); }
+    for (let i = 0; i < (id === 'two' ? 10 : 6); i++) { const [, sx, sy] = edge(); onScreen({ kind: 'glint', sx, sy, vx: 0, vy: -12 * u / 3, ttl: rnd(3, 6) * STEP, a: 1 + (i % 3), u, c: id === 'two' && i % 2 ? '#ffffff' : REWARD.gambleWin }); }
+  } else if (id === 'curse') {
+    for (let i = 0; i < 9; i++) { const [, sx, sy] = edge(); onScreen({ kind: 'puff', sx, sy, vx: rnd(-20, 20) * u / 3, vy: rnd(-50, -20) * u / 3, ttl: rnd(6, 9) * STEP, n: 3, u, c: REWARD.curse }); }
+  } else for (let i = 0; i < 3; i++) onScreen({ kind: 'puff', sx: x + (i - 1) * 6 * u / 3, sy: y + hh, vx: 0, vy: rnd(40, 60) * u / 3, drag: 1.2, ttl: 9 * STEP, n: 3 - (i % 2), u, c: REWARD.gambleLoss });   /* one puff drops */
 }
-/* A boss's prize paid: a gold ring and a big glint where it fell, and a fountain of coins that fly to the gold counter. */
+/* A boss's prize paid: it pops like a pinata (fx/pinata.js), and at the burst a fountain of coins that bounce and fly
+   to the gold counter. */
 export function onPrize(e, lift, speed) {
-  add({ kind: 'ring', wx: e.x, wy: e.y, ttl: 6 * STEP, r0: 12, r1: 90, c: GOLD });
-  add({ kind: 'pillar', wx: e.x, wy: e.y, ttl: 6 * STEP, w: 7, hgt: 90, c: REWARD.win });
-  add({ kind: 'glint', wx: e.x, wy: e.y, oz: lift, ttl: 4 * STEP, a: 4, shrink: true, c: '#ffffff' });
-  for (let i = 0; i < 16; i++) add({ kind: 'coin', wx: e.x, wy: e.y, oz: lift, vx: rnd(-90, 90), vd: rnd(-40, 40), vz: rnd(120, 220), g: 420, ttl: 99, t: -i * STEP * 0.35 });
+  const k = 1 / Math.max(1, speed), drawn = playOn('prize', e.x, e.y, 0, null, { lift: Math.round(lift / ART) }), wait = drawn ? BURST : 0;
+  if (drawn) shake(0.2, speed, BURST * k);
+  for (let i = 0; i < 16; i++) add({ kind: 'coin', wx: e.x, wy: e.y, oz: lift, vx: rnd(-90, 90), vd: rnd(-40, 40), vz: rnd(120, 220), g: 420, ttl: 99, t: -wait - i * STEP * 0.35 });
 }
 /* The level won: a column of gold light and a fountain of glints on every hero. (Lost: game.js greys the board.) */
+/* Each hero jumps for joy, one after another (hopOf: a crouch, up stretched on an arc, down squashed, a bounce, twice),
+   and dust puffs where it lands; the fireworks are game.js's (pixelfx 'victory'). No column. */
+export const HOP = [[0, 0, 1], [0.1, 0, 0.82], [0.16, -4, 1.14], [0.3, -16, 1.04], [0.42, -4, 1.1], [0.46, 0, 0.8], [0.56, 0, 1.06], [0.64, 0, 1],
+  [0.7, 0, 0.88], [0.76, -2, 1.08], [0.86, -8, 1], [0.96, 0, 0.88], [1.04, 0, 1]];   /* [s, y (world px), height] */
+const hops = new WeakMap();
 export function onWin(heroes) {
-  for (const h of heroes) {
-    add({ kind: 'pillar', wx: h.x, wy: h.y, ttl: 9 * STEP, w: 9, hgt: 120, c: REWARD.win });
-    for (let i = 0; i < 10; i++) { const a = rnd(0, Math.PI * 2), sp = rnd(30, 80); add({ kind: 'glint', wx: h.x, wy: h.y, oz: rnd(30, 70), vx: Math.cos(a) * sp, vd: Math.sin(a) * sp * 0.6, vz: rnd(60, 140), g: 140, ttl: rnd(8, 13) * STEP, a: 1 + (i % 3), c: i % 3 ? REWARD.win : '#ffffff' }); }
-  }
+  heroes.forEach((h, i) => {
+    const at = st.clock + i * 0.09; hops.set(h, at);
+    for (const [s, n] of [[0.46, 6], [0.96, 4]]) for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2;
+      add({ kind: 'puff', wx: h.x, wy: h.y + 12, ox: Math.cos(a) * 10, od: Math.sin(a) * 5, oz: 2, vx: Math.cos(a) * 30, vd: Math.sin(a) * 14, vz: 6, drag: 3, ttl: 5 * STEP, t: -(s + i * 0.09), real: true, n: 2, c: MOMENT.land }); }
+  });
+}
+/* A hero's jump now: [y offset (world px), height scale], or null (render.js, at its feet). Real time: the game is over. */
+export function hopOf(h) {
+  const at = hops.get(h); if (at === undefined) return null;
+  const s = st.clock - at; if (s < 0) return null; if (s > HOP[HOP.length - 1][0]) { hops.delete(h); return null; }
+  let i = 0; while (HOP[i + 1][0] < s) i++;
+  const [s0, y0, k0] = HOP[i], [s1, y1, k1] = HOP[i + 1], u = (s - s0) / (s1 - s0), arc = y1 < y0 ? 1 - (1 - u) * (1 - u) : y1 > y0 ? u * u : u;   /* up fast then slow, down slow then fast */
+  return [Math.round(y0 + (y1 - y0) * arc), k0 + (k1 - k0) * u];
 }
 export const isCursed = e => cursed.has(e);
 /* A hero lit up for a moment (an ultimate, an evolution): render.js draws its figure again, added on top, by heroFlash. */
@@ -586,8 +607,8 @@ export function tick(dt, real) {
   for (const [e, p] of pushes) if ((p.t -= dt) <= 0 || e.dead) pushes.delete(e);
   let j = 0;
   for (let i = 0; i < parts.length; i++) {
-    const p = parts[i];
-    p.t += dt;
+    const p = parts[i], pd = p.real ? real : dt;   /* real: it plays when the game has stopped (the win) */
+    p.t += pd;
     if (p.screen && p.fly === undefined) {   /* on the screen itself: moves in canvas px, in real time */
       p.t += real - dt;
       if (p.t >= p.ttl) { pool.push(p); continue; }
@@ -604,10 +625,10 @@ export function tick(dt, real) {
     }
     if (p.t >= p.ttl) { pool.push(p); continue; }
     if (p.t < 0) { parts[j++] = p; continue; }   /* waiting to start */
-    if (p.drag) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vz *= k; p.vd *= k; }
-    p.vz -= p.g * dt;
-    p.ox += p.vx * dt; p.oz += p.vz * dt; p.od += p.vd * dt;
-    if (p.sway) p.ox += Math.cos(p.t * 7 + p.ph) * p.sway * 7 * dt;   /* swaying as it rises (arcs) */
+    if (p.drag) { const k = Math.exp(-p.drag * pd); p.vx *= k; p.vz *= k; p.vd *= k; }
+    p.vz -= p.g * pd;
+    p.ox += p.vx * pd; p.oz += p.vz * pd; p.od += p.vd * pd;
+    if (p.sway) p.ox += Math.cos(p.t * 7 + p.ph) * p.sway * 7 * pd;   /* swaying as it rises (arcs) */
     if (p.g && p.oz < 0) {   /* hits the ground: one bounce, then it lies there */
       p.oz = 0;
       if (p.bounce > 0) { p.vz = -p.vz * 0.35; p.vx *= 0.5; p.vd *= 0.5; p.bounce--; } else { p.vz = 0; p.vx *= 0.6; p.vd *= 0.6; }

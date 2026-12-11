@@ -6,7 +6,7 @@ import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
-import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard } from './juice.js';
+import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf } from './juice.js';
 import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather } from './pixelfx.js';
 import { calm } from '../core/prefs.js';
@@ -1034,11 +1034,14 @@ function drawHeroHere(ctx, g, v, t) {
      (HERO_ANIM) play their idle loop and their attack instead. */
   const anim = heroAnim(d);
   let art = false;
+  const hop = hopOf(t);   /* the win: it jumps for joy (juice.js), from its feet */
   const figure = () => {
+    if (hop) { ctx.save(); ctx.translate(t.x, t.y + HERO_FOOT + hop[0]); ctx.scale(1, hop[1]); ctx.translate(-t.x, -(t.y + HERO_FOOT)); }
     upright(ctx, t.x, t.y + HERO_FOOT, () => {                     /* standing on its tile, smaller further back */
       art = anim ? drawAnimated(ctx, g, v, t, anim)
         : drawSprite(ctx, frameOf(heroSprite(d), ((g.tick + t.id * 17) / 30 | 0) % 2 === 1), t.x, t.y + HERO_FOOT - HERO_S * 0.44, HERO_S);
     });
+    if (hop) ctx.restore();
   };
   if (glow) {
     /* the glow: the figure drawn twice with a soft coloured shadow around its outline (a wide faint one, then a tight

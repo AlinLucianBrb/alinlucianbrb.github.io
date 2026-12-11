@@ -1,7 +1,7 @@
 /* js/game/juice.js: the code-drawn game feel (no drawing here, only its bookkeeping). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { JUICE, onKill, onUltimate, onExplode, tick, clear, shakeOffset, _juice, ULT_WIND, squashOf } from '../js/game/juice.js';
+import { JUICE, onKill, onUltimate, onExplode, tick, clear, shakeOffset, _juice, ULT_WIND, squashOf, hopOf, GAMBLE_BOX } from '../js/game/juice.js';
 import { board as fxBoard, clearBoard, tickBoard } from '../js/game/pixelfx.js';
 import { STOMP } from '../js/game/fx/boss-arrive.js';
 import { TEAR as SPLIT_TEAR } from '../js/game/fx/split.js';
@@ -135,9 +135,13 @@ test('rewards, the win and trails make their pieces; a blocked hit clinks instea
   clear(); onGamble('jackpot', [400, 120, 120, 30], 3); assert.equal(_juice().parts.filter(p => p.kind === 'coin').length, 14);
   assert.ok(_juice().parts.every(p => p.screen), 'drawn over the panels');
   clear(); onGamble('relic'); assert.ok(kinds().has('glint'));
-  clear(); onGamble('nothing'); assert.ok(kinds().has('puff'));
-  clear(); onPrize(enemy('boss', true), 30, 1); assert.equal(_juice().parts.filter(p => p.kind === 'coin').length, 16); assert.ok(kinds().has('ring'));
-  clear(); onWin([{ x: 0, y: 0 }]); assert.ok(kinds().has('pillar'));
+  clear(); onGamble('nothing'); assert.ok(kinds().has('puff') && _juice().parts.every(p => p.vy > 0), 'a puff drops'); assert.equal(GAMBLE_BOX.nothing, 'sag'); assert.equal(GAMBLE_BOX.jackpot, 'pop');
+  clear(); clearBoard(); onPrize(enemy('boss', true), 30, 1); assert.equal(_juice().parts.filter(p => p.kind === 'coin').length, 16); assert.ok(!kinds().has('ring') && !kinds().has('pillar'), 'no ring, no column');
+  assert.equal(fxBoard.filter(p => p.use.effect === 'game/pinata').length, 1, 'it pops like a pinata'); assert.ok(_juice().parts.every(p => p.t < -0.3), 'the coins come out as it bursts'); clearBoard();
+  clear(); { const h = { x: 0, y: 0 }; onWin([h]); assert.ok(!kinds().has('pillar'), 'no column');
+    for (let i = 0; i < 4; i++) tick(0, 1 / 60); assert.ok(hopOf(h)[1] < 1, 'it crouches first'); for (let i = 0; i < 14; i++) tick(0, 1 / 60); assert.ok(hopOf(h)[0] < 0 && hopOf(h)[1] > 1, 'then up, stretched');
+    for (let i = 0; i < 14; i++) tick(0, 1 / 60); assert.ok(_juice().parts.some(p => p.kind === 'puff' && p.t >= 0), 'dust where it lands, though the game has stopped');
+    for (let i = 0; i < 60; i++) tick(0, 1 / 60); assert.equal(hopOf(h), null, 'and it is done'); }
   clear(); const shot = {}; for (let i = 0; i < 10; i++) trail(shot, 0, 0, 10, 'fire', 1 / 60, 1);
   assert.ok(_juice().parts.length >= 4 && kinds().has('trail'));
   clear(); onHit(enemy('brute'), 'physical', () => ({ lift: 20, h: 60 }), 1, true);

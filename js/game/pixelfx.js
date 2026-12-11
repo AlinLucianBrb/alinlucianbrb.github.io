@@ -56,6 +56,7 @@ import * as blinkFx from './fx/blink.js';
 import * as summonFx from './fx/summon.js';
 import { EXECUTE, PIN, SANCTUARY, HERESY, QUAKE, TRAP, ORB } from './fx/abilities.js';
 import { BURN, SHOCK, CHILL, FREEZE, POISON } from './fx/ailments.js';
+import * as pinata from './fx/pinata.js';
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
@@ -69,7 +70,7 @@ export const MODS = {
   'game/boss-arrive': bossArrive, 'game/split': splitFx, 'game/ward': wardFx, 'game/shield-break': shieldBreak, 'game/blink': blinkFx,
   'game/summon': summonFx,
   'game/execute': EXECUTE, 'game/pin': PIN, 'game/sanctuary': SANCTUARY, 'game/heresy': HERESY, 'game/quake': QUAKE, 'game/trap': TRAP, 'game/orb': ORB,
-  'game/burn': BURN, 'game/shock': SHOCK, 'game/chill': CHILL, 'game/freeze': FREEZE, 'game/poison': POISON
+  'game/burn': BURN, 'game/shock': SHOCK, 'game/chill': CHILL, 'game/freeze': FREEZE, 'game/poison': POISON, 'game/pinata': pinata
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -113,7 +114,7 @@ export const USES = {
   legendaryColumn: { ...C, effect: 'game/relic-pop', palette: 'auto', speed: 0.85, size: 'medium', layer: 'under' },   /* its column, behind the hero */
   tile:     { ...C, effect: 'game/tile-glow', palette: 'auto', speed: 1, size: 'medium', layer: 'under', flat: true },   /* a shop tile upgraded */
   ultimate: { ...C, effect: 'game/ult-wings', palette: 'auto', speed: 1, size: 'medium', layer: 'under' },   /* wings of light, behind the hero */
-  prize:    { ...C, effect: 'spawn/coin-drop', palette: 'gold', speed: 1.2, size: 'medium', layer: 'over' },
+  prize:    { ...C, effect: 'game/pinata', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* a boss's prize: it pops like a pinata */
   /* the map's life: where the enemies come in, the torches at the gate they head for */
   portal:   { ...C, effect: 'arcane/portal', palette: 'shadow', speed: 0.8, size: 'small', layer: 'under' },
   torch:    { ...C, effect: 'fire/torch', palette: 'own', speed: 1, size: 'small', layer: 'over' },

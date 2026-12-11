@@ -1818,6 +1818,12 @@ body.calm #bossBar.hit{animation:none}
 #screen-play #waveBanner.final{font-size:40px;line-height:48px;color:#ff8a5a;text-shadow:var(--ol2),0 0 18px rgba(255,90,60,.5)}
 @keyframes waveBanner{0%{opacity:0;transform:translate(-50%,10px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1;transform:translate(-50%,-6px)}100%{opacity:0;transform:translate(-50%,-14px)}}
 #gold.bump{animation:goldBump .25s steps(3)}
+/* The gamble's result box (juice.js GAMBLE_BOX): a win pops it (squashed, stretched up, settles), a loss sags it. */
+#gambleToast{transform-origin:50% 100%}
+#gambleToast.pop{animation:gamblePop .5s steps(10)}
+#gambleToast.sag{animation:gambleSag .7s steps(12)}
+@keyframes gamblePop{0%{transform:translateX(-50%)}15%{transform:translateX(-50%) scale(1.08,.86)}40%{transform:translateX(-50%) scale(.95,1.12)}70%{transform:translateX(-50%) scale(1.02,.97)}100%{transform:translateX(-50%)}}
+@keyframes gambleSag{0%{transform:translateX(-50%)}30%{transform:translateX(-50%) translateY(6px) scale(1.06,.86)}55%{transform:translateX(-50%) translateY(4px) scale(1.03,.92)}100%{transform:translateX(-50%)}}
 #gold.lose{animation:goldLose .4s steps(4)}
 @keyframes goldLose{0%,50%{color:#ff6a58;transform:translateX(-2px)}25%,75%{transform:translateX(2px)}100%{transform:none}}
 #shopCard .goldbox{position:relative}
@@ -1836,7 +1842,7 @@ body.calm #bossBar.hit{animation:none}
 #c.fallen{filter:grayscale(.85) brightness(.75);transition:filter .6s steps(5)}
 #over.late:not([hidden]){animation:overLate 1.6s steps(8) both}   /* the end moment plays on the board first */
 @keyframes overLate{0%,75%{opacity:0;pointer-events:none}100%{opacity:1}}
-body.calm #waveBanner.show,body.calm #gold.bump,body.calm #lives.hurt,body.calm #lives.saved,body.calm #lives.low,body.calm #gold.lose,body.calm #goldPop.show{animation:none}
+body.calm #waveBanner.show,body.calm #gold.bump,body.calm #gambleToast.pop,body.calm #gambleToast.sag,body.calm #lives.hurt,body.calm #lives.saved,body.calm #lives.low,body.calm #gold.lose,body.calm #goldPop.show{animation:none}
 /* 7. The gamble result (and the match effect news): its icon and words on a soft shade */
 #screen-play :is(#gambleToast,#fxToast){border:none;border-image:none;border-left:none;border-radius:0;background:radial-gradient(ellipse 60% 70% at 50% 50%,rgba(10,8,5,.82),rgba(10,8,5,.5) 70%,transparent);box-shadow:none;padding:12px 40px;text-shadow:0 1px 2px #000}
 #screen-play :is(#gambleToast,#fxToast) .gt b{font-size:27px;line-height:30px;text-shadow:var(--ol2)}

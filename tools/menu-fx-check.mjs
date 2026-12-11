@@ -301,6 +301,26 @@ if (scenes.includes('abilityfx')) await scene('abilityfx', go('play', { stage: 2
     const ids = ['burn', 'shock', 'chill', 'freeze', 'poison']; es.forEach((x, i) => { applyEffect(x, ids[i], ids[i] === 'chill' ? 3 : { t: 3, dps: 0 }); E('ailment', { enemy: x, id: ids[i] }); });
     step(2500, () => { delete es[3].fx.freeze; console.log('CHECK thaw'); }); });
 })()`, 400);
+/* Batch 4 of EFFECTS-SPEC.md (Dec 11): rewards in a match: a boss prize (a pinata), the gamble's results (jackpot, a
+   relic, nothing) and the win (the heroes jump, fireworks). */
+if (scenes.includes('rewardfx')) await scene('rewardfx', go('play', { stage: 2 }), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt, panBy } = await import('./js/game/camera.js');
+  const { spawnEnemy } = await import('./js/engine/enemies.js'), juice = await import('./js/game/juice.js'), pfx = await import('./js/game/pixelfx.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  const c = w.path[4], hs = [];
+  w.me.shop = true; console.log('CHECK lineup ' + JSON.stringify(w.me.lineup));
+  for (const hero of (w.me.lineup || ['warrior']).slice(0, 3)) { let done = false; for (let r = 1; r <= 3 && !done; r++) for (let a = -r; a <= r && !done; a++) for (const b of [-r, r]) if (!done && apply(w, { type: 'place', hero, cx: c[0] + a, cy: c[1] + b }).ok) { done = true; hs.push(w.heroes[w.heroes.length - 1]); } }
+  apply(w, { type: 'wave' }); w.enemies.length = 0; w.spawnLeft = 1e9; w.spawnT = 1e9;
+  const cx = (c[0] + 0.5) * 40, cy = (c[1] + 0.5) * 40;
+  { const [sx, sy] = toScreen(d.view.cam, cx, cy); zoomAt(d.view.cam, sx, sy, 1.6); d.view.cam.touched = true; const [x, y] = toScreen(d.view.cam, cx, cy + 40); panBy(d.view.cam, innerWidth / 2 - x, innerHeight / 2 - y); }
+  const step = (ms, f) => setTimeout(f, ms), me = w.players[0];
+  const gamble = (id, n) => { me.lastGamble = { id, got: [], paid: 50, n }; w.ev.emit('gamble', { player: 0, result: me.lastGamble }); };
+  step(300, () => { console.log('CHECK prize'); const b = spawnEnemy(w, 'bossThief', 3 * 40); b.speed = 0.01; step(400, () => { w.ev.emit('prize', { enemy: b, gold: 120 }); b.dead = true; w.enemies.length = 0; }); });
+  step(2600, () => { console.log('CHECK jackpot'); gamble('jackpot', 1); });
+  step(4400, () => { console.log('CHECK relic'); gamble('relic', 2); });
+  step(6000, () => { console.log('CHECK nothing'); gamble('nothing', 3); });
+  step(7600, () => { console.log('CHECK win'); juice.onWin(w.heroes); [[0.3, 0.35], [0.7, 0.3], [0.5, 0.2]].forEach(([fx, fy], i) => setTimeout(() => pfx.playMenuAt('victory', fx, fy), i * 350)); });
+})()`, 300);
 /* What many small pixelfx effects cost at once (real clock): the average ms of one tickBoard with 120 hits and 30 spirits. */
 if (scenes.includes('fxperf')) await scene('fxperf', go('play', { stage: 2 }), `(async () => {
   const pfx = await import('./js/game/pixelfx.js');
