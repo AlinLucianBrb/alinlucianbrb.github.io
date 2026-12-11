@@ -337,26 +337,46 @@ const AUDIT = `(async () => {
   const dpr = devicePixelRatio || 1, size = {}, out = [];
   const nat = src => size[src] || (size[src] = new Promise(ok => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.onerror = () => ok(null); i.src = src; }));
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(e).visibility !== 'hidden'; };
-  for (const e of document.querySelectorAll('img')) { if (!vis(e) || !e.naturalWidth) continue; const r = e.getBoundingClientRect(); out.push(['img', e.getAttribute('src'), r.width * dpr / e.naturalWidth, r.height * dpr / e.naturalHeight, e.className + ' ' + e.offsetWidth + 'px set ' + (e.style.width || '-') + ' tf ' + getComputedStyle(e.parentElement).transform]); }
+  for (const e of document.querySelectorAll('img')) { if (!vis(e) || !e.naturalWidth) continue; const r = e.getBoundingClientRect(); out.push(['img', e.getAttribute('src'), r.width * dpr / e.naturalWidth, r.height * dpr / e.naturalHeight, e.className + ' ' + e.offsetWidth + 'px', getComputedStyle(e).imageRendering, e]); }
   for (const e of document.querySelectorAll('body *')) {
     if (!vis(e)) continue; const cs = getComputedStyle(e);
     const bi = cs.backgroundImage.match(/url\\("?([^")]+)"?\\)/);
-    if (bi && /\\.png/.test(bi[1])) { const n = await nat(bi[1]); if (n) { const bs = cs.backgroundSize, r = e.getBoundingClientRect(); let w = null;
+    if (bi && /\\.png/.test(bi[1])) { const n = await nat(bi[1]); if (n) { const bs = cs.backgroundSize, r = e.getBoundingClientRect(), ir = cs.imageRendering; let w = null;
       if (/px/.test(bs)) w = parseFloat(bs); else if (bs === 'auto' || bs === 'auto auto') w = n[0]; else if (bs === 'contain' || bs === 'cover') w = (bs === 'contain' ? Math.min : Math.max)(r.width / n[0], r.height / n[1]) * n[0]; else if (/%/.test(bs)) w = r.width * parseFloat(bs) / 100;
-      if (w && !/repeat/.test(cs.backgroundRepeat) || cs.backgroundRepeat === 'no-repeat') out.push(['bg', bi[1].replace(/.*assets\\//, ''), w * dpr / n[0], 0, e.className || e.id]);
-      else if (w) out.push(['tile', bi[1].replace(/.*assets\\//, ''), w * dpr / n[0], 0, e.className || e.id]); } }
+      if (w && !/repeat/.test(cs.backgroundRepeat) || cs.backgroundRepeat === 'no-repeat') out.push(['bg', bi[1].replace(/.*assets\\//, ''), w * dpr / n[0], 0, e.className || e.id, ir]);
+      else if (w) out.push(['tile', bi[1].replace(/.*assets\\//, ''), w * dpr / n[0], 0, e.className || e.id, ir]); } }
     const bo = cs.borderImageSource.match(/url\\("?([^")]+)"?\\)/);
-    if (bo) { const sl = /%/.test(cs.borderImageSlice) ? 0 : parseFloat(cs.borderImageSlice), iw = cs.borderImageWidth.split(' ')[0], bw = /px/.test(iw) ? parseFloat(iw) : parseFloat(iw) * parseFloat(cs.borderTopWidth); if (sl && bw) out.push(['border', bo[1].replace(/.*assets\\//, ''), bw * dpr / sl, 0, e.className || e.id]); }
+    if (bo) { const sl = /%/.test(cs.borderImageSlice) ? 0 : parseFloat(cs.borderImageSlice), iw = cs.borderImageWidth.split(' ')[0], bw = /px/.test(iw) ? parseFloat(iw) : parseFloat(iw) * parseFloat(cs.borderTopWidth); if (sl && bw) out.push(['border', bo[1].replace(/.*assets\\//, ''), bw * dpr / sl, 0, e.className || e.id, cs.imageRendering]); }
   }
   const whole = k => Math.abs(k - Math.round(k)) < 0.02 && k >= 0.98;
   const bad = out.filter(o => !whole(o[2]) || (o[3] && !whole(o[3])));
+  const blurry = out.filter(o => o[5] && o[5] !== 'pixelated' && o[5] !== 'crisp-edges' && Math.abs(o[2] - 1) > 0.02 || o[1].includes('/small/') && o[2] > 1.5);   /* smooth, or a small copy blown up (blocky) */
+  /* a picture with something laid over it (a cooldown sweep) that is bigger than the picture */
+  const over = out.filter(o => o[6] && [...o[6].parentElement.children].some(c => c !== o[6] && getComputedStyle(c).position === 'absolute' && c.offsetWidth > o[6].offsetWidth + 1 && getComputedStyle(c).inset === '0px'));
   const ks = {}; for (const o of out) { const k = Math.round(o[2] * 100) / 100; ks[k] = (ks[k] || 0) + 1; }
-  console.log('CHECK ' + location.hash + ' pictures ' + out.length + ', not whole ' + bad.length + ', sizes ' + JSON.stringify(ks));
-  if (window.__all) for (const o of bad) console.log('CHECK   ' + o[0] + ' ' + o[1] + ' x' + o[2].toFixed(2) + (o[3] ? '/' + o[3].toFixed(2) : '') + ' .' + o[4]);
+  console.log('CHECK ' + location.hash + ' pictures ' + out.length + ', not whole ' + bad.length + ', blurry ' + blurry.length + ', overlay bigger ' + over.length + ', sizes ' + JSON.stringify(ks));
+  for (const o of [...blurry, ...over]) console.log('CHECK   ' + (blurry.includes(o) ? 'blurry ' : 'overlay ') + o[0] + ' ' + o[1] + ' x' + o[2].toFixed(2) + ' .' + o[4]);
+  if (window.__all) for (const o of window.__all === 'all' ? out : bad) console.log('CHECK   ' + o[0] + ' ' + o[1] + ' x' + o[2].toFixed(2) + (o[3] ? '/' + o[3].toFixed(2) : '') + ' .' + o[4]);
 })()`;
-for (const [name, to, params] of [['uipx-menu', 'menu', {}], ['uipx-levels', 'levels', {}], ['uipx-heroes', 'heroes', { hero: 'warrior' }], ['uipx-items', 'inventory', { tab: 'items' }],
+for (const [name, to, params] of [['uipx-login', 'login', {}], ['uipx-settings', 'settings', {}], ['uipx-board', 'leaderboard', {}], ['uipx-herolist', 'heroes', {}], ['uipx-evo', 'heroes', { hero: 'warrior', tab: 'evo' }], ['uipx-menu', 'menu', {}], ['uipx-levels', 'levels', {}], ['uipx-heroes', 'heroes', { hero: 'warrior' }], ['uipx-items', 'inventory', { tab: 'items' }],
   ['uipx-craft', 'inventory', { tab: 'craft' }], ['uipx-gems', 'inventory', { tab: 'gems' }], ['uipx-talents', 'talents', {}], ['uipx-ach', 'achievements', {}], ['uipx-relics', 'relics', {}], ['uipx-play', 'play', { stage: 2 }]])
-  if (scenes.includes(name) || scenes.includes('uipx')) await scene(name, go(to, params), (process.env.UIPX ? 'window.__all = true;' : '') + AUDIT, 1);
+  if (scenes.includes(name) || scenes.includes('uipx')) await scene(name, go(to, params), (process.env.UIPX ? 'window.__all = ' + JSON.stringify(process.env.UIPX) + ';' : '') + AUDIT, 1);
+/* The match with three heroes fighting (their cards, ability icons and cooldown sweeps), and the result chest. */
+if (scenes.includes('uipx') || scenes.includes('uipx-match')) await scene('uipx-match', go('play', { stage: 7 }).replace("lineup: ['warrior']", "lineup: ['warrior', 'mage', 'ranger']"), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  for (const id of ['warrior', 'mage', 'ranger']) { const c = w.path[5]; let ok = false; for (let r = 1; r <= 3 && !ok; r++) for (let a = -r; a <= r && !ok; a++) for (const b of [-r, r]) if (!ok && apply(w, { type: 'place', hero: id, cx: c[0] + a, cy: c[1] + b }).ok) ok = true; }
+  for (const h of w.heroes) h.cd = 2;
+  apply(w, { type: 'wave' });
+  setTimeout(() => { ${AUDIT} }, 1500);
+})()`, 50, 0, true);
+if (scenes.includes('uipx') || scenes.includes('uipx-chest')) await scene('uipx-chest', go('play', { stage: 1 }), `(async () => {
+  const ui = await import('./js/game/ui.js'), { chestReveal } = await import('./js/game/result-fx.js'), { lootRow } = await import('./js/screens/loadout.js');
+  const drops = [${['helm', 'boots', 'power_charm'].map((t, i) => `(${ITEM.toString()})('d${i}', '${t}', ${i})`).join(',')}];
+  ui.showOver('Level cleared!', '', { text: 'You found 3 items:', node: chestReveal(lootRow(drops, 3), drops), levelUp: 13 }, true);
+  document.getElementById('over').classList.remove('late');
+  setTimeout(() => { ${AUDIT} }, 3500);
+})()`, 90, 0, true);
 /* What many small pixelfx effects cost at once (real clock): the average ms of one tickBoard with 120 hits and 30 spirits. */
 if (scenes.includes('fxperf')) await scene('fxperf', go('play', { stage: 2 }), `(async () => {
   const pfx = await import('./js/game/pixelfx.js');

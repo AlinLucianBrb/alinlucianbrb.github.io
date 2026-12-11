@@ -689,7 +689,7 @@ button.choose{border-image-slice:24;border-image-width:calc(24 * var(--px))}
 .choose:hover:not(:disabled){filter:brightness(1.15)}
 
 /* The menu background (art/pixellab/build_scene.py) is smooth-scaled art, not chunky pixels. */
-.screen.scene,.screen.scene.bright{image-rendering:auto}
+.screen.scene,.screen.scene.bright{image-rendering:pixelated}
 
 /* Buttons v2: 32 px plates, slice 10 (drawn 10 px into an 8 px border, so the corner caps sit on the face). */
 button{border-image-slice:10 fill;border-image-width:calc(10 * var(--px))}
@@ -760,7 +760,7 @@ body[data-zone="4"]{--zc:#e2864a} body[data-zone="5"]{--zc:#ff6a3a}
 /* ===== Page banners (art/pixellab/build_levels.py): the page title sits on a strip of the game's own art. */
 #screen-heroes h1,#screen-inventory h1,#screen-leaderboard h1,#screen-settings h1,#lvChoose h1{
   box-sizing:border-box;width:min(1100px,100%);min-height:118px;margin:0 auto 10px;display:flex;align-items:flex-end;justify-content:center;padding:0 12px 10px;
-  border:calc(6 * var(--px)) solid transparent;border-image:url(assets/ui_frame_card.png) 6 / calc(6 * var(--px)) stretch;image-rendering:auto;
+  border:calc(6 * var(--px)) solid transparent;border-image:url(assets/ui_frame_card.png) 6 / calc(6 * var(--px)) stretch;image-rendering:pixelated;
   background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(8,6,4,.78)),url(assets/banner_camp.png) center 40%/cover}
 #screen-heroes h1{background-image:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(8,6,4,.8)),url(assets/banner_heroes.png);background-position:center 60%}
 #lvChoose h1{background-image:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(8,6,4,.8)),url(assets/level_1.png);background-position:center 55%}

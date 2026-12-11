@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { uiPixel, applyUiPixel, coverStep, pickStep, smallOf, smallSrc, BACKDROPS, COVER_OVER } from '../js/core/pixel-ui.js';
+import { uiPixel, applyUiPixel, coverStep, pickStep, shareSteps, smallOf, smallSrc, BACKDROPS, COVER_OVER } from '../js/core/pixel-ui.js';
 
 test('the frames\' pixel is a whole number of device pixels, from the window size', () => {
   assert.equal(uiPixel(1280, 720, 1), 1);
@@ -21,6 +21,10 @@ test('a picture is drawn at the whole step nearest the size the layout asks for'
   assert.deepEqual([tiny.d, tiny.n, tiny.w], [1, 1, 24]);
   const thumb = pickStep(128, 128, 20, 20, 'width', 1, [2, 4, 8]);   /* a portrait thumbnail: a smaller copy */
   assert.deepEqual([thumb.d, thumb.n, thumb.w], [8, 1, 16]);
+  const big = pickStep(128, 128, 240, 240, 'width', 1, [2, 4, 8]);   /* a big portrait: never a small copy blown up */
+  assert.deepEqual([big.d, big.n], [1, 2]);
+  const item = pickStep(64, 64, 40, 40, 'width', 1, [2, 4]);
+  assert.deepEqual([item.d, item.n, item.w], [2, 1, 32]);
   const sharp = pickStep(24, 24, 30, 30, 'width', 1.25);   /* a 125% screen: whole device pixels, not CSS px */
   assert.equal(sharp.w * 1.25 % 24, 0);
   const cover = pickStep(640, 320, 48, 58, 'cover', 1, [2, 4]);
@@ -46,4 +50,11 @@ test('the small copies are built for the pictures that have them', () => {
     const s = smallOf(src); assert.ok(s, src);
     for (const d of s.ds) assert.ok(existsSync(smallSrc(s.name, d)), smallSrc(s.name, d) + ' (python3 art/pixellab/build_small.py)');
   }
+});
+
+test('a row of pictures shares one step', () => {
+  const row = [24, 22, 26, 25].map(n => ({ key: 'menu', r: 60 / n })), rs = shareSteps(row);
+  const ns = rs.map(r => Math.round(r));
+  assert.ok(ns.every(n => n === ns[0]), 'the same step: ' + ns);
+  assert.equal(shareSteps([{ key: 'a', r: 2.4 }, { key: 'b', r: 1 }])[1], 1, 'other rows keep their own');
 });

@@ -255,6 +255,22 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Whole pixels: fixes (Dec 11, v0.129.1)
+Fixes to v0.129.0, after Alin saw blurry pictures and cooldown fades bigger than their icons:
+- Big pictures (hero portraits in the hero list and the match) were sometimes drawn from a tiny copy blown up 15x
+  (blocky): a small copy is now only used for a picture shown smaller than its art (`pickStep`, SHRINK).
+- Pictures that the screens drew smooth (`image-rendering:auto`, from when they were scaled unevenly) blurred at 2x and
+  3x: every snapped picture, the backdrops and the card frame are drawn pixel-sharp now.
+- An icon that fills its box (the ability icons under their cooldown sweep) now resizes its box too, so the sweep covers
+  exactly the icon.
+- Every picture keeps the space its layout gave it, centred in it, so labels, rows and grids stay where they were (the
+  menu's labels, the achievement cards); pictures of one row share one step (the menu icons, the crafting types); icons
+  in a row can no longer be squeezed narrower than tall.
+- `node tools/menu-fx-check.mjs <out> uipx` now also checks for blurry pictures, small copies blown up and overlays
+  bigger than their picture, on 18 screens (login, settings, leaderboard, the hero list and page, a match with three
+  heroes fighting, the result chest...). All clean at 1280x720 and 1920x1080.
+- No rule change, no SQL change.
+
 ## Whole pixels on the screens outside a match (Dec 11, v0.129.0)
 Outside a match, almost every picture was drawn at an uneven size (about 270 of 280 measured on ten screens, from 0.16x
 to 4x), so their pixels came out different sizes. Now every picture is drawn at a whole number of screen pixels per art
