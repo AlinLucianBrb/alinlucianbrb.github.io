@@ -95,6 +95,6 @@ Each screen's moment gets a move that fits what happens there:
 0. Done (v0.123.0, v0.124.0): the ultimate (wings of light), and the cost (small effects: own pool, 15 pictures a second).
 1. Done (v0.124.0): hits, crits, deaths, coins, the gate.
 2. Done (v0.125.0): boss abilities.
-3. Hero abilities and ailments.
+3. Done (v0.126.0): hero abilities and ailments. (The Pixel Lab slash and impact sprites' timing is still to check.)
 4. Rewards in a match.
 5. The screens outside a match.

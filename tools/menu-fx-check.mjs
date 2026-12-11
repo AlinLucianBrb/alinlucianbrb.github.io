@@ -277,6 +277,30 @@ if (scenes.includes('bossfx')) await scene('bossfx', go('play', { stage: 2 }), `
   step(10000, () => { console.log('CHECK summon'); for (const e of w.enemies) e.dead = true; w.enemies.length = 0; b = spawn('summoner'); b.speed *= 0.2; });
   step(12600, () => { console.log('CHECK shield breaks'); for (const m of (b.brood || [])) { m.hp = 0; m.dead = true; } });
 })()`, 420);
+/* Batch 3 of EFFECTS-SPEC.md (Dec 11): hero abilities (execute, pin, sanctuary, heresy, quake, trap, orb) and ailments. */
+if (scenes.includes('abilityfx')) await scene('abilityfx', go('play', { stage: 2 }), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt, panBy } = await import('./js/game/camera.js');
+  const { spawnEnemy } = await import('./js/engine/enemies.js'), { applyEffect } = await import('./js/engine/effects.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  apply(w, { type: 'wave' }); w.enemies.length = 0; w.spawnLeft = 1e9; w.spawnT = 1e9;
+  const at = 4, first = spawnEnemy(w, 'grunt', at * 40), cx = first.x, cy = first.y; w.enemies.length = 0;
+  { const [sx, sy] = toScreen(d.view.cam, cx, cy); zoomAt(d.view.cam, sx, sy, 2.2); d.view.cam.touched = true; const [x, y] = toScreen(d.view.cam, cx, cy - 20); panBy(d.view.cam, innerWidth / 2 - x, innerHeight / 2 - y); }
+  const E = (n, x) => w.ev.emit(n, x), step = (ms, f) => setTimeout(f, ms);
+  const grunt = (off = 0) => { const e = spawnEnemy(w, 'grunt', (at + off) * 40); e.speed = 0.01; e.hp = e.max = 1e9; return e; };
+  const hero = { x: cx, y: cy + 20, s: { range: 90 }, def: {} };
+  let e;
+  step(300, () => { console.log('CHECK execute'); e = grunt(); });
+  step(800, () => E('execute', { enemy: e }));
+  step(1800, () => { console.log('CHECK pin'); E('slam', { enemy: e }); });
+  step(2800, () => { console.log('CHECK sanctuary'); E('sanctuary', { enemy: e }); });
+  step(4000, async () => { console.log('CHECK heresy'); (await import('./js/game/juice.js')).onHeresy([{ x: cx + 30, y: cy - 12 }], false, 1); });
+  step(5000, () => { console.log('CHECK quake'); E('tectonic', { hero }); });
+  step(6200, () => { console.log('CHECK trap'); E('trap', { zone: { x: cx + 30, y: cy } }); });
+  step(7000, () => { console.log('CHECK orb'); E('orbBurst', { x: cx, y: cy, r: 50 }); });
+  step(8200, () => { console.log('CHECK ailments'); w.enemies.length = 0; const es = [-2, -1, 0, 1, 2].map(grunt);
+    const ids = ['burn', 'shock', 'chill', 'freeze', 'poison']; es.forEach((x, i) => { applyEffect(x, ids[i], ids[i] === 'chill' ? 3 : { t: 3, dps: 0 }); E('ailment', { enemy: x, id: ids[i] }); });
+    step(2500, () => { delete es[3].fx.freeze; console.log('CHECK thaw'); }); });
+})()`, 400);
 /* What many small pixelfx effects cost at once (real clock): the average ms of one tickBoard with 120 hits and 30 spirits. */
 if (scenes.includes('fxperf')) await scene('fxperf', go('play', { stage: 2 }), `(async () => {
   const pfx = await import('./js/game/pixelfx.js');

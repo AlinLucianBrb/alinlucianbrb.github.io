@@ -54,6 +54,8 @@ import * as wardFx from './fx/ward.js';
 import * as shieldBreak from './fx/shield-break.js';
 import * as blinkFx from './fx/blink.js';
 import * as summonFx from './fx/summon.js';
+import { EXECUTE, PIN, SANCTUARY, HERESY, QUAKE, TRAP, ORB } from './fx/abilities.js';
+import { BURN, SHOCK, CHILL, FREEZE, POISON } from './fx/ailments.js';
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
@@ -65,7 +67,9 @@ export const MODS = {
   'game/level-up': levelUpFx, 'game/relic-pop': relicPop, 'game/evolve-burst': evolveBurst, 'game/tile-glow': tileGlow, 'game/ult-wings': ultWings,
   'game/hit': hitFx, 'game/crit': critFx, 'game/spirit': spiritFx, 'game/torch-flare': torchFlare,
   'game/boss-arrive': bossArrive, 'game/split': splitFx, 'game/ward': wardFx, 'game/shield-break': shieldBreak, 'game/blink': blinkFx,
-  'game/summon': summonFx
+  'game/summon': summonFx,
+  'game/execute': EXECUTE, 'game/pin': PIN, 'game/sanctuary': SANCTUARY, 'game/heresy': HERESY, 'game/quake': QUAKE, 'game/trap': TRAP, 'game/orb': ORB,
+  'game/burn': BURN, 'game/shock': SHOCK, 'game/chill': CHILL, 'game/freeze': FREEZE, 'game/poison': POISON
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -73,8 +77,14 @@ export const drawScale = key => snapK(SIZE[(USES[key] || {}).size] || 1);
 const C = { mirror: false, character: false, seed: 1, backdrop: 'none' };   /* the controls every use shares */
 export const USES = {
   /* combat */
-  slam:     { ...C, effect: 'impacts/ground-slam', palette: 'dust', speed: 2.8, size: 'medium', layer: 'under' },   /* Empower: the Warrior's Ground slam */
-  orb:      { ...C, effect: 'explosions/plasma-explosion', palette: 'fire', speed: 1.4, size: 'medium', layer: 'over' },   /* Empower: the Fusion orb bursting */
+  /* hero abilities (js/game/fx/abilities.js; batch 3): light pushed out, no rings on the ground */
+  execute:  { ...C, effect: 'game/execute', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* a finishing blow */
+  pin:      { ...C, effect: 'game/pin', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* the Crusader pins an enemy */
+  sanctuary: { ...C, effect: 'game/sanctuary', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* sent back: up where it was, down where it lands */
+  heresy:   { ...C, effect: 'game/heresy', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* on each hero */
+  quake:    { ...C, effect: 'game/quake', palette: 'own', speed: 1, size: 'small', layer: 'under' },   /* Tectonic, the Warrior's Ground slam */
+  trap:     { ...C, effect: 'game/trap', palette: 'own', speed: 1, size: 'small', layer: 'under' },
+  orb:      { ...C, effect: 'game/orb', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* Empower: the Fusion orb bursting */
   /* hits and kills (Dec 11): the commonest, at the board's own pixel (size 'small'); many: their own larger pool */
   hit:      { ...C, effect: 'game/hit', palette: 'auto', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true },   /* a hit's spray, by damage type */
   crit:     { ...C, effect: 'game/crit', palette: 'auto', speed: 1, size: 'small', layer: 'over', lift: 'body', every: 0.3, many: true },   /* hit-stop, a star cracks open */
@@ -87,11 +97,12 @@ export const USES = {
   blink:    { ...C, effect: 'game/blink', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* crouch, streak, land */
   summon:   { ...C, effect: 'game/summon', palette: 'auto', speed: 1, size: 'small', layer: 'under', many: true },   /* a minion pops up */
   gateFlare: { ...C, effect: 'game/torch-flare', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* an enemy got through */
-  burn:     { ...C, effect: 'status/burning', palette: 'fire', speed: 1, size: 'medium', layer: 'over', life: 1.2, every: 3 },
-  shock:    { ...C, effect: 'lightning/zap-hit', palette: 'electric', speed: 1.2, size: 'small', layer: 'over', lift: 'body', every: 1 },
-  chill:    { ...C, effect: 'ice/snowflake-burst', palette: 'ice', speed: 3, size: 'small', layer: 'over', lift: 'body', every: 3 },
-  freeze:   { ...C, effect: 'ice/freeze', palette: 'ice', speed: 2, size: 'medium', layer: 'over', every: 2 },
-  poison:   { ...C, effect: 'nature/acid-splash', palette: 'poison', speed: 2, size: 'small', layer: 'under', every: 2 },
+  burn:     { ...C, effect: 'game/burn', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, every: 1.2 },   /* ailments: js/game/fx/ailments.js */
+  shock:    { ...C, effect: 'game/shock', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, every: 1 },
+  chill:    { ...C, effect: 'game/chill', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, every: 2 },
+  freeze:   { ...C, effect: 'game/freeze', palette: 'own', speed: 1, size: 'small', layer: 'over', every: 1, once: true },   /* as it freezes (game.js), then the tint (juice-looks.js FROZEN) */
+  thaw:     { ...C, effect: 'game/freeze', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* it falls away (mode 'thaw') */
+  poison:   { ...C, effect: 'game/poison', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, every: 2 },
   /* moments on a hero: each its own shape, so they can be told apart (Dec 9). Wings of light are an ultimate, a
      column a legendary relic (juice.js), words a milestone, an icon a relic. palette 'auto': made from the colour the
      moment gives (the form's, the rarity's, the tile's). */

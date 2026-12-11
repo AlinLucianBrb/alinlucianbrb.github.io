@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JUICE, onKill, onUltimate, onExplode, tick, clear, shakeOffset, _juice, ULT_WIND, squashOf } from '../js/game/juice.js';
-import { board as fxBoard, clearBoard } from '../js/game/pixelfx.js';
+import { board as fxBoard, clearBoard, tickBoard } from '../js/game/pixelfx.js';
 import { STOMP } from '../js/game/fx/boss-arrive.js';
 import { TEAR as SPLIT_TEAR } from '../js/game/fx/split.js';
 
@@ -68,8 +68,10 @@ test('a hit sprays its type once, not again for every arrow of a volley', () => 
 test('burning enemies give off flames, a boss arriving shakes the screen once', () => {
   clear();
   const e = enemy('grunt'); e.fx = { burn: { t: 3 } };
-  for (let i = 0; i < 60; i++) { watch([e], 1 / 60, 1, () => ({ lift: 20, h: 50 })); }
-  assert.ok(_juice().parts.some(p => p.kind === 'flame'));
+  clearBoard(); for (let i = 0; i < 60; i++) { watch([e], 1 / 60, 1, () => ({ lift: 20, h: 50 })); tickBoard(1 / 60); }
+  assert.equal(fxBoard.filter(p => p.use.effect === 'game/burn').length, 1, 'flames lick up it (fx/ailments.js), again every so often');
+  e.fx = { freeze: { t: 1 } }; watch([e], 1 / 60, 1, () => ({ lift: 20, h: 50 })); e.fx = null; watch([e], 1 / 60, 1, () => ({ lift: 20, h: 50 }));
+  assert.equal(fxBoard.filter(p => p.use.effect === 'game/freeze').length, 1, 'thawing: the ice falls away'); clearBoard();
   clear();
   const b = enemy('boss', true), arrivals = () => fxBoard.filter(p => p.use.effect === 'game/boss-arrive').length;
   clearBoard(); watch([b], 1 / 60, 1, () => ({ lift: 30, h: 70 }));
@@ -94,13 +96,15 @@ import { onExecute, onSummon, onSlam, onSanctuary, onHeresy, onTectonic, onTrap,
 
 test('single moments make their pieces: executes, summons, kit moments', () => {
   const kinds = () => new Set(_juice().parts.map(p => p.kind));
-  clear(); onExecute(enemy('grunt'), 20, 50, 1); assert.ok(kinds().has('slash'));
+  const used = fx => fxBoard.filter(p => p.use.effect === fx).length; clearBoard();
+  clear(); onExecute(enemy('grunt'), 20, 50, 1); assert.equal(used('game/execute'), 1);
+  clear(); onSlam(enemy('grunt'), 20, 1); assert.equal(used('game/pin'), 1); tick(0.1, 0.1); assert.ok(_juice().st.shake > 0, 'a jolt as it lands');
+  clear(); onSanctuary(100, 100, 0, 0, 1); assert.equal(used('game/sanctuary'), 2, 'up where it was, down where it lands');
+  clear(); onHeresy([{ x: 0, y: 0 }, { x: 40, y: 0 }], false, 1); assert.equal(used('game/heresy'), 2, 'on each hero');
+  clear(); onTectonic({ x: 0, y: 0 }, 90, 1); assert.equal(used('game/quake'), 1);
+  clear(); onTrap(0, 0, 1); assert.equal(used('game/trap'), 1);
+  assert.ok(!_juice().parts.some(p => p.kind === 'ring'), 'no rings on the ground'); clearBoard();
   clear(); clearBoard(); { const m = [enemy('runner'), enemy('runner')]; onSummon(enemy('boss'), m, 1); assert.equal(fxBoard.filter(p => p.use.effect === 'game/summon').length, 2); assert.equal(squashOf(m[0]), 0, 'unseen until it pops up'); tick(0.6, 0.6); assert.equal(squashOf(m[0]), 1); clearBoard(); }
-  clear(); onSlam(enemy('grunt'), 20, 1); assert.ok(_juice().st.shake > 0);
-  clear(); onSanctuary(100, 100, 0, 0, 1); assert.ok(kinds().has('pillar'));
-  clear(); onHeresy([{ x: 0, y: 0 }, { x: 40, y: 0 }], false, 1); assert.equal(_juice().parts.filter(p => p.kind === 'ring').length, 2);
-  clear(); onTectonic({ x: 0, y: 0 }, 90, 1); assert.ok(kinds().has('chunk'));
-  clear(); onTrap(0, 0, 1); assert.ok(kinds().has('glint'));
   clear();
 });
 

@@ -127,8 +127,8 @@ function newRun(resumeLog = null) {
   w.ev.on('prize', ({ enemy, gold }) => { if (w.fx && !calm() && gold > 0) { pfx.playOn('prize', enemy.x, enemy.y); juice.onPrize(enemy, bodyOf(enemy).lift, v.speed); banner('Boss prize +' + gold + ' gold', 'start'); } });
   w.ev.on('levelUp', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf && !pfx.playOn('levelUp', hero.x, hero.y + HERO_FEET)) juice.onLevelUp(hero, v.speed); });   /* gold arrows and LEVEL UP (pixelfx.js)
   /* Pixel effects (pixelfx.js) on ailments: burning, a zap, ice closing in, an acid splash; and a snowflake burst on cold hits */
-  w.ev.on('ailment', ({ enemy, id }) => { if (w.fx && pfx.USES[id] && !enemy.dead) pfx.playOn(id, enemy.x, enemy.y, bodyOf(enemy).lift, enemy); });
-  w.ev.on('damage', ({ enemy, type, kind }) => { if (w.fx && type === 'cold' && kind !== 'ailment' && !enemy.dead) pfx.playOn('chill', enemy.x, enemy.y, bodyOf(enemy).lift, enemy); });
+  w.ev.on('ailment', ({ enemy, id }) => { if (w.fx && pfx.USES[id] && !enemy.dead) pfx.playOn(id, enemy.x, enemy.y, 0, enemy, { h: Math.round(bodyOf(enemy).h / PX) }); });
+  w.ev.on('damage', ({ enemy, type, kind }) => { if (w.fx && type === 'cold' && kind !== 'ailment' && !enemy.dead) pfx.playOn('chill', enemy.x, enemy.y, 0, enemy, { h: Math.round(bodyOf(enemy).h / PX) }); });
   w.ev.on('evolve', ({ hero }) => {   /* the hero lights up, a burst in the form's colour and its name (pixelfx.js) */
     if (calm() || hero.echoOf) return;
     const color = hero.def.color || '#ffd84a';
@@ -154,8 +154,8 @@ function newRun(resumeLog = null) {
   w.ev.on('sanctuary', ({ enemy }) => { if (fxOn()) { const s = w.path[0]; juice.onSanctuary(enemy.x, enemy.y, (s[0] + 0.5) * T, (s[1] + 0.5) * T, v.speed); } });
   w.ev.on('heresy', ({ paid }) => { if (fxOn()) juice.onHeresy(w.heroes, paid, v.speed); });
   w.ev.on('tectonic', ({ hero }) => { if (fxOn()) juice.onTectonic(hero, hero.s.range || 90, v.speed); });
-  w.ev.on('groundSlam', ({ hero, r }) => { if (fxOn()) setTimeout(() => { juice.onTectonic(hero, r, v.speed); pfx.playOn('slam', hero.x, hero.y); }, SLAM_LANDS * 1000 / (v.speed || 1)); });   /* Empower: the Warrior's slam, when his blade comes down */
-  w.ev.on('orbBurst', ({ x, y, r }) => { if (w.fx && !pfx.playOn('orb', x, y)) { addAnim(v.vfx, 'fx_explosion', x, y, r * 2, 0.45, 5); if (!calm()) juice.onOrb(x, y, r, v.speed); } });   /* Empower: the Mage's orb, a pixel burst (pixelfx.js; rings and an explosion before it) */
+  w.ev.on('groundSlam', ({ hero, r }) => { if (fxOn()) setTimeout(() => { juice.onTectonic(hero, r, v.speed); }, SLAM_LANDS * 1000 / (v.speed || 1)); });   /* Empower: the Warrior's slam, when his blade comes down */
+  w.ev.on('orbBurst', ({ x, y, r }) => { if (w.fx) { if (calm()) addAnim(v.vfx, 'fx_explosion', x, y, r * 2, 0.45, 5); else juice.onOrb(x, y, r, v.speed); } });   /* Empower: the Mage's orb, a pixel burst (pixelfx.js; rings and an explosion before it) */
   w.ev.on('trap', ({ zone }) => { if (fxOn()) juice.onTrap(zone.x, zone.y, v.speed); });
   /* summoned bosses' abilities, relics and the wave's pay */
   const mine = () => (coopInfo ? coopInfo.me : 0);

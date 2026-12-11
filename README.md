@@ -255,6 +255,25 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Hero abilities and ailments, each with its own move (Dec 11, v0.126.0)
+Batch 3 of `EFFECTS-SPEC.md`: pixelfx effects in `js/game/fx/abilities.js` and `js/game/fx/ailments.js`, the hero look
+(light pushed out), and no rings on the ground anywhere now (the hero landing and the tile laid down lost theirs too).
+- Execute: a hair-thin line flicks across, then a curved slash sweeps over the enemy and its edges drift apart; a glint.
+- Pin (the Crusader): the light pulls tight to a point, bursts in a flat star on the enemy, dust rolls out sideways; the
+  enemy squashes a little.
+- Sanctuary: a thin line, then a column of light widens where the enemy was and lifts off with motes spiralling up; a
+  drop of light falls where it lands and splashes flat.
+- Heresy: on each hero a red core swells at the chest, flames lick up both sides and embers arc out.
+- Tectonic and the Warrior's Ground slam: the ground trembles, cracks race out, rocks pop up along them and bounce.
+- Trap: the jaws open wider, snap shut and bounce, steel glints spring out.
+- Fusion orb: it shrinks and brightens, bursts flat then tall, and fire, cold and lightning sparks curl out.
+- Ailments, again every so often while they last: burn (flames on curves from hot spots, embers drop), shock (a spark
+  point, then zigzags jump across the body), chill (frost climbs from the feet in steps, then melts), freeze (ice shards
+  snap up from the ground in three steps; when it ends, cracks run up and the ice falls away), poison (bubbles wobble up
+  and pop, a drip falls).
+- `node tools/menu-fx-check.mjs <out> abilityfx` records them all.
+- No rule change, no SQL change.
+
 ## Boss abilities in the enemy look (Dec 11, v0.125.0)
 Batch 2 of `EFFECTS-SPEC.md`. Enemies pull in first, dark with a bright core (heroes push light out). Pixelfx effects in
 `js/game/fx/`, no rings on the ground:

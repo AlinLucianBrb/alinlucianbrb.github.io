@@ -13,10 +13,11 @@ import { project, scaleAt, TILT } from './camera.js';
 import { WIND } from './fx/ult-wings.js';
 import { get as sprite, ENEMY_ANIM, unsquash } from './sprites.js';
 import { PX, snapK } from './pixels.js';
-import { imageCells, playOn } from './pixelfx.js';
+import { imageCells, playOn, USES as PFX } from './pixelfx.js';
 import { STOMP } from './fx/boss-arrive.js';
 import { TEAR } from './fx/split.js';
 import { POP } from './fx/summon.js';
+const HERO_FEET = 12;   /* a hero's feet below its tile's middle (game.js: T * 0.3) */
 import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT, TRAIL, BLOCKED, REWARD, BOSS_LOOK } from './juice-looks.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 
@@ -336,7 +337,7 @@ export function onUltimate(h, color, speed, drawn = false) {
 }
 /* The Mage's Fusion orb bursting: rings in fire, cold and lightning colours, one after another, and the explosion's chunks. */
 export function onOrb(x, y, r, speed) {
-  ['#ff9a3c', '#a8dcff', '#ffe45c'].forEach((c, i) => add({ kind: 'ring', wx: x, wy: y, ttl: 5 * STEP, t: -i * STEP, r0: 10, r1: r, c }));
+  if (playOn('orb', x, y, 0, null, { r: Math.round(r / ART) })) { shake(0.22, speed, 0.08 / Math.max(1, speed)); return; }   /* fx/abilities.js */
   onExplode(x, y, speed);
 }
 export function onExplode(x, y, speed) {
@@ -398,9 +399,13 @@ export function watch(enemies, dt, speed, body) {
     const ab = e.def && e.def.ability && e.def.ability.id;
     if (room && ab === 'enrage') { const rage = 1 - Math.max(0, e.hp) / e.max; if (rage > 0.15 && Math.random() < 6 * rage * dt * slow) { const b = body(e); add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.25, b.h * 0.25), oz: b.lift + rnd(0, b.h * 0.4), vz: rnd(25, 45), drag: 1, ttl: rnd(4, 6) * STEP, n: 2, c: BOSS_LOOK.enrage , sway: 3, ph: rnd(0, 6) }); } }
     if (room && ab === 'regen' && e.hp < e.max && Math.random() < 2.5 * dt * slow) { const b = body(e); add({ kind: 'glint', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.3, b.h * 0.3), oz: b.lift + rnd(-b.h * 0.2, b.h * 0.3), vz: rnd(20, 35), drag: 1, ttl: rnd(5, 7) * STEP, a: 2, c: BOSS_LOOK.heal, sway: 3, ph: rnd(0, 6) }); }
-    if (!room || !e.fx) continue;
+    if (frozen.has(e) && !(e.fx && e.fx.freeze)) { frozen.delete(e); playOn('thaw', e.x, e.y, 0, e, { mode: 'thaw', h: Math.round(body(e).h / ART) }); }   /* the ice falls away */
+    if (!e.fx) continue;
+    if (e.fx.freeze) frozen.add(e);
     let b = null;
     for (const id in e.fx) {
+      if (PFX[id] && PFX[id].effect.startsWith('game/')) { if (PFX[id].once) continue; b = b || body(e); playOn(id, e.x, e.y, 0, e, { h: Math.round(b.h / ART) }); continue; }   /* fx/ailments.js, again while it lasts (its use's every) */
+      if (!room) continue;
       const look = AIL_LOOK[id];
       if (!look || Math.random() >= look.rate * dt * slow) continue;
       b = b || body(e);
@@ -410,7 +415,7 @@ export function watch(enemies, dt, speed, body) {
 }
 /* ---- A cursed wave (the gamble): its enemies wear a violet glow and give off violet wisps ---- */
 let cursedNow = false;
-const known = new WeakSet(), cursed = new WeakSet();
+const known = new WeakSet(), cursed = new WeakSet(), frozen = new WeakSet();
 /* game.js, every frame: is the wave going on a cursed one? Enemies first seen while it is are its enemies. */
 export function setCursed(on) { cursedNow = !!on; }
 /* ---- Summoned bosses' abilities ---- */
@@ -453,9 +458,7 @@ export function onRelic(heroes, c, speed) {
 }
 /* A finishing blow: a red slash across the body and a glint where it ends. */
 export function onExecute(e, lift, h, speed) {
-  add({ kind: 'slash', wx: e.x, wy: e.y, oz: lift, ttl: 4 * STEP, len: Math.round(h / ART * 0.85), c: MOMENT.execute });
-  add({ kind: 'glint', wx: e.x, wy: e.y, oz: lift - h * 0.25, ox: -h * 0.25, ttl: 3 * STEP, a: 3, shrink: true, c: '#ffd0a0' });
-  shakeBy(0.1, speed);
+  if (playOn('execute', e.x, e.y, 0, null, { h: Math.round(h / ART) })) { hold(e, 0.06); shake(0.1, speed, 0.06); }   /* fx/abilities.js */
 }
 /* An enemy summoner calls its minions: a violet ring at its feet and a puff where each one appears. */
 export function onSummon(e, brood, speed) {   /* js/game/fx/summon.js on each minion: specks pulled in, a dark hole, it pops up */
@@ -468,29 +471,21 @@ function onShieldBreak(e, lift, h, speed) {   /* js/game/fx/shield-break.js: cra
 }
 /* The Crusader pins an enemy against a wall: a heavy glint, dust and a jolt. */
 export function onSlam(e, lift, speed) {
-  add({ kind: 'glint', wx: e.x, wy: e.y, oz: lift, ttl: 3 * STEP, a: 4, shrink: true, c: '#fff0c0' });
-  const n = budget(5, speed);
-  for (let i = 0; i < n; i++) add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-12, 12), oz: rnd(4, lift), vx: rnd(-40, 40), vz: rnd(10, 30), drag: 3, ttl: 5 * STEP, n: 3, c: MOMENT.slam });
-  shakeBy(0.2, speed);
+  if (playOn('pin', e.x, e.y, 0, null, { h: Math.round(lift * 2 / ART) })) { shake(0.2, speed, 0.08); squeeze(e, [[0, 1], [0.08, 1], [0.09, 0.85], [0.2, 1.04], [0.3, 1]]); }
 }
 /* Sanctuary sends an enemy back to the start: a column of holy light where it was, a ring where it lands. */
 export function onSanctuary(x, y, sx, sy, speed) {
-  add({ kind: 'pillar', wx: x, wy: y, ttl: 5 * STEP, w: 7, hgt: 90, c: MOMENT.sanctuary });
-  const n = budget(6, speed);
-  for (let i = 0; i < n; i++) add({ kind: 'glint', wx: x, wy: y, ox: rnd(-12, 12), oz: rnd(0, 40), vz: rnd(50, 90), drag: 1.5, ttl: rnd(5, 8) * STEP, a: 1 + (i % 2), c: MOMENT.sanctuary });
-  add({ kind: 'ring', wx: sx, wy: sy, ttl: 4 * STEP, t: -2 * STEP, r0: 8, r1: 40, c: MOMENT.sanctuary });
+  playOn('sanctuary', x, y, 0, null, { mode: 'up', h: 60 });
+  playOn('sanctuary', sx, sy, 0, null, { mode: 'down', h: 60 });
 }
 /* Heresy: every hero takes the buff, so each one flares red (orange when paid in life). */
 export function onHeresy(heroes, paid, speed) {
   const c = paid ? MOMENT.heresyPaid : MOMENT.heresy;
-  for (const h of heroes) {
-    add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 4 * STEP, r0: 8, r1: 34, c });
-    for (let i = 0; i < budget(3, speed); i++) add({ kind: 'flame', wx: h.x, wy: h.y, ox: rnd(-12, 12), oz: rnd(10, 40), vz: rnd(40, 70), drag: 1, ttl: rnd(4, 6) * STEP, n: 2, c });
-  }
+  for (const h of heroes) playOn('heresy', h.x, h.y + HERO_FEET, 0, null, { color: c, h: 120 });
 }
 /* Tectonic: the ground round the Earthcaller heaves: a brown ring, rocks thrown up, a shake. */
 export function onTectonic(h, range, speed) {
-  add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 5 * STEP, r0: 12, r1: range, c: MOMENT.tectonic });
+  if (playOn('quake', h.x, h.y, 0, null, { r: Math.round(range / ART) })) { shake(0.1, speed, 0); shake(0.3, speed, 0.1 / Math.max(1, speed)); return; }   /* fx/abilities.js */
   const n = budget(10, speed);
   for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), d = rnd(range * 0.3, range * 0.9); add({ kind: 'chunk', wx: h.x + Math.cos(a) * d, wy: h.y + Math.sin(a) * d, oz: 2, vx: rnd(-20, 20), vz: rnd(90, 160), g: 520, bounce: 1, ttl: rnd(0.45, 0.65), n: 2 + (i % 2), c: i % 2 ? '#6a5236' : '#9a8058' }); }
   shakeBy(0.25, speed);
@@ -498,7 +493,6 @@ export function onTectonic(h, range, speed) {
 /* A shop tile laid down (a ring, dust and glints in its colour) or upgraded (a column of light and a ring, bigger at each
    level). x, y: the tile's middle (world px). */
 export function onTile(x, y, c, level, up, speed) {
-  add({ kind: 'ring', wx: x, wy: y, ttl: 4 * STEP, r0: 8, r1: 30 + level * 8, c });
   if (up) add({ kind: 'pillar', wx: x, wy: y, ttl: 5 * STEP, w: 3 + level * 2, hgt: 40 + level * 20, c });
   else { const n = budget(5, speed); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'puff', wx: x, wy: y, ox: Math.cos(a) * 14, od: Math.sin(a) * 9, oz: 2, vx: Math.cos(a) * 30, vd: Math.sin(a) * 20, vz: 8, drag: 3, ttl: 5 * STEP, n: 2, c: MOMENT.land }); } }
   const g = budget(up ? 8 : 5, speed);
@@ -506,12 +500,12 @@ export function onTile(x, y, c, level, up, speed) {
 }
 /* A trap snaps shut: steel glints spring out of it. */
 export function onTrap(x, y, speed) {
+  if (playOn('trap', x, y)) return;   /* fx/abilities.js */
   const n = budget(4, speed);
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + 0.4; add({ kind: 'glint', wx: x, wy: y, oz: 6, vx: Math.cos(a) * 60, vd: Math.sin(a) * 40, vz: rnd(30, 60), drag: 4, ttl: 3 * STEP, a: 2, c: MOMENT.trap }); }
 }
 /* A hero put down on a tile (placed or moved): dust kicked up round its feet and a ring. */
 function onLand(h, speed) {
-  add({ kind: 'ring', wx: h.x, wy: h.y, ttl: 4 * STEP, r0: 10, r1: 30, c: MOMENT.land });
   const n = budget(5, speed);
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'puff', wx: h.x, wy: h.y, ox: Math.cos(a) * 12, od: Math.sin(a) * 8, oz: 2, vx: Math.cos(a) * 30, vd: Math.sin(a) * 20, vz: 8, drag: 3, ttl: 5 * STEP, n: 2, c: MOMENT.land }); }
 }

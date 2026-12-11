@@ -10,7 +10,7 @@ const all = [...Object.values(USES), ...Object.values(WEATHER.zone), ...Object.v
 test('every use sets the block\'s controls: an effect the game copied, a palette, speed, size, no stand-in character', () => {
   for (const u of all) {
     assert.ok(MODS[u.effect], u.effect);
-    assert.ok(existsSync(u.effect.startsWith('game/') ? 'js/game/fx/' + u.effect.slice(5) + '.js' : 'js/vendor/pixelfx/fx/' + u.effect + '.js'), u.effect + ' there');
+    if (!u.effect.startsWith('game/')) assert.ok(existsSync('js/vendor/pixelfx/fx/' + u.effect + '.js'), u.effect + ' there');   /* the game's own: js/game/fx (some files hold a family, abilities.js, ailments.js) */
     assert.ok(u.palette === 'own' || u.palette === 'auto' || PAL[u.palette], u.effect + ' palette ' + u.palette);
     assert.ok(u.speed >= 0.1 && u.speed <= 3, u.effect + ' speed');
     assert.equal(u.character, false); assert.equal(u.mirror, false); assert.ok(u.seed >= 1 && u.seed <= 9999);
@@ -123,5 +123,21 @@ test('boss abilities: a quiet wind-up, then the move; each ends', () => {
     const m = MODS[fx];
     assert.ok(ink(m, o, early).n > 0 && ink(m, o, late).n > 0, fx + ' draws');
     assert.equal(ink(m, o, m.meta.duration + 0.05).n, 0, fx + ' ends');
+  }
+});
+
+/* Batch 3 (Dec 11): hero abilities and ailments, each its own move; a quiet wind-up, then the move; all end. */
+test('hero abilities and ailments: a wind-up, then the move; each ends', () => {
+  const cases = [['game/execute', { h: 100 }], ['game/pin', { h: 100 }], ['game/sanctuary', { mode: 'up', h: 60 }], ['game/sanctuary', { mode: 'down', h: 60 }],
+    ['game/heresy', { h: 120 }], ['game/quake', { r: 180 }], ['game/trap', {}], ['game/orb', { r: 80 }],
+    ['game/burn', { h: 100 }], ['game/shock', { h: 100 }], ['game/chill', { h: 100 }], ['game/freeze', { h: 100 }], ['game/freeze', { h: 100, mode: 'thaw' }], ['game/poison', { h: 100 }]];
+  for (const [fx, o] of cases) {
+    const m = MODS[fx], d = m.meta.duration;
+    assert.ok(ink(m, o, 0.02).n > 0, fx + ' starts at once');
+    assert.ok(ink(m, o, d * 0.4).n > 0, fx + ' draws');
+    assert.equal(ink(m, o, d + 0.05).n, 0, fx + ' ends');
+  }
+  for (const fx of ['game/execute', 'game/pin', 'game/quake', 'game/orb']) {
+    const m = MODS[fx]; assert.ok(ink(m, {}, 0.03).n < ink(m, {}, 0.2).n, fx + ': the wind-up is quieter than the move');
   }
 });
