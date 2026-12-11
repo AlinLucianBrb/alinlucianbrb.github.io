@@ -6,7 +6,7 @@ import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
-import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash } from './juice.js';
+import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf } from './juice.js';
 import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather } from './pixelfx.js';
 import { calm } from '../core/prefs.js';
@@ -836,7 +836,10 @@ function drawScene(ctx, g, v) {
   }
   for (const u of units) {
     if (u.hero) drawHero(ctx, g, v, u.hero);
-    else { const e = u.enemy, n = pushOf(e); at(ctx, e.x, e.y, () => { if (n) ctx.translate(n[0], n[1]); upright(ctx, e.x, e.y, () => drawEnemy(ctx, e)); }); }   /* n: a hit's push (drawn only) */
+    else {   /* n: a hit's push, sq: its squash, held: a critical hit's hit-stop (all drawn only) */
+      const h0 = holdOf(u.enemy), e = h0 ? { ...u.enemy, x: h0.x, y: h0.y, d: h0.d } : u.enemy, n = pushOf(u.enemy), sq = squashOf(u.enemy);
+      at(ctx, e.x, e.y, () => { if (n) ctx.translate(n[0], n[1]); if (sq !== 1) { ctx.translate(e.x, e.y); ctx.scale(1, sq); ctx.translate(-e.x, -e.y); } upright(ctx, e.x, e.y, () => drawEnemy(ctx, e)); });
+    }
   }
   drawScenery(ctx, v, board && board.g === g ? board : null, false);
   blowWind(ctx, v);

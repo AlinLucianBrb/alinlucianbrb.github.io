@@ -92,8 +92,8 @@ Each screen's moment gets a move that fits what happens there:
 | Choosing a path, boon, relic chest, equipping, reroll, respec, a new level, a new act | Each keeps its own idea; check each against the rules and fix what pops in on frame 1. | All five |
 
 ## Order (one batch at a time, GIFs after each)
-0. The ultimate (his pick), and measuring what pixelfx costs for many small effects at once.
-1. Hits, crits, deaths, coins: the effects you see the most.
+0. Done (v0.123.0, v0.124.0): the ultimate (wings of light), and the cost (small effects: own pool, 15 pictures a second).
+1. Done (v0.124.0): hits, crits, deaths, coins, the gate.
 2. Boss abilities.
 3. Hero abilities and ailments.
 4. Rewards in a match.

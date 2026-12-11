@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { PAL } from '../js/vendor/pixelfx/core/index.js';
-import { MODS, USES, WEATHER, SIZE, MAX, board, playOn, keepOn, clearBoard, tickBoard } from '../js/game/pixelfx.js';
+import { MODS, USES, WEATHER, SIZE, MAX, MAX_MANY, board, playOn, keepOn, clearBoard, tickBoard } from '../js/game/pixelfx.js';
 
 const all = [...Object.values(USES), ...Object.values(WEATHER.zone), ...Object.values(WEATHER.map)];
 
@@ -31,7 +31,9 @@ test('on the board: one-shots end, a use with "every" plays on the same enemy at
   assert.ok(playOn('crit', 0, 0, 20, e)); assert.equal(playOn('crit', 0, 0, 20, e), null, 'too soon on the same enemy'); assert.ok(playOn('crit', 0, 0, 20, f));
   keepOn('portal', 0, 0);
   for (let i = 0; i < MAX + 5; i++) playOn('orb', i, 0);
-  assert.equal(board.length, MAX); assert.ok(board.some(p => p.kept), 'the portal stays when the list is full');
+  assert.equal(board.filter(p => !p.use.many).length, MAX); assert.ok(board.some(p => p.kept), 'the portal stays when the list is full');
+  for (let i = 0; i < MAX_MANY + 10; i++) playOn('hit', i, 0, 10, null, { kind: 'flame' });
+  assert.equal(board.filter(p => p.use.many).length, MAX_MANY, 'hits have their own pool'); assert.equal(board.filter(p => !p.use.many).length, MAX, 'and do not push the big ones out');
   for (let i = 0; i < 40; i++) tickBoard(0.25);
   assert.deepEqual(board.map(p => p.use.effect), ['arcane/portal'], 'the bursts ended, the portal loops on');
   clearBoard(); assert.equal(board.length, 0);
@@ -88,4 +90,27 @@ test('an ultimate spreads wings of light (Dec 11): folded tight in the wind-up, 
   assert.ok(span(0.15).wide < 30, 'folded during the wind-up');
   assert.ok(span(0.45).wide > 60, 'spread wide');
   assert.equal(span(m.meta.duration + 0.05).n, 0);
+});
+
+/* Batch 1 of the effects spec (Dec 11): hits, crits, deaths, the gate's torches. */
+const ink = (mod, o, t) => { const [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin, f = createFrame(w, h), fx = createFx(mod, { x: ox, y: oy, ...o });
+  fx.update(t); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); let n = 0, sx = 0; for (let i = 0; i < f.color.length; i++) if (f.color[i]) { n++; sx += i % w - ox; } return { n, mx: n ? sx / n : 0 }; };
+test('a hit sprays every damage type, with the blow; the crit holds still first, then cracks open; all end', () => {
+  for (const kind of ['glint', 'clink', 'flame', 'shard', 'bubble', 'spark', 'puff']) {
+    const m = MODS['game/hit'];
+    assert.ok(ink(m, { kind, n: 3, dir: [1, 0] }, 0.02).n > 0, kind + ': the contact shows');
+    assert.equal(ink(m, { kind, n: 3, dir: [1, 0] }, m.meta.duration + 0.05).n, 0, kind + ' ends');
+  }
+  assert.ok(ink(MODS['game/hit'], { kind: 'shard', n: 4, dir: [1, 0] }, 0.15).mx > 3, 'the pieces fly with the blow');
+  const c = MODS['game/crit'];
+  assert.ok(ink(c, { dir: [1, 0] }, 0.03).n < 8, 'during the hit-stop only a point of light');
+  assert.ok(ink(c, { dir: [1, 0] }, 0.12).n > 30, 'then the star');
+});
+test('a death: the body sinks in its own colours, then rises as light and breaks up; a boss kicks dust', () => {
+  const body = { w: 4, h: 6, c: new Uint32Array(24).fill(0xff2a8a3a) }, m = MODS['game/spirit'];
+  const o = { body, foot: [2, 6], K: 2, palette: rampOf('#ffc94a') };
+  assert.ok(ink(m, o, 0.02).n > 0 && ink(m, o, 0.3).n > 0);
+  assert.ok(ink(m, { ...o, big: true }, 0.25).n > ink(m, o, 0.25).n, 'the dust');
+  assert.equal(ink(m, o, m.meta.duration + 0.05).n, 0);
+  assert.ok(ink(MODS['game/torch-flare'], {}, 0.15).n > ink(MODS['game/torch-flare'], {}, 0.02).n, 'the torch ducks, then flares up');
 });

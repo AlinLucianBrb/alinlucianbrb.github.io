@@ -242,6 +242,28 @@ if (scenes.includes('herofx')) await scene('herofx', go('play', { stage: 2 }), `
     ['shop tile upgrade', () => E('tile', { tile: { cx: h.cx, cy: h.cy, effect: Object.keys(TILE_EFFECTS)[0], level: 2 }, up: true })]];
   steps.forEach(([n, f], i) => setTimeout(() => { console.log('CHECK fx ' + n); f(); }, 600 + i * 1500));
 })()`, 300);
+/* Batch 1 of EFFECTS-SPEC.md (Dec 11): hits by damage type, crits (hit-stop, star), deaths (the spirit), kill coins, then
+   the gate: an enemy gets through, the torches flare and the edge pulses red twice. */
+if (scenes.includes('hits')) await scene('hits', go('play', { stage: 7 }).replace("lineup: ['warrior']", "lineup: ['warrior', 'mage', 'ranger']"), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt, panBy } = await import('./js/game/camera.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  for (const id of ['warrior', 'mage', 'ranger']) { const c = w.path[5]; let ok = false; for (let r = 1; r <= 3 && !ok; r++) for (let a = -r; a <= r && !ok; a++) for (const b of [-r, r]) if (!ok && apply(w, { type: 'place', hero: id, cx: c[0] + a, cy: c[1] + b }).ok) ok = true; }
+  for (const h of w.heroes) h.s.critChance = 0.5;
+  const c = w.path[5], [sx, sy] = toScreen(d.view.cam, (c[0] + 0.5) * 40, (c[1] + 0.5) * 40); zoomAt(d.view.cam, sx, sy, 2.2); d.view.cam.touched = true;
+  { const [hx, hy] = toScreen(d.view.cam, (c[0] + 0.5) * 40, (c[1] + 0.5) * 40); panBy(d.view.cam, innerWidth / 2 - hx, innerHeight / 2 - hy); }
+  apply(w, { type: 'wave' });
+  setTimeout(() => { const g = w.path[w.path.length - 1], [gx, gy] = toScreen(d.view.cam, (g[0] + 0.5) * 40, (g[1] + 0.5) * 40 - 20); panBy(d.view.cam, innerWidth / 2 - gx, innerHeight / 2 - gy); setTimeout(() => { console.log('CHECK escape'); w.ev.emit('escape', { enemy: w.enemies[0] || { def: {}, x: 0, y: 0 } }); }, 300); }, 7000);
+})()`, 280);
+/* What many small pixelfx effects cost at once (real clock): the average ms of one tickBoard with 120 hits and 30 spirits. */
+if (scenes.includes('fxperf')) await scene('fxperf', go('play', { stage: 2 }), `(async () => {
+  const pfx = await import('./js/game/pixelfx.js');
+  const body = { w: 48, h: 48, c: new Uint32Array(48 * 48).map((_, i) => ((i % 48) > 12 && (i % 48) < 36 && i > 48 * 6 ? 0xff3a8a2a : 0)) };
+  const kinds = ['glint', 'flame', 'shard', 'bubble', 'spark', 'puff'], time = n => { const t0 = performance.now(); for (let i = 0; i < n; i++) pfx.tickBoard(1 / 60); return (performance.now() - t0) / n; };
+  time(30); const base = time(60);
+  for (let r = 0; r < 4; r++) { for (let i = 0; i < 30; i++) pfx.playOn('hit', 100 + i * 9, 200, 20, null, { kind: kinds[i % 6], n: 3, dir: [1, 0], color: '#ff9a3c' }); for (let i = 0; i < 8; i++) pfx.playOn('spirit', 100 + i * 30, 300, 0, null, { body, foot: [24, 47], K: 2, color: '#ffc94a', box: [112, 160, 56, 152] }); pfx.tickBoard(0.08); }
+  time(10); const live = pfx.board.length, busy = time(60);
+  console.log('CHECK perf live ' + live + ' effects, ' + busy.toFixed(2) + ' ms a frame (' + base.toFixed(2) + ' ms with none)');
+})()`, 2, 0, true);
 /* One pixel size (Dec 9, js/game/pixels.js): a match zoomed in one step (the board's picture x2), heroes and enemies
    walking; with PNG=1 the shots can be checked by tools/pixel_audit.py --shot. */
 if (scenes.includes('pixels')) await scene('pixels', go('play', { stage: 7 }).replace("lineup: ['warrior']", "lineup: ['warrior', 'mage']"), `(async () => {

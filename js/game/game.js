@@ -21,6 +21,8 @@ import { renderKeys } from './keys.js';
 import { preload as preloadArt, get as sprite, heroAnim, strikeDelay, attackPeriod, relicIcon, ultRelicIcon } from './sprites.js';
 import { LEGENDARIES } from '../content/legendaries.js';
 import { BURST as EVOLVE_BURST } from './fx/evolve-burst.js';
+import { HOLD as CRIT_HOLD } from './fx/crit.js';
+import { PX } from './pixels.js';
 import { createCamera, fitCamera, clampCamera, zoomAt, panBy, toWorld, toScreen, scaleAt } from './camera.js';
 import * as ui from './ui.js';
 import { createHost, createGuest } from '../net/lockstep.js';
@@ -87,12 +89,19 @@ function newRun(resumeLog = null) {
     }
     finish(current, won);
   });
-  w.ev.on('crit', ({ enemy }) => { if (w.fx && !calm() && !pfx.playOn('crit', enemy.x, enemy.y, bodyOf(enemy).lift, enemy)) addImpact(v.vfx, 'fx_crit', enemy, 0.75, 0.45); });   /* a burst of hot streaks on critical hits */
-  w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) { addImpact(v.vfx, 'fx_impact_physical', enemy, 0.9, 0.35); const b = bodyOf(enemy); juice.onKill(enemy, b.lift, b.h, b.face, v.speed); if (!enemy.def.minion && !enemy.def.summoned) juice.onCoin(enemy, b.lift); }   /* minions pay nothing; a summoned boss has its prize */ });
+  w.ev.on('crit', ({ hero, enemy }) => {   /* a hit-stop, then a star cracks open along the blow (js/game/fx/crit.js) */
+    if (!w.fx || calm()) return;
+    const l = hero ? Math.hypot(enemy.x - hero.x, enemy.y - hero.y) : 0, dir = l > 1 ? [(enemy.x - hero.x) / l, (enemy.y - hero.y) / l] : null;
+    if (pfx.playOn('crit', enemy.x, enemy.y, bodyOf(enemy).lift, enemy, { color: '#ffc94a', dir })) juice.hold(enemy, CRIT_HOLD / Math.max(1, Math.sqrt(v.speed)));   /* at most every 0.3 s on one enemy */
+  });   /* a burst of hot streaks on critical hits */
+  w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) { const b = bodyOf(enemy), sp = juice.spiritOf(enemy, b.face), drawn = !!(sp && pfx.playOn('spirit', enemy.x, enemy.y, 0, null, sp));
+    if (!drawn) addImpact(v.vfx, 'fx_impact_physical', enemy, 0.9, 0.35);
+    juice.onKill(enemy, b.lift, b.h, b.face, v.speed, drawn); if (!enemy.def.minion && !enemy.def.summoned) juice.onCoin(enemy, b.lift); }   /* minions pay nothing; a summoned boss has its prize */ });
   w.ev.on('explode', ({ zone }) => { if (w.fx) { addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates spread wings of light and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
-  w.ev.on('damage', ({ hero, enemy, kind, type }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share, hero ? [hero.x, hero.y] : null); });
+  w.ev.on('damage', ({ hero, enemy, kind, type }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share, hero ? [hero.x, hero.y] : null,
+    (kind, color, n, dir) => { const lift = bodyOf(enemy).lift; return pfx.playOn('hit', enemy.x, enemy.y, lift, null, { kind, color, n, dir, floor: Math.round(lift / PX) }); }); });   /* the spray: js/game/fx/hit.js */
   w.ev.on('legendary', ({ player, id }) => {   /* its icon, twice as big, on a column of light (only a legendary has one) over each hero */
     if (!w.fx || calm() || player !== (coopInfo ? coopInfo.me : 0)) return;
     const hs = w.heroes.filter(h => (h.owner || 0) === player && !h.echoOf), l = LEGENDARIES[id], icon = l ? pfx.imageCells(sprite(ultRelicIcon(l))) : null;
@@ -127,7 +136,7 @@ function newRun(resumeLog = null) {
     if (pfx.playOn('evolve', hero.x, hero.y + HERO_FEET, 0, null, { color, name: hero.def.name })) { juice.flashHero(hero, 0.45, wait); juice.shake(0.35, v.speed, wait); }
     else juice.onEvolve(hero, color, v.speed);
   });
-  w.ev.on('escape', () => { if (w.fx && !calm()) { juice.onEscape(); bump('lives', 'hurt'); } });
+  w.ev.on('escape', () => { if (w.fx && !calm()) { juice.onEscape(); bump('lives', 'hurt'); for (const [x, y] of gateTorches) pfx.playOn('gateFlare', x, y); } });   /* the gate's torches flare */
   w.ev.on('waveClear', ({ wave }) => { if (w.fx) banner('Wave ' + wave + ' cleared'); });
   w.ev.on('waveStart', ({ wave }) => {
     v.killGold = 0;   /* the HUD's "Kills +N": this wave's */
@@ -168,7 +177,8 @@ function newRun(resumeLog = null) {
   if (w.path && w.path.length) {
     const a = w.path[0], b = w.path[w.path.length - 1];
     pfx.keepOn('portal', (a[0] + 0.5) * T, (a[1] + 0.5) * T);
-    for (const s of [-0.42, 0.42]) pfx.keepOn('torch', (b[0] + 0.5 + s) * T, (b[1] + 0.5) * T);
+    gateTorches.length = 0;
+    for (const s of [-0.42, 0.42]) { pfx.keepOn('torch', (b[0] + 0.5 + s) * T, (b[1] + 0.5) * T); gateTorches.push([(b[0] + 0.5 + s) * T, (b[1] + 0.5) * T]); }
   }
   pfx.setWeather(stageDef(stageN).zone, w.mapEffect);
   w.ev.on('effect', () => pfx.setWeather(stageDef(stageN).zone, w.mapEffect));
@@ -321,6 +331,7 @@ const closeMenu = () => { if (hooks.coop) { $('menuConfirm').hidden = true; $('m
    never holds (everyone shares one clock). */
 /* The hero's feet above its tile's middle (render.js HERO_FOOT): where the moments on a hero play from. */
 const HERO_FEET = T * 0.3;
+const gateTorches = [];   /* where the gate's torches burn (they flare when an enemy gets through) */
 /* Empower's Ground slam: its ring and dust wait this long (s at x1) for the Warrior's blade to come down (his attack's
    wind-up, art/pixellab/attacks). */
 const SLAM_LANDS = 0.35;

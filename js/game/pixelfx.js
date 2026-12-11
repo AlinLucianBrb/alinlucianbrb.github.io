@@ -44,6 +44,10 @@ import * as relicPop from './fx/relic-pop.js';
 import * as evolveBurst from './fx/evolve-burst.js';
 import * as tileGlow from './fx/tile-glow.js';
 import * as ultWings from './fx/ult-wings.js';
+import * as hitFx from './fx/hit.js';
+import * as critFx from './fx/crit.js';
+import * as spiritFx from './fx/spirit.js';
+import * as torchFlare from './fx/torch-flare.js';
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
@@ -52,7 +56,8 @@ export const MODS = {
   'spawn/coin-drop': coinDrop, 'arcane/portal': portal, 'fire/torch': torch, 'weather/fireflies': fireflies,
   'weather/fog': fog, 'weather/god-rays': godRays, 'weather/snow': snow, 'weather/rain': rain, 'ui/confetti': confetti,
   'explosions/firework-burst': fireworkBurst,
-  'game/level-up': levelUpFx, 'game/relic-pop': relicPop, 'game/evolve-burst': evolveBurst, 'game/tile-glow': tileGlow, 'game/ult-wings': ultWings
+  'game/level-up': levelUpFx, 'game/relic-pop': relicPop, 'game/evolve-burst': evolveBurst, 'game/tile-glow': tileGlow, 'game/ult-wings': ultWings,
+  'game/hit': hitFx, 'game/crit': critFx, 'game/spirit': spiritFx, 'game/torch-flare': torchFlare
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -62,7 +67,11 @@ export const USES = {
   /* combat */
   slam:     { ...C, effect: 'impacts/ground-slam', palette: 'dust', speed: 2.8, size: 'medium', layer: 'under' },   /* Empower: the Warrior's Ground slam */
   orb:      { ...C, effect: 'explosions/plasma-explosion', palette: 'fire', speed: 1.4, size: 'medium', layer: 'over' },   /* Empower: the Fusion orb bursting */
-  crit:     { ...C, effect: 'impacts/crit-hit', palette: 'gold', speed: 1.5, size: 'small', layer: 'over', lift: 'body', every: 0.5 },
+  /* hits and kills (Dec 11): the commonest, at the board's own pixel (size 'small'); many: their own larger pool */
+  hit:      { ...C, effect: 'game/hit', palette: 'auto', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true },   /* a hit's spray, by damage type */
+  crit:     { ...C, effect: 'game/crit', palette: 'auto', speed: 1, size: 'small', layer: 'over', lift: 'body', every: 0.3, many: true },   /* hit-stop, a star cracks open */
+  spirit:   { ...C, effect: 'game/spirit', palette: 'auto', speed: 1, size: 'small', layer: 'over', many: true },   /* a death: sinks, its spirit rises */
+  gateFlare: { ...C, effect: 'game/torch-flare', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* an enemy got through */
   burn:     { ...C, effect: 'status/burning', palette: 'fire', speed: 1, size: 'medium', layer: 'over', life: 1.2, every: 3 },
   shock:    { ...C, effect: 'lightning/zap-hit', palette: 'electric', speed: 1.2, size: 'small', layer: 'over', lift: 'body', every: 1 },
   chill:    { ...C, effect: 'ice/snowflake-burst', palette: 'ice', speed: 3, size: 'small', layer: 'over', lift: 'body', every: 3 },
@@ -97,7 +106,7 @@ export const WEATHER = {
   },
   map: { storm: { ...C, effect: 'weather/rain', palette: 'water', speed: 1, alpha: 0.5 } }
 };
-export const MAX = 24;
+export const MAX = 24, MAX_MANY = 120, PICS = 15;   /* at once: the bigger effects; the small common ones (use.many) */
 
 /* A dark-to-light ramp of 8 made from one colour (#rrggbb): black into it, then it into white. */
 export function rampOf(color) {
@@ -124,8 +133,8 @@ export function imageCells(img) {
 function make(use, x, y, extra = {}, opts = {}) {
   const mod = MODS[use.effect];
   if (!mod) return null;
-  const [w, h] = mod.meta.size || [320, 180], [ox, oy] = mod.meta.origin || [w / 2, h / 2];
-  const { color, ...own } = opts;
+  const { color, box, ...own } = opts;   /* box: [w, h, ox, oy] for this time (a frame that fits a big enemy) */
+  const [w, h] = box ? box : mod.meta.size || [320, 180], [ox, oy] = box ? [box[2], box[3]] : mod.meta.origin || [w / 2, h / 2];
   const pal = use.palette === 'auto' ? (color ? rampOf(color) : null) : use.palette !== 'own' && PAL[use.palette] ? PAL[use.palette] : null;
   const fx = createFx(mod, { x: ox, y: oy, flip: !!use.mirror, seed: use.seed || 1, ...(pal ? { palette: pal } : {}), ...own });
   const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : null;
@@ -140,6 +149,13 @@ function step(p, dt) {
   p.fx.update(dt * (p.use.speed || 1));
   if (p.fx.done()) return false;
   if (!p.c2) return true;
+  const fps = p.use.many ? PICS : p.fx.meta && p.fx.meta.fps || 0;   /* the small common ones change picture PICS times a
+     second (stepped, like the old pieces), a looping one (torch, portal) at the rate it was made for: far cheaper */
+  if (fps) {
+    const pic = Math.floor(p.t * fps);
+    if (pic === p.pic) return true;
+    p.pic = pic;
+  }
   clearFrame(p.frame); p.fx.draw(p.frame, 'back'); p.fx.draw(p.frame, 'front');
   composite(p.frame, p.img.data, null); p.c2.putImageData(p.img, 0, 0);
   return true;
@@ -147,7 +163,8 @@ function step(p, dt) {
 /* Adds p; when MAX play already, the oldest that does not stay (not the portal or the torches) goes. */
 function add(list, p) {
   if (!p) return null;
-  if (list.length >= MAX) { const i = list.findIndex(q => !q.kept); if (i < 0) return null; list.splice(i, 1); }
+  const many = !!p.use.many, cap = many ? MAX_MANY : MAX;
+  if (list.reduce((n, q) => n + (!!q.use.many === many), 0) >= cap) { const i = list.findIndex(q => !q.kept && !!q.use.many === many); if (i < 0) return null; list.splice(i, 1); }
   list.push(p); return p;
 }
 

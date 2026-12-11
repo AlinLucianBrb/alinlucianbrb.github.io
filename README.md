@@ -255,6 +255,26 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Hits, crits, deaths, coins and the gate, each with its own move (Dec 11, v0.124.0)
+Batch 1 of `EFFECTS-SPEC.md`, now pixelfx effects (`js/game/fx/`) at the board's own pixel:
+- Hit (`hit.js`): a white contact star, long along the blow for one picture, then the damage type's pieces fly on with
+  the blow: glints, flames licking up swaying, shards that fall and bounce, wobbling bubbles that pop, zigzag sparks,
+  puffs; a grey clink when armour stopped it. The enemy is also drawn squashed (rows dropped) while it flashes white.
+- Critical hit (`crit.js`): a hit-stop (the enemy is held still for two pictures while a point of light pinches in),
+  then a star cracks open, long along the blow, springs back and snaps shut; hot streaks fly on and bend down. The old
+  crit sprite is gone.
+- Death (`spirit.js`): the enemy sinks squashed in its own colours, flashes white, rises as a lit copy of itself (its
+  shading kept, a bright edge) in the colour of the blow, stretched, on an S-curve, and breaks into motes from the top
+  down. A boss also kicks dust out sideways. No ring, no impact sprite.
+- Kill coin: pops out squashed, stretches as it rises, spins, crouches for a picture, flies to the counter on a curve and
+  lands with a glint.
+- An enemy gets through: the gate's torches duck, then flare up tall (`torch-flare.js`), and the screen's edge pulses red
+  twice, the second weaker.
+- Cost: the small common effects have their own pool (120) and change picture 15 times a second; the torches and portal
+  at the 30 they were made for. 123 small effects at once add about 1.4 ms a frame in a headless browser.
+  `node tools/menu-fx-check.mjs <out> fxperf` measures it, `hits` records the batch.
+- No rule change, no SQL change.
+
 ## The ultimate spreads wings of light (Dec 11, v0.123.0)
 - An ultimate no longer draws rings on the ground. Wings of light in the hero's colour sit folded tight up his back while
   they gather light (anticipation), sweep open upward on curves, overshoot and settle, beat once, and shed feathers that

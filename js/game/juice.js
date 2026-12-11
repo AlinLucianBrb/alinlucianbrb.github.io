@@ -13,6 +13,7 @@ import { project, scaleAt, TILT } from './camera.js';
 import { WIND } from './fx/ult-wings.js';
 import { get as sprite, ENEMY_ANIM, unsquash } from './sprites.js';
 import { PX, snapK } from './pixels.js';
+import { imageCells } from './pixelfx.js';
 import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT, TRAIL, BLOCKED, REWARD, BOSS_LOOK } from './juice-looks.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 
@@ -115,6 +116,11 @@ const drop = c => shape('drop', ['#', '#'], c, (x, y) => y ? 'base' : 'hi');
 /* A coin seen turning (frame 0 face on, 1 half, 2 edge). */
 const COINS = [['.###.', '#####', '#####', '#####', '.###.'], ['.#.', '###', '###', '###', '.#.'], ['#', '#', '#', '#', '#']];
 const coin = f => shape('coin' + f, COINS[f], '#ffc94a', (x, y, w) => w === 1 ? 'hi' : x + y <= 1 ? 'hi' : x + y >= w + 2 ? 'lo' : 'base');
+/* the coin squashed (popping out, and crouching before it flies) and stretched (shooting up) */
+const COIN_POP = {
+  get 0() { return shape('coinsq', ['.#####.', '#######', '.#####.'], '#ffc94a', (x, y) => (y === 0 ? 'hi' : y === 2 ? 'lo' : 'base')); },
+  get 1() { return shape('coinst', ['.#.', '###', '###', '###', '###', '###', '.#.'], '#ffc94a', (x, y) => (x === 0 ? 'hi' : x === 2 ? 'lo' : 'base')); }
+};
 /* A column of light w art px wide and h tall, brightest in the middle, fading into dashes at the top. */
 function pillar(c, w, h) {
   return bake('pillar' + c + w + 'x' + h, w + 2, h, put => {
@@ -207,13 +213,16 @@ const GOLD = '#ffc94a', DUST = '#bfae8c';
    most every AGAIN seconds an enemy, so a volley does not strobe. body() gives { lift, h } only when it is needed. */
 /* from: where the blow came from (the hero's x, y), or none: the spray flies away from it and the enemy is pushed back a
    few px for a moment (drawn only: the enemy does not really move). */
-export function onHit(e, type, body, speed = 1, blocked = false, from = null) {
+/* spray(kind, colour, n, dir): plays the spray as a pixelfx effect (game.js, js/game/fx/hit.js); without it, or when it
+   could not play, the old pieces. */
+export function onHit(e, type, body, speed = 1, blocked = false, from = null, spray = null) {
   if (type) lastType.set(e, type);
   const left = flashes.get(e);
   if (left !== undefined && left >= FLASH - AGAIN) return;
   flashes.set(e, FLASH);
   let dir = null;
   if (from) { const dx = e.x - from[0], dy = e.y - from[1], l = Math.hypot(dx, dy); if (l > 1) { dir = [dx / l, dy / l]; pushes.set(e, { ux: dir[0], uy: dir[1], t: PUSH, big: !!(e.def && e.def.boss) }); } }
+  if (blocked && spray && spray('clink', BLOCKED.c, 2, dir)) return;
   if (blocked && body && parts.length < MAX * 0.6) {   /* armour or a resistance stopped most of it: a dull grey clink, no spray */
     const b = body();
     add({ kind: 'glint', wx: e.x, wy: e.y, oz: b.lift + b.h * 0.15, ox: rnd(-6, 6), ttl: 2 * STEP, a: 2, shrink: true, c: BLOCKED.c });
@@ -221,11 +230,39 @@ export function onHit(e, type, body, speed = 1, blocked = false, from = null) {
     return;
   }
   const look = TYPE_HIT[type];
+  if (look && spray && spray(look.kind, look.c, budget(look.count, speed), dir)) return;
   if (look && body && parts.length < MAX * 0.6) { const b = body(); burst(look, e.x, e.y, b.lift, b.h, budget(look.count, speed), dir); }
 }
 /* The push of a hit (onHit): how far the enemy is drawn from its place now, [x, depth] in world px; null if not pushed. Out
    fast, back slower, over PUSH game seconds; a boss half as far. */
 const PUSH = 0.14, pushes = new Map();
+/* The squash of a hit (Disney's rules): while the enemy flashes white it is drawn a little shorter (render.js scales it
+   down from its feet, so whole rows drop out and its pixels stay one size). 1: not squashed. */
+export const squashOf = e => (flashes.get(e) > 0 ? 0.88 : 1);
+/* A hit-stop (a critical hit's anticipation): the enemy drawn still where it was for s real seconds. holdOf: { x, y, d }
+   to draw it at, or null. */
+const holds = new Map();
+export function hold(e, s) { if (!holds.has(e)) holds.set(e, { x: e.x, y: e.y, d: e.d, t: s }); }
+export const holdOf = e => holds.get(e) || null;
+/* Where the last blow on an enemy came from: its direction [x, depth] (unit), or null. */
+export const blowOf = e => { const p = pushes.get(e); return p ? [p.ux, p.uy] : null; };
+/* An enemy's picture this moment, for its spirit (js/game/fx/spirit.js): its frame's pixels, where its feet are, how many
+   board px a pixel of it is, which way it faces, the blow's colour and a frame that fits it. null without its art. */
+const frames = new Map();
+export function spiritOf(e, face) {
+  const A = ENEMY_ANIM[e.type], img = A && sprite(A.name), all = img && imageCells(img);
+  if (!all) return null;
+  const f = Math.floor(Math.max(0, e.d) / (40 * A.tiles * 0.9 / A.frames)) % A.frames, key = A.name + ':' + f;
+  let body = frames.get(key);
+  if (!body) {
+    const c = new Uint32Array(A.frame * A.frame);
+    for (let y = 0; y < A.frame; y++) for (let x = 0; x < A.frame; x++) c[y * A.frame + x] = all.c[y * all.w + f * A.frame + x] || 0;
+    body = { w: A.frame, h: A.frame, c }; frames.set(key, body);
+  }
+  const K = Math.max(1, Math.round(snapK((40 * A.tiles) / A.height) / PX)), w = A.frame * K + 16, h = A.frame * K + 64;
+  const type = lastType.get(e), tint = SPIRIT[type] || SPIRIT.physical;
+  return { body, foot: A.foot, K, flip: face > 0, color: tint.ring, big: !!(e.def && e.def.boss), box: [w, h, w / 2, h - 8] };
+}
 export function pushOf(e) {
   const p = pushes.get(e); if (!p) return null;
   const k = 1 - p.t / PUSH, a = (k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7) * (p.big ? 1.5 : 3);
@@ -244,8 +281,11 @@ function burst(look, x, y, lift, h, n, dir = null) {
   }
 }
 /* An enemy dies: lift = the middle of its body, h = its height (world px), face = which way it faced */
-export function onKill(e, lift, h, face, speed) {
-  const big = e.def && (e.def.boss || h > 60), style = JUICE.death, cols = palette(e.type);
+/* drawn: its spirit already plays as a pixelfx effect (game.js): only a big one's shake here. */
+export function onKill(e, lift, h, face, speed, drawn = false) {
+  const big = e.def && (e.def.boss || h > 60), style = JUICE.death;
+  if (drawn) { if (big) shakeBy(0.4, speed); return; }
+  const cols = palette(e.type);
   if (style === 'spirit') {
     /* in the colour of the blow that killed it (gold for physical), with that type's spray */
     const type = lastType.get(e), tint = SPIRIT[type] || SPIRIT.physical, A = ENEMY_ANIM[e.type], body = A && tinted(A.name, tint.body);
@@ -320,7 +360,9 @@ export function onCoin(e, lift) {
   add({ kind: 'coin', wx: e.x, wy: e.y, oz: lift, vx: rnd(-25, 25), vz: rnd(90, 130), g: 420, ttl: 99 });
 }
 /* An enemy got through: the screen's edge flashes red for a moment (game.js shakes the lives). */
-export function onEscape() { st.hurt = 3 * STEP; }
+export function onEscape() { st.hurt = HURT.length * STEP; }
+/* a life lost: the edge pulses red twice, the second weaker (follow-through), a strength per picture */
+const HURT = [1, 0.7, 0.3, 0.6, 0.35, 0.12];
 /* Where the gold counter is, in canvas px (game.js, each frame while coins fly). */
 export function setGoldAt(x, y) { st.gold = [x, y]; }
 export const coinsFlying = () => parts.some(p => p.kind === 'coin' && !p.stolen);
@@ -527,12 +569,13 @@ export function heroFlash(h) { const f = heroFlashes.get(h); return f && st.cloc
 const cues = [];
 export function shake(amount, speed, delay = 0) { if (delay > 0) cues.push({ at: st.clock + delay, amount, speed }); else shakeBy(amount, speed); }
 export function clear() {
-  cues.length = 0; for (const p of parts) pool.push(p); parts.length = 0; pushes.clear(); st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
+  cues.length = 0; for (const p of parts) pool.push(p); parts.length = 0; pushes.clear(); holds.clear(); st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
 
 /* ---- time ---- */
 /* dt: game seconds this frame (already times the speed); real: seconds of real time (the shake fades in real time) */
 export function tick(dt, real) {
   st.clock += real;
+  for (const [e, h] of holds) if ((h.t -= real) <= 0 || e.dead) holds.delete(e);
   for (const [e, p] of pushes) if ((p.t -= dt) <= 0 || e.dead) pushes.delete(e);
   let j = 0;
   for (let i = 0; i < parts.length; i++) {
@@ -548,7 +591,7 @@ export function tick(dt, real) {
     if (p.fly !== undefined) {   /* a coin on its way to the counter, in real time */
       p.fly += real;
       if (p.fly < 0) { parts[j++] = p; continue; }   /* waiting its turn */
-      if (p.fly >= COIN_FLY) { st.coinsIn++; pool.push(p); continue; }
+      if (p.fly >= COIN_FLY) { st.coinsIn++; if (st.gold && !p.quiet) onScreen({ kind: 'glint', sx: st.gold[0], sy: st.gold[1], ttl: 2 * STEP, a: 2, u: p.u, c: GOLD }); pool.push(p); continue; }   /* a glint where it lands */
       parts[j++] = p; continue;
     }
     if (p.t >= p.ttl) { pool.push(p); continue; }
@@ -652,8 +695,11 @@ export function drawJuice(ctx, m) {
       case 'bubble': blit(ctx, left <= 1 ? glint(p.c, 1) : bubble(p.c, p.n), px, py, u); break;   /* pops in its last picture */
       case 'spark': if (step % 2 === 0 || left <= 1) blit(ctx, spark(p.c), px, py, u); break;   /* flickers */
       case 'drop': blit(ctx, drop(p.c), px, py, u); break;
-      case 'coin': {   /* pops up off the enemy, turning; after 4 pictures it leaves for the counter */
-        if (step >= 4 && !p.stolen) { p.fly = 0; p.sx = m[0] * px + m[4]; p.sy = m[3] * py + m[5]; p.u = Math.max(2, u * m[0]); break; }
+      case 'coin': {   /* pops out squashed, stretches as it rises, turns, crouches for a picture, then leaves for the counter */
+        if (step === 0 && !p.stolen) { blit(ctx, COIN_POP[0], px, py, u); break; }
+        if (step === 1 && !p.stolen) { blit(ctx, COIN_POP[1], px, py, u); break; }
+        if (step === 4 && !p.stolen) { blit(ctx, COIN_POP[0], px, py, u); break; }
+        if (step >= 5 && !p.stolen) { p.fly = 0; p.sx = m[0] * px + m[4]; p.sy = m[3] * py + m[5]; p.u = Math.max(2, u * m[0]); break; }
         blit(ctx, coin(step % 3), px, py, u);
         break;
       }
@@ -678,7 +724,7 @@ export function drawJuice(ctx, m) {
   }
   if (st.hurt > 0) {   /* a life lost: the screen's edge in stepped red bands, three pictures */
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const W = ctx.canvas.width, H = ctx.canvas.height, b = Math.max(3, Math.round(W / 320)), strength = Math.ceil(st.hurt / STEP) / 3;
+    const W = ctx.canvas.width, H = ctx.canvas.height, b = Math.max(3, Math.round(W / 320)), strength = HURT[Math.max(0, HURT.length - Math.ceil(st.hurt / STEP))] || 0;
     [0.5, 0.3, 0.15].forEach((a, i) => {
       ctx.fillStyle = 'rgba(200,40,30,' + (a * strength) + ')';
       const o = i * b; ctx.fillRect(o, o, W - 2 * o, b); ctx.fillRect(o, H - o - b, W - 2 * o, b); ctx.fillRect(o, o + b, b, H - 2 * o - 2 * b); ctx.fillRect(W - o - b, o + b, b, H - 2 * o - 2 * b);
