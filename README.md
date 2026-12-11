@@ -255,6 +255,23 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Whole pixels on the screens outside a match (Dec 11, v0.129.0)
+Outside a match, almost every picture was drawn at an uneven size (about 270 of 280 measured on ten screens, from 0.16x
+to 4x), so their pixels came out different sizes. Now every picture is drawn at a whole number of screen pixels per art
+pixel, the whole step nearest the size the screen asked for ("whole steps"; a single pixel size for everything would
+have shrunk the hero portrait and menu icons, and is left for when the art is remade, PIXEL-ART-TODO.md).
+- `js/core/pixel-ui.js` snaps every picture as a screen puts it on the page, and again when the window changes size.
+  Backgrounds drawn to cover a box (banners, act pictures) get a whole-step size too.
+- Pictures shown much smaller than their art (the relic book's hero faces, the act pictures in the achievements, small
+  item icons) use copies made 2, 4 or 8 times smaller by `art/pixellab/build_small.py` (`assets/small/`; each new pixel
+  is the most common colour of its block, so no blur).
+- Frames, buttons and the wood/leather/iron/slate textures are drawn at `--px`, one pixel size picked from the window
+  (1 up to twice 1280x720, 2 from 2560x1440). The menu valley, the camp scene and the world and act maps fill the window
+  at a whole step (they may lose a thin edge or show a thin dark margin).
+- `node tools/menu-fx-check.mjs <out> uipx` measures every picture on ten screens (`UIPX=1` lists each uneven one,
+  `VIEW=1920x1080` another window): all whole now, except a picture inside a pulsing animation. `tests/pixel-ui.test.mjs`.
+- No rule change, no SQL change.
+
 ## The Pixel Lab effect sheets no longer pop in whole (Dec 11, v0.128.1)
 Every effect sheet was measured (how much of its shape shows on each frame). The slashes, the crit, the physical hit,
 the swing and the explosions already build up; five impacts (arcane, holy, nature, shadow, lightning) showed 60-100% of

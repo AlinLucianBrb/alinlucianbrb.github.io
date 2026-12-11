@@ -53,6 +53,11 @@ Also bigger than before. Remake at 1:1:
   most at 1:1, or leave them.
 - The pixel effects (level up, relic pop, evolution...) are drawn 2x; they could be redrawn at 1:1 with bigger letters.
 - The weather overlay (e.g. the Ashlands' falling ash) is drawn at whole multiples, so its pixels are bigger than the heroes'.
+- The screens outside a match (v0.129.0) draw every picture at a whole step (x1 to x5) nearest the size their layout
+  asks for, so different pictures there have different pixel sizes: the menu icons x2-x3 next to 1x coins and stat icons,
+  the hero screen's portrait x4, the menu valley x3-x5, the world map x2-x3, the act pictures in lists shrunk to small
+  copies (art/pixellab/build_small.py). To bring them to one size, remake the big ones bigger (or the small ones smaller).
+  `node tools/menu-fx-check.mjs <out> uipx` lists each screen's sizes (`UIPX=1` lists every picture, `VIEW=1920x1080`).
 
 ## Checking
 - `PNG=1 node tools/menu-fx-check.mjs <out> pixels`, then

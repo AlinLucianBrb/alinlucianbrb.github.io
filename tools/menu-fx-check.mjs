@@ -19,7 +19,8 @@ const STUB = `export function createClient(){
 const ITEM = (id, type, rarity) => ({ id, item_type: type, rarity, bonuses: [], bonus_ranks: [], ilvl: 10, created_at: '2026-12-0' + (id.length % 9) });
 
 async function scene(name, setup, act, frames = 70, skip = 0, real = false) {   /* real: on the real clock (the map zoom runs on it) */
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const [vw, vh] = (process.env.VIEW || '1280x720').split('x').map(Number);   /* VIEW=1920x1080: another window size */
+  const page = await browser.newPage({ viewport: { width: vw, height: vh } });
   page.on('pageerror', e => errs.push(name + ': ' + e.message));
   page.on('console', m => { if (m.text().startsWith('CHECK ')) console.log('  ' + name + ': ' + m.text().slice(6)); });
   page.on('console', m => { if (m.type() === 'error' && !/offline|Failed to load resource/i.test(m.text())) errs.push(name + ' console: ' + m.text()); });
@@ -330,6 +331,32 @@ if (scenes.includes('sheets')) await scene('sheets', go('play', { stage: 2 }), `
   const play = () => { names.forEach((n, i) => addFx(d.view.vfx, n, cx + (i - 2) * 50, cy, 0.9, 0.4, 20)); addAnim(d.view.vfx, 'fx_strike', cx, cy + 40, 72, 0.28, 3); };
   setTimeout(play, 100); setTimeout(play, 1100);
 })()`, 60);
+/* The menus' pixel sizes (Dec 11): on each screen, every picture (img, background, border image) and how many device px
+   each of its art pixels is drawn at. UIPX=1 prints every one; otherwise a summary per screen. */
+const AUDIT = `(async () => {
+  const dpr = devicePixelRatio || 1, size = {}, out = [];
+  const nat = src => size[src] || (size[src] = new Promise(ok => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.onerror = () => ok(null); i.src = src; }));
+  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(e).visibility !== 'hidden'; };
+  for (const e of document.querySelectorAll('img')) { if (!vis(e) || !e.naturalWidth) continue; const r = e.getBoundingClientRect(); out.push(['img', e.getAttribute('src'), r.width * dpr / e.naturalWidth, r.height * dpr / e.naturalHeight, e.className + ' ' + e.offsetWidth + 'px set ' + (e.style.width || '-') + ' tf ' + getComputedStyle(e.parentElement).transform]); }
+  for (const e of document.querySelectorAll('body *')) {
+    if (!vis(e)) continue; const cs = getComputedStyle(e);
+    const bi = cs.backgroundImage.match(/url\\("?([^")]+)"?\\)/);
+    if (bi && /\\.png/.test(bi[1])) { const n = await nat(bi[1]); if (n) { const bs = cs.backgroundSize, r = e.getBoundingClientRect(); let w = null;
+      if (/px/.test(bs)) w = parseFloat(bs); else if (bs === 'auto' || bs === 'auto auto') w = n[0]; else if (bs === 'contain' || bs === 'cover') w = (bs === 'contain' ? Math.min : Math.max)(r.width / n[0], r.height / n[1]) * n[0]; else if (/%/.test(bs)) w = r.width * parseFloat(bs) / 100;
+      if (w && !/repeat/.test(cs.backgroundRepeat) || cs.backgroundRepeat === 'no-repeat') out.push(['bg', bi[1].replace(/.*assets\\//, ''), w * dpr / n[0], 0, e.className || e.id]);
+      else if (w) out.push(['tile', bi[1].replace(/.*assets\\//, ''), w * dpr / n[0], 0, e.className || e.id]); } }
+    const bo = cs.borderImageSource.match(/url\\("?([^")]+)"?\\)/);
+    if (bo) { const sl = /%/.test(cs.borderImageSlice) ? 0 : parseFloat(cs.borderImageSlice), iw = cs.borderImageWidth.split(' ')[0], bw = /px/.test(iw) ? parseFloat(iw) : parseFloat(iw) * parseFloat(cs.borderTopWidth); if (sl && bw) out.push(['border', bo[1].replace(/.*assets\\//, ''), bw * dpr / sl, 0, e.className || e.id]); }
+  }
+  const whole = k => Math.abs(k - Math.round(k)) < 0.02 && k >= 0.98;
+  const bad = out.filter(o => !whole(o[2]) || (o[3] && !whole(o[3])));
+  const ks = {}; for (const o of out) { const k = Math.round(o[2] * 100) / 100; ks[k] = (ks[k] || 0) + 1; }
+  console.log('CHECK ' + location.hash + ' pictures ' + out.length + ', not whole ' + bad.length + ', sizes ' + JSON.stringify(ks));
+  if (window.__all) for (const o of bad) console.log('CHECK   ' + o[0] + ' ' + o[1] + ' x' + o[2].toFixed(2) + (o[3] ? '/' + o[3].toFixed(2) : '') + ' .' + o[4]);
+})()`;
+for (const [name, to, params] of [['uipx-menu', 'menu', {}], ['uipx-levels', 'levels', {}], ['uipx-heroes', 'heroes', { hero: 'warrior' }], ['uipx-items', 'inventory', { tab: 'items' }],
+  ['uipx-craft', 'inventory', { tab: 'craft' }], ['uipx-gems', 'inventory', { tab: 'gems' }], ['uipx-talents', 'talents', {}], ['uipx-ach', 'achievements', {}], ['uipx-relics', 'relics', {}], ['uipx-play', 'play', { stage: 2 }]])
+  if (scenes.includes(name) || scenes.includes('uipx')) await scene(name, go(to, params), (process.env.UIPX ? 'window.__all = true;' : '') + AUDIT, 1);
 /* What many small pixelfx effects cost at once (real clock): the average ms of one tickBoard with 120 hits and 30 spirits. */
 if (scenes.includes('fxperf')) await scene('fxperf', go('play', { stage: 2 }), `(async () => {
   const pfx = await import('./js/game/pixelfx.js');

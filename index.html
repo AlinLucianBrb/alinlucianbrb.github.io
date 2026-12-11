@@ -160,7 +160,7 @@ select{font:inherit;background:#101813;color:var(--text);border:2px solid var(--
 .hslot.compact .slottxt small:last-child{text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:.8em;align-self:center}
 .hslot.compact .slottxt .itemname{grid-column:1 / -1}
 .hslot.compact .itemname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.slotpop{position:absolute;z-index:5;left:14px;top:14px;width:min(420px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;padding:12px;background:#17211b;border:6px solid transparent;border-image:url(assets/ui_panel.png) 10 fill / 10px stretch;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.slotpop{position:absolute;z-index:5;left:14px;top:14px;width:min(420px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;padding:12px;background:#17211b;border:calc(10 * var(--px)) solid transparent;border-image:url(assets/ui_panel.png) 10 fill / calc(10 * var(--px)) stretch;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 .slotpophead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .slotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin-bottom:8px}
 .slotitem .itemicon{width:32px;height:32px;font-size:.75em}
@@ -344,8 +344,8 @@ h2{font-size:27px;line-height:36px;color:#ffe08a}
 h3,.hbody h3{font-size:18px;line-height:22px;color:#cfe0d2;text-transform:none;letter-spacing:.02em}
 .pix,.scene,.logo img{image-rendering:pixelated}
 /* Menu screens: the login and main menu stand in the painted valley (ui_menu.png); the others use the darkened camp scene. */
-.screen.scene{background:linear-gradient(rgba(10,14,12,.78),rgba(10,14,12,.86)),url(assets/ui_scene.png) center bottom/cover;image-rendering:pixelated}
-.screen.scene.bright{background:linear-gradient(rgba(10,14,12,0),rgba(10,14,12,.25)),url(assets/ui_menu.png) center/cover}
+.screen.scene{background:linear-gradient(rgba(10,14,12,.78),rgba(10,14,12,.86)),url(assets/ui_scene.png) center bottom / var(--cw-scene) var(--ch-scene) no-repeat #0d0a07;image-rendering:pixelated}
+.screen.scene.bright{background:linear-gradient(rgba(10,14,12,0),rgba(10,14,12,.25)),url(assets/ui_menu.png) center / var(--cw-menu) var(--ch-menu) no-repeat #0d0a07}
 .logo{margin:0;line-height:0;text-shadow:none}
 .logo img{width:min(402px,86vw);height:auto;filter:drop-shadow(0 4px 0 rgba(0,0,0,.35))}
 #screen-menu{gap:8px}
@@ -427,7 +427,7 @@ h3,.hbody h3{font-size:18px;line-height:22px;color:#cfe0d2;text-transform:none;l
 #screen-menu .mgold b{font-family:var(--pixel);font-size:18px;color:#ffe08a}
 #screen-menu .topbar{left:auto;right:18px;transform:none;width:auto;gap:10px;justify-content:flex-end;align-items:flex-start}
 /* Text buttons */
-button{border:8px solid transparent;border-radius:0;border-image:url(assets/ui_button.png) 8 fill / 8px stretch;background:none;color:#ecf1e8;padding:2px 10px 4px;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+button{border:calc(8 * var(--px)) solid transparent;border-radius:0;border-image:url(assets/ui_button.png) 8 fill / calc(8 * var(--px)) stretch;background:none;color:#ecf1e8;padding:2px 10px 4px;text-shadow:0 2px 0 rgba(0,0,0,.45)}
 button:not(.herocard):not(.choose):not(.hcard):not(.lvl):not(.iconbtn):not(.linkbtn):not(.evochoice):not(.ph):not(.invcell):not(.evoup){font-family:var(--pixel);font-size:18px;line-height:20px}
 button:hover:not(:disabled){border-image-source:url(assets/ui_button_hover.png)}
 button:active:not(:disabled){border-image-source:url(assets/ui_button_down.png);padding-top:4px;padding-bottom:2px}
@@ -444,7 +444,7 @@ button:disabled{opacity:.55;filter:grayscale(.6)}
 .ico{width:18px;height:18px;vertical-align:-3px;margin-right:6px;image-rendering:pixelated}
 button .ico{width:18px;height:18px;margin-right:8px}
 /* Panels */
-.panel,.glass,.list,.hbody,.slots li,.invgrid,.treebox,.evonode,.hcard,.levels .lvl,.who,.purse,#lvPick .hgrid .hcard{border:10px solid transparent;border-radius:0;border-image:url(assets/ui_panel.png) 10 fill / 10px stretch;background:none;box-shadow:none}
+.panel,.glass,.list,.hbody,.slots li,.invgrid,.treebox,.evonode,.hcard,.levels .lvl,.who,.purse,#lvPick .hgrid .hcard{border:calc(10 * var(--px)) solid transparent;border-radius:0;border-image:url(assets/ui_panel.png) 10 fill / calc(10 * var(--px)) stretch;background:none;box-shadow:none}
 .glass{border-image-source:url(assets/ui_panel.png)}
 .hcard,.evonode,.levels .lvl{border-image-source:url(assets/ui_panel_light.png)}
 .hcard{border-top:10px solid transparent;box-shadow:inset 0 4px 0 var(--hc)}
@@ -458,19 +458,19 @@ button .ico{width:18px;height:18px;margin-right:8px}
 .who b,.purse b{font-family:var(--pixel);font-size:18px;font-weight:400}
 .purse b{color:#ffe08a}
 .topbar{align-items:center}
-.tip{border:10px solid transparent;border-radius:0;border-image:url(assets/ui_tooltip.png) 10 fill / 10px stretch;background:none;padding:2px 4px}
+.tip{border:calc(10 * var(--px)) solid transparent;border-radius:0;border-image:url(assets/ui_tooltip.png) 10 fill / calc(10 * var(--px)) stretch;background:none;padding:2px 4px}
 .tip b{font-family:var(--pixel);font-size:18px;font-weight:400;line-height:22px}
 /* Tabs */
 .tabs button{border-image-source:url(assets/ui_tab.png)}
 .tabs button.on{border-image-source:url(assets/ui_tab_on.png)}
 /* Inputs, slots and bars: sunken */
-input:not([type=checkbox]),select,.field input,.joinrow input{border:6px solid transparent;border-radius:0;border-image:url(assets/ui_input.png) 6 fill / 6px stretch;background:none;color:#ecf1e8;padding:.35em .5em}
-.invcell,.hslot{border:6px solid transparent;border-radius:0;border-image:url(assets/ui_slot.png) 6 fill / 6px stretch;background:none}
+input:not([type=checkbox]),select,.field input,.joinrow input{border:calc(6 * var(--px)) solid transparent;border-radius:0;border-image:url(assets/ui_input.png) 6 fill / calc(6 * var(--px)) stretch;background:none;color:#ecf1e8;padding:.35em .5em}
+.invcell,.hslot{border:calc(6 * var(--px)) solid transparent;border-radius:0;border-image:url(assets/ui_slot.png) 6 fill / calc(6 * var(--px)) stretch;background:none}
 .invcell.picked{box-shadow:0 0 0 3px var(--accent)}
-.xp,.ebar{border:6px solid transparent;border-radius:0;border-image:url(assets/ui_bar.png) 6 fill / 6px stretch;background:none;height:auto;min-height:16px;box-sizing:border-box;overflow:hidden}
+.xp,.ebar{border:calc(6 * var(--px)) solid transparent;border-radius:0;border-image:url(assets/ui_bar.png) 6 fill / calc(6 * var(--px)) stretch;background:none;height:auto;min-height:16px;box-sizing:border-box;overflow:hidden}
 .xp i,.ebar i{min-height:4px;height:4px}
 .ebar{min-height:14px}
-.herocard .ebar{min-height:12px;border-width:4px;border-image-width:4px}
+.herocard .ebar{min-height:12px;border-width:calc(6 * var(--px));border-image-width:calc(6 * var(--px))}
 /* HUD numbers in the pixel font */
 .stat b,.goldbox b,.levels .lvl b,.hhead b,#tlPoints,.relicname,.cost,.version,#pauseBanner{font-family:var(--pixel);font-weight:400}
 .stat b{font-size:18px;line-height:22px}
@@ -501,7 +501,7 @@ input:not([type=checkbox]),select,.field input,.joinrow input{border:6px solid t
 .evoup{border:2px solid #ffd84a;border-image:none;border-radius:0;background:#3a3214;padding:.15em .55em;text-shadow:none}
 .evoup.short{border-color:#6b6040;background:#24231a}
 /* Relic picker and evolution cards */
-.choose{border-image-source:url(assets/ui_panel_light.png);border-width:10px;border-image-slice:10 fill;border-image-width:10px;padding:4px 6px}
+.choose{border-image-source:url(assets/ui_panel_light.png);border-width:calc(10 * var(--px));border-image-slice:10 fill;border-image-width:calc(10 * var(--px));padding:4px 6px}
 .choose:hover:not(:disabled){border-image-source:url(assets/ui_panel_light.png);filter:brightness(1.15)}
 .relicname{font-size:18px;line-height:28px}
 /* Hero window (in the match): sections with room between them; stats one line each with an icon, details on hover */
@@ -670,58 +670,58 @@ input:not([type=checkbox]),select,.field input,.joinrow input{border:6px solid t
    bronze bead and gold leaves on the corners that overhang the box by 4 px (border-image-outset); buttons are bronze-rimmed
    plates with a lip. The layout borders stay as they were; only the pictures' slices change. */
 .panel,.glass,.list,.hbody,.slots li,.invgrid,.treebox,.evonode,.hcard,.levels .lvl,.who,.purse,#lvPick .hgrid .hcard,.tip,.choose,.slotpop{
-  border-image-slice:20 fill;border-image-width:20px;border-image-outset:4px;border-image-repeat:stretch}
-.tip{border-image-slice:14 fill;border-image-width:14px;border-image-outset:4px}
-button{border-image-slice:7 fill;border-image-width:7px;border-image-repeat:stretch}
-button.choose{border-image-slice:20 fill;border-image-width:20px;border-image-outset:4px}
-.herocard,.herocard.on{border-image-slice:7;border-image-width:7px}
-input:not([type=checkbox]),select,.field input,.joinrow input,.invcell,.hslot{border-image-slice:5 fill;border-image-width:5px}
-.xp,.ebar{border-image-slice:4 fill;border-image-width:4px}
-.herocard .ebar{border-image-width:4px}
+  border-image-slice:20 fill;border-image-width:calc(20 * var(--px));border-image-outset:4px;border-image-repeat:stretch}
+.tip{border-image-slice:14 fill;border-image-width:calc(14 * var(--px));border-image-outset:4px}
+button{border-image-slice:7 fill;border-image-width:calc(7 * var(--px));border-image-repeat:stretch}
+button.choose{border-image-slice:20 fill;border-image-width:calc(20 * var(--px));border-image-outset:4px}
+.herocard,.herocard.on{border-image-slice:7;border-image-width:calc(7 * var(--px))}
+input:not([type=checkbox]),select,.field input,.joinrow input,.invcell,.hslot{border-image-slice:5 fill;border-image-width:calc(5 * var(--px))}
+.xp,.ebar{border-image-slice:4 fill;border-image-width:calc(4 * var(--px))}
+.herocard .ebar{border-image-width:calc(6 * var(--px))}
 
 /* UI kit v2, second pass: panels are a carved wooden frame (no fill) over a background of dark planks. */
 .panel,.glass,.list,.hbody,.slots li,.invgrid,.treebox,.evonode,.hcard,.levels .lvl,.who,.purse,#lvPick .hgrid .hcard,.slotpop,.tip,.choose{
-  border-image-slice:24;border-image-width:24px;border-image-outset:4px;border-image-repeat:round;
-  background:url(assets/ui_planks.png) repeat;background-clip:border-box;image-rendering:pixelated}
+  border-image-slice:24;border-image-width:calc(24 * var(--px));border-image-outset:4px;border-image-repeat:round;
+  background:url(assets/ui_planks.png) 0 0 / calc(256 * var(--px)) calc(96 * var(--px)) repeat;background-clip:border-box;image-rendering:pixelated}
 .hcard,.evonode,.levels .lvl,.choose,#lvPick .hgrid .hcard{background:linear-gradient(180deg,#1d1a15,#161310)}   /* cards on a plank panel: smooth, so wood is not stacked on wood */
-.tip{background-image:url(assets/ui_planks_dark.png);border-image-slice:24;border-image-width:20px}
-button.choose{border-image-slice:24;border-image-width:24px}
+.tip{background-image:url(assets/ui_planks_dark.png);background-size:calc(256 * var(--px)) calc(96 * var(--px));border-image-slice:24;border-image-width:calc(24 * var(--px))}
+button.choose{border-image-slice:24;border-image-width:calc(24 * var(--px))}
 .choose:hover:not(:disabled){filter:brightness(1.15)}
 
 /* The menu background (art/pixellab/build_scene.py) is smooth-scaled art, not chunky pixels. */
 .screen.scene,.screen.scene.bright{image-rendering:auto}
 
 /* Buttons v2: 32 px plates, slice 10 (drawn 10 px into an 8 px border, so the corner caps sit on the face). */
-button{border-image-slice:10 fill;border-image-width:10px}
-.herocard,.herocard.on{border-image-slice:10;border-image-width:10px}
+button{border-image-slice:10 fill;border-image-width:calc(10 * var(--px))}
+.herocard,.herocard.on{border-image-slice:10;border-image-width:calc(10 * var(--px))}
 
 /* ===== UI materials (art/pixellab/build_ui.py). Each kind of box has its own frame and surface, so the screens are not
    all made of the same thing:
    ornate wood (gold leaves, brackets): the few important panels   ·   plain wood + planks: structure (HUD, lists)
    leather (stitched, brass corners): hero things   ·   iron (bolted steel): warnings and confirmations
    slate (gold hairline): tooltips   ·   card (thin bronze line): cards that repeat in a grid */
-.glass,.list,.treebox,.who,.purse{border-image-source:url(assets/ui_frame_wood.png);border-image-slice:14;border-image-width:14px;border-image-outset:0;border-image-repeat:round;
-  background:url(assets/ui_planks.png) repeat}
-.menuBtns.panel{border-image-source:url(assets/ui_panel.png);border-image-slice:24;border-image-width:24px;border-image-outset:4px;background:url(assets/ui_planks.png) repeat}
-#heroPanel,.hbody,.slotpop,.invgrid{border-image-source:url(assets/ui_frame_leather.png);border-image-slice:12;border-image-width:12px;border-image-outset:0;border-image-repeat:round;
-  background:url(assets/ui_leather.png) repeat}
-#menuConfirm,#netBanner,#pauseBanner{border-image-source:url(assets/ui_frame_iron.png);border-image-slice:12;border-image-width:12px;border-image-outset:0;border-image-repeat:round;
-  background:url(assets/ui_iron.png) repeat}
-.tip{border-image-source:url(assets/ui_frame_slate.png);border-image-slice:8;border-image-width:8px;border-image-outset:0;border-width:8px;background:url(assets/ui_slate.png) repeat}
-.hcard,.evonode,.levels .lvl,.choose,#lvPick .hgrid .hcard,.slots li{border-image-source:url(assets/ui_frame_card.png);border-image-slice:6;border-image-width:6px;border-image-outset:0;border-image-repeat:stretch;
+.glass,.list,.treebox,.who,.purse{border-image-source:url(assets/ui_frame_wood.png);border-image-slice:14;border-image-width:calc(14 * var(--px));border-image-outset:0;border-image-repeat:round;
+  background:url(assets/ui_planks.png) 0 0 / calc(256 * var(--px)) calc(96 * var(--px)) repeat}
+.menuBtns.panel{border-image-source:url(assets/ui_panel.png);border-image-slice:24;border-image-width:calc(24 * var(--px));border-image-outset:4px;background:url(assets/ui_planks.png) 0 0 / calc(256 * var(--px)) calc(96 * var(--px)) repeat}
+#heroPanel,.hbody,.slotpop,.invgrid{border-image-source:url(assets/ui_frame_leather.png);border-image-slice:12;border-image-width:calc(12 * var(--px));border-image-outset:0;border-image-repeat:round;
+  background:url(assets/ui_leather.png) 0 0 / calc(128 * var(--px)) calc(128 * var(--px)) repeat}
+#menuConfirm,#netBanner,#pauseBanner{border-image-source:url(assets/ui_frame_iron.png);border-image-slice:12;border-image-width:calc(12 * var(--px));border-image-outset:0;border-image-repeat:round;
+  background:url(assets/ui_iron.png) 0 0 / calc(128 * var(--px)) calc(128 * var(--px)) repeat}
+.tip{border-image-source:url(assets/ui_frame_slate.png);border-image-slice:8;border-image-width:calc(8 * var(--px));border-image-outset:0;border-width:calc(8 * var(--px));background:url(assets/ui_slate.png) 0 0 / calc(128 * var(--px)) calc(128 * var(--px)) repeat}
+.hcard,.evonode,.levels .lvl,.choose,#lvPick .hgrid .hcard,.slots li{border-image-source:url(assets/ui_frame_card.png);border-image-slice:6;border-image-width:calc(6 * var(--px));border-image-outset:0;border-image-repeat:stretch;
   background:linear-gradient(180deg,#1d1a15,#141210)}
-button.choose{border-image-slice:6;border-image-width:6px}
+button.choose{border-image-slice:6;border-image-width:calc(6 * var(--px))}
 .choose{box-shadow:0 0 0 1px rgba(217,169,78,.35),0 0 14px rgba(217,169,78,.18)}
 /* the hero's colour shows as a soft wash at the top of its card, not a web-style stripe */
 .hcard,.evonode,.hbody{box-shadow:none;background:linear-gradient(180deg,color-mix(in srgb,var(--hc) 16%,#1d1a15) 0%,#161310 55%)}
-.hbody{background:url(assets/ui_leather.png) repeat}
+.hbody{background:url(assets/ui_leather.png) 0 0 / calc(128 * var(--px)) calc(128 * var(--px)) repeat}
 .evonode{border-top-width:10px}
 .evonode.chosen{box-shadow:0 0 0 2px var(--hc),0 0 16px color-mix(in srgb,var(--hc) 45%,transparent)}
 .evorow{border-top:none;position:relative}
 .evorow::before{content:'';position:absolute;left:8%;right:8%;top:0;height:2px;background:linear-gradient(90deg,transparent,#8f6a3a 20%,#d6a85c 50%,#8f6a3a 80%,transparent)}
 .evolink::before,.evolink::after{background:linear-gradient(#d6a85c,#8f6a3a)}
 /* attribute values: small sunken slots instead of rounded pills */
-.attr,#inspect .attr{border:3px solid transparent;border-radius:0;border-image:url(assets/ui_slot.png) 5 fill / 5px stretch;padding:0 6px 0 3px}
+.attr,#inspect .attr{border:calc(5 * var(--px)) solid transparent;border-radius:0;border-image:url(assets/ui_slot.png) 5 fill / calc(5 * var(--px)) stretch;padding:0 6px 0 3px}
 .attr.main{border-color:transparent;color:#ffd97a}
 .attr.main b{color:#ffe7a8}
 .evoup{border-radius:0;border:2px solid #d9a94e;background:#2a2010;box-shadow:0 2px 0 #000}
@@ -746,7 +746,7 @@ body[data-zone="4"]{--zc:#e2864a} body[data-zone="5"]{--zc:#ff6a3a}
 .zone.on{box-shadow:0 0 0 2px var(--zc),0 0 14px color-mix(in srgb,var(--zc) 40%,transparent)}
 .levels .lvl{background:linear-gradient(180deg,color-mix(in srgb,var(--zc) 14%,#1d1a15) 0%,#141210 60%)}
 /* ===== The hero window: leather tinted at the top by the hero's colour */
-#heroPanel{--hc:#d9a94e;background:linear-gradient(180deg,color-mix(in srgb,var(--hc) 22%,transparent) 0,transparent 70px),url(assets/ui_leather.png) repeat}
+#heroPanel{--hc:#d9a94e;background:linear-gradient(180deg,color-mix(in srgb,var(--hc) 22%,transparent) 0,transparent 70px),url(assets/ui_leather.png) 0 0 / calc(128 * var(--px)) calc(128 * var(--px)) repeat}
 /* ===== A lighter match HUD: the board is the star. Translucent dark wood, no planks; hero cards lose their frame. */
 #hud,#hudBottom,#meterPanel,#relics,#coopBar{background:rgba(16,13,10,.72)}
 .herocard,.herocard.on{border-image:none;border:3px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,236,190,.08),0 0 0 1px rgba(0,0,0,.6)}
@@ -760,7 +760,7 @@ body[data-zone="4"]{--zc:#e2864a} body[data-zone="5"]{--zc:#ff6a3a}
 /* ===== Page banners (art/pixellab/build_levels.py): the page title sits on a strip of the game's own art. */
 #screen-heroes h1,#screen-inventory h1,#screen-leaderboard h1,#screen-settings h1,#lvChoose h1{
   box-sizing:border-box;width:min(1100px,100%);min-height:118px;margin:0 auto 10px;display:flex;align-items:flex-end;justify-content:center;padding:0 12px 10px;
-  border:6px solid transparent;border-image:url(assets/ui_frame_card.png) 6 / 6px stretch;image-rendering:auto;
+  border:calc(6 * var(--px)) solid transparent;border-image:url(assets/ui_frame_card.png) 6 / calc(6 * var(--px)) stretch;image-rendering:auto;
   background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(8,6,4,.78)),url(assets/banner_camp.png) center 40%/cover}
 #screen-heroes h1{background-image:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(8,6,4,.8)),url(assets/banner_heroes.png);background-position:center 60%}
 #lvChoose h1{background-image:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(8,6,4,.8)),url(assets/level_1.png);background-position:center 55%}
@@ -793,8 +793,8 @@ button.go::after{content:'';position:absolute;top:-10px;bottom:-10px;width:28px;
 .invcell,.itemicon,.hslot,.relicchip,.ebar,.chip{border-radius:0}
 .itemicon{background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--rc) 18%,transparent),transparent 70%)}
 .invcell{background:none}
-.hslot,.hslot.compact{border:6px solid transparent;border-image:url(assets/ui_slot.png) 5 fill / 5px stretch}
-.relicchip{border:none;border-image:url(assets/ui_slot.png) 5 fill / 5px stretch;padding:2px 8px}
+.hslot,.hslot.compact{border:calc(5 * var(--px)) solid transparent;border-image:url(assets/ui_slot.png) 5 fill / calc(5 * var(--px)) stretch}
+.relicchip{border:none;border-image:url(assets/ui_slot.png) 5 fill / calc(5 * var(--px)) stretch;padding:2px 8px}
 .herocard .ab,.herocard .ab img{border-radius:0;background:none;box-shadow:none}
 .herocard .ab::after{display:none}
 .herocard .ab.ready{border-radius:2px}
@@ -803,7 +803,7 @@ button.go::after{content:'';position:absolute;top:-10px;bottom:-10px;width:28px;
 .itemicon,.itemicon.art{border:none;box-shadow:inset 0 -2px 0 var(--rc);background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--rc) 22%,transparent),transparent 72%)}
 .invcell .itemicon{width:100%;height:100%}
 .itemicon img{image-rendering:auto}
-.itemicon.emptyslot,.hslot.compact .itemicon.emptyslot{border:none;box-shadow:none;background:url(assets/ui_slot.png) center/100% 100%;opacity:.7}
+.itemicon.emptyslot,.hslot.compact .itemicon.emptyslot{border:calc(5 * var(--px)) solid transparent;box-shadow:none;border-image:url(assets/ui_slot.png) 5 fill / calc(5 * var(--px)) stretch;background:none;box-sizing:border-box;opacity:.7}
 h3,.hbody h3{color:#e9d8b4}
 
 /* Plain buttons are amber gold plates like Play solo and Start, so they take dark text. */
@@ -874,7 +874,7 @@ button:not(.danger):not(.relic):not(.on):not(.herocard):not(.linkbtn):not(.choos
 .hdesc.combo{margin:2px 0}.hdesc.combo b{color:#f2b84b}
 /* ---- Readability and keyboard (v0.64.0): text size from Settings (--ts), a floor for small text, rarity letters, readable gear
    slots, a Heroes screen that fits, the Keys window and the Settings screen. ---- */
-:root{--ts:1}
+:root{--ts:1;--px:1px;--pxn:1}   /* --px: CSS px per art pixel (js/core/pixel-ui.js) */
 body{font-size:calc(clamp(13px,1.7vh,16px) * var(--ts))}
 button:not(.herocard):not(.choose):not(.hcard):not(.lvl):not(.iconbtn):not(.linkbtn):not(.evochoice):not(.ph):not(.invcell):not(.evoup){font-size:calc(18px * var(--ts));line-height:calc(20px * var(--ts))}
 h3,.hbody h3{font-size:calc(18px * var(--ts));line-height:calc(22px * var(--ts))}
@@ -1244,6 +1244,9 @@ body.calm .mapnode.here .mapdot{animation:none;box-shadow:0 0 0 3px #0b100d,0 0 
    each level is a flag standing on its stone stop; Endless is the portal. */
 .worldmap.hasart{--aw:max(100vw,calc(100vh * var(--ar)));--ah:max(100vh,calc(100vw / var(--ar)));
   background:var(--zart) center/var(--aw) var(--ah) no-repeat,#2c4a20;image-rendering:pixelated}
+/* whole steps (js/core/pixel-ui.js BACKDROPS) */
+.worldmap.hasart.world{--aw:var(--cw-world);--ah:var(--ch-world)}
+.worldmap.hasart.zoneview{--aw:var(--cw-zone);--ah:var(--ch-zone)}
 /* The painted world map: each act's part of the picture lights up under the pointer; fog covers the locked acts. */
 .hasart .zoneband,.hasart .worldfog{position:absolute;left:calc(50% - var(--aw) / 2);top:calc(50% - var(--ah) / 2);width:var(--aw);height:var(--ah)}
 .hasart .zoneband{z-index:0;cursor:pointer;background:rgba(255,244,200,0);transition:background .15s}
@@ -1433,7 +1436,7 @@ body.rarmarks #shopCard .relicchip[data-rar]::before{position:absolute;left:2px;
 /* ===== The other menus in the main menu's style (v0.77.7): the painted valley behind them, darkened; no plates or wooden
    frames; outlined pixel text (crisp at multiples of 9 px) on soft shadows; one eased hover (lift, glow, gold).
    Content cards (heroes, items, achievement cards, talent nodes) keep their own look. */
-.screen.scene:not(.bright){background:linear-gradient(rgba(10,8,5,.74),rgba(10,8,5,.86)),url(assets/ui_menu.png) center/cover}
+.screen.scene:not(.bright){background:linear-gradient(rgba(10,8,5,.74),rgba(10,8,5,.86)),url(assets/ui_menu.png) center / var(--cw-menu) var(--ch-menu) no-repeat #0d0a07}
 /* Back: the same in every menu, a frameless "Back" with a left arrow in the top left corner */
 :is(#screen-login,#screen-levels,#screen-lobby,#screen-heroes,#screen-inventory,#screen-leaderboard,#screen-achievements,#screen-settings,#screen-talents,#screen-relics) :is(#lvBack,#lbyBack,#hrBack,#invBack,#lbBack,#acBack,#setBack,#tlBack,#rbBack){position:fixed;top:14px;left:18px;z-index:20;margin:0;border:none;border-image:none;background:none;box-shadow:none;padding:4px 8px;
   display:inline-flex;align-items:center;gap:8px;font-family:var(--pixel);font-size:18px;color:#fff3d6;text-shadow:1px 0 0 #1a1008,-1px 0 0 #1a1008,0 1px 0 #1a1008,0 -1px 0 #1a1008,0 2px 3px rgba(0,0,0,.8);transition:transform .12s,color .12s}
@@ -1528,7 +1531,7 @@ body #screen-levels #lvChoose h1{background:radial-gradient(ellipse 50% 50% at 5
 #meterPanel .mstats{margin:6px 2px 0;color:#d8cbb0;font:calc(18px * var(--ts))/1.1 var(--pixel);white-space:normal}
 /* the breakdown follows the mouse while a hero is hovered, like a tooltip, and is slate like them */
 #meterPanel .minfo{position:fixed;left:0;top:0;width:var(--meterW);box-sizing:border-box;padding:2px;z-index:5;pointer-events:none;
-  border:8px solid transparent;border-image:url(assets/ui_frame_slate.png) 8 / 8px stretch;background:url(assets/ui_slate.png) repeat;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+  border:calc(8 * var(--px)) solid transparent;border-image:url(assets/ui_frame_slate.png) 8 / calc(8 * var(--px)) stretch;background:url(assets/ui_slate.png) 0 0 / calc(128 * var(--px)) calc(128 * var(--px)) repeat;box-shadow:0 6px 18px rgba(0,0,0,.5)}
 #meterPanel .minfo[hidden]{display:none}
 #meterPanel .mhero .mrk{display:none}
 #meterPanel .mhero .mbx{box-shadow:inset 0 -2px 0 var(--c)}

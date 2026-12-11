@@ -39,6 +39,9 @@ Pixel art UI built from the game's own art (`art/pixellab/build_ui.py`): wood/le
 zone colours via `body[data-zone]` and `--zc`, gold plate buttons (`ui_button`). Icons: `build_icons.py` (gems and Rough Stone: sheets `g01`, `g02`); logo and menu
 icons: `build_logo_icons.py`; zone pictures and banners: `build_levels.py`; menu scene and fire: `build_scene.py`;
 level-select maps (painted act maps, flag, Endless portal): `build_worldmap.py`.
+Whole pixels on the screens (`js/core/pixel-ui.js`, v0.129.0): pictures snap to whole steps by themselves; small copies of
+pictures shown much smaller come from `build_small.py` (rerun it after adding portraits, items or level pictures). Size
+new frames with `calc(N * var(--px))`. `node tools/menu-fx-check.mjs <out> uipx` measures every picture.
 He found plain planks tiring and repetitive styles boring: keep variety between screens, avoid frames inside frames.
 
 ## Art direction

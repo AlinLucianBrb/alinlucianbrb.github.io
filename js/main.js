@@ -1,5 +1,6 @@
 import { register, show } from './core/screens.js';
 import { applyPrefs } from './core/prefs.js';
+import { applyUiPixel, watchPixels } from './core/pixel-ui.js';
 import { bus } from './core/bus.js';
 import { state } from './core/state.js';
 import { isConfigured, currentSession, getProfile } from './services/api.js';
@@ -20,6 +21,7 @@ register('login', login); register('menu', menu); register('leaderboard', leader
 register('settings', settings); register('play', play); register('talents', talents); register('levels', levels); register('heroes', heroes); register('inventory', inventory); register('lobby', lobby); register('achievements', achievements); register('relics', relics);
 bus.on('nav', ({ to, params }) => show(to, params));
 applyPrefs();   /* text size, effects and rarity letters from Settings */
+applyUiPixel(); watchPixels();   /* whole pixels on the screens (core/pixel-ui.js) */
 
 (async () => {
   if (isConfigured) {
