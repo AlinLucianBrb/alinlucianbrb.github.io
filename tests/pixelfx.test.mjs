@@ -203,3 +203,31 @@ test('arrows and thrown weapons: a glint first, then the weapon with what it dro
   assert.ok(ink(h, { dir: [1, 0], stick: 'gold' }, 0.1).mx < ink(h, { dir: [1, 0] }, 0.1).mx, 'an arrow sticks in, its shaft out the side it came from');
   assert.equal(USES.physHit.lift, 'body');
 });
+
+/* PROJECTILES-SPEC.md batch 3 (Dec 12): elemental shots, lobbed things, the Fusion orb, the lance, the swarm. */
+test('elemental and lobbed shots: a gather, a trail behind; a lobbed one is up in the air with its shadow under it; landings end', () => {
+  for (const key of ['fireShot', 'iceShot', 'zapShot']) {
+    const m = MODS[USES[key].effect], aim = () => ({ a: 0, vx: 400, vy: 0 });
+    const first = ink(m, { aim: aim() }, 0.02).n, flying = ink(m, { aim: aim() }, 0.4);
+    assert.ok(first > 0 && first < flying.n, key + ': a gather first');
+    assert.ok(flying.mx < -2, key + ': its trail behind');
+  }
+  for (const [key, kind] of [['flaskShot', 'fire'], ['flaskShot', 'toxic'], ['meteorShot', 'fire']]) {
+    const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin;
+    const f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, aim: { a: 0, vx: 200, vy: 0, kind, h: 50, hmax: 70 } });
+    fx.update(0.3); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    let up = 0, ground = 0;
+    for (let i = 0; i < f.color.length; i++) if (f.color[i]) { const y = Math.floor(i / w) - oy; if (y < -35) up++; else if (Math.abs(y) < 4) ground++; }
+    assert.ok(up > 10, key + ' ' + kind + ': drawn up in the air');
+    assert.ok(ground > 5, key + ' ' + kind + ': its shadow on the ground');
+  }
+  assert.ok(ink(MODS[USES.swarmShot.effect], {}, 0.5).n > 20, 'the swarm: a cloud of locusts');
+  const orb = ink(MODS[USES.orbShot.effect], { aim: { a: 0, scale: 1.8 } }, 0.3).n, bolt = ink(MODS[USES.fusionShot.effect], { aim: { a: 0 } }, 0.3).n;
+  assert.ok(orb > bolt, 'the Fusion orb is the fusion bolt, bigger');
+  for (const [key, o] of [['fireHit', {}], ['iceHit', {}], ['splashHit', { kind: 'fire' }], ['splashHit', { kind: 'toxic', big: true }], ['splashHit', { kind: 'fire', big: true, glass: false }]]) {
+    const m = MODS[USES[key].effect];
+    assert.ok(ink(m, { dir: [1, 0], ...o }, 0.03).n > 0, key + ': shows at once');
+    assert.ok(ink(m, { dir: [1, 0], ...o }, 0.2).n > 0, key + ': then its move');
+    assert.equal(ink(m, { dir: [1, 0], ...o }, m.meta.duration + 0.05).n, 0, key + ' ' + JSON.stringify(o) + ' ends');
+  }
+});

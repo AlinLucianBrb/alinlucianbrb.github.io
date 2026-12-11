@@ -335,6 +335,35 @@ for (const [nm, sp, team] of [['shots', 1, ['mage', 'priest', 'warlock']], ['sho
   apply(w, { type: 'wave' }); w.spawnLeft = 1e9;
 })()`, 90, 0, true);
 /* The casters' shots side by side, big (x4), each flying across then landing, on the board's ground colour: a review bench. */
+/* Batch 3 in a match: the Mage's shots and ultimate things fired straight into the world from the heroes (they only come
+   with evolved forms and ultimates): fire, cold and lightning bolts, both bottles, Hellfire, the Fusion orb, the lance,
+   the locusts. 'lobs3' at x3. */
+for (const [nm, sp, only] of [['lobs', 1], ['lobs3', 3], ['flasks', 1, 3]]) if (scenes.includes(nm)) await scene(nm, go('play', { stage: 7 }).replace("lineup: ['warrior']", "lineup: ['mage', 'warlock', 'priest']"), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt, panBy } = await import('./js/game/camera.js');
+  const { lob, pulseZone } = await import('./js/engine/kits/common.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  const c = w.path[6];
+  for (const id of ['mage', 'warlock', 'priest']) { let ok = false; for (let r = 1; r <= 3 && !ok; r++) for (let a = -r; a <= r && !ok; a++) for (const b of [-r, r]) if (!ok && apply(w, { type: 'place', hero: id, cx: c[0] + a, cy: c[1] + b }).ok) ok = true; }
+  const [sx, sy] = toScreen(d.view.cam, (c[0] + 0.5) * 40, (c[1] + 0.5) * 40); zoomAt(d.view.cam, sx, sy, 2.4); d.view.cam.touched = true;
+  { const [hx, hy] = toScreen(d.view.cam, (c[0] + 0.5) * 40, (c[1] + 0.5) * 40); panBy(d.view.cam, innerWidth / 2 - hx, innerHeight / 2 - hy); }
+  d.view.speed = ${sp};
+  apply(w, { type: 'wave' }); w.spawnLeft = 1e9;
+  let n = 0;
+  setInterval(() => {
+    const h = w.heroes[n % w.heroes.length], e = w.enemies.find(q => !q.dead); n++;
+    if (!h || !e) return;
+    const len = Math.hypot(e.x - h.x, e.y - h.y) || 1, dx = (e.x - h.x) / len, dy = (e.y - h.y) / len;
+    const k = ${only === undefined ? 'n % 9' : only};   /* flasks: the Alchemist's bottle only */
+    if (k < 3) w.projs.push({ type: 'bolt', owner: h, target: e, x: h.x, y: h.y, dx, dy, size: 4, as: ['fire', 'cold', 'lightning'][k], look: 'orb', speed: 0, color: '#fff' });
+    else if (k === 3) w.projs.push({ type: 'bolt', owner: h, target: e, x: h.x, y: h.y, dx, dy, size: 4, as: 'fire', look: 'flask', speed: 0, color: '#fff' });
+    else if (k === 4) w.projs.push({ type: 'flask', owner: h, x: h.x, y: h.y, sx: h.x, sy: h.y, tx: e.x, ty: e.y, t: 0, dur: Math.max(0.2, len / 320), land: 'poisonpool' });
+    else if (k === 5) w.projs.push(lob(h, e.x, e.y, 200, pulseZone(h, 0, 0, { r: 30, t: 2, every: 0.5, scale: 0.1, look: 'hellfire' }), 'hellfire'));
+    else if (k === 6) w.projs.push({ type: 'orb', owner: h, target: e, x: h.x, y: h.y, tx: e.x, ty: e.y, dx: 1, dy: 0, scale: 0.1 });
+    else if (k === 7) w.projs.push({ type: 'lance', owner: h, x: h.x, y: h.y - 8, dx, dy, dist: 0, max: 200, hit: new Set(), scale: 1, color: '#fff' });
+    else w.projs.push({ type: 'swarm', owner: h, d: (w.path.length - 1.001) * 40, x: 0, y: 0, next: 0 });
+  }, 260 / ${sp});
+})()`, 110, 0, true);
+
 /* Shots side by side, big (x4), each flying across then landing, on the board's ground colour: review benches.
    rows: [shot, hit, label, { live: more on its aim, hit: the hit's options, tilt: px it climbs, charge: s of wind-up, spin }] */
 const BENCHES = {
@@ -342,11 +371,14 @@ const BENCHES = {
   weaponbench: [['arrowShot', 'physHit', 'arrow', { live: { kind: 'plain' }, hit: { stick: 'plain' } }], ['arrowShot', 'physHit', 'Marksman', { live: { kind: 'gold' }, hit: { stick: 'gold' } }],
     ['arrowShot', 'physHit', 'Hunter', { live: { kind: 'toxic' }, hit: { stick: 'toxic' } }], ['dartShot', 'physHit', 'dart'], ['daggerShot', 'physHit', 'Toxicologist'],
     ['swordShot', 'physHit', 'Commander', { hit: { big: true } }], ['spearShot', 'physHit', 'Crusader', { hit: { big: true } }], ['pierceShot', 'physHit', 'piercing shot', { charge: 0.35, live: { charge: 0 } }],
-    ['boomerangShot', 'physHit', 'boomerang', { spin: true, tilt: 18 }]]
+    ['boomerangShot', 'physHit', 'boomerang', { spin: true, tilt: 18 }]],
+  elementbench: [['fireShot', 'fireHit', 'fire'], ['iceShot', 'iceHit', 'cold'], ['zapShot', 'physHit', 'lightning'], ['flaskShot', 'splashHit', 'Alchemist', { live: { kind: 'fire' }, hit: { kind: 'fire' }, lob: 30 }],
+    ['flaskShot', 'splashHit', 'poison flask', { live: { kind: 'toxic' }, hit: { kind: 'toxic', big: true }, lob: 36 }], ['meteorShot', 'splashHit', 'Hellfire', { hit: { kind: 'fire', big: true, glass: false }, lob: 40 }],
+    ['orbShot', 'fusionHit', 'Fusion orb', { live: { scale: 1.8 } }], ['lanceShot', 'lightHit', 'Archangel', { live: { charge: 0, len: 56 } }], ['swarmShot', 'leafHit', 'locusts']]
 };
 for (const [bench, rows] of Object.entries(BENCHES)) if (scenes.includes(bench)) await scene(bench, go('menu'), `(async () => {
   const { MODS, USES } = await import('./js/game/pixelfx.js'), core = await import('./js/vendor/pixelfx/core/index.js');
-  const rows = ${JSON.stringify(rows)}, RH = rows.length > 6 ? 32 : 40;
+  const rows = ${JSON.stringify(rows)}, RH = rows.length > 6 ? (rows.some(r => r[3] && r[3].lob) ? 38 : 32) : 40;
   const K = 4, W = 320, cv = document.createElement('canvas'); cv.width = W * K; cv.height = rows.length * RH * K;
   Object.assign(cv.style, { position: 'fixed', left: '20px', top: '20px', zIndex: 99, imageRendering: 'pixelated', background: '#3d5a2c', width: W * K / 2 + 'px', height: rows.length * RH * K / 2 + 'px' });
   document.body.append(cv); const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
@@ -358,7 +390,7 @@ for (const [bench, rows] of Object.entries(BENCHES)) if (scenes.includes(bench))
     for (const s of state) { s.t += dt; const o = s.o, y = RH / 2 + s.i * RH, ch = o.charge || 0, T = s.t % (1.5 + ch), tilt = o.tilt || 0;
       if (T < dt || !s.shot) { s.aim = { a: tilt ? -Math.atan2(tilt, 230) : 0, vx: 230 / 0.8, vy: -tilt / 0.8, ...(o.live || {}) }; if (ch) s.aim.charge = ch; s.shot = make(s.r[0], { aim: s.aim }); s.hit = null; }
       if (T < ch) { s.aim.charge = ch - T; s.aim.vx = s.aim.vy = 0; s.shot.fx.update(dt); paint(s.shot, 30, y); }
-      else if (T < ch + 0.8) { const u = (T - ch) / 0.8; if (ch) { s.aim.charge = 0; s.aim.vx = 230 / 0.8; } if (o.spin) s.aim.a += dt * 25; s.shot.fx.update(dt); paint(s.shot, 30 + u * 230, y - u * tilt); }
+      else if (T < ch + 0.8) { const u = (T - ch) / 0.8; if (ch) { s.aim.charge = 0; s.aim.vx = 230 / 0.8; } if (o.spin) s.aim.a += dt * 25; if (o.lob) { s.aim.h = Math.sin(u * Math.PI) * o.lob * 2 * 0.5; s.aim.hmax = o.lob; } s.shot.fx.update(dt); paint(s.shot, 30 + u * 230, y - u * tilt); }
       else { if (!s.hit) s.hit = make(s.r[1], { dir: [1, 0], ...(o.hit || {}) }); s.hit.fx.update(dt); paint(s.hit, 262, y - tilt); }
       ctx.fillStyle = '#fff'; ctx.font = (6 * K) + 'px monospace'; ctx.fillText(s.r[2], 4 * K, (y - RH / 2 + 7) * K); }
     requestAnimationFrame(tick); };

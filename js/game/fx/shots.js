@@ -49,7 +49,7 @@ export function shape(p, x0, y0, a, bx, shade, ol = 0, al = 1) {
 }
 /* a point u ahead, v to the side, along angle a */
 export const along = (a, u, v) => [u * Math.cos(a) - v * Math.sin(a), u * Math.sin(a) + v * Math.cos(a)];
-export const aimOf = o => (o.aim ? o.aim.a : o.angle || 0), bigOf = o => (o.aim && o.aim.big ? 1.3 : 1);
+export const aimOf = o => (o.aim ? o.aim.a : o.angle || 0), bigOf = o => (o.aim && o.aim.scale) || (o.aim && o.aim.big ? 1.3 : 1);   /* aim.scale: a size of its own (the Fusion orb) */
 export const dirOf = o => (o.dir && Math.hypot(o.dir[0], o.dir[1]) > 0.01 ? Math.atan2(o.dir[1], o.dir[0]) : 0);
 
 /* What a shot leaves behind: the library's particles plus its own bits (wisps of flame, little leaves), all moved back
@@ -123,6 +123,10 @@ export const FUSION = {
       drawBack(p) { w.ps.draw(p, 'back'); },
       draw(p) {
         if (t < GATHER) { gather(p, t, FIRE[6], ICE[5], SPARK[4]); return; }
+        if (B > 1.5) {   /* the Fusion orb: a big glow pulsing through the three colours, a white heart */
+          const k = 1 + 0.12 * Math.sin(t * 14), c = [FIRE[4], ICE[4], SPARK[4]][Math.floor(t * 8) % 3];
+          p.glow(0, 0, 22 * k * B / 1.8, c, 0.45); p.glow(0, 0, 8 * k, WHITE, 0.35);
+        }
         w.ps.draw(p, 'front');
         const a = snapAng(aimOf(o)), parts = [0, 1, 2].map(k => ({ k, ...pos(k, a) })).sort((x, y) => x.depth - y.depth);   /* the one in front last */
         for (const q of parts) {

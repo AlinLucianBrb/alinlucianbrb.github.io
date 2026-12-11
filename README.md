@@ -255,6 +255,28 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Elemental and lobbed shots as pixel effects (Dec 12, v0.132.0)
+Batch 3 of `PROJECTILES-SPEC.md`, in the same style (glow, light, particles left hanging in the air), in
+`js/game/fx/elements.js`; the Pixel Lab sheets stay as the reference.
+- **Fire, cold and lightning bolts** (the evolved Mage forms and any elemental bolt): a boiling fireball whose tail
+  flickers, shedding flames, embers and smoke, bursting into flame; a pale-blue ice crystal leaving frost and cold mist,
+  shattering into ice; a zigzag of lightning struck again every picture and jittering sideways, spitting sparks.
+- **Bottles**: the Alchemist's are lobbed on an arc with their shadow under them (in the drawing only: in the rules they
+  are still homing bolts; `flaskArc` in `render.js` lifts them by how far they have flown against what is left to the
+  target, so they come down as they hit), tumbling (a lit rag in the fire one's neck, green bubbles from the toxic one),
+  and smash on the ground into fire or a green splash; the Toxicologist's poison flask is lobbed high with its shadow on the ground
+  under it, growing as it falls, and smashes in a big green splash where it lands.
+- **Hellfire** (Infernalist): a dark-red meteor lobbed on its arc, pointing along its curve, trailing flame and smoke,
+  its shadow coming in under it; it lands in flame and smoke.
+- **Fusion orb** (Mage's Empower): the fusion bolt, big, in a glow pulsing through its three colours.
+- **Lance of light** (Archangel): the piercing shot's streak, shorter.
+- **Swarm of locusts** (Witch Doctor): a buzzing cloud of little bodies circling over the path, their wings flickering.
+- Shadows and splashes on the ground are blended (see-through), not dithered.
+- No longer loaded: `proj_ice_shard`, `proj_spark`, `proj_flask_fire`, `proj_flask_toxic`, `proj_hellfire`
+  (`proj_fireball` stays for the Infernal's falling meteor).
+- `tools/menu-fx-check.mjs`: scene `elementbench` (each one close up), `lobs`, `lobs3` (all of them fired in a match).
+No SQL or rules changed.
+
 ## Arrows and thrown weapons as pixel effects (Dec 12, v0.131.0)
 Batch 2 of `PROJECTILES-SPEC.md`, in the same style as the casters' shots (glow, light, particles left hanging in the air),
 in `js/game/fx/weapons.js`; the Pixel Lab sheets stay as the reference.

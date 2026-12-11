@@ -210,8 +210,8 @@ export const SPRITES = [...new Set([
   ...Object.values(ENEMY_ANIM).map(a => a.name),
   ...Object.keys(ENEMIES).filter(id => !VARIANTS[id]).flatMap(id => ['enemy_' + id, 'enemy_' + id + '_2']),   /* the older still art, shown until the walk has loaded */
   ...Object.keys(ITEMS).flatMap(id => [0, 1, 2, 3].map(r => 'item_' + id + '_' + r)),
-  /* the shots still drawn from Pixel Lab sheets (the others are pixelfx now: js/game/fx/shots.js, weapons.js) */
-  ...['fireball', 'ice_shard', 'spark', 'flask_fire', 'flask_toxic', 'hellfire'].map(n => 'proj_' + n),
+  /* the shots are pixelfx now (js/game/fx/shots.js, weapons.js, elements.js); their Pixel Lab sheets are the reference */
+  'proj_fireball',   /* still drawn by the Infernal's falling meteor (kit-art.js meteor zone) */
   ...['flame', 'frost', 'storm'].map(n => 'minion_totem_' + n),
   ...['imp', 'demon', 'golem'].flatMap(n => ['minion_' + n, 'minion_' + n + '_2']),
   ...MATERIALS.map(m => m.icon),

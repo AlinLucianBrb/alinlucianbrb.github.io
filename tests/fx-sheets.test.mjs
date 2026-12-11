@@ -14,3 +14,14 @@ test('the impacts that pop in whole open out from their middle first', () => {
   assert.deepEqual(growWindow(F, 1), [0, 0, F.w, F.h], 'then whole');
   assert.ok([sx, sy, w, h].every(Number.isInteger), 'whole art pixels');
 });
+
+test('the Alchemist\'s bottles are lobbed in the drawing: up on an arc, highest midway, down on the ground as they hit', async () => {
+  const { flaskArc } = await import('../js/game/render.js');
+  const target = { x: 200, y: 0 }, p = { x: 0, y: 0, target };
+  const hs = [];
+  for (let x = 0; x <= 196; x += 28) { p.x = x; hs.push(flaskArc(p, 'fire').hw); }
+  assert.ok(hs[0] < 1, 'leaves from the hand');
+  assert.ok(Math.max(...hs) > 30 && hs.indexOf(Math.max(...hs)) > 1 && hs.indexOf(Math.max(...hs)) < hs.length - 2, 'highest midway');
+  assert.ok(hs[hs.length - 1] < 5, 'down as it reaches the target');
+  assert.equal(flaskArc(p, 'fire').kind, 'fire');
+});

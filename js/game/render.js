@@ -64,10 +64,26 @@ function drawFx(ctx, name, f, x, y, k, a = 0, open = 1) {
    Mage's fusion bolt, the Priest's bolt of light, the Warlock's skull flame, the Druid's whirling leaf, the crystal shard
    for any other spell bolt without a look of its own, and where each lands. */
 export const SHOT_FX = { proj_fusion: 'fusionShot', proj_bolt_arcane: 'shardShot', proj_holy: 'lightShot', proj_shadow: 'skullShot', proj_seed: 'leafShot',
-  proj_arrow: 'arrowShot', proj_arrow_gold: 'arrowShot', proj_arrow_toxic: 'arrowShot', proj_dart: 'dartShot', proj_dagger_toxic: 'daggerShot' };
-/* each arrow's kind (fletching and light), passed to its shot and to the hit, where it sticks */
+  proj_arrow: 'arrowShot', proj_arrow_gold: 'arrowShot', proj_arrow_toxic: 'arrowShot', proj_dart: 'dartShot', proj_dagger_toxic: 'daggerShot',
+  proj_fireball: 'fireShot', proj_ice_shard: 'iceShot', proj_spark: 'zapShot', proj_flask_fire: 'flaskShot', proj_flask_toxic: 'flaskShot' };
+/* each arrow's kind (fletching and light), passed to its shot and to the hit, where it sticks; each bottle's */
 const ARROW_KIND = { proj_arrow: { kind: 'plain' }, proj_arrow_gold: { kind: 'gold' }, proj_arrow_toxic: { kind: 'toxic' } };
-export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'lightHit', proj_shadow: 'skullHit', proj_seed: 'leafHit' };
+/* The Alchemist's bottles are homing bolts in the rules (they fly straight); drawn, they are lobbed: up on an arc whose
+   height comes from how far it has flown against what is left to its target, so it comes down as it hits. Drawing only. */
+const arcs = new WeakMap();
+export function flaskArc(p, kind) {
+  let a = arcs.get(p);
+  if (!a) { a = { x: p.x, y: p.y, flown: 0, px: p.x, py: p.y, live: { kind, hw: 0, hmaxw: 1 } }; arcs.set(p, a); }
+  a.flown += Math.hypot(p.x - a.px, p.y - a.py); a.px = p.x; a.py = p.y;
+  const tg = p.target, left = tg ? Math.hypot(tg.x - p.x, tg.y - p.y) : 0, all = a.flown + left, k = all > 0 ? a.flown / all : 1;
+  const top = Math.min(40, 10 + all * 0.3);   /* a longer throw goes higher */
+  a.live.hw = Math.sin(Math.min(1, k) * Math.PI) * top; a.live.hmaxw = top;
+  return a.live;
+}
+const ORB_LIVE = { scale: 1.8 }, LANCE = { charge: 0, len: 56 }, LANCE_BIG = { charge: 0, len: 72, scale: 1.3 };
+const SHOT_LIVE = { ...ARROW_KIND, proj_flask_fire: { kind: 'fire' }, proj_flask_toxic: { kind: 'toxic' } };
+export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'lightHit', proj_shadow: 'skullHit', proj_seed: 'leafHit',
+  proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_flask_fire: 'splashHit', proj_flask_toxic: 'splashHit' };
 /* Which impact plays where a bolt lands. */
 const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_spark: 'fx_impact_lightning' };
 /* Old sheets that show their whole shape on frame 1: a faint flicker first, for this many seconds. */
@@ -82,10 +98,15 @@ export function boltImpacts(g, v) {
     const tg = p.target, k = (p.size > 5 ? 0.85 : 0.65);
     if (Math.hypot(tg.x - p.x, tg.y - p.y) >= 30) continue;
     const sp = boltSprite(p), old = IMPACT[sp], hit = HIT_FX[sp] || (old ? null : 'physHit');   /* any other: the physical hit (fx/weapons.js) */
-    if (hit) pfxOn(hit, tg.x, tg.y, bodyLift(tg), null, { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] ? ARROW_KIND[sp].kind : null });
+    if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] ? ARROW_KIND[sp].kind : null, kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire' });
     else addImpact(v.vfx, old, tg, k);
   }
   v.bolts = now;
+  /* lobbed things that came down: Hellfire lands in flame and smoke, the poison flask smashes in a green splash */
+  const lobs = new Set();
+  for (const p of g.projs) if (p.type === 'flask' || (p.type === 'lob' && p.look === 'hellfire')) lobs.add(p);
+  if (v.lobs) for (const p of v.lobs) if (!lobs.has(p)) pfxOn('splashHit', p.tx, p.ty, 0, null, p.type === 'flask' ? { kind: 'toxic', big: true } : { kind: 'fire', big: true, glass: false });
+  v.lobs = lobs;
 }
 /* The Mage's fusion bolt: a small fireball, ice shard and spark twisting round each other along the line it flies (a third
    of a turn apart, a full turn every 0.3 s), the one in front drawn last. */
@@ -104,7 +125,8 @@ function drawFusion(ctx, p, big) {
 const PROJ_DRAW = {
   bolt(ctx, p) {
     const sp = boltSprite(p), big = p.size > 5 ? 1.35 : 1, ang = Math.atan2(p.dy, p.dx);
-    if (SHOT_FX[sp] && drawShot(ctx, SHOT_FX[sp], p, p.x, p.y, ang, unsquash, big > 1, ARROW_KIND[sp])) return;   /* pixelfx, following the shot */
+    if (p.look === 'flask' && drawShot(ctx, 'flaskShot', p, p.x, p.y, ang, unsquash, false, flaskArc(p, SHOT_LIVE[sp].kind))) return;   /* lobbed on an arc */
+    if (SHOT_FX[sp] && drawShot(ctx, SHOT_FX[sp], p, p.x, p.y, ang, unsquash, big > 1, SHOT_LIVE[sp])) return;   /* pixelfx, following the shot */
     if (sp === 'proj_fusion' && drawFusion(ctx, p, big)) return;
     if (p.look === 'flask' ? drawSprite(ctx, sp, p.x, p.y, 22) : drawSprite(ctx, sp, p.x - p.dx * 6, p.y - p.dy * 6, 26 * big, Math.atan2(p.dy, p.dx))) return;
     if (p.look === 'arrow') {                 /* a shaft with a head, pointing where it flies */
@@ -135,6 +157,7 @@ const PROJ_DRAW = {
   /* Toxicologist's poison bottle, arcing through the air to where it lands. */
   flask(ctx, p) {
     const k = Math.min(1, p.t / p.dur), y = p.y - Math.sin(k * Math.PI) * 36;
+    if (drawShot(ctx, 'flaskShot', p, p.x, p.y, Math.atan2(p.ty - p.sy, p.tx - p.sx), unsquash, false, { kind: 'toxic', hw: Math.sin(k * Math.PI) * 36, hmaxw: 36 })) return;   /* pixelfx (fx/elements.js) */
     ctx.beginPath(); ctx.ellipse?.(p.x, p.y, 6, 3, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill();
     if (drawSprite(ctx, 'proj_flask_toxic', p.x, y, 26)) return;
     ctx.beginPath(); ctx.arc(p.x, y, 7, 0, 7); ctx.fillStyle = '#7ad04b'; ctx.fill(); ctx.strokeStyle = '#e8ffd0'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -158,6 +181,7 @@ const PROJ_DRAW = {
   orbit(ctx, p) { PROJ_DRAW.boomerang(ctx, p); },
   /* The Mage's Fusion orb (Empower): a pulsing glow in the three colours, the fusion bolt's three shards twisting inside it, big. */
   orb(ctx, p) {
+    if (drawShot(ctx, 'orbShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, ORB_LIVE)) return;   /* pixelfx: the fusion bolt, big (fx/shots.js) */
     const k = 1 + 0.12 * Math.sin(performance.now() / 70), c = FUSION_GLOW[((performance.now() / 120) | 0) % 3];
     ctx.globalAlpha = 0.35; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p.x, p.y, 15 * k, 0, 7); ctx.fill();
     ctx.globalAlpha = 0.6; ctx.fillStyle = '#fff4d0'; ctx.beginPath(); ctx.arc(p.x, p.y, 6 * k, 0, 7); ctx.fill();
@@ -186,6 +210,10 @@ const PROJ_DRAW = {
 };
 
 Object.assign(PROJ_DRAW, KIT_PROJ);
+/* batch 3 (fx/elements.js): Hellfire lobbed on its arc, the Archangel's lance, the Witch Doctor's locusts; the kit's drawing if it can't */
+PROJ_DRAW.lob = (ctx, p) => { const k = Math.min(1, p.t / p.dur), hw = Math.sin(k * Math.PI) * 40; if (p.look !== 'hellfire' || !drawShot(ctx, 'meteorShot', p, p.x, p.y, Math.atan2(p.ty - p.sy, p.tx - p.sx), unsquash, false, { hw, hmaxw: 40 })) KIT_PROJ.lob(ctx, p); };
+PROJ_DRAW.lance = (ctx, p) => { if (!drawShot(ctx, 'lanceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.scale > 1 ? LANCE_BIG : LANCE)) KIT_PROJ.lance(ctx, p); };
+PROJ_DRAW.swarm = (ctx, p) => { if (!drawShot(ctx, 'swarmShot', p, p.x, p.y, 0, unsquash)) KIT_PROJ.swarm(ctx, p); };
 /* the Crusader's spear: pixelfx (fx/weapons.js), the kit's drawing if it can't */
 PROJ_DRAW.spear = (ctx, p) => { if (!drawShot(ctx, 'spearShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash)) KIT_PROJ.spear(ctx, p); };
 

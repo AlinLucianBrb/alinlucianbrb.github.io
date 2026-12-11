@@ -120,6 +120,7 @@ export const PIERCE = {
   create(o) {
     const R = new Rng(o.seed), w = new Wake(o, R, [WHITE, GOLDEN[3], GOLDEN[2], GOLDEN[1]]), lights = new Lights();
     w.far = 108;
+    const LEN = (o.aim && o.aim.len) || 84;   /* the streak's length (the Archangel's lance: shorter) */
     let t = 0, flew = -1;
     const charging = () => o.aim && o.aim.charge > 0;
     return {
@@ -134,7 +135,7 @@ export const PIERCE = {
         for (let i = w.count(dt, 0.25, 0); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(0, 30), R.range(-3, 3))), b = a + Math.PI + R.sign() * R.range(0.4, 1.2); w.ps.spawn(P.MOTE, x, y, Math.cos(b) * 40, Math.sin(b) * 40, R.range(0.2, 0.35), R.pick([GOLDEN[2], GOLDEN[3]]), 0.8); }
         for (let i = w.count(dt, 0.06, 0); i > 0; i--) { const [x, y] = w.on(R.range(-4, 4), R.range(-4, 4)); w.ps.spawn(P.STAR, x, y, 0, -R.range(3, 10), R.range(0.3, 0.5), GOLDEN[3], R.chance(0.4) ? 2 : 0.8); }
       },
-      drawBack(p) { if (!charging() && flew >= 0) { const a = aimOf(o), u = t - flew, [tx, ty] = along(a, -84 * stretchOf(u + GATHER), 0); p.glowLine(0, 0, tx, ty, 10, GOLDEN[2], 0.35); } },
+      drawBack(p) { if (!charging() && flew >= 0) { const a = aimOf(o), u = t - flew, [tx, ty] = along(a, -LEN * stretchOf(u + GATHER), 0); p.glowLine(0, 0, tx, ty, 10, GOLDEN[2], 0.35); } },
       draw(p) {
         if (charging()) {
           const k = 1 - o.aim.charge / 0.35;
@@ -143,7 +144,7 @@ export const PIERCE = {
           sparkle(p, 0, 0, 1 + 5 * k, GOLDEN[3], GOLDEN[2], 0.5 + 0.3 * k);
           return;
         }
-        const a = snapAng(aimOf(o)), u = t - Math.max(0, flew), L = 84 * stretchOf(u + GATHER);
+        const a = snapAng(aimOf(o)), u = t - Math.max(0, flew), L = LEN * stretchOf(u + GATHER);
         shape(p, 0, 0, a, [-L, 4, -4, 4], (uu, v) => {   /* the streak: a white core, gold round it, thinning behind */
           const k = 1 + uu / L, av = Math.abs(v);
           if (uu > 0) return av <= 3 - uu * 0.7 ? (av < 1.2 ? WHITE : GOLDEN[3]) : 0;

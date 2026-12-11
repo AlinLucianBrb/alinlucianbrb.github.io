@@ -60,6 +60,7 @@ import * as pinata from './fx/pinata.js';
 import { FORGE, SPIRAL, CLINK, CRUMBLE, FILL } from './fx/screen.js';
 import { SHARD, LIGHT, SKULLFLAME, WHIRL, FUSION, SHATTER, STARBURST, DARKBURST, SCATTER, FUSION_BURST } from './fx/shots.js';
 import { ARROW, DART, DAGGER, PIERCE, SWORD, SPEAR, BOOMERANG, PHYS_HIT } from './fx/weapons.js';
+import { FIREBALL, ICESHARD, ZAP, FLASK, METEOR, SWARM, FIRE_HIT, ICE_HIT, SPLASH } from './fx/elements.js';
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
@@ -79,7 +80,9 @@ export const MODS = {
   'game/shatter': SHATTER, 'game/starburst': STARBURST, 'game/darkburst': DARKBURST, 'game/scatter': SCATTER,
   'game/fusion': FUSION, 'game/fusion-burst': FUSION_BURST,
   'game/arrow': ARROW, 'game/dart': DART, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD, 'game/spear': SPEAR,
-  'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT
+  'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
+  'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR, 'game/swarm': SWARM,
+  'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -120,6 +123,18 @@ export const USES = {
   spearShot: { ...C, effect: 'game/spear', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Crusader's ultimate */
   boomerangShot: { ...C, effect: 'game/boomerang', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
   physHit: { ...C, effect: 'game/phys-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  /* elemental shots, lobbed things, the Fusion orb, the lance, the swarm (PROJECTILES-SPEC.md batch 3; js/game/fx/elements.js) */
+  fireShot: { ...C, effect: 'game/fireball', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
+  iceShot: { ...C, effect: 'game/iceshard', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
+  zapShot: { ...C, effect: 'game/zap', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
+  flaskShot: { ...C, effect: 'game/flask', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Alchemist's and the Toxicologist's bottles */
+  meteorShot: { ...C, effect: 'game/meteor', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Infernalist's Hellfire */
+  orbShot: { ...C, effect: 'game/fusion', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Mage's Fusion orb: the fusion bolt, big */
+  lanceShot: { ...C, effect: 'game/pierce', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Archangel's lance: the piercing streak, shorter */
+  swarmShot: { ...C, effect: 'game/swarm', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Witch Doctor's locusts */
+  fireHit: { ...C, effect: 'game/fire-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  iceHit: { ...C, effect: 'game/ice-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  splashHit: { ...C, effect: 'game/splash', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   /* boss abilities (Dec 11): the enemy look, things pull in, dark with a bright core */
   bossArrive: { ...C, effect: 'game/boss-arrive', palette: 'own', speed: 1, size: 'small', layer: 'under' },   /* the ground darkens, a stomp */
   split:    { ...C, effect: 'game/split', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* a crack, it tears */
@@ -269,7 +284,8 @@ export function drawShot(ctx, key, who, x, y, ang, unsquash, big = false, live =
      simulation's steps): what it drops behind is moved back by it, so it stays put */
   const m = ctx.getTransform ? ctx.getTransform() : null, sx = m ? m.a * x + m.c * y + m.e : x, sy = m ? m.b * x + m.d * y + m.f : y, z = (m ? Math.hypot(m.a, m.b) : 1) * k;
   if (s.px !== undefined && dt > 0) { s.aim.vx = (sx - s.px) / z / dt; s.aim.vy = (sy - s.py) / z / dt; }
-  s.px = sx; s.py = sy; s.aim.a = ang; s.seen = now; if (live) Object.assign(s.aim, live);
+  s.px = sx; s.py = sy; s.aim.a = ang; s.seen = now;
+  if (live) { Object.assign(s.aim, live); if (live.hw !== undefined) { s.aim.h = live.hw / k; s.aim.hmax = (live.hmaxw || live.hw) / k; } }   /* hw: its height above the ground, world px */
   if (!step(s, dt)) { shots.delete(who); return false; }
   if (!s.c2) return true;
   ctx.save(); ctx.translate(x, y); ctx.scale(1, unsquash ? unsquash() : 1);

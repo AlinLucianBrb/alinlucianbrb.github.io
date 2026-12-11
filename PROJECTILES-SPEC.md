@@ -70,7 +70,10 @@ ability moments. Check them close up with `node tools/menu-fx-check.mjs <out> we
 | Boomerang | `proj_boomerang` | A green boomerang **spinning** on its curved path out and back. |
 | Physical impact | `fx_impact_physical` | Pale 4-point glints spraying in the hit's direction (matches the hit effect). |
 
-### Batch 3: elemental shots and lobbed things
+### Batch 3: elemental shots and lobbed things (DONE, v0.132.0)
+Built in `js/game/fx/elements.js`. The seed was done in batch 1 (the Druid's leaf). The spark's landing keeps the
+lightning sheet until batch 5. The Infernal's falling meteor (an ultimate's zone, not a shot) still uses `proj_fireball`:
+it goes with batch 6. Check them close up with `node tools/menu-fx-check.mjs <out> elementbench`, in a match with `lobs`.
 | Shot | Reference | Signature move |
 |---|---|---|
 | Fireball | `proj_fireball` | A flame ball whose tail **flickers** and sheds embers. |
