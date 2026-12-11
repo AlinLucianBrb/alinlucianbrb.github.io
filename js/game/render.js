@@ -46,18 +46,25 @@ export const FX = {
   fx_swing: { w: 61, h: 57, n: 9, ax: 27, ay: 34 },
   fx_slash2: { w: 109, h: 55, n: 13, ax: 7, ay: 27 },
   /* the casters' hits (m: scales the size the caller asks for) */
-  fx_impact_arcane: { w: 88, h: 95, n: 5, ax: 45, ay: 47, m: 0.7 }, fx_impact_holy: { w: 102, h: 102, n: 5, ax: 52, ay: 50, m: 0.65 },
-  fx_impact_nature: { w: 96, h: 84, n: 5, ax: 51, ay: 40, m: 0.7 }, fx_impact_shadow: { w: 90, h: 92, n: 5, ax: 47, ay: 47, m: 0.7 },
-  fx_impact_physical: { w: 45, h: 43, n: 6, ax: 21, ay: 22 }, fx_impact_lightning: { w: 70, h: 52, n: 10, ax: 28, ay: 22 },
+  /* grow: these sheets show most of their shape on frame 1, so they open out from their middle first (GROW s) */
+  fx_impact_arcane: { w: 88, h: 95, n: 5, ax: 45, ay: 47, m: 0.7, grow: true }, fx_impact_holy: { w: 102, h: 102, n: 5, ax: 52, ay: 50, m: 0.65, grow: true },
+  fx_impact_nature: { w: 96, h: 84, n: 5, ax: 51, ay: 40, m: 0.7, grow: true }, fx_impact_shadow: { w: 90, h: 92, n: 5, ax: 47, ay: 47, m: 0.7, grow: true },
+  fx_impact_physical: { w: 45, h: 43, n: 6, ax: 21, ay: 22 }, fx_impact_lightning: { w: 70, h: 52, n: 10, ax: 28, ay: 22, grow: true },
   fx_crit: { w: 66, h: 69, n: 8, ax: 35, ay: 30 }
 };
-/* Draws frame f of an FX sheet with its anchor at (x, y), k world px per art px, turned by angle a, upright on the board. */
-function drawFx(ctx, name, f, x, y, k, a = 0) {
+/* An impact that would pop in whole opens out from its middle over its first GROW s (Disney's timing: a quick build
+   before the full shape), as a window round its anchor, so its pixels stay one size (pixels.js). */
+export const GROW = 0.07;
+export const growWindow = (F, u) => { const s = 0.35 + 0.65 * Math.min(1, Math.max(0, u)); return [Math.round(F.ax * (1 - s)), Math.round(F.ay * (1 - s)), Math.round(F.w * s), Math.round(F.h * s)]; };
+/* Draws frame f of an FX sheet with its anchor at (x, y), k world px per art px, turned by angle a, upright on the board.
+   open: how far it has opened out (growWindow; 1: whole). */
+function drawFx(ctx, name, f, x, y, k, a = 0, open = 1) {
   const img = sprite(name), F = FX[name];
   if (!img || !F) return false;
   k = snapK(F.m ? k * F.m : k);   /* whole pixels of the board (pixels.js) */
   ctx.save(); ctx.translate(x, y); ctx.scale(1, unsquash()); if (a) ctx.rotate(a);
-  ctx.drawImage(img, Math.min(F.n - 1, Math.max(0, f)) * F.w, 0, F.w, F.h, -F.ax * k, -F.ay * k, F.w * k, F.h * k);
+  const [sx, sy, sw, sh] = open < 1 ? growWindow(F, open) : [0, 0, F.w, F.h];
+  ctx.drawImage(img, Math.min(F.n - 1, Math.max(0, f)) * F.w + sx, sy, sw, sh, (sx - F.ax) * k, (sy - F.ay) * k, sw * k, sh * k);
   ctx.restore();
   return true;
 }
@@ -68,6 +75,8 @@ const SHOT = { proj_bolt_arcane: 'proj_shard', proj_holy: 'proj_lightbolt', proj
 const ORB = { proj_bolt_arcane: 'proj_orb_arcane', proj_holy: 'proj_orb_holy', proj_shadow: 'proj_orb_shadow', proj_seed: 'proj_orb_nature' };
 /* Which impact plays where a bolt lands. */
 const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_bolt_arcane: 'fx_impact_arcane', proj_holy: 'fx_impact_holy', proj_shadow: 'fx_impact_shadow', proj_seed: 'fx_impact_nature', proj_spark: 'fx_impact_lightning' };
+/* Old sheets that show their whole shape on frame 1: a faint flicker first, for this many seconds. */
+const FLICKER = { fx_strike: 0.05 };
 export const impactOf = p => IMPACT[boltSprite(p)] || 'fx_impact_physical';
 /* Bolts that landed since the last frame (gone from the world while their target was still there to be hit): their impact
    plays on the target. v.bolts: the bolts in flight last frame. */
@@ -898,13 +907,14 @@ function drawScene(ctx, g, v) {
   }
   for (const t of g.heroes) if (t.def.flying) drawHero(ctx, g, v, t);   /* the Archangel flies over the enemies on the path */
   for (const a of v.vfx.anims || []) at(ctx, a.x, a.y, () => {
-    const f = Math.floor(a.t / a.dur * a.frames);
+    const F = FX[a.name], grow = F && F.grow ? GROW : 0, f = a.t < grow ? 0 : Math.floor((a.t - grow) / (a.dur - grow) * a.frames);   /* the frames play after it has opened */
     if (a.k) {   /* fading out over its last 40% */
       ctx.globalAlpha = Math.max(0, Math.min(1, (1 - a.t / a.dur) / 0.4));
-      drawFx(ctx, a.name, f, a.x, a.y - a.lift * unsquash(), a.k);
+      drawFx(ctx, a.name, f, a.x, a.y - a.lift * unsquash(), a.k, 0, grow ? a.t / grow : 1);
       ctx.globalAlpha = 1;
     }
-    else drawSprite(ctx, a.name, a.x, a.y, a.s, 0, f, a.frames);
+    else { if (a.t < (FLICKER[a.name] || 0)) ctx.globalAlpha = 0.35;   /* a bolt flickers faintly before it strikes */
+      drawSprite(ctx, a.name, a.x, a.y, a.s, 0, f, a.frames); ctx.globalAlpha = 1; }
   });
   drawPixelFx(ctx, 'over', at, unsquash);   /* pixel effects over the units (pixelfx.js) */
   drawJuice(ctx, m);   /* chunks, glints, puffs and rings (juice.js) */

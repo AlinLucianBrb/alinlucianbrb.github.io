@@ -321,6 +321,15 @@ if (scenes.includes('rewardfx')) await scene('rewardfx', go('play', { stage: 2 }
   step(6000, () => { console.log('CHECK nothing'); gamble('nothing', 3); });
   step(7600, () => { console.log('CHECK win'); juice.onWin(w.heroes); [[0.3, 0.35], [0.7, 0.3], [0.5, 0.2]].forEach(([fx, fy], i) => setTimeout(() => pfx.playMenuAt('victory', fx, fy), i * 350)); });
 })()`, 300);
+/* The Pixel Lab effect sheets that used to pop in whole (render.js FX grow, FLICKER): each plays once, side by side. */
+if (scenes.includes('sheets')) await scene('sheets', go('play', { stage: 2 }), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { addFx, addAnim } = await import('./js/game/render.js'), { toScreen, zoomAt, panBy } = await import('./js/game/camera.js');
+  const d = _debug(), w = d.world, c = w.path[4], cx = (c[0] + 0.5) * 40, cy = (c[1] + 0.5) * 40;
+  { const [sx, sy] = toScreen(d.view.cam, cx, cy); zoomAt(d.view.cam, sx, sy, 2.2); d.view.cam.touched = true; const [x, y] = toScreen(d.view.cam, cx, cy); panBy(d.view.cam, innerWidth / 2 - x, innerHeight / 2 - y); }
+  const names = ['fx_impact_arcane', 'fx_impact_holy', 'fx_impact_nature', 'fx_impact_shadow', 'fx_impact_lightning'];
+  const play = () => { names.forEach((n, i) => addFx(d.view.vfx, n, cx + (i - 2) * 50, cy, 0.9, 0.4, 20)); addAnim(d.view.vfx, 'fx_strike', cx, cy + 40, 72, 0.28, 3); };
+  setTimeout(play, 100); setTimeout(play, 1100);
+})()`, 60);
 /* What many small pixelfx effects cost at once (real clock): the average ms of one tickBoard with 120 hits and 30 spirits. */
 if (scenes.includes('fxperf')) await scene('fxperf', go('play', { stage: 2 }), `(async () => {
   const pfx = await import('./js/game/pixelfx.js');

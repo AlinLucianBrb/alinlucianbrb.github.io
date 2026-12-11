@@ -255,6 +255,16 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Pixel Lab effect sheets no longer pop in whole (Dec 11, v0.128.1)
+Every effect sheet was measured (how much of its shape shows on each frame). The slashes, the crit, the physical hit,
+the swing and the explosions already build up; five impacts (arcane, holy, nature, shadow, lightning) showed 60-100% of
+their shape on frame 1, and the lightning strike all of it.
+- Those impacts now open out from their middle over their first 0.07 s (a window round their centre that widens, so the
+  pixels stay one size: they are too small to scale), then play their frames (`render.js` FX `grow`, `GROW`).
+- The lightning strike flickers faintly for 0.05 s before it lands (`FLICKER`).
+- `node tools/menu-fx-check.mjs <out> sheets` plays them; `tests/fx-sheets.test.mjs`.
+- No rule change, no SQL change.
+
 ## The screens' moments, each with its own move (Dec 11, v0.128.0)
 Batch 5 of `EFFECTS-SPEC.md`, the last one: pixelfx effects in `js/game/fx/screen.js`, played on the window's effect
 layer through `ui-fx.js` `fx()` (1 effect pixel = 3 window px):
