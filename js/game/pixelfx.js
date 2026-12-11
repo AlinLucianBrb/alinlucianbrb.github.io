@@ -57,6 +57,7 @@ import * as summonFx from './fx/summon.js';
 import { EXECUTE, PIN, SANCTUARY, HERESY, QUAKE, TRAP, ORB } from './fx/abilities.js';
 import { BURN, SHOCK, CHILL, FREEZE, POISON } from './fx/ailments.js';
 import * as pinata from './fx/pinata.js';
+import { FORGE, SPIRAL, CLINK, CRUMBLE, FILL } from './fx/screen.js';
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
@@ -70,7 +71,8 @@ export const MODS = {
   'game/boss-arrive': bossArrive, 'game/split': splitFx, 'game/ward': wardFx, 'game/shield-break': shieldBreak, 'game/blink': blinkFx,
   'game/summon': summonFx,
   'game/execute': EXECUTE, 'game/pin': PIN, 'game/sanctuary': SANCTUARY, 'game/heresy': HERESY, 'game/quake': QUAKE, 'game/trap': TRAP, 'game/orb': ORB,
-  'game/burn': BURN, 'game/shock': SHOCK, 'game/chill': CHILL, 'game/freeze': FREEZE, 'game/poison': POISON, 'game/pinata': pinata
+  'game/burn': BURN, 'game/shock': SHOCK, 'game/chill': CHILL, 'game/freeze': FREEZE, 'game/poison': POISON, 'game/pinata': pinata,
+  'game/forge': FORGE, 'game/spiral': SPIRAL, 'game/clink': CLINK, 'game/crumble': CRUMBLE, 'game/fill': FILL
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -120,6 +122,12 @@ export const USES = {
   torch:    { ...C, effect: 'fire/torch', palette: 'own', speed: 1, size: 'small', layer: 'over' },
   /* menus */
   claim:    { ...C, effect: 'ui/confetti', palette: 'gold', speed: 1.2, size: 'large' },   /* an achievement claimed */
+  /* the screens' moments (js/game/fx/screen.js; ui-fx.js fx): 1 effect px = 3 window px */
+  forge:    { ...C, effect: 'game/forge', palette: 'own', speed: 1, size: 'large' },   /* crafting: tap, tap, strike */
+  spiral:   { ...C, effect: 'game/spiral', palette: 'auto', speed: 1, size: 'large' },   /* materials turned into one */
+  clink:    { ...C, effect: 'game/clink', palette: 'auto', speed: 1, size: 'large' },   /* gems combined */
+  crumble:  { ...C, effect: 'game/crumble', palette: 'auto', speed: 1, size: 'large' },   /* an item sold or disenchanted */
+  fill:     { ...C, effect: 'game/fill', palette: 'auto', speed: 1, size: 'large' },   /* a talent taken */
   victory:  { ...C, effect: 'explosions/firework-burst', palette: 'own', speed: 1.2, size: 'large' }
 };
 /* The zone's weather over the whole view, by zone (js/content/zones.js), and by map effect (it wins). alpha: how strong. */
@@ -262,10 +270,11 @@ function menuLayer() {
   return layerCv;
 }
 /* Plays use at (x, y) in the window (CSS px), e.g. the middle of a button. */
-export function playMenu(key, x, y) {
+export const menuK = key => (SIZE[(USES[key] || {}).size] || 1) * 2.5;   /* window px per effect px */
+export function playMenu(key, x, y, opts = {}) {
   const use = USES[key], cv = use && !calm() && menuLayer();
   if (!cv) return null;
-  const p = add(menu, make(use, x, y, { k: (SIZE[use.size] || 1) * 2.5 }));
+  const p = add(menu, make(use, x, y, { k: menuK(key) }, opts));
   if (p && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
   return p;
 }

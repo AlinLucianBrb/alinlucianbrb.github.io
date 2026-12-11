@@ -97,4 +97,4 @@ Each screen's moment gets a move that fits what happens there:
 2. Done (v0.125.0): boss abilities.
 3. Done (v0.126.0): hero abilities and ailments. (The Pixel Lab slash and impact sprites' timing is still to check.)
 4. Done (v0.127.0): rewards in a match.
-5. The screens outside a match.
+5. Done (v0.128.0): the screens outside a match.

@@ -255,6 +255,27 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The screens' moments, each with its own move (Dec 11, v0.128.0)
+Batch 5 of `EFFECTS-SPEC.md`, the last one: pixelfx effects in `js/game/fx/screen.js`, played on the window's effect
+layer through `ui-fx.js` `fx()` (1 effect pixel = 3 window px):
+- Crafting: a hammer rhythm: tap, tap (the anvil shakes), a held beat, then one strike: a flat white star and sparks
+  thrown up that fall and bounce on the anvil. The new item then comes out with the loot reveal (wobble and squash,
+  stretch, slam, then light and glints).
+- Turning materials into one: the pieces circle slowly, then orbit inward on a spiral into the next counter and fuse in
+  a flash.
+- Combining gems: the gems fly in from their sockets, squash against each other with a clink, then a diamond of light
+  swells in the new gem's colour and pops into sparkles.
+- Taking a talent: the node fills like a liquid from the bottom, its surface sloshing, then pops; a track's end sends a
+  spark along the line instead of a column of light.
+- Selling and disenchanting: the item cracks into dust (gold, or its material's colour) that drops a little and drifts
+  away on a curve; selling also throws coins.
+- An achievement claimed: its card gets the loot reveal, then the burst, coins and confetti (the confetti no longer
+  comes before the server answers).
+- Every "made" flash (equipping, a new gem, a reroll...) now crouches a little before it brightens instead of starting
+  big on its first frame. The rings on the ground under a chosen path and a newly opened level are gone (the result
+  chest keeps its shockwave: it is step 5 of the loot reveal).
+- No rule change, no SQL change.
+
 ## Rewards in a match: a pinata prize, three gamble looks, heroes jumping on a win (Dec 11, v0.127.0)
 Batch 4 of `EFFECTS-SPEC.md`:
 - A boss's prize pops like a pinata (`js/game/fx/pinata.js`): a ball of gold light swells where it fell and wobbles

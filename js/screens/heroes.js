@@ -24,7 +24,7 @@ import { ringLine, passiveSetup } from '../content/synergies.js';
 import { el, cap, items, itemById, equipment, gearOf, setGear, freeFor, wornItems, gearCount, ensureItems, saveNow, sqlHint, itemIcon, itemTip, activePaths, pathsUnlocked, gems, gemsIn } from './loadout.js';
 import { gemBadge, gemTip } from './gems.js';
 import { socketGem } from '../services/api.js';
-import { burst, light, shockwave, pulse, q, later } from '../game/ui-fx.js';
+import { burst, light, pulse, q, later } from '../game/ui-fx.js';
 import { SOCKETS, gemName, gemLine, gemRarityColor, asGem } from '../content/gems.js';
 
 const $ = id => document.getElementById(id);
@@ -51,7 +51,7 @@ async function setPath(id, form) {
     const row = q('.evo2row.chosen'), art = row && (row.querySelector('img') || row);
     if (!art) return;
     const r = art.getBoundingClientRect(), c = (getComputedStyle(row).getPropertyValue('--hc') || '#ffd84a').trim() || '#ffd84a', foot = [r.left + r.width / 2, r.bottom - 4];
-    light(foot, c, Math.max(120, r.height * 1.3), 9); shockwave(foot, c, 70, 8); burst([foot[0], r.top + r.height * 0.4], c, { n: 12, a: 3 }); pulse(row, 'made');
+    light(foot, c, Math.max(120, r.height * 1.3), 9); burst([foot[0], r.top + r.height * 0.4], c, { n: 12, a: 3 }); pulse(row, 'made');
   });
 }
 /* The hero as it will play: with its path's tags (so gear for the form counts). */

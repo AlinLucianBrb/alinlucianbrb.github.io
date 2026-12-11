@@ -16,7 +16,7 @@ import { isUnlocked, UNLOCKS } from '../content/unlocks.js';
 import { el, items, wornBy, ensureItems, itemIcon, itemTip, sqlHint } from './loadout.js';
 import { renderCrafting, resetCrafting } from './crafting.js';
 import { renderGems, resetGems } from './gems.js';
-import { fountain, shards, burst, spot } from '../game/ui-fx.js';
+import { fountain, spot, fx } from '../game/ui-fx.js';
 const pickedSpot = () => { const c = typeof document !== 'undefined' && document.querySelector ? document.querySelector('.invcell.picked') : null; return c ? spot(c) : null; };
 
 const $ = id => document.getElementById(id);
@@ -156,7 +156,7 @@ async function sell(it) {
   picked = null;
   say('Sold ' + itemName(it) + ' for ' + sellPrice(it) + ' gold. Gold: ' + profile.gold);
   render();
-  if (at) { fountain(at, 8); burst(at, '#ffd84a', { n: 6, a: 2 }); }   /* coins out of where the item was */
+  if (at) { fx('crumble', at, '#ffd84a', { w: 44, h: 44, to: [at[0] + 60, at[1] - 140] }); fountain(at, 8); }   /* it crumbles to gold dust that drifts off, and coins jump out (fx/screen.js) */
 }
 async function disenchant(list, rarity) {
   const at = pickedSpot();
@@ -169,7 +169,7 @@ async function disenchant(list, rarity) {
   picked = null;
   say('Disenchanted ' + (list.length > 1 ? list.length + ' items' : itemName(list[0])) + ' into ' + list.length * CRAFT.yields + ' ' + MATERIALS[rarity].name + '.');
   render();
-  if (at) { shards(at, RARITIES[rarity].color, 12); burst(at, RARITIES[rarity].color, { n: 8, a: 2 }); }   /* the item breaks into its material */
+  if (at) fx('crumble', at, RARITIES[rarity].color, { w: 44, h: 44, to: [at[0] + 60, at[1] - 140] });   /* it crumbles into dust of its material, which drifts off on a curve (fx/screen.js) */
 }
 
 export default {

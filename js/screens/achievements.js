@@ -8,13 +8,13 @@ import { bus } from '../core/bus.js';
 import { state } from '../core/state.js';
 import { bindTip } from '../core/tooltip.js';
 import { getAchievements, claimAchievement, setTitle } from '../services/api.js';
-import { playMenu } from '../game/pixelfx.js';
 import { MATERIALS } from '../content/crafting.js';
 import { ACHIEVEMENTS, GROUPS, CATEGORIES, inCategory, progressOf } from '../content/achievements.js';
 import { zoneColor } from '../content/world-map.js';
 import { spriteImg, heroPortrait } from '../game/sprites.js';
 import { el, sqlHint } from './loadout.js';
-import { burst, fountain, spot, pulse, q, later } from '../game/ui-fx.js';
+import { burst, fountain, spot, pulse, q, later, after } from '../game/ui-fx.js';
+import { playMenu } from '../game/pixelfx.js';
 
 const $ = id => document.getElementById(id);
 let bound = false, group = 'act', cat = 'act1', page = 0, data = { counters: {}, claimed: [] }, busy = false, picking = false;
@@ -49,7 +49,7 @@ function card(a) {
   const head = el('div', 'achead'); head.append(el('b', '', a.name));
   if (got) head.append(el('span', 'acdone', '✓ Claimed'));
   const btn = ready && el('button', 'go acclaim', 'Claim');
-  if (btn) { btn.disabled = busy; btn.onclick = () => { const r = btn.getBoundingClientRect(); playMenu('claim', r.left + r.width / 2, r.top + r.height / 2); claim(a); }; }   /* confetti (pixelfx.js) */
+  if (btn) { btn.disabled = busy; btn.onclick = () => claim(a); }   /* confetti (pixelfx.js) */
   if (btn) head.append(btn);
   c.append(head, el('small', 'acdesc', a.desc));
   const bar = el('div', 'acbar'), fill = el('i'); fill.style.width = (have / a.target * 100) + '%';
@@ -164,7 +164,11 @@ async function claim(a) {
   Object.assign(state.profile, profile); data.claimed = [...data.claimed, a.id];
   say('Claimed ' + a.name + ': +' + a.gold.toLocaleString() + ' gold' + (a.title ? ', and the title “' + a.title + '”' : '') + '.');
   render();
-  if (at) { burst(at, '#ffd84a', { n: 16, a: 3, sparks: 6, spread: 20 }); fountain(at, 12); if (a.title) burst(at, '#c89aff', { n: 8, a: 2, speed: [60, 140] }); }   /* a gold burst and coins out of the card */
+  if (at) later(() => {   /* the loot reveal on its card (wobble and squash, stretch, slam), then a burst, coins and confetti */
+    const card = [...(document.querySelectorAll ? document.querySelectorAll('.accard') : [])].find(e => { const r = e.getBoundingClientRect(); return at[0] >= r.left && at[0] <= r.right && at[1] >= r.top && at[1] <= r.bottom; });
+    if (card) pulse(card, 'reveal');
+    after(card ? 0.42 : 0, () => { burst(at, '#ffd84a', { n: 16, a: 3, sparks: 6, spread: 20 }); fountain(at, 12); playMenu('claim', at[0], at[1]); if (a.title) burst(at, '#c89aff', { n: 8, a: 2, speed: [60, 140] }); });
+  });
 }
 async function wear(t) {
   if (busy) return;

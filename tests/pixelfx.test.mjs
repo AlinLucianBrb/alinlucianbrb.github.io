@@ -149,3 +149,15 @@ test('the prize swells and wobbles, then bursts; it ends', () => {
   assert.ok(ink(m, {}, 0.4).n > 0, 'the burst');
   assert.equal(ink(m, {}, m.meta.duration + 0.05).n, 0);
 });
+
+/* Batch 5 (Dec 11): the screens' moments: forge, spiral, clink, crumble, fill; each starts at once and ends. */
+test('the screens\' moments: each starts at once, makes its move and ends', () => {
+  const cases = [['game/forge', {}], ['game/spiral', { from: [-40, 0], n: 5 }], ['game/clink', { socks: [[-30, 0], [30, 0], [0, 20]] }], ['game/crumble', { w: 15, h: 15, to: [20, -45] }], ['game/fill', { r: 4 }]];
+  for (const [fx, o] of cases) {
+    const m = MODS[fx], d = m.meta.duration;
+    assert.ok(ink(m, o, 0.01).n > 0, fx + ' starts at once');
+    assert.ok(ink(m, o, d * 0.55).n > 0, fx + ' draws');
+    assert.equal(ink(m, o, d + 0.05).n, 0, fx + ' ends');
+  }
+  const f = MODS['game/forge']; assert.ok(ink(f, {}, 0.12).n < ink(f, {}, 0.53).n, 'the taps are smaller than the strike');
+});

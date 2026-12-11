@@ -18,7 +18,7 @@ import { isBossWave } from '../content/rules.js';
 import { bindTip } from '../core/tooltip.js';
 import { calm } from '../core/prefs.js';
 import { firstTime } from '../core/seen.js';
-import { burst, puffs, shockwave, later } from '../game/ui-fx.js';
+import { burst, puffs, later } from '../game/ui-fx.js';
 
 const $ = id => document.getElementById(id);
 let bound = false, stage = null, lineup = [], zone = null;
@@ -148,7 +148,7 @@ function openFx(b, mark) {
     setTimeout(() => {
       if (!mark.isConnected) return;
       const r = mark.getBoundingClientRect(), foot = [r.left + r.width / 2, r.bottom - 2], c = zoneColor(zone);
-      shockwave(foot, c, 70, 8); puffs(foot, '#d8cfc0', 4, 14); burst([foot[0], r.top + r.height * 0.4], c, { n: 12, a: 2, up: 80 });
+      puffs(foot, '#d8cfc0', 4, 14); burst([foot[0], r.top + r.height * 0.4], c, { n: 12, a: 2, up: 80 });
     }, 300);
   };
   const map = $('lvMap');

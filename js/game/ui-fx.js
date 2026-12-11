@@ -3,6 +3,7 @@
    drawn on one canvas over the whole window that runs only while something is on it. Positions are in window px (CSS);
    a piece is U px a pixel. Off with "Fewer effects" (prefs calm): every call then does nothing. */
 import { PIX } from './juice.js';
+import { playMenu, menuK } from './pixelfx.js';
 import { calm } from '../core/prefs.js';
 
 const STEP = 1 / 12, U = 3, FLY = 0.5;
@@ -95,6 +96,18 @@ export function burst(at, c, { n = 12, speed = [90, 220], a = 2, sparks = 0, up 
   }
   for (let i = 0; i < sparks; i++) { const ang = rnd(0, Math.PI * 2), sp = rnd(150, 320); add({ kind: 'spark', x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, drag: 5, ttl: rnd(3, 5) * STEP, c }); }
 }
+/* One of the screens' pixel effects (js/game/fx/screen.js) at a point or element, in colour c. o: from / to (points or
+   elements), socks (a list of them), w / h / r (window px), n; turned into the effect's own pixels round the point. */
+export function fx(key, at, c, o = {}) {
+  const [x, y] = centre(at), k = menuK(key), rel = v => { const [a, b] = centre(v); return [Math.round((a - x) / k), Math.round((b - y) / k)]; }, opts = { color: c };
+  for (const n of ['from', 'to']) if (o[n]) opts[n] = rel(o[n]);
+  if (o.socks) opts.socks = o.socks.map(rel);
+  for (const n of ['w', 'h', 'r']) if (o[n] !== undefined) opts[n] = Math.max(1, Math.round(o[n] / k));
+  if (o.n !== undefined) opts.n = o.n;
+  return playMenu(key, x, y, opts);
+}
+/* f after s seconds (an effect's key moment). */
+export const after = (s, f) => setTimeout(f, s * 1000);
 /* A ring running out over the ground from a point (window px radii). */
 export function shockwave(at, c, r1 = 90, r0 = 10, ttl = 5 * STEP) { const [x, y] = centre(at); add({ kind: 'ring', x, y, r0, r1, c, ttl }); }
 /* A column of light standing on a point, h px tall. */

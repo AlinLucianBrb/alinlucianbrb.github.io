@@ -7,7 +7,7 @@ import { saveTalents } from '../services/api.js';
 import { bindTip } from '../core/tooltip.js';
 import { fmtMod } from '../content/format.js';
 import { TREES, TREE_ID, NODES, COMBAT_CLUSTERS, QOL_CLUSTERS, pointsFor } from '../content/talents.js';
-import { burst, light, pulse, streak, spot } from '../game/ui-fx.js';
+import { burst, pulse, streak, spot, fx, after } from '../game/ui-fx.js';
 
 const $ = id => document.getElementById(id);
 let bound = false, alloc = new Set(), saved = [], timer = 0, view = [];
@@ -56,8 +56,9 @@ function lightUp(way) {
     const v = view.find(t => t.nodes.some(o => o.n === x)); if (!v) return;
     const b = v.nodes.find(o => o.n === x).b, c = v.cl.color, last = i === way.length - 1;
     setTimeout(() => {
-      burst(b, c, { n: x.notable || x.mastery ? 12 : 6, a: x.notable || x.mastery ? 3 : 2 }); pulse(b, 'lit');
-      if (last && v.cl.nodes.every(n => alloc.has(n.id))) { const r = b.getBoundingClientRect(); light([r.left + r.width / 2, r.bottom], c, 110, 7); burst(v.r, c, { n: 14, a: 2, spread: 40 }); }
+      const r = b.getBoundingClientRect ? b.getBoundingClientRect() : { width: 30 };
+      fx('fill', b, c, { r: r.width / 2 - 2 }); after(0.32, () => pulse(b, 'lit'));   /* it fills like a liquid, then pops (fx/screen.js) */
+      if (last && v.cl.nodes.every(n => alloc.has(n.id))) after(0.35, () => streak(v.nodes[0].b, b, c, 3, () => burst(b, c, { n: 10, a: 2 })));   /* the track's end: a spark runs along it */
     }, i * 90);
   });
 }

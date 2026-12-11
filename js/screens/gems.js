@@ -14,7 +14,8 @@ import { itemName } from '../content/items.js';
 import { UNLOCKS } from '../content/unlocks.js';
 import { spriteImg } from '../game/sprites.js';
 import { el, gems, itemById, wornBy, sqlHint } from './loadout.js';
-import { burst, streak, light, spot, pulse, q, later } from '../game/ui-fx.js';
+import { burst, streak, light, spot, pulse, q, later, fx, after } from '../game/ui-fx.js';
+import { MEET } from '../game/fx/screen.js';
 
 const COLS = 10, ROWS = 6, PAGE = COLS * ROWS;
 let picked = [], made = null, busy = false, page = 0;
@@ -165,7 +166,7 @@ async function combine(ctx) {
   else { state.gems = [gem, ...gems().filter(g => !ids.includes(g.id))]; picked = []; made = gem; ctx.say('Combined into ' + gemName(gem) + ' (' + gemLine(gem) + ').');
     later(() => {   /* the gems on the bench fly together into the new one, which flashes */
       const c = q('.justmade'), col = gemRarityColor(gem); if (!c) return;
-      socks.forEach((s, k) => streak(s, c, col, 2, k === socks.length - 1 ? () => { burst(c, col, { n: 16, a: 3, sparks: 6 }); light((r => [r.left + r.width / 2, r.bottom])(c.getBoundingClientRect()), col, 90, 5); pulse(c, 'made'); } : null));
+      if (socks.length) { fx('clink', c, col, { socks }); after(MEET + 0.3, () => pulse(c, 'made')); }   /* they clink together and fuse (fx/screen.js) */
       if (!socks.length) burst(c, col, { n: 16, a: 3 });
     });
   }

@@ -11,7 +11,8 @@ import { MATERIALS, CRAFT, KINDS, SLOTS, kindName, craftType, craftLevel, cleanM
 import { UNLOCKS } from '../content/unlocks.js';
 import { spriteImg } from '../game/sprites.js';
 import { el, items, itemIcon, itemTip, sqlHint } from './loadout.js';
-import { burst, streak, light, spot, pulse, q, later } from '../game/ui-fx.js';
+import { burst, streak, light, spot, pulse, q, later, fx, after } from '../game/ui-fx.js';
+import { STRIKE, FUSE } from '../game/fx/screen.js';
 
 /* The icon of each kind (null: a general item, for everyone). */
 const KIND_ICON = { null: 'icon_ultimate', melee: 'icon_talent_martial', projectile: 'icon_range', spell: 'icon_talent_sorcery', minion: 'icon_minion' };
@@ -98,7 +99,7 @@ async function convert(i, times, ctx) {
   if (error || !profile) ctx.say('Could not convert: ' + (error || 'no connection') + sqlHint(error));
   else {
     state.profile = { ...state.profile, ...profile }; ctx.say('Turned ' + times * CRAFT.convert + ' ' + MATERIALS[i].name + ' into ' + times + ' ' + MATERIALS[i + 1].name + '.');
-    if (from && to) later(() => streak(from, to, RARITIES[i].color, CRAFT.convert, () => { burst(to, RARITIES[i + 1].color, { n: 10, a: 2 }); pulse(mats()[i + 1], 'made'); }));   /* five pieces fly into one of the next */
+    if (from && to) later(() => { fx('spiral', to, RARITIES[i].color, { from, n: CRAFT.convert }); after(FUSE, () => pulse(mats()[i + 1], 'made')); });   /* the pieces orbit inward on a spiral into one of the next (fx/screen.js) */
   }
   ctx.changed();
 }
@@ -111,8 +112,9 @@ async function craft(ctx) {
   else { state.profile = { ...state.profile, ...profile }; state.items = [item, ...items()]; made = item; ctx.say('Made: ' + itemName(item) + '. Gold: ' + profile.gold);
     later(() => {   /* the forge flares, the new item flies to the right and lights up in its rarity's colour */
       const out = q('.forgelast .forgeitem'), c = itemColor(item);
-      if (from) burst(from, '#ff9a3c', { n: 10, a: 2, sparks: 10, speed: [120, 280] });
-      if (out) streak(from || spot(out), out, c, 4, () => { const r = out.getBoundingClientRect(); light([r.left + r.width / 2, r.bottom], c, 130, 7); burst(out, c, { n: 14, a: 3, sparks: 4 }); pulse(out, 'made'); });
+      const anv = q('.forgemid .forgeitem') || anvil;   /* tap, tap, strike (fx/screen.js); the anvil shakes at each tap */
+      if (from) { fx('forge', from); pulse(anv, 'tap'); after(0.22, () => pulse(anv, 'tap')); }
+      after(from ? STRIKE : 0, () => { if (out) streak(from || spot(out), out, c, 4, () => { pulse(out, 'reveal'); after(0.42, () => { const r = out.getBoundingClientRect(); light([r.left + r.width / 2, r.bottom], c, 130, 7); burst(out, c, { n: 14, a: 3, sparks: 4 }); }); }); });   /* the item comes out with the loot reveal */
     });
   }
   ctx.changed();
