@@ -322,6 +322,38 @@ if (scenes.includes('rewardfx')) await scene('rewardfx', go('play', { stage: 2 }
   step(6000, () => { console.log('CHECK nothing'); gamble('nothing', 3); });
   step(7600, () => { console.log('CHECK win'); juice.onWin(w.heroes); [[0.3, 0.35], [0.7, 0.3], [0.5, 0.2]].forEach(([fx, fy], i) => setTimeout(() => pfx.playMenuAt('victory', fx, fy), i * 350)); });
 })()`, 300);
+/* PROJECTILES-SPEC.md batch 1 (Dec 11): the Mage, Priest, Warlock and Druid shooting (pixelfx shots and landings), close
+   up; 'shots3' at x3. */
+for (const [nm, sp, team] of [['shots', 1, ['mage', 'priest', 'warlock']], ['shots3', 3, ['mage', 'priest', 'warlock']], ['shotsd', 1, ['druid', 'mage', 'priest']]]) if (scenes.includes(nm)) await scene(nm, go('play', { stage: 7 }).replace("lineup: ['warrior']", 'lineup: ' + JSON.stringify(team)), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt, panBy } = await import('./js/game/camera.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  const c = w.path[6];
+  for (const id of ${JSON.stringify(team)}) { let ok = false; for (let r = 1; r <= 3 && !ok; r++) for (let a = -r; a <= r && !ok; a++) for (const b of [-r, r]) if (!ok && apply(w, { type: 'place', hero: id, cx: c[0] + a, cy: c[1] + b }).ok) ok = true; }
+  const [sx, sy] = toScreen(d.view.cam, (c[0] + 0.5) * 40, (c[1] + 0.5) * 40); zoomAt(d.view.cam, sx, sy, 3); d.view.cam.touched = true;
+  { const [hx, hy] = toScreen(d.view.cam, (c[0] + 0.5) * 40, (c[1] + 0.5) * 40); panBy(d.view.cam, innerWidth / 2 - hx, innerHeight / 2 - hy); }
+  d.view.speed = ${sp};
+  apply(w, { type: 'wave' }); w.spawnLeft = 1e9;
+})()`, 90, 0, true);
+/* The casters' shots side by side, big (x4), each flying across then landing, on the board's ground colour: a review bench. */
+if (scenes.includes('shotbench')) await scene('shotbench', go('menu'), `(async () => {
+  const { MODS, USES } = await import('./js/game/pixelfx.js'), core = await import('./js/vendor/pixelfx/core/index.js');
+  const rows = [['fusionShot', 'fusionHit', 'Mage'], ['lightShot', 'lightHit', 'Priest'], ['skullShot', 'skullHit', 'Warlock'], ['leafShot', 'leafHit', 'Druid'], ['shardShot', 'shardHit', 'other spells']];
+  const K = 4, W = 320, cv = document.createElement('canvas'); cv.width = W * K; cv.height = rows.length * 40 * K;
+  Object.assign(cv.style, { position: 'fixed', left: '20px', top: '20px', zIndex: 99, imageRendering: 'pixelated', background: '#3d5a2c', width: W * K / 2 + 'px', height: rows.length * 40 * K / 2 + 'px' });
+  document.body.append(cv); const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  const make = (key, o) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin; return { fx: core.createFx(m, { x: ox, y: oy, ...o }), f: core.createFrame(w, h), w, h, ox, oy, img: new ImageData(w, h) }; };
+  const paint = (e, x, y) => { core.clearFrame(e.f); e.fx.draw(e.f, 'back'); e.fx.draw(e.f, 'front'); core.composite(e.f, e.img.data, null); const c2 = new OffscreenCanvas(e.w, e.h); c2.getContext('2d').putImageData(e.img, 0, 0); ctx.drawImage(c2, (x - e.ox) * K, (y - e.oy) * K, e.w * K, e.h * K); };
+  const state = rows.map((r, i) => ({ r, i, t: 0, shot: null, hit: null, aim: { a: i === 3 ? -0.25 : 0, vx: 230 / 0.8, vy: i === 3 ? -25 : 0 } }));
+  let last = performance.now();
+  const tick = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; ctx.clearRect(0, 0, cv.width, cv.height);
+    for (const s of state) { s.t += dt; const y = 20 + s.i * 40, T = s.t % 1.5;
+      if (T < dt || !s.shot) { s.shot = make(s.r[0], { aim: s.aim }); s.hit = null; }
+      if (T < 0.8) { s.shot.fx.update(dt); paint(s.shot, 30 + T / 0.8 * 230, y + (s.i === 3 ? -T * 25 : 0)); }
+      else { if (!s.hit) s.hit = make(s.r[1], { dir: [1, 0] }); s.hit.fx.update(dt); paint(s.hit, 262, y - (s.i === 3 ? 20 : 0)); }
+      ctx.fillStyle = '#fff'; ctx.font = (6 * K) + 'px monospace'; ctx.fillText(s.r[2], 4 * K, (y - 9) * K); }
+    requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+})()`, 80);
 /* The Pixel Lab effect sheets that used to pop in whole (render.js FX grow, FLICKER): each plays once, side by side. */
 if (scenes.includes('sheets')) await scene('sheets', go('play', { stage: 2 }), `(async () => {
   const { _debug } = await import('./js/game/game.js'), { addFx, addAnim } = await import('./js/game/render.js'), { toScreen, zoomAt, panBy } = await import('./js/game/camera.js');

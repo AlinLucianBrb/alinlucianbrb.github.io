@@ -58,6 +58,7 @@ import { EXECUTE, PIN, SANCTUARY, HERESY, QUAKE, TRAP, ORB } from './fx/abilitie
 import { BURN, SHOCK, CHILL, FREEZE, POISON } from './fx/ailments.js';
 import * as pinata from './fx/pinata.js';
 import { FORGE, SPIRAL, CLINK, CRUMBLE, FILL } from './fx/screen.js';
+import { SHARD, LIGHT, SKULLFLAME, WHIRL, FUSION, SHATTER, STARBURST, DARKBURST, SCATTER, FUSION_BURST } from './fx/shots.js';
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
@@ -72,7 +73,10 @@ export const MODS = {
   'game/summon': summonFx,
   'game/execute': EXECUTE, 'game/pin': PIN, 'game/sanctuary': SANCTUARY, 'game/heresy': HERESY, 'game/quake': QUAKE, 'game/trap': TRAP, 'game/orb': ORB,
   'game/burn': BURN, 'game/shock': SHOCK, 'game/chill': CHILL, 'game/freeze': FREEZE, 'game/poison': POISON, 'game/pinata': pinata,
-  'game/forge': FORGE, 'game/spiral': SPIRAL, 'game/clink': CLINK, 'game/crumble': CRUMBLE, 'game/fill': FILL
+  'game/forge': FORGE, 'game/spiral': SPIRAL, 'game/clink': CLINK, 'game/crumble': CRUMBLE, 'game/fill': FILL,
+  'game/shard': SHARD, 'game/light': LIGHT, 'game/skullflame': SKULLFLAME, 'game/whirl': WHIRL,
+  'game/shatter': SHATTER, 'game/starburst': STARBURST, 'game/darkburst': DARKBURST, 'game/scatter': SCATTER,
+  'game/fusion': FUSION, 'game/fusion-burst': FUSION_BURST
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -92,6 +96,18 @@ export const USES = {
   hit:      { ...C, effect: 'game/hit', palette: 'auto', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true },   /* a hit's spray, by damage type */
   crit:     { ...C, effect: 'game/crit', palette: 'auto', speed: 1, size: 'small', layer: 'over', lift: 'body', every: 0.3, many: true },   /* hit-stop, a star cracks open */
   spirit:   { ...C, effect: 'game/spirit', palette: 'auto', speed: 1, size: 'small', layer: 'over', many: true },   /* a death: sinks, its spirit rises */
+  /* the base casters' shots (shard: any spell bolt without a look of its own), following their projectile (drawShot), and where they land (PROJECTILES-SPEC.md batch 1;
+     js/game/fx/shots.js, after the Pixel Lab sheets) */
+  shardShot: { ...C, effect: 'game/shard', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Mage */
+  lightShot: { ...C, effect: 'game/light', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Priest */
+  skullShot: { ...C, effect: 'game/skullflame', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Warlock */
+  leafShot:  { ...C, effect: 'game/whirl', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Druid */
+  fusionShot: { ...C, effect: 'game/fusion', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Mage: fire, ice and a spark twisting */
+  shardHit:  { ...C, effect: 'game/shatter', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  lightHit:  { ...C, effect: 'game/starburst', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  skullHit:  { ...C, effect: 'game/darkburst', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  leafHit:   { ...C, effect: 'game/scatter', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  fusionHit: { ...C, effect: 'game/fusion-burst', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   /* boss abilities (Dec 11): the enemy look, things pull in, dark with a bright core */
   bossArrive: { ...C, effect: 'game/boss-arrive', palette: 'own', speed: 1, size: 'small', layer: 'under' },   /* the ground darkens, a stomp */
   split:    { ...C, effect: 'game/split', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* a crack, it tears */
@@ -184,7 +200,7 @@ function step(p, dt) {
   p.fx.update(dt * (p.use.speed || 1));
   if (p.fx.done()) return false;
   if (!p.c2) return true;
-  const fps = p.use.many ? PICS : p.fx.meta && p.fx.meta.fps || 0;   /* the small common ones change picture PICS times a
+  const fps = p.use.fps !== undefined ? p.use.fps : p.use.many ? PICS : p.fx.meta && p.fx.meta.fps || 0;   /* use.fps: its own rate (0: every frame) */   /* the small common ones change picture PICS times a
      second (stepped, like the old pieces), a looping one (torch, portal) at the rate it was made for: far cheaper */
   if (fps) {
     const pic = Math.floor(p.t * fps);
@@ -220,9 +236,40 @@ export function playOn(key, x, y, body = 0, who = null, opts = {}) {
   return use && !calm() ? add(board, make(use, x, y, { lift: use.lift === 'body' ? body : use.lift || 0, k: SIZE[use.size] || 1 }, opts)) : null;
 }
 /* A looping effect that stays (the portal, the torches) until clearBoard. */
+/* ---- shots: an effect that follows something moving (a projectile), drawn where it is each frame ---- */
+/* who (the projectile) -> its effect; shown even with "Fewer effects" (it is the shot itself). Gone once not drawn for a
+   moment (sweepShots, from tickBoard). */
+const shots = new Map();
+export const shotCount = () => shots.size;
+export function drawShot(ctx, key, who, x, y, ang, unsquash, big = false) {
+  const use = USES[key]; if (!use) return false;
+  const now = performance.now() / 1000;
+  let s = shots.get(who);
+  if (!s || s.use !== use) {
+    const aim = { a: ang, big, vx: 0, vy: 0 };
+    s = make(use, 0, 0, { k: SIZE[use.size] || 1, aim, last: now }, { aim });
+    if (!s) return false;
+    shots.set(who, s);
+  }
+  const dt = Math.min(0.1, now - s.last), k = snapK(s.k); s.last = now;
+  /* how fast it moves, in the effect's px a second, measured where it shows on the screen (the view smooths the
+     simulation's steps): what it drops behind is moved back by it, so it stays put */
+  const m = ctx.getTransform ? ctx.getTransform() : null, sx = m ? m.a * x + m.c * y + m.e : x, sy = m ? m.b * x + m.d * y + m.f : y, z = (m ? Math.hypot(m.a, m.b) : 1) * k;
+  if (s.px !== undefined && dt > 0) { s.aim.vx = (sx - s.px) / z / dt; s.aim.vy = (sy - s.py) / z / dt; }
+  s.px = sx; s.py = sy; s.aim.a = ang; s.seen = now;
+  if (!step(s, dt)) { shots.delete(who); return false; }
+  if (!s.c2) return true;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, unsquash ? unsquash() : 1);
+  /* whole pixels of the board (pixels.js) */
+  ctx.drawImage(s.cv, -s.ox * k, -s.oy * k, s.w * k, s.h * k);
+  ctx.restore();
+  return true;
+}
+export function sweepShots(now = performance.now() / 1000) { for (const [who, s] of shots) if (now - s.seen > 0.3) shots.delete(who); }
 export function keepOn(key, x, y) { const p = playOn(key, x, y); if (p) p.kept = true; return p; }
 export function clearBoard() { board.length = 0; }
 export function tickBoard(dt) {
+  sweepShots();
   let j = 0;
   for (const p of board) if (step(p, dt)) board[j++] = p;
   board.length = j;

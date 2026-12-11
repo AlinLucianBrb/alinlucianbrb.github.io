@@ -255,6 +255,29 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The casters' shots as pixel effects (Dec 11, v0.130.0)
+Batch 1 of `PROJECTILES-SPEC.md`: the shots of the base Mage, Priest, Warlock and Druid and where they land are now pixel
+effects made the way the pixelfx library's own are (glow, lights, simulated particles), in `js/game/fx/shots.js`. The
+Pixel Lab sheets stay as the reference for shape and colour.
+- **Mage**: the fusion bolt, a boiling fireball, an ice shard and a spark of lightning twisting round each other, each
+  leaving its own trail (embers and puffs of fire, frost flakes, sparks); it lands in a burst of fire, ice and arcs.
+- **Priest**: a white-hot heart in a flickering gold star, a beam of light behind, twinkles left in the air; it lands as a
+  star of light that opens, holds and draws back, with a ring of light rolling out.
+- **Warlock**: a bobbing skull wrapped in purple flame that curls off behind it, with smoke and embers; it squashes, then
+  bursts into dark fire with pink cracks.
+- **Druid**: a leaf whirling on a wavy path in green light, pollen and small leaves falling off it; it scatters into
+  leaves that flutter down.
+- **Any other spell bolt** without a look of its own: a violet crystal with a light at its tip, sparkles streaming off;
+  it shatters into splinters.
+- A shot follows its projectile (`drawShot` in `pixelfx.js`): it is told how fast it moves, so what it drops stays where
+  it was dropped; it is drawn every frame, its shapes in 16 directions on the grid (never a turned picture), and stays on
+  with "Fewer effects" (it is the shot itself). Each starts with a gather of light at the hand. About 0.3-0.45 ms a shot
+  a frame.
+- The old sheets (`proj_shard`, `proj_lightbolt`, `proj_skullflame`, `proj_leaf`, the `proj_orb_*` and the arcane,
+  holy, shadow and nature impacts) are no longer loaded.
+- `tools/menu-fx-check.mjs`: scenes `shotbench` (each shot close up), `shots`, `shots3` (x3), `shotsd` (the Druid).
+No SQL or rules changed.
+
 ## Whole pixels: fixes (Dec 11, v0.129.1)
 Fixes to v0.129.0, after Alin saw blurry pictures and cooldown fades bigger than their icons:
 - Big pictures (hero portraits in the hero list and the match) were sometimes drawn from a tiny copy blown up 15x

@@ -216,8 +216,8 @@ export const SPRITES = [...new Set([
   ...['imp', 'demon', 'golem'].flatMap(n => ['minion_' + n, 'minion_' + n + '_2']),
   ...MATERIALS.map(m => m.icon),
   'fx_judgement', ...RELICS.map(r => relicIcon(r.name)), ...MATCH_RELICS.map(r => r.icon), ...Object.values(LEGENDARIES).map(ultRelicIcon),
-  'proj_orb_arcane', 'proj_orb_holy', 'proj_orb_shadow', 'proj_orb_nature', 'proj_shard', 'proj_lightbolt', 'proj_skullflame', 'proj_leaf', 'fx_swing', 'fx_slash2', 'fx_crit',
-  ...['arcane', 'holy', 'nature', 'shadow', 'physical', 'lightning'].map(n => 'fx_impact_' + n),
+  'fx_swing', 'fx_slash2', 'fx_crit',   /* the casters' shots and their impacts are pixelfx now (fx/shots.js) */
+  ...['physical', 'lightning'].map(n => 'fx_impact_' + n),
   'fx_hit', 'fx_slash', 'fx_explosion', 'fx_strike', 'fx_spikes', 'fx_moon', 'fx_moonburst', 'minion_wolf', 'minion_wolf_2',
   ...['bleed', 'burn', 'poison', 'slow', 'freeze', 'shock', 'root', 'corruption', 'hex', 'doom', 'verdict', 'purge', 'link', 'stun'].map(n => 'ail_' + n),
   ...['poison', 'oil', 'storm_cloud', 'barrier', 'trap', 'thorns'].map(n => 'zone_' + n),

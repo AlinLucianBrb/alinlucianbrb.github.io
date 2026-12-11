@@ -161,3 +161,24 @@ test('the screens\' moments: each starts at once, makes its move and ends', () =
   }
   const f = MODS['game/forge']; assert.ok(ink(f, {}, 0.12).n < ink(f, {}, 0.53).n, 'the taps are smaller than the strike');
 });
+
+/* PROJECTILES-SPEC.md batch 1 (Dec 11): the base casters' shots, following their projectile, and where they land. */
+test('the casters\' shots: a gather first, then the head with light round it and a trail left hanging behind; each landing ends', async () => {
+  const { snapAng } = await import('../js/game/fx/shots.js');
+  for (const key of ['shardShot', 'lightShot', 'skullShot', 'leafShot', 'fusionShot']) {
+    const m = MODS[USES[key].effect];
+    const gather = ink(m, { aim: { a: 0, vx: 300, vy: 0 } }, 0.02).n, flying = ink(m, { aim: { a: 0, vx: 300, vy: 0 } }, 0.4);
+    assert.ok(gather > 0 && gather < flying.n / 2, key + ': a small gather at the hand first');
+    assert.ok(flying.mx < -3, key + ': flying right, what it drops hangs behind (left)');
+    assert.ok(ink(m, { aim: { a: Math.PI, vx: -300, vy: 0 } }, 0.4).mx > 3, key + ': flying left, behind is right');
+    assert.ok(USES[key].many && USES[key].size === 'small' && USES[key].fps === 0, key + ': common, at the board\'s pixel, drawn every frame');
+  }
+  assert.equal(snapAng(0.1), 0); assert.ok(Math.abs(snapAng(0.3) - Math.PI / 8) < 1e-9, '16 directions');
+  for (const key of ['shardHit', 'lightHit', 'skullHit', 'leafHit', 'fusionHit']) {
+    const m = MODS[USES[key].effect];
+    assert.ok(ink(m, { dir: [1, 0] }, 0.03).n > 0, key + ': it shows at once');
+    assert.ok(ink(m, { dir: [1, 0] }, 0.2).n > 0, key + ': then its move');
+    assert.equal(ink(m, { dir: [1, 0] }, m.meta.duration + 0.05).n, 0, key + ' ends');
+    assert.equal(USES[key].lift, 'body');
+  }
+});

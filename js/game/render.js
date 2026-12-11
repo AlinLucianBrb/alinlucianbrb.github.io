@@ -8,7 +8,7 @@ import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
 import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf } from './juice.js';
 import { swayAt, tickWind, drawWind } from './wind.js';
-import { drawBoard as drawPixelFx, drawWeather } from './pixelfx.js';
+import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn } from './pixelfx.js';
 import { calm } from '../core/prefs.js';
 import { ART_PX, snapK, fitSize, scaleOf } from './pixels.js';
 import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
@@ -37,18 +37,11 @@ function boltSprite(p) {
 /* Effect art in the new style (Pixel Lab, art/pixellab/): frames side by side, each w x h, drawn around its anchor (ax, ay)
    (a projectile's head, a swing's centre, an impact's middle), n frames. */
 export const FX = {
-  proj_orb_arcane: { w: 54, h: 25, n: 8, ax: 41, ay: 12 }, proj_orb_holy: { w: 54, h: 25, n: 8, ax: 41, ay: 12 },
-  proj_orb_shadow: { w: 54, h: 25, n: 8, ax: 41, ay: 12 }, proj_orb_nature: { w: 54, h: 25, n: 8, ax: 41, ay: 12 },
-  /* each caster's own shot (k: its size, world px per art px; drawn small, like the heroes) */
-  proj_shard: { w: 101, h: 28, n: 4, ax: 90, ay: 13, k: 0.4 }, proj_lightbolt: { w: 95, h: 43, n: 4, ax: 85, ay: 21, k: 0.4 },
-  proj_skullflame: { w: 109, h: 49, n: 5, ax: 100, ay: 24, k: 0.38 }, proj_leaf: { w: 94, h: 64, n: 8, ax: 69, ay: 32, k: 0.4 },
   proj_arrow: { w: 48, h: 16, n: 1, ax: 44, ay: 8 },
   fx_swing: { w: 61, h: 57, n: 9, ax: 27, ay: 34 },
   fx_slash2: { w: 109, h: 55, n: 13, ax: 7, ay: 27 },
   /* the casters' hits (m: scales the size the caller asks for) */
   /* grow: these sheets show most of their shape on frame 1, so they open out from their middle first (GROW s) */
-  fx_impact_arcane: { w: 88, h: 95, n: 5, ax: 45, ay: 47, m: 0.7, grow: true }, fx_impact_holy: { w: 102, h: 102, n: 5, ax: 52, ay: 50, m: 0.65, grow: true },
-  fx_impact_nature: { w: 96, h: 84, n: 5, ax: 51, ay: 40, m: 0.7, grow: true }, fx_impact_shadow: { w: 90, h: 92, n: 5, ax: 47, ay: 47, m: 0.7, grow: true },
   fx_impact_physical: { w: 45, h: 43, n: 6, ax: 21, ay: 22 }, fx_impact_lightning: { w: 70, h: 52, n: 10, ax: 28, ay: 22, grow: true },
   fx_crit: { w: 66, h: 69, n: 8, ax: 35, ay: 30 }
 };
@@ -68,13 +61,13 @@ function drawFx(ctx, name, f, x, y, k, a = 0, open = 1) {
   ctx.restore();
   return true;
 }
-/* The new orbs for the base heroes' magic, by the old sprite's name. */
-/* The base casters' shots, by the old sprite's name: the Mage's crystal shard, the Priest's bolt of light, the Warlock's
-   skull flame, the Druid's whirling leaf (the orbs are kept as a fallback while these load). */
-const SHOT = { proj_bolt_arcane: 'proj_shard', proj_holy: 'proj_lightbolt', proj_shadow: 'proj_skullflame', proj_seed: 'proj_leaf' };
-const ORB = { proj_bolt_arcane: 'proj_orb_arcane', proj_holy: 'proj_orb_holy', proj_shadow: 'proj_orb_shadow', proj_seed: 'proj_orb_nature' };
+/* The base casters' shots (pixelfx, fx/shots.js; their Pixel Lab sheets are the reference), by the old sprite's name: the
+   Mage's fusion bolt, the Priest's bolt of light, the Warlock's skull flame, the Druid's whirling leaf, the crystal shard
+   for any other spell bolt without a look of its own, and where each lands. */
+export const SHOT_FX = { proj_fusion: 'fusionShot', proj_bolt_arcane: 'shardShot', proj_holy: 'lightShot', proj_shadow: 'skullShot', proj_seed: 'leafShot' };
+export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'lightHit', proj_shadow: 'skullHit', proj_seed: 'leafHit' };
 /* Which impact plays where a bolt lands. */
-const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_bolt_arcane: 'fx_impact_arcane', proj_holy: 'fx_impact_holy', proj_shadow: 'fx_impact_shadow', proj_seed: 'fx_impact_nature', proj_spark: 'fx_impact_lightning' };
+const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_spark: 'fx_impact_lightning' };
 /* Old sheets that show their whole shape on frame 1: a faint flicker first, for this many seconds. */
 const FLICKER = { fx_strike: 0.05 };
 export const impactOf = p => IMPACT[boltSprite(p)] || 'fx_impact_physical';
@@ -85,7 +78,9 @@ export function boltImpacts(g, v) {
   for (const p of g.projs) if (p.type === 'bolt' && p.target) now.add(p);
   if (v.bolts) for (const p of v.bolts) if (!now.has(p) && p.owner && p.owner.def && p.owner.def.archetype) {
     const tg = p.target, k = (p.size > 5 ? 0.85 : 0.65);
-    if (Math.hypot(tg.x - p.x, tg.y - p.y) < 30) addImpact(v.vfx, impactOf(p), tg, k);
+    if (Math.hypot(tg.x - p.x, tg.y - p.y) >= 30) continue;
+    const hit = HIT_FX[boltSprite(p)];
+    if (hit) pfxOn(hit, tg.x, tg.y, bodyLift(tg), null, { dir: [p.dx, p.dy] }); else addImpact(v.vfx, impactOf(p), tg, k);
   }
   v.bolts = now;
 }
@@ -106,10 +101,8 @@ function drawFusion(ctx, p, big) {
 const PROJ_DRAW = {
   bolt(ctx, p) {
     const sp = boltSprite(p), big = p.size > 5 ? 1.35 : 1, ang = Math.atan2(p.dy, p.dx);
+    if (SHOT_FX[sp] && drawShot(ctx, SHOT_FX[sp], p, p.x, p.y, ang, unsquash, big > 1)) return;   /* pixelfx, following the shot */
     if (sp === 'proj_fusion' && drawFusion(ctx, p, big)) return;
-    const shot = SHOT[sp], S = shot && FX[shot];
-    if (S && drawFx(ctx, shot, ((performance.now() / 83) | 0) % S.n, p.x, p.y, S.k * big, ang)) return;   /* animated, 12 fps */
-    if (ORB[sp] && drawFx(ctx, ORB[sp], ((performance.now() / 83) | 0) % 8, p.x, p.y, 0.7 * big, ang)) return;
     if (sp === 'proj_arrow' && drawFx(ctx, sp, 0, p.x, p.y, 0.62 * big, ang)) return;
     if (p.look === 'flask' ? drawSprite(ctx, sp, p.x, p.y, 22) : drawSprite(ctx, sp, p.x - p.dx * 6, p.y - p.dy * 6, 26 * big, Math.atan2(p.dy, p.dx))) return;
     if (p.look === 'arrow') {                 /* a shaft with a head, pointing where it flies */
