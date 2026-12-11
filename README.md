@@ -255,6 +255,25 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Boss abilities in the enemy look (Dec 11, v0.125.0)
+Batch 2 of `EFFECTS-SPEC.md`. Enemies pull in first, dark with a bright core (heroes push light out). Pixelfx effects in
+`js/game/fx/`, no rings on the ground:
+- A boss arrives (`boss-arrive.js`): the ground under it darkens and spreads while specks are pulled in and the shake
+  builds in three steps, then a stomp: dust blasts out sideways along the ground and pebbles bounce.
+- Split (`split.js`): it shudders while a bright crack runs down it, then tears: the crack's edges sweep apart to the two
+  halves, shards fly and bounce, and both halves land squashed.
+- Ward (`ward.js`): specks in the resisted type's colour are sucked in on spirals and lock on; it then wears a shimmering
+  outline in that colour (a band of light runs down it) instead of a ring at its feet.
+- Shield breaks (`shield-break.js`): cracks spread across the summoner's bubble, then it shatters into pieces that bounce.
+- Steal: coins are pulled out of your gold counter on an arc into the thief, which gulps (squashes) as each lands.
+- Blink (`blink.js`): it crouches while specks pull in where it leaves, streaks to where it lands (unseen meanwhile) and
+  lands squashed in a flat puff.
+- Summon (`summon.js`): specks pull in to a dark hole at each minion's spot; the minion pops up squashed and springs up.
+- Enrage, regen and curse wisps sway as they rise.
+- `juice.js`: `squeeze` (an enemy drawn shorter or unseen for a moment, rows dropped so its pixels stay one size),
+  `shudder`, `drawWard`. `node tools/menu-fx-check.mjs <out> bossfx` records all seven.
+- No rule change, no SQL change.
+
 ## Hits, crits, deaths, coins and the gate, each with its own move (Dec 11, v0.124.0)
 Batch 1 of `EFFECTS-SPEC.md`, now pixelfx effects (`js/game/fx/`) at the board's own pixel:
 - Hit (`hit.js`): a white contact star, long along the blow for one picture, then the damage type's pieces fly on with

@@ -159,10 +159,10 @@ function newRun(resumeLog = null) {
   w.ev.on('trap', ({ zone }) => { if (fxOn()) juice.onTrap(zone.x, zone.y, v.speed); });
   /* summoned bosses' abilities, relics and the wave's pay */
   const mine = () => (coopInfo ? coopInfo.me : 0);
-  w.ev.on('split', ({ enemy, twin }) => { if (fxOn()) juice.onSplit(enemy, twin, bodyOf(enemy).lift, v.speed); });
-  w.ev.on('ward', ({ enemy, type }) => { if (fxOn()) juice.onWard(enemy, type, bodyOf(enemy).lift, v.speed); });
+  w.ev.on('split', ({ enemy, twin }) => { if (fxOn()) { const b = bodyOf(enemy); juice.onSplit(enemy, twin, b.lift, v.speed, b.h); } });
+  w.ev.on('ward', ({ enemy, type }) => { if (fxOn()) { const b = bodyOf(enemy); juice.onWard(enemy, type, b.lift, v.speed, b.h); } });
   w.ev.on('steal', ({ enemy, gold }) => { if (fxOn() && gold[mine()] > 0) { juice.onSteal(enemy, bodyOf(enemy).lift, v.speed); goldPop(-gold[mine()]); } });
-  w.ev.on('blink', ({ enemy, x, y }) => { if (fxOn()) juice.onBlink(enemy, x, y, v.speed); });
+  w.ev.on('blink', ({ enemy, x, y }) => { if (fxOn()) juice.onBlink(enemy, x, y, v.speed, bodyOf(enemy).h); });
   w.ev.on('relic', ({ player, relic, ri }) => {   /* the relic's own icon pops up over each hero, in its rarity's colour (pixelfx.js) */
     if (!fxOn() || player !== mine()) return;
     const hs = w.heroes.filter(h => (h.owner || 0) === player && !h.echoOf), color = relic && relic.match ? LEGENDARY_RELIC.color : (RARITIES[ri] || RARITIES[0]).color;
@@ -397,7 +397,7 @@ function render(dt, real = 0) {
       gambleFx = null;
     } else if (!t || !t.getBoundingClientRect) { juice.onGamble(gambleFx); gambleFx = null; }
   }
-  if (juice.coinsFlying()) { const g = $('gold'), c = ctx.canvas; if (g && c && g.getBoundingClientRect && c.getBoundingClientRect) { const a = g.getBoundingClientRect(), r = c.getBoundingClientRect(), k = c.width / (r.width || 1); juice.setGoldAt((a.left + a.width / 2 - r.left) * k, (a.top + a.height / 2 - r.top) * k); } }
+  if (juice.coinsFlying()) { const g = $('gold'), c = ctx.canvas; if (g && c && g.getBoundingClientRect && c.getBoundingClientRect) { const a = g.getBoundingClientRect(), r = c.getBoundingClientRect(), k = c.width / (r.width || 1); juice.setGoldAt((a.left + a.width / 2 - r.left) * k, (a.top + a.height / 2 - r.top) * k); juice.setAim((e, lift) => { const [X, Y] = toScreen(v.cam, e.x, e.y - lift); return [X * k, Y * k]; }); } }
   if (juice.takeCoins()) bump('gold', 'bump');
   const [sx, sy] = juice.shakeOffset(); v.cam.x += sx; v.cam.y += sy;   /* the screen shake moves the camera for this frame only */
   try { draw(ctx, w, v); } finally { v.cam.x -= sx; v.cam.y -= sy; }

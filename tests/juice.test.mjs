@@ -1,7 +1,10 @@
 /* js/game/juice.js: the code-drawn game feel (no drawing here, only its bookkeeping). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { JUICE, onKill, onUltimate, onExplode, tick, clear, shakeOffset, _juice, ULT_WIND } from '../js/game/juice.js';
+import { JUICE, onKill, onUltimate, onExplode, tick, clear, shakeOffset, _juice, ULT_WIND, squashOf } from '../js/game/juice.js';
+import { board as fxBoard, clearBoard } from '../js/game/pixelfx.js';
+import { STOMP } from '../js/game/fx/boss-arrive.js';
+import { TEAR as SPLIT_TEAR } from '../js/game/fx/split.js';
 
 const enemy = (type, boss = false) => ({ type, x: 100, y: 100, d: 0, def: { boss } });
 
@@ -68,11 +71,11 @@ test('burning enemies give off flames, a boss arriving shakes the screen once', 
   for (let i = 0; i < 60; i++) { watch([e], 1 / 60, 1, () => ({ lift: 20, h: 50 })); }
   assert.ok(_juice().parts.some(p => p.kind === 'flame'));
   clear();
-  const b = enemy('boss', true);
-  watch([b], 1 / 60, 1, () => ({ lift: 30, h: 70 })); const s = _juice().st.shake;
-  assert.ok(s > 0);
+  const b = enemy('boss', true), arrivals = () => fxBoard.filter(p => p.use.effect === 'game/boss-arrive').length;
+  clearBoard(); watch([b], 1 / 60, 1, () => ({ lift: 30, h: 70 }));
+  assert.equal(_juice().st.shake, 0, 'the shake builds after it'); tick(0, STOMP + 0.01); assert.ok(_juice().st.shake > 0.3, 'the stomp');
   watch([b], 1 / 60, 1, () => ({ lift: 30, h: 70 }));
-  assert.equal(_juice().st.shake, s, 'only on its arrival');
+  assert.equal(arrivals(), 1, 'only on its arrival'); clearBoard();
   clear();
 });
 
@@ -92,7 +95,7 @@ import { onExecute, onSummon, onSlam, onSanctuary, onHeresy, onTectonic, onTrap,
 test('single moments make their pieces: executes, summons, kit moments', () => {
   const kinds = () => new Set(_juice().parts.map(p => p.kind));
   clear(); onExecute(enemy('grunt'), 20, 50, 1); assert.ok(kinds().has('slash'));
-  clear(); onSummon(enemy('boss'), [enemy('runner'), enemy('runner')], 1); assert.ok(kinds().has('ring') && kinds().has('puff'));
+  clear(); clearBoard(); { const m = [enemy('runner'), enemy('runner')]; onSummon(enemy('boss'), m, 1); assert.equal(fxBoard.filter(p => p.use.effect === 'game/summon').length, 2); assert.equal(squashOf(m[0]), 0, 'unseen until it pops up'); tick(0.6, 0.6); assert.equal(squashOf(m[0]), 1); clearBoard(); }
   clear(); onSlam(enemy('grunt'), 20, 1); assert.ok(_juice().st.shake > 0);
   clear(); onSanctuary(100, 100, 0, 0, 1); assert.ok(kinds().has('pillar'));
   clear(); onHeresy([{ x: 0, y: 0 }, { x: 40, y: 0 }], false, 1); assert.equal(_juice().parts.filter(p => p.kind === 'ring').length, 2);
@@ -105,10 +108,9 @@ test('a summoner losing its last minion bursts its shield once', () => {
   clear();
   const minion = { dead: false }, s = { ...enemy('boss'), brood: [minion] }, body = () => ({ lift: 30, h: 70 });
   watch([s], 1 / 60, 1, body); const before = _juice().parts.length;
+  clearBoard(); const breaks = () => fxBoard.filter(p => p.use.effect === 'game/shield-break').length;
   minion.dead = true; watch([s], 1 / 60, 1, body);
-  assert.ok(_juice().parts.some(p => p.kind === 'shard'));
-  const after = _juice().parts.length; watch([s], 1 / 60, 1, body);
-  assert.ok(after > before && _juice().parts.length === after, 'only once');
+  assert.equal(breaks(), 1); watch([s], 1 / 60, 1, body); assert.equal(breaks(), 1, 'only once'); clearBoard();
   clear();
 });
 
@@ -144,14 +146,16 @@ import { onSplit, onWard, onSteal, onBlink, onRelic, onTile } from '../js/game/j
 
 test('summoned bosses show their abilities, relics flash on the heroes, enemies healing and enraging give off pieces', () => {
   const kinds = () => new Set(_juice().parts.map(p => p.kind));
-  clear(); onSplit(enemy('boss', true), enemy('boss', true), 30, 1); assert.ok(kinds().has('shard') && _juice().st.shake > 0);
-  clear(); onWard(enemy('boss', true), 'fire', 30, 1); assert.ok(_juice().parts.some(p => p.c === '#ff9a3c'), 'in the colour of the type it resists');
-  clear(); onSteal(enemy('boss', true), 30, 1); assert.ok(_juice().parts.some(p => p.kind === 'coin' && p.stolen));
+  const on = fx => fxBoard.filter(p => p.use.effect === fx).length;
+  clear(); clearBoard(); { const a = enemy('boss', true), t2 = enemy('boss', true); onSplit(a, t2, 30, 1, 70); assert.equal(on('game/split'), 1); assert.ok(pushOf(a), 'it shudders first');
+    tick(SPLIT_TEAR + 0.02, SPLIT_TEAR + 0.02); assert.ok(_juice().st.shake > 0 && squashOf(t2) < 1, 'it tears: a shake, the halves land squashed'); }
+  clear(); clearBoard(); onWard(enemy('boss', true), 'fire', 30, 1, 70); assert.equal(on('game/ward'), 1);
+  clear(); onSteal(enemy('boss', true), 30, 1); assert.ok(_juice().parts.some(p => p.kind === 'coin' && p.steal), 'coins pulled out of the counter');
   for (let i = 0; i < 30; i++) tick(1 / 30, 1 / 30);
   assert.equal(_juice().st.coinsIn, 0, 'stolen coins do not fly to the gold');
-  clear(); const b = enemy('boss', true); onBlink(b, 100, 100, 1); const n = _juice().parts.length;
+  clear(); clearBoard(); const b = enemy('boss', true); onBlink(b, 100, 100, 1, 70); assert.equal(on('game/blink'), 1, 'where it leaves');
   watch([b], 1 / 60, 1, () => ({ lift: 30, h: 70 })); b.x += 80; watch([b], 1 / 60, 1, () => ({ lift: 30, h: 70 }));
-  assert.ok(_juice().parts.length > n, 'more where it lands');
+  assert.equal(on('game/blink'), 2, 'and where it lands'); assert.equal(squashOf(b), 0, 'unseen while it streaks'); clearBoard();
   clear(); onRelic([{ x: 0, y: 0 }, { x: 40, y: 0 }], '#5aa0ff', 1); assert.equal(_juice().parts.filter(p => p.kind === 'ring').length, 2);
   clear(); onTile(40, 40, '#f2b84b', 1, false, 1); assert.ok(_juice().parts.some(p => p.kind === 'puff') && !_juice().parts.some(p => p.kind === 'pillar'), 'laid down: dust');
   clear(); onTile(40, 40, '#f2b84b', 3, true, 1); assert.ok(_juice().parts.some(p => p.kind === 'pillar' && p.c === '#f2b84b'), 'upgraded: a column in its colour');

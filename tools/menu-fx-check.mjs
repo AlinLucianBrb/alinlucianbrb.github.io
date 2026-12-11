@@ -254,6 +254,29 @@ if (scenes.includes('hits')) await scene('hits', go('play', { stage: 7 }).replac
   apply(w, { type: 'wave' });
   setTimeout(() => { const g = w.path[w.path.length - 1], [gx, gy] = toScreen(d.view.cam, (g[0] + 0.5) * 40, (g[1] + 0.5) * 40 - 20); panBy(d.view.cam, innerWidth / 2 - gx, innerHeight / 2 - gy); setTimeout(() => { console.log('CHECK escape'); w.ev.emit('escape', { enemy: w.enemies[0] || { def: {}, x: 0, y: 0 } }); }, 300); }, 7000);
 })()`, 280);
+/* Batch 2 of EFFECTS-SPEC.md (Dec 11): summoned bosses arriving and using their abilities (steal, ward, blink, split), then a
+   summoner calling minions and losing them (its shield breaks). */
+if (scenes.includes('bossfx')) await scene('bossfx', go('play', { stage: 2 }), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt, panBy } = await import('./js/game/camera.js');
+  const { spawnEnemy } = await import('./js/engine/enemies.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  apply(w, { type: 'wave' }); w.enemies.length = 0;
+  const at = 4, c = w.path[at], look = () => { const [x, y] = toScreen(d.view.cam, (c[0] + 0.5) * 40, (c[1] + 0.5) * 40 - 20); panBy(d.view.cam, innerWidth / 2 - x, innerHeight / 2 - y); };
+  { const [sx, sy] = toScreen(d.view.cam, (c[0] + 0.5) * 40, (c[1] + 0.5) * 40); zoomAt(d.view.cam, sx, sy, 2.2); d.view.cam.touched = true; look(); }
+  const E = (n, x) => w.ev.emit(n, x), spawn = (t, off = 0) => { const e = spawnEnemy(w, t, (at - 1 + off) * 40); e.speed *= 0.3; return e; };
+  const step = (ms, f) => setTimeout(f, ms);
+  let b;
+  step(300, () => { console.log('CHECK arrive + steal'); b = spawn('bossThief'); });
+  step(1500, () => E('steal', { enemy: b, gold: w.players.map(() => 10) }));
+  step(2800, () => { console.log('CHECK ward'); b.dead = true; w.enemies.length = 0; b = spawn('bossWarded'); });
+  step(3800, () => { b.ward = { type: 'fire', mult: 0.25 }; E('ward', { enemy: b, type: 'fire' }); });
+  step(5200, () => { console.log('CHECK blink'); b.dead = true; w.enemies.length = 0; b = spawn('bossBlinker', -0.5); });
+  step(6200, () => { const x = b.x, y = b.y; b.d += 80; E('blink', { enemy: b, x, y }); });
+  step(7600, () => { console.log('CHECK split'); b.dead = true; w.enemies.length = 0; b = spawn('bossSplitter'); });
+  step(8600, () => { b.hp = b.max * 0.4; });
+  step(10000, () => { console.log('CHECK summon'); for (const e of w.enemies) e.dead = true; w.enemies.length = 0; b = spawn('summoner'); b.speed *= 0.2; });
+  step(12600, () => { console.log('CHECK shield breaks'); for (const m of (b.brood || [])) { m.hp = 0; m.dead = true; } });
+})()`, 420);
 /* What many small pixelfx effects cost at once (real clock): the average ms of one tickBoard with 120 hits and 30 spirits. */
 if (scenes.includes('fxperf')) await scene('fxperf', go('play', { stage: 2 }), `(async () => {
   const pfx = await import('./js/game/pixelfx.js');

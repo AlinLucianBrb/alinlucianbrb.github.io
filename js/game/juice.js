@@ -13,7 +13,10 @@ import { project, scaleAt, TILT } from './camera.js';
 import { WIND } from './fx/ult-wings.js';
 import { get as sprite, ENEMY_ANIM, unsquash } from './sprites.js';
 import { PX, snapK } from './pixels.js';
-import { imageCells } from './pixelfx.js';
+import { imageCells, playOn } from './pixelfx.js';
+import { STOMP } from './fx/boss-arrive.js';
+import { TEAR } from './fx/split.js';
+import { POP } from './fx/summon.js';
 import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT, TRAIL, BLOCKED, REWARD, BOSS_LOOK } from './juice-looks.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 
@@ -238,7 +241,15 @@ export function onHit(e, type, body, speed = 1, blocked = false, from = null, sp
 const PUSH = 0.14, pushes = new Map();
 /* The squash of a hit (Disney's rules): while the enemy flashes white it is drawn a little shorter (render.js scales it
    down from its feet, so whole rows drop out and its pixels stay one size). 1: not squashed. */
-export const squashOf = e => (flashes.get(e) > 0 ? 0.88 : 1);
+export const squashOf = e => { const q = squeezes.get(e); return q ? keyAt(q.t, q.ks) : flashes.get(e) > 0 ? 0.88 : 1; };
+/* A drawn squeeze of an enemy over game time: keys [[t, height share], ...] (0: not drawn at all, up to 1). A summoned
+   minion kept unseen and then popping up, a boss landing squashed after a blink or a split, a thief gulping. */
+const squeezes = new Map();
+const keyAt = (t, ks) => { if (t <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) { const [t0, v0] = ks[i - 1], [t1, v1] = ks[i]; return v0 + (v1 - v0) * (t - t0) / (t1 - t0 || 1); } return ks[ks.length - 1][1]; };
+export function squeeze(e, ks) { if (e) squeezes.set(e, { t: 0, ks, end: ks[ks.length - 1][0] }); }
+/* A shudder (a boss about to split): drawn a pixel this way and that, s game seconds. */
+const shudders = new Map();
+export function shudder(e, s) { shudders.set(e, s); }
 /* A hit-stop (a critical hit's anticipation): the enemy drawn still where it was for s real seconds. holdOf: { x, y, d }
    to draw it at, or null. */
 const holds = new Map();
@@ -264,7 +275,9 @@ export function spiritOf(e, face) {
   return { body, foot: A.foot, K, flip: face > 0, color: tint.ring, big: !!(e.def && e.def.boss), box: [w, h, w / 2, h - 8] };
 }
 export function pushOf(e) {
-  const p = pushes.get(e); if (!p) return null;
+  const sh = shudders.get(e), p = pushes.get(e);
+  if (sh) { const j = Math.floor(st.clock * 30) % 2 ? 1 : -1; return [j + (p ? p.ux : 0), 0]; }
+  if (!p) return null;
   const k = 1 - p.t / PUSH, a = (k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7) * (p.big ? 1.5 : 3);
   return [p.ux * a, p.uy * a];
 }
@@ -348,10 +361,9 @@ export function onEvolve(h, color, speed) {
   shakeBy(0.35, speed);
 }
 /* A boss walks in: the ground cracks in a dark red ring, dust thrown up, the screen shakes. */
-function onBossArrive(e, h, speed) {
-  add({ kind: 'ring', wx: e.x, wy: e.y, ttl: 6 * STEP, r0: h * 0.3, r1: h * 1.6, c: '#a8322a' });
-  const n = budget(8, speed);
-  for (let i = 0; i < n; i++) add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-h * 0.6, h * 0.6), od: rnd(-10, 10), oz: 3, vx: rnd(-40, 40), vz: rnd(10, 30), drag: 3, ttl: 6 * STEP, n: 4, c: DUST });
+function onBossArrive(e, h, speed) {   /* js/game/fx/boss-arrive.js: the ground darkens, the shake builds, a stomp */
+  const k = 1 / Math.max(1, speed);
+  if (playOn('bossArrive', e.x, e.y)) { shake(0.08, speed, STOMP * 0.35 * k); shake(0.12, speed, STOMP * 0.7 * k); shake(0.6, speed, STOMP * k); return; }
   shakeBy(0.55, speed);
 }
 /* A kill pays: a coin pops off the enemy, then flies to the gold counter (drawJuice moves it there). Every paying kill
@@ -365,7 +377,10 @@ export function onEscape() { st.hurt = HURT.length * STEP; }
 const HURT = [1, 0.7, 0.3, 0.6, 0.35, 0.12];
 /* Where the gold counter is, in canvas px (game.js, each frame while coins fly). */
 export function setGoldAt(x, y) { st.gold = [x, y]; }
-export const coinsFlying = () => parts.some(p => p.kind === 'coin' && !p.stolen);
+/* Where an enemy's body is on the screen, in canvas px (game.js): a stolen coin flies there. aim(e, lift) -> [x, y]. */
+let aim = null;
+export function setAim(f) { aim = f; }
+export const coinsFlying = () => parts.some(p => p.kind === 'coin' && (!p.stolen || p.steal));
 /* How many coins arrived since the last call (game.js bumps the gold counter). */
 export function takeCoins() { const n = st.coinsIn; st.coinsIn = 0; return n; }
 
@@ -377,12 +392,12 @@ export function watch(enemies, dt, speed, body) {
     if (e.def && e.def.boss && !seen.has(e)) { seen.add(e); onBossArrive(e, body(e).h, speed); }
     if (e.brood) { const now = isShielded(e); if (shielded.get(e) && !now) { const b = body(e); onShieldBreak(e, b.lift, b.h, speed); } shielded.set(e, now); }
     if (!known.has(e)) { known.add(e); if (cursedNow) cursed.add(e); }
-    if (room && cursed.has(e) && Math.random() < 1.5 * dt * slow) { const b = body(e); add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.25, b.h * 0.25), oz: b.lift + rnd(-b.h * 0.2, b.h * 0.3), vz: rnd(15, 30), drag: 1, ttl: rnd(5, 7) * STEP, n: 2, c: REWARD.curse }); }
+    if (room && cursed.has(e) && Math.random() < 1.5 * dt * slow) { const b = body(e); add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.25, b.h * 0.25), oz: b.lift + rnd(-b.h * 0.2, b.h * 0.3), vz: rnd(15, 30), drag: 1, ttl: rnd(5, 7) * STEP, n: 2, c: REWARD.curse, sway: 3, ph: rnd(0, 6) }); }
     const jump = blinks.get(e);
-    if (jump && Math.hypot(e.x - jump[0], e.y - jump[1]) > 8) { blinks.delete(e); onBlinkLand(e, speed); }   /* landed after a blink */
+    if (jump && Math.hypot(e.x - jump[0], e.y - jump[1]) > 8) { blinks.delete(e); onBlinkLand(e, speed, jump); }   /* landed after a blink */
     const ab = e.def && e.def.ability && e.def.ability.id;
-    if (room && ab === 'enrage') { const rage = 1 - Math.max(0, e.hp) / e.max; if (rage > 0.15 && Math.random() < 6 * rage * dt * slow) { const b = body(e); add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.25, b.h * 0.25), oz: b.lift + rnd(0, b.h * 0.4), vz: rnd(25, 45), drag: 1, ttl: rnd(4, 6) * STEP, n: 2, c: BOSS_LOOK.enrage }); } }
-    if (room && ab === 'regen' && e.hp < e.max && Math.random() < 2.5 * dt * slow) { const b = body(e); add({ kind: 'glint', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.3, b.h * 0.3), oz: b.lift + rnd(-b.h * 0.2, b.h * 0.3), vz: rnd(20, 35), drag: 1, ttl: rnd(5, 7) * STEP, a: 2, c: BOSS_LOOK.heal }); }
+    if (room && ab === 'enrage') { const rage = 1 - Math.max(0, e.hp) / e.max; if (rage > 0.15 && Math.random() < 6 * rage * dt * slow) { const b = body(e); add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.25, b.h * 0.25), oz: b.lift + rnd(0, b.h * 0.4), vz: rnd(25, 45), drag: 1, ttl: rnd(4, 6) * STEP, n: 2, c: BOSS_LOOK.enrage , sway: 3, ph: rnd(0, 6) }); } }
+    if (room && ab === 'regen' && e.hp < e.max && Math.random() < 2.5 * dt * slow) { const b = body(e); add({ kind: 'glint', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.3, b.h * 0.3), oz: b.lift + rnd(-b.h * 0.2, b.h * 0.3), vz: rnd(20, 35), drag: 1, ttl: rnd(5, 7) * STEP, a: 2, c: BOSS_LOOK.heal, sway: 3, ph: rnd(0, 6) }); }
     if (!room || !e.fx) continue;
     let b = null;
     for (const id in e.fx) {
@@ -401,35 +416,33 @@ export function setCursed(on) { cursedNow = !!on; }
 /* ---- Summoned bosses' abilities ---- */
 const blinks = new WeakMap();   /* an enemy that blinked: where it left from, until it is seen somewhere else */
 /* It splits in two: a violet ring, shards thrown out and a puff on each half; a small shake. */
-export function onSplit(e, twin, lift, speed) {
-  add({ kind: 'ring', wx: e.x, wy: e.y, ttl: 5 * STEP, r0: 10, r1: 70, c: BOSS_LOOK.split });
-  const n = budget(10, speed);
-  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'shard', wx: e.x, wy: e.y, oz: lift, vx: Math.cos(a) * 90, vd: Math.sin(a) * 50, vz: rnd(40, 100), g: 380, ttl: rnd(5, 8) * STEP, n: 2, c: BOSS_LOOK.split }); }
-  for (const o of [e, twin]) if (o) add({ kind: 'puff', wx: o.x, wy: o.y, oz: 6, vz: 12, drag: 2, ttl: 6 * STEP, n: 3, c: BOSS_LOOK.split });
-  shakeBy(0.2, speed);
+export function onSplit(e, twin, lift, speed, h = 60) {   /* js/game/fx/split.js: it shudders, tears along a crack; both halves land squashed */
+  const to = twin && twin.x !== undefined ? [Math.round((twin.x - e.x) / ART), Math.round((twin.y - e.y) / ART)] : [-24, 8];
+  if (!playOn('split', e.x, e.y, 0, null, { color: BOSS_LOOK.split, to, h: Math.round(h / ART) })) return;
+  shudder(e, TEAR);
+  for (const o of [e, twin]) squeeze(o, [[0, 1], [TEAR, 1], [TEAR + 0.01, 0.7], [TEAR + 0.12, 1]]);
+  shake(0.2, speed, TEAR / Math.max(1, speed));
 }
 /* It starts resisting a damage type: a ring and glints in that type's colour (drawEnemyFx then keeps a ring at its feet). */
-export function onWard(e, type, lift, speed) {
-  const c = TRAIL[type] || TRAIL.physical;
-  add({ kind: 'ring', wx: e.x, wy: e.y, ttl: 5 * STEP, r0: 50, r1: 16, c });
-  const n = budget(8, speed);
-  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'glint', wx: e.x, wy: e.y, ox: Math.cos(a) * 26, od: Math.sin(a) * 16, oz: lift, vx: -Math.cos(a) * 40, vd: -Math.sin(a) * 24, drag: 3, ttl: 5 * STEP, a: 2, c }); }
+export function onWard(e, type, lift, speed, h = 60) {   /* js/game/fx/ward.js: specks sucked in; then the outline (drawWard) */
+  playOn('ward', e.x, e.y, 0, null, { color: TRAIL[type] || TRAIL.physical, h: Math.round(h / ART) });
+  wardFrom.set(e, st.clock + 0.34);
 }
 /* It steals gold: coins drop into it out of the air, a gold glint. (game.js flashes the gold counter red.) */
-export function onSteal(e, lift, speed) {
+export function onSteal(e, lift, speed) {   /* coins pulled out of the gold counter on an arc into the thief; it gulps each one */
   const n = budget(6, speed);
-  for (let i = 0; i < n; i++) add({ kind: 'coin', wx: e.x, wy: e.y, ox: rnd(-30, 30), oz: lift + rnd(50, 80), vx: 0, vz: -60, g: 300, ttl: 5 * STEP, t: -i * STEP * 0.5, stolen: true });
-  add({ kind: 'glint', wx: e.x, wy: e.y, oz: lift, ttl: 4 * STEP, t: -2 * STEP, a: 3, shrink: true, c: BOSS_LOOK.steal });
+  for (let i = 0; i < n; i++) onScreen({ kind: 'coin', fly: -i * 0.07, steal: true, stolen: true, who: e, lift, sx: 0, sy: 0, u: 3, ttl: 99 });
 }
 /* It jumps forward: a puff and a ring where it left, more where it lands (watch sees it land). */
-export function onBlink(e, x, y, speed) {
-  add({ kind: 'ring', wx: x, wy: y, ttl: 4 * STEP, r0: 30, r1: 6, c: BOSS_LOOK.blink });
-  for (let i = 0; i < budget(5, speed); i++) add({ kind: 'puff', wx: x, wy: y, ox: rnd(-14, 14), oz: rnd(4, 40), vz: rnd(10, 30), drag: 2, ttl: 5 * STEP, n: 3, c: BOSS_LOOK.blink });
-  blinks.set(e, [x, y]);
+export function onBlink(e, x, y, speed, h = 60) {   /* js/game/fx/blink.js: it crouches, pulled in where it leaves */
+  playOn('blink', x, y, 0, null, { mode: 'out', color: BOSS_LOOK.blink, h: Math.round(h / ART) });
+  squeeze(e, [[0, 1], [0.06, 0.7], [0.3, 0.7]]);
+  blinks.set(e, [x, y, h]);
 }
-function onBlinkLand(e, speed) {
-  add({ kind: 'ring', wx: e.x, wy: e.y, ttl: 4 * STEP, r0: 6, r1: 40, c: BOSS_LOOK.blink });
-  for (let i = 0; i < budget(5, speed); i++) add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-14, 14), oz: rnd(4, 40), vz: rnd(10, 30), drag: 2, ttl: 5 * STEP, n: 3, c: BOSS_LOOK.blink });
+function onBlinkLand(e, speed, from) {   /* the streak from where it left; it lands squashed in a flat puff */
+  const [x, y, h] = from;
+  playOn('blink', e.x, e.y, 0, null, { mode: 'in', color: BOSS_LOOK.blink, h: Math.round(h / ART), from: [Math.round((x - e.x) / ART), Math.round((y - e.y) / ART)] });
+  squeeze(e, [[0, 0], [0.14, 0], [0.15, 0.65], [0.3, 1]]);
 }
 /* A relic taken: a ring and glints on each of the player's heroes, in the relic's rarity colour. */
 export function onRelic(heroes, c, speed) {
@@ -445,15 +458,13 @@ export function onExecute(e, lift, h, speed) {
   shakeBy(0.1, speed);
 }
 /* An enemy summoner calls its minions: a violet ring at its feet and a puff where each one appears. */
-export function onSummon(e, brood, speed) {
-  add({ kind: 'ring', wx: e.x, wy: e.y, ttl: 5 * STEP, r0: 10, r1: 60, c: MOMENT.summon });
-  for (const m of (brood || []).slice(0, budget(6, speed))) add({ kind: 'puff', wx: m.x, wy: m.y, oz: 4, vz: 10, drag: 2, ttl: 5 * STEP, n: 3, c: MOMENT.summon });
+export function onSummon(e, brood, speed) {   /* js/game/fx/summon.js on each minion: specks pulled in, a dark hole, it pops up */
+  for (const m of (brood || []).slice(0, budget(6, speed))) if (playOn('summon', m.x, m.y, 0, null, { color: MOMENT.summon })) squeeze(m, [[0, 0], [POP, 0], [POP + 0.01, 0.45], [POP + 0.08, 0.8], [POP + 0.16, 1]]);
 }
 /* Its last minion falls: the violet bubble round the summoner bursts into shards. */
-function onShieldBreak(e, lift, h, speed) {
-  add({ kind: 'ring', wx: e.x, wy: e.y, ttl: 4 * STEP, r0: h * 0.4, r1: h * 0.9, c: MOMENT.shield });
-  const n = budget(10, speed);
-  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; add({ kind: 'shard', wx: e.x, wy: e.y, ox: Math.cos(a) * h * 0.4, oz: lift + Math.sin(a) * h * 0.4, vx: Math.cos(a) * 90, vz: Math.sin(a) * 90 + 40, g: 300, ttl: 5 * STEP, n: 2, c: MOMENT.shield }); }
+function onShieldBreak(e, lift, h, speed) {   /* js/game/fx/shield-break.js: cracks spread across the bubble, then it shatters */
+  if (!playOn('shieldBreak', e.x, e.y, 0, null, { color: MOMENT.shield, r: Math.round(h * 0.62 / ART), lift: Math.round(h / 2 / ART) })) return;
+  shake(0.15, speed, 0.14 / Math.max(1, speed));
 }
 /* The Crusader pins an enemy against a wall: a heavy glint, dust and a jolt. */
 export function onSlam(e, lift, speed) {
@@ -569,13 +580,15 @@ export function heroFlash(h) { const f = heroFlashes.get(h); return f && st.cloc
 const cues = [];
 export function shake(amount, speed, delay = 0) { if (delay > 0) cues.push({ at: st.clock + delay, amount, speed }); else shakeBy(amount, speed); }
 export function clear() {
-  cues.length = 0; for (const p of parts) pool.push(p); parts.length = 0; pushes.clear(); holds.clear(); st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
+  cues.length = 0; for (const p of parts) pool.push(p); parts.length = 0; pushes.clear(); holds.clear(); squeezes.clear(); shudders.clear(); st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
 
 /* ---- time ---- */
 /* dt: game seconds this frame (already times the speed); real: seconds of real time (the shake fades in real time) */
 export function tick(dt, real) {
   st.clock += real;
   for (const [e, h] of holds) if ((h.t -= real) <= 0 || e.dead) holds.delete(e);
+  for (const [e, q] of squeezes) if ((q.t += dt) > q.end || e.dead) squeezes.delete(e);
+  for (const [e, s] of shudders) if (s - dt <= 0 || e.dead) shudders.delete(e); else shudders.set(e, s - dt);
   for (const [e, p] of pushes) if ((p.t -= dt) <= 0 || e.dead) pushes.delete(e);
   let j = 0;
   for (let i = 0; i < parts.length; i++) {
@@ -591,6 +604,7 @@ export function tick(dt, real) {
     if (p.fly !== undefined) {   /* a coin on its way to the counter, in real time */
       p.fly += real;
       if (p.fly < 0) { parts[j++] = p; continue; }   /* waiting its turn */
+      if (p.fly >= COIN_FLY && p.steal) { if (p.who) squeeze(p.who, [[0, 0.82], [0.1, 1]]); pool.push(p); continue; }   /* the thief gulps it */
       if (p.fly >= COIN_FLY) { st.coinsIn++; if (st.gold && !p.quiet) onScreen({ kind: 'glint', sx: st.gold[0], sy: st.gold[1], ttl: 2 * STEP, a: 2, u: p.u, c: GOLD }); pool.push(p); continue; }   /* a glint where it lands */
       parts[j++] = p; continue;
     }
@@ -599,6 +613,7 @@ export function tick(dt, real) {
     if (p.drag) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vz *= k; p.vd *= k; }
     p.vz -= p.g * dt;
     p.ox += p.vx * dt; p.oz += p.vz * dt; p.od += p.vd * dt;
+    if (p.sway) p.ox += Math.cos(p.t * 7 + p.ph) * p.sway * 7 * dt;   /* swaying as it rises (arcs) */
     if (p.g && p.oz < 0) {   /* hits the ground: one bounce, then it lies there */
       p.oz = 0;
       if (p.bounce > 0) { p.vz = -p.vz * 0.35; p.vx *= 0.5; p.vd *= 0.5; p.bounce--; } else { p.vz = 0; p.vx *= 0.6; p.vd *= 0.6; }
@@ -618,6 +633,20 @@ export const shakeOffset = () => [st.sx, st.sy];
 /* ---- drawing ---- */
 /* On the enemy itself, in render.js's enemy drawing (upright, at the enemy): an icy tint while frozen, stars round its head
    while stunned, and the hit flash (its sprite again in warm white for a moment). */
+/* A warded boss: a shimmering outline in the colour of the type it resists, a pixel round its body, drawn under its
+   picture (render.js, before the art). The shimmer: a bright band runs down it. */
+const wardFrom = new WeakMap();
+export function drawWard(ctx, e, face, T) {
+  const A = ENEMY_ANIM[e.type];
+  if (!A || !e.ward || (wardFrom.get(e) || 0) > st.clock) return;
+  const img = tinted(A.name, TRAIL[e.ward.type] || TRAIL.physical), hi = tinted(A.name, '#ffffff'); if (!img) return;
+  const k = snapK((T * A.tiles) / A.height), f = Math.floor(Math.max(0, e.d) / (T * A.tiles * 0.9 / A.frames)) % A.frames, px = 1 / k * PX;
+  ctx.save(); ctx.translate(e.x, e.y); ctx.scale(face > 0 ? -k : k, k * unsquash());
+  for (const [dx, dy] of [[-px, 0], [px, 0], [0, -px], [0, px]]) ctx.drawImage(img, f * A.frame, 0, A.frame, A.frame, -A.foot[0] + dx, -A.foot[1] + dy, A.frame, A.frame);
+  const band = (st.clock * 1.5) % 1.6 - 0.3, y0 = -A.foot[1] + Math.round(band * A.frame);   /* the shimmer, a few rows of white edge */
+  if (hi && band > 0 && band < 1) { ctx.globalAlpha = 0.8; for (const [dx, dy] of [[-px, 0], [px, 0], [0, -px]]) ctx.drawImage(hi, f * A.frame, Math.round(band * A.frame), A.frame, 4, -A.foot[0] + dx, y0 + dy, A.frame, 4); }
+  ctx.restore();
+}
 export function drawEnemyFx(ctx, e, face, T, dt) {
   const A = ENEMY_ANIM[e.type];
   if (!A) return;
@@ -632,7 +661,6 @@ export function drawEnemyFx(ctx, e, face, T, dt) {
   if (e.fx && e.fx.freeze) over(FROZEN, 0.45);
   if (e.def && e.def.ability && e.def.ability.id === 'enrage') { const rage = 1 - Math.max(0, e.hp) / e.max; if (rage > 0.05) over(BOSS_LOOK.enrage, 0.5 * rage * (0.8 + 0.2 * (Math.floor(st.clock / STEP) % 2))); }   /* redder as it loses life, a slow flicker */
   if (cursed.has(e)) over(REWARD.curse, 0.22 + 0.08 * (Math.floor(st.clock / (STEP * 3)) % 2));   /* a cursed wave's enemy: a violet glow, slowly breathing */
-  if (e.ward) { const img = ring(TRAIL[e.ward.type] || TRAIL.physical, 24 + 2 * (Math.floor(st.clock / (STEP * 2)) % 2), false); if (img) blit(ctx, img, e.x, e.y, ART); }   /* the type it resists now: a ring at its feet in that colour */
   if (e.fx && e.fx.stun) {   /* three glints going round above the head, a step at a time */
     const top = e.y - T * A.tiles * unsquash() - 2, turn = Math.floor(st.clock / STEP) * 0.5;
     for (let i = 0; i < 3; i++) { const a = turn + i * 2.094; blit(ctx, glint(STUN_STARS, 1), e.x + Math.cos(a) * 9, top + Math.sin(a) * 3, ART); }
@@ -746,8 +774,9 @@ export function drawScreen(ctx) {
       any = true;
     } else if (p.kind === 'coin' && p.fly !== undefined) {   /* flying to the counter: an arc that speeds up */
       if (p.fly < 0) continue;
-      const k = p.fly / COIN_FLY, e = k * k, to = st.gold || [p.sx, -40];
-      const x = p.sx + (to[0] - p.sx) * e, y = p.sy + (to[1] - p.sy) * e - Math.sin(k * Math.PI) * 40;
+      if (p.steal && !(aim && p.who && st.gold)) continue;
+      const k = p.fly / COIN_FLY, e = k * k, to = p.steal ? aim(p.who, p.lift) : st.gold || [p.sx, -40], from = p.steal ? st.gold : [p.sx, p.sy];
+      const x = from[0] + (to[0] - from[0]) * e, y = from[1] + (to[1] - from[1]) * e - Math.sin(k * Math.PI) * 40;
       blit(ctx, coin(Math.floor(p.fly / 0.06) % 3), x, y, p.u);
       any = true;
     }

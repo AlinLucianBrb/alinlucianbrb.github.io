@@ -114,3 +114,14 @@ test('a death: the body sinks in its own colours, then rises as light and breaks
   assert.equal(ink(m, o, m.meta.duration + 0.05).n, 0);
   assert.ok(ink(MODS['game/torch-flare'], {}, 0.15).n > ink(MODS['game/torch-flare'], {}, 0.02).n, 'the torch ducks, then flares up');
 });
+
+/* Batch 2 (Dec 11): boss abilities, each pulls in first (the enemy look), then its own move; all end. */
+test('boss abilities: a quiet wind-up, then the move; each ends', () => {
+  const cases = [['game/boss-arrive', {}, 0.2, 0.6], ['game/split', { to: [-30, 8], h: 100 }, 0.05, 0.2], ['game/ward', { h: 100 }, 0.05, 0.3],
+    ['game/shield-break', { r: 60, lift: 50 }, 0.05, 0.25], ['game/blink', { mode: 'in', from: [-80, 0], h: 100 }, 0.05, 0.2], ['game/blink', { mode: 'out', h: 100 }, 0.05, 0.15], ['game/summon', {}, 0.1, 0.35]];
+  for (const [fx, o, early, late] of cases) {
+    const m = MODS[fx];
+    assert.ok(ink(m, o, early).n > 0 && ink(m, o, late).n > 0, fx + ' draws');
+    assert.equal(ink(m, o, m.meta.duration + 0.05).n, 0, fx + ' ends');
+  }
+});

@@ -48,6 +48,12 @@ import * as hitFx from './fx/hit.js';
 import * as critFx from './fx/crit.js';
 import * as spiritFx from './fx/spirit.js';
 import * as torchFlare from './fx/torch-flare.js';
+import * as bossArrive from './fx/boss-arrive.js';
+import * as splitFx from './fx/split.js';
+import * as wardFx from './fx/ward.js';
+import * as shieldBreak from './fx/shield-break.js';
+import * as blinkFx from './fx/blink.js';
+import * as summonFx from './fx/summon.js';
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
@@ -57,7 +63,9 @@ export const MODS = {
   'weather/fog': fog, 'weather/god-rays': godRays, 'weather/snow': snow, 'weather/rain': rain, 'ui/confetti': confetti,
   'explosions/firework-burst': fireworkBurst,
   'game/level-up': levelUpFx, 'game/relic-pop': relicPop, 'game/evolve-burst': evolveBurst, 'game/tile-glow': tileGlow, 'game/ult-wings': ultWings,
-  'game/hit': hitFx, 'game/crit': critFx, 'game/spirit': spiritFx, 'game/torch-flare': torchFlare
+  'game/hit': hitFx, 'game/crit': critFx, 'game/spirit': spiritFx, 'game/torch-flare': torchFlare,
+  'game/boss-arrive': bossArrive, 'game/split': splitFx, 'game/ward': wardFx, 'game/shield-break': shieldBreak, 'game/blink': blinkFx,
+  'game/summon': summonFx
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -71,6 +79,13 @@ export const USES = {
   hit:      { ...C, effect: 'game/hit', palette: 'auto', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true },   /* a hit's spray, by damage type */
   crit:     { ...C, effect: 'game/crit', palette: 'auto', speed: 1, size: 'small', layer: 'over', lift: 'body', every: 0.3, many: true },   /* hit-stop, a star cracks open */
   spirit:   { ...C, effect: 'game/spirit', palette: 'auto', speed: 1, size: 'small', layer: 'over', many: true },   /* a death: sinks, its spirit rises */
+  /* boss abilities (Dec 11): the enemy look, things pull in, dark with a bright core */
+  bossArrive: { ...C, effect: 'game/boss-arrive', palette: 'own', speed: 1, size: 'small', layer: 'under' },   /* the ground darkens, a stomp */
+  split:    { ...C, effect: 'game/split', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* a crack, it tears */
+  ward:     { ...C, effect: 'game/ward', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* specks sucked in */
+  shieldBreak: { ...C, effect: 'game/shield-break', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* cracks, it shatters */
+  blink:    { ...C, effect: 'game/blink', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* crouch, streak, land */
+  summon:   { ...C, effect: 'game/summon', palette: 'auto', speed: 1, size: 'small', layer: 'under', many: true },   /* a minion pops up */
   gateFlare: { ...C, effect: 'game/torch-flare', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* an enemy got through */
   burn:     { ...C, effect: 'status/burning', palette: 'fire', speed: 1, size: 'medium', layer: 'over', life: 1.2, every: 3 },
   shock:    { ...C, effect: 'lightning/zap-hit', palette: 'electric', speed: 1.2, size: 'small', layer: 'over', lift: 'body', every: 1 },

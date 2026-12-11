@@ -94,7 +94,7 @@ Each screen's moment gets a move that fits what happens there:
 ## Order (one batch at a time, GIFs after each)
 0. Done (v0.123.0, v0.124.0): the ultimate (wings of light), and the cost (small effects: own pool, 15 pictures a second).
 1. Done (v0.124.0): hits, crits, deaths, coins, the gate.
-2. Boss abilities.
+2. Done (v0.125.0): boss abilities.
 3. Hero abilities and ailments.
 4. Rewards in a match.
 5. The screens outside a match.
