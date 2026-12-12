@@ -10,12 +10,13 @@ import { heroStats } from '../engine/stats.js';
 import * as juice from './juice.js';
 import * as pfx from './pixelfx.js';
 import { groundBox } from './fx/moments.js';
+import { lookOf } from './fx/ult-cast.js';
 import { mitigate } from '../engine/combat.js';
 import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
 import { LEGENDARY_RELIC } from '../content/match-relics.js';
 import { burst as uiBurst, pulse as uiPulse } from './ui-fx.js';
-import { draw, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady } from './render.js';
+import { draw, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
@@ -111,7 +112,7 @@ function newRun(resumeLog = null) {
   w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) { const b = bodyOf(enemy), sp = juice.spiritOf(enemy, b.face), drawn = !!(sp && pfx.playOn('spirit', enemy.x, enemy.y, 0, null, sp));
     if (!drawn) pfx.playOn('physHit', enemy.x, enemy.y, b.lift, null, { big: true });   /* pixelfx (fx/weapons.js) */
     juice.onKill(enemy, b.lift, b.h, b.face, v.speed, drawn); if (!enemy.def.minion && !enemy.def.summoned) juice.onCoin(enemy, b.lift); }   /* minions pay nothing; a summoned boss has its prize */ });
-  w.ev.on('explode', ({ zone }) => { if (w.fx) { if (!pfx.playOn('explosion', zone.x, zone.y, 0, null, { r: zone.r ? Math.min(72, zone.r * 1.2) : 40 })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
+  w.ev.on('explode', ({ zone }) => { if (w.fx) { if (!pfx.playOn(zone.type === 'meteor' && !zone.small ? 'meteorBlast' : 'explosion', zone.x, zone.y, 0, null, { r: zone.r ? Math.min(72, zone.r * 1.2) : 40 })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates spread wings of light and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
   w.ev.on('damage', ({ hero, enemy, kind, type }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share, hero ? [hero.x, hero.y] : null,
@@ -185,7 +186,7 @@ function newRun(resumeLog = null) {
   w.ev.on('killGold', ({ player, gold }) => { if (player === mine()) v.killGold = (v.killGold || 0) + gold; });
   w.ev.on('wavePay', ({ player, gold }) => { if (w.fx && player === mine() && gold > 0) goldPop(gold); });
   w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = hero.def.color || '#ffd84a'; juice.onUltimate(hero, col, v.speed, !!pfx.playOn('ultimate', hero.x, hero.y + HERO_FEET, 0, null, { color: col, face: heroFace(v, hero), open: wingsReady(hero.id) })); juice.flashHero(hero, 0.2, juice.ULT_WIND * 0.6 / Math.max(1, v.speed)); } });   /* its wings (fx/ult-wings.js) and a flash on the hero */
-  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) ultCue(hero); });
+  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = hero.def.color || '#ffd84a', look = lookOf(hero.def.ultimate); pfx.playOn('ultCastBack', hero.x, hero.y + HERO_FEET, 0, null, { color: col, part: 'back', look }); pfx.playOn('ultCast', hero.x, hero.y + HERO_FEET, 0, null, { color: col, part: 'front', look }); spotOn(hero.x, hero.y + HERO_FEET, v.speed); ultCue(hero); } });   /* the ultimate's own moment (fx/ult-cast.js), then its picture */
   w.ev.on('burst', ({ x, y, r, look, enemy }) => { if (w.fx && look === 'toxic') pfx.playOn('toxicBurst', x, y, 0, null, { r: r * 2, h: enemy ? Math.round(bodyOf(enemy).lift * 2) + 10 : 30 }); });   /* the Poacher's arrows */
   /* the map's life (pixelfx.js): the zone's weather. The portal where the enemies come in and the torches where they head are
      off for now (Dec 12: "they dont fit the style"); PIXEL-ART-TODO.md keeps the painted options to come back to. */

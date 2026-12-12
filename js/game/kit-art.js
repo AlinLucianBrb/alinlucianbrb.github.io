@@ -142,13 +142,10 @@ export const KIT_ZONE = {
     }
     ctx.globalAlpha = 1;
   },
-  /* Infernal's meteor: a fireball growing as it falls toward its shadow. */
+  /* Infernal's meteor: its shadow on the ground, growing as it falls. */
   meteor(ctx, z) {
     const k = 1 - z.t / z.life;
-    ctx.beginPath(); ctx.ellipse?.(z.x, z.y, z.r * k, z.r * 0.4 * k, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill();
-    const y = z.y - 140 * (1 - k), s = 24 + 30 * k;
-    if (drawShot(ctx, 'meteorShot', z, z.x + 30 * (1 - k), y, Math.PI / 2 + 0.4, null, false, { scale: (z.small ? 1.2 : 1.7) * (0.7 + 0.3 * k) })) return;   /* pixelfx: Hellfire's meteor, big (fx/elements.js) */
-    if (!drawSprite(ctx, 'proj_fireball', z.x + 30 * (1 - k), y, s, Math.PI / 2 + 0.4)) { ctx.beginPath(); ctx.arc(z.x, y, s / 3, 0, 7); ctx.fillStyle = '#ff6a3a'; ctx.fill(); }
+    ctx.beginPath(); ctx.ellipse?.(z.x, z.y, z.r * k, z.r * 0.4 * k, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill();   /* its shadow on the ground; the meteor itself is in the sky (KIT_SKY) */
   },
   /* Totems (Totemist): the carved pole for its kind, a flash when it fires, fading in its last half second. */
   totem(ctx, z) {
@@ -192,6 +189,19 @@ export const KIT_ZONE = {
 };
 
 /* Timed buff rings around heroes, by buff id (render.js draws the ring; others are soft blue). */
+/* What falls from the sky (Dec 12): drawn over the heroes and enemies, after the ground pass (render.js), so it is never
+   under them or darkened with the ground round an ultimate. */
+export const KIT_SKY = {
+  /* Infernal's meteor: a fireball falling toward its shadow */
+  meteor(ctx, z) {
+    const k = 1 - z.t / z.life, y = z.y - 140 * (1 - k), s = 24 + 30 * k;
+    /* Dec 12: the Infernal's own meteor is big and falls from high up as things fall: slow at the top, fastest as it lands,
+       so its path steepens to the ground (never flattens out); Meteor shower's small ones keep the Hellfire shot */
+    if (!z.small && drawShot(ctx, 'infernalShot', z, z.x + 80 * (1 - k), z.y - 20 - 210 * (1 - k * k), 0, null, false, { scale: 2.6 + 0.8 * k })) return;
+    if (drawShot(ctx, 'meteorShot', z, z.x + 30 * (1 - k), y, Math.PI / 2 + 0.4, null, false, { scale: z.small ? 1.2 : 1.7 })) return;   /* pixelfx: Hellfire's meteor, big (fx/elements.js) */
+    if (!drawSprite(ctx, 'proj_fireball', z.x + 30 * (1 - k), y, s, Math.PI / 2 + 0.4)) { ctx.beginPath(); ctx.arc(z.x, y, s / 3, 0, 7); ctx.fillStyle = '#ff6a3a'; ctx.fill(); }
+  },
+};
 export const BUFF_COLOR = { blessing: 'rgba(255,233,160,.85)', hymn: 'rgba(255,215,106,.55)', heresy: 'rgba(255,106,58,.8)', ancestral: 'rgba(122,208,224,.8)' };
 const TOTEM_GLOW = { flame: 'rgba(255,138,61,.3)', frost: 'rgba(143,211,255,.3)', storm: 'rgba(255,228,92,.3)' };
 /* Effect icons over enemies for the newer heroes' ailment and curses (render.js merges them into its list). */

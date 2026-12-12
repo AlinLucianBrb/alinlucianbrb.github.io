@@ -45,6 +45,7 @@ import * as legendPop from './fx/legend-pop.js';
 import * as evolveBurst from './fx/evolve-burst.js';
 import * as tileGlow from './fx/tile-glow.js';
 import * as ultWings from './fx/ult-wings.js';
+import * as ultCast from './fx/ult-cast.js';
 import * as hitFx from './fx/hit.js';
 import * as critFx from './fx/crit.js';
 import * as spiritFx from './fx/spirit.js';
@@ -64,8 +65,9 @@ import { ARROW, DART, DAGGER, PIERCE, SWORD, SPEAR, BOOMERANG, PHYS_HIT } from '
 import { FIREBALL, ICESHARD, ZAP, FLASK, METEOR, SWARM, FIRE_HIT, ICE_HIT, SPLASH } from './fx/elements.js';
 import { SLASH } from './fx/slash.js';
 import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
-import { EXPLOSION, MOON, MOONBURST, SPIKES, JUDGEMENT, SLAM } from './fx/moments.js';
+import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT, SLAM } from './fx/moments.js';
 import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA } from './fx/cues.js';
+import { afterglow } from './fx/afterglow.js';   /* Dec 12: light, sparks, stars and embers on top of a big moment */
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
@@ -75,7 +77,7 @@ export const MODS = {
   'weather/fog': fog, 'weather/god-rays': godRays, 'weather/snow': snow, 'weather/rain': rain, 'ui/confetti': confetti,
   'explosions/firework-burst': fireworkBurst,
   'game/level-up': levelUpFx, 'game/relic-pop': relicPop, 'game/legend-pop': legendPop, 'game/evolve-burst': evolveBurst, 'game/tile-glow': tileGlow, 'game/ult-wings': ultWings, 'game/ult-ready': ultWings.READY,
-  'game/hit': hitFx, 'game/crit': critFx, 'game/spirit': spiritFx, 'game/torch-flare': torchFlare,
+  'game/ult-cast': ultCast, 'game/hit': hitFx, 'game/crit': critFx, 'game/spirit': spiritFx, 'game/torch-flare': torchFlare,
   'game/boss-arrive': bossArrive, 'game/split': splitFx, 'game/ward': wardFx, 'game/shield-break': shieldBreak, 'game/blink': blinkFx,
   'game/summon': summonFx,
   'game/execute': EXECUTE, 'game/pin': PIN, 'game/sanctuary': SANCTUARY, 'game/heresy': HERESY, 'game/quake': QUAKE, 'game/trap': TRAP, 'game/orb': ORB,
@@ -89,8 +91,13 @@ export const MODS = {
   'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR, 'game/swarm': SWARM,
   'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
   'game/strike': STRIKE, 'game/crackle': CRACKLE, 'game/beam': BEAM,
-  'game/explosion': EXPLOSION, 'game/moon': MOON, 'game/moonburst': MOONBURST, 'game/spikes': SPIKES, 'game/judgement': JUDGEMENT, 'game/slam': SLAM,
-  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': DOOM, 'game/buff-aura': BUFF_AURA
+  'game/explosion': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 0.45 }),   /* also every Fire Mage shot: a smaller afterglow */
+  'game/meteor-blast': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),   /* the Infernal's meteor landing: the full afterglow */
+  'game/moon': MOON,
+  'game/infernal-meteor': INFERNAL_METEOR, 'game/moonburst': afterglow(MOONBURST, { at: 0, pal: PAL.ice, up: 4 }),
+  'game/spikes': afterglow(SPIKES, { at: 0.05, pal: PAL.leaf, up: 6, k: 0.8 }), 'game/judgement': afterglow(JUDGEMENT, { at: 0.16, pal: PAL.holy, up: 4 }),
+  'game/slam': afterglow(SLAM, { at: 0, pal: PAL.holy, up: 4 }),
+  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -151,6 +158,8 @@ export const USES = {
   beam: { ...C, effect: 'game/beam', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   /* the last ability pictures (PROJECTILES-SPEC.md batch 6; js/game/fx/moments.js), on the ground where they happen */
   explosion: { ...C, effect: 'game/explosion', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  meteorBlast: { ...C, effect: 'game/meteor-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },
+  infernalShot: { ...C, effect: 'game/infernal-meteor', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Infernalist's ultimate meteor, falling */
   moonShot: { ...C, effect: 'game/moon', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Lunar Druid's moon, falling */
   moonburst: { ...C, effect: 'game/moonburst', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   spikes: { ...C, effect: 'game/spikes', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
@@ -183,6 +192,8 @@ export const USES = {
   relic:    { ...C, effect: 'game/relic-pop', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* the relic's icon pops up */
   legendary: { ...C, effect: 'game/legend-pop', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* its own moment: a beam from the sky, LEGENDARY (fx/legend-pop.js) */
   tile:     { ...C, effect: 'game/tile-glow', palette: 'auto', speed: 1, size: 'medium', layer: 'under', flat: true },   /* a shop tile upgraded */
+  ultCast:  { ...C, effect: 'game/ult-cast', palette: 'auto', speed: 1, size: 'medium', layer: 'over' },
+  ultCastBack: { ...C, effect: 'game/ult-cast', palette: 'auto', speed: 1, size: 'medium', layer: 'under' },   /* its column and light, behind the hero */   /* every ultimate's own moment (fx/ult-cast.js): gather, a column of light, a fountain of sparks */
   ultimate: { ...C, effect: 'game/ult-wings', palette: 'auto', speed: 1, size: 'medium', layer: 'under' },   /* wings of light, behind the hero */
   ultReady: { ...C, effect: 'game/ult-ready', palette: 'auto', speed: 1, size: 'medium' },   /* the same wings, up while the ultimate is ready (render.js drawHero, behind him) */
   prize:    { ...C, effect: 'game/pinata', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* a boss's prize: it pops like a pinata */

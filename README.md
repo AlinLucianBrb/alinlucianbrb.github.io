@@ -56,6 +56,7 @@ js/game/                   the browser shell around the engine
   kit-art.js               how the newer heroes' things look: auras, minions, totems, their projectiles and zones
   saved-run.js             keeps the run on this browser, so a refresh does not lose it
   replay-file.js           Save replay: downloads a finished match as a file (for tools/replay.mjs)
+  fx-lab.js                the effects lab (index.html?lab): any hero or form next to target dummies, its ultimate at a key
   relic-book.js            the relic book's entries: every relic and boon, the heroes it helps and its damage types, and the filters
 js/net/                    co-op
   lockstep.js              keeps every player's game in step (host and guests)
@@ -254,6 +255,47 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## Effects lab (Dec 12, v0.140.0)
+From his note: "can you make a tool where i can see the animations/effects in actions? instead of playing until they
+evolve and get to use an ultimate".
+- **Open `index.html?lab`** (locally or on the live site: `…/index.html?lab`; `?lab=12` picks the level). It opens a match at
+  once, with no login and nothing sent to the server or saved: one hero next to the middle of the road and target
+  dummies on the road beside him (`js/game/fx-lab.js`, the panel at the top right).
+- **Every hero and every form** (36 buttons, or `[` and `]`): the hero changes on the spot, with that form's look,
+  attack and ultimate. **U** (or Cast now) fires the ultimate at once; "Every 3 s" keeps casting it; "Never" shows only
+  the basic attack.
+- **Speed** ×0.25, ×0.5, x1, x2, x3, Pause and Next frame, to see the wind-up, the hit and the follow-through slowly.
+- **Targets:** any enemy type, 1 to 10 dummies, standing or walking, that never die (or "Can die", to see the kills;
+  they come back). The lives never run out.
+- **Effect:** plays any single effect from the game's list (hits, ailments, boss moves, hero moments) on a dummy or
+  at the hero's feet; x5 plays it five times. Moments: Level up and Evolve as the game plays them; Zoom and Fit.
+- No rule change, no SQL change.
+
+## Ultimates that look like ultimates (Dec 12, v0.139.0)
+From his note: "the ultimates dont actually look like ultimates", "more umf, more particles, pleasant to the eye".
+- **Every ultimate's own moment fits how it works** (`fx/ult-cast.js`, `LOOK`; "if archangel shoots down a sword, why
+  it needs the beam from its body?"): sparks spiral into the hero, a flash, then a burst that shows where the power goes.
+  Power sent up to the sky when something falls (Judgement's blade, the Infernal's meteor; Moonfall adds a crescent over
+  his head); light rolled out over his range (Purge, Crescendo, Mark, Conversion, Heresy); a war cry (Frenzy, Rally, Enrage); a
+  ring of fire (Inferno); frost (Blizzard); bolts round him (Storm); dark smoke (Doom, Demon gate); leaves (Spikes);
+  rocks thrown up (Tectonic); melting into shadow (Clones); and a short flash when what he throws, lays or wakes is the
+  show (Spear, Traps, Poison flask, Oil, Locusts, Totem surge, Barricade, Spinning blade, Ricochet). No beam from the
+  body any more. Played twice, behind the hero and in front of him.
+- **The Infernal's meteor** is as big as the moon: a dark rock with glowing cracks, wrapped in fire, trailing flame,
+  smoke and embers, and it lands with the full blast (the Meteor shower's small ones stay as they were).
+- **Moonfall is a moon falling**: a big moon (about 1.3 tiles across) with round craters and a lit side, a comet tail
+  of moonlight and stars shed behind it.
+- **They fall as things fall**: slow at the top and fastest as they land, so the path steepens into the ground (before,
+  the moon and the meteor slowed down and flattened out just before landing).
+- **Falling things are drawn over the heroes and enemies** (`SKY` in render.js, `KIT_SKY` in kit-art.js): before, the meteor
+  was drawn with the zones on the ground, under the units and darkened with the ground round the ultimate.
+- **A spotlight**: the ground darkens round the hero for about a second (render.js `spotOn`), so the moment stands out.
+- **Afterglow** on the ultimates' own pictures (`fx/afterglow.js`): Judgement, Moonfall, the Naturist's spikes, Doom
+  and the Crusader's spear get real light, a flare, a spark fountain, lingering stars and embers. The explosion (also
+  the Fire Mage's shots) gets a smaller one.
+- The flat stepped light ovals on the ground are now smooth light (`moments.js` groundLight).
+No rule change, no SQL change.
 
 ## Missing visual cues, gamble odds, the Legendary light (Dec 12, v0.138.0)
 From the Dec 12 notes ("Visual cues are necessary and mandatory"):

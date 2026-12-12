@@ -24,6 +24,12 @@ applyPrefs();   /* text size, effects and rarity letters from Settings */
 applyUiPixel(); watchPixels();   /* whole pixels on the screens (core/pixel-ui.js) */
 
 (async () => {
+  /* index.html?lab: the effects lab, a match with no server and a panel to try every hero's attack and ultimate (js/game/fx-lab.js). */
+  if (new URLSearchParams(location.search).has('lab')) {
+    const lab = await import('./game/fx-lab.js');
+    state.profile = { ...lab.LAB_PROFILE }; show('play', { stage: Number(new URLSearchParams(location.search).get('lab')) || 6, lab: true });
+    return lab.startLab();
+  }
   if (isConfigured) {
     const session = await currentSession();
     if (session) {

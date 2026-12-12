@@ -11,7 +11,7 @@ import { Particles, P, Rng, hex, rgb, mix, clamp, ease, seg, noise, TAU, WHITE }
 import { softOval } from './elements.js';
 import { TOXIC } from './elements.js';
 import { ICE } from './shots.js';
-import { groundLight } from './moments.js';
+import { groundLight, ovalLight } from './moments.js';
 
 const H = s => s.split(' ').map(hex);
 const SHADOW = H('#0c0614 #24103a #5a2a8a #8a4ac8 #c48af0 #f0dcff');
@@ -117,7 +117,7 @@ export const SNOW_GUST = {
         }
         if (s < 0.7) {   /* the frost flash over the ground, pushed along with the gust */
           const u = s / 0.7;
-          softOval(p, -60 + 120 * ease.outCubic(u), 0, 130, 130 * OVAL, ICE[4], 0.18 * (1 - u));
+          ovalLight(p, -60 + 120 * ease.outCubic(u), 0, 130, 130 * OVAL, ICE[4], 0.35 * (1 - u));
           if (s < 0.3) p.glow(-80 + 400 * s, -40, 60, ICE[5], 0.5 * (1 - s / 0.3));
         }
         for (const g of glints) { const k = seg(s, g.d, g.d + 0.35); if (k > 0 && k < 1) { const a = Math.sin(k * Math.PI); p.dot(g.x, g.y, WHITE, a); if (a > 0.6) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.dot(g.x + dx, g.y + dy, ICE[5], a * 0.7); } }   /* frost twinkling where the snow settled */

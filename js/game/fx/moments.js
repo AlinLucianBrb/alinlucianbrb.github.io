@@ -3,9 +3,9 @@
    reference, shown only with "Fewer effects" on).
    Sizes: r is the ability's reach in effect px (2 a world px). No rings on the ground (README v0.126.0): light and dust are
    pushed out over it instead, as flat see-through ovals (the board's 2.5D look); things in the air stand up. */
-import { Particles, P, Rng, rng, hex, mix, clamp, ease, noise, sparkle, flare, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { Particles, P, PF, Rng, rng, hex, mix, clamp, ease, noise, sparkle, flare, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { FIRE, GOLD, ICE } from './shots.js';
-import { softOval, flames } from './elements.js';
+import { softOval, flames, flameBall, HELL } from './elements.js';
 
 const H = s => s.split(' ').map(hex);
 export const MOONLIGHT = H('#1a2238 #3a4a70 #6f7fa8 #a9b6d6 #d6deef #eef2fa #fbfcff #ffffff');
@@ -15,10 +15,16 @@ const OVAL = 0.5;   /* how flat a ring on the ground is */
 
 /* light pushed out over the ground (no rings on the ground: README v0.126.0): a see-through flat oval of light spreading
    and fading, brightest in the middle */
-export function groundLight(p, r, c, a = 1) {
+export function groundLight(p, r, c, a = 1) {   /* Dec 12: real light, smooth to its edge (was two flat see-through ovals, read as discs) */
   if (r < 1 || a <= 0.02) return;
-  softOval(p, 0, 0, r, r * OVAL, c, 0.22 * a);
-  softOval(p, 0, 0, r * 0.55, r * 0.55 * OVAL, c, 0.22 * a);
+  ovalLight(p, 0, 0, r, r * OVAL, c, 0.55 * Math.min(1, a));
+}
+/* light added over an oval on the ground, brightest in the middle and fading smoothly to nothing at its edge */
+export function ovalLight(p, cx, cy, rx, ry, c, k) {
+  for (let y = Math.floor(-ry); y <= Math.ceil(ry); y++) for (let x = Math.floor(-rx); x <= Math.ceil(rx); x++) {
+    const d = (x / rx) ** 2 + (y / ry) ** 2; if (d >= 1) continue;
+    const f = 1 - Math.sqrt(d); p.light(cx + x, cy + y, c, f * f * k);
+  }
 }
 /* dust and light thrown out along the ground from the middle, n of them out to about r */
 function pushOut(ps, R, n, r, cols, kind = P.DUST, life = [0.3, 0.45], size = [1.5, 2.5]) {
@@ -72,32 +78,109 @@ export const EXPLOSION = {
 
 /* ---- the moon (Lunar Druid's Moonfall, drawn as it falls; the shadow is the zone's): a pale cratered disc, glowing,
    motes trailing up behind it ---- */
-export function moonDisc(p, x, y, r, t) {
-  p.glow(x, y, r * 2.4, MOONLIGHT[4], 0.45);
+export function moonDisc(p, x, y, r, t) {   /* Dec 12: a big moon (r up to ~50), lit from the upper left, round craters */
+  if (r < 20) p.glow(x, y, r * 2.4, MOONLIGHT[4], 0.45);
+  else p.glowRing(x, y, r * 1.25, r * 0.45, MOONLIGHT[4], 0.35);   /* a big moon: a halo round it (light over its face would wash the craters out) */
   p.shade(x - r - 1, y - r - 1, x + r + 1, y + r + 1, (px, py) => {
     const dx = px - x, dy = py - y, d = Math.hypot(dx, dy) / r;
     if (d > 1) return;
-    if (d > 0.88) return MOONLIGHT[3];
-    const lit = (-dx - dy) / (r * 1.4), crater = noise(dx * 0.35 + 3, 7) * noise(dy * 0.35 + 9, 11) > 0.12;   /* lit from the upper left, a few craters */
-    return crater ? MOONLIGHT[4] : lit > 0.35 ? WHITE : lit > -0.1 ? MOONLIGHT[6] : MOONLIGHT[5];
+    const lit = (-dx - dy) / (r * 1.4) + (1 - d) * 0.2;
+    let c = lit > 0.45 ? WHITE : lit > 0.1 ? MOONLIGHT[6] : lit > -0.25 ? MOONLIGHT[5] : lit > -0.55 ? MOONLIGHT[4] : MOONLIGHT[3];
+    for (const [cx, cy, cr] of CRATERS) {   /* a crater: its floor a shade darker, its lower right rim lit, its upper left in shadow */
+      const qx = dx / r - cx, qy = dy / r - cy, q = Math.hypot(qx, qy) / cr;
+      if (q > 1.15) continue;
+      if (q > 0.85) { c = qx + qy > 0 ? (lit > -0.3 ? WHITE : MOONLIGHT[5]) : MOONLIGHT[4]; break; }
+      c = lit > 0.1 ? MOONLIGHT[5] : lit > -0.3 ? MOONLIGHT[4] : MOONLIGHT[3]; break;
+    }
+    return d > 0.95 ? (lit > -0.1 ? MOONLIGHT[6] : MOONLIGHT[3]) : c;
   });
 }
+const CRATERS = [[-0.3, -0.25, 0.2], [0.3, 0.1, 0.24], [-0.05, 0.45, 0.14], [0.45, -0.4, 0.12], [-0.55, 0.2, 0.1], [0.1, -0.6, 0.09], [0.6, 0.45, 0.1]];   /* x, y, r as a share of the moon's radius */
+/* ---- The Lunar Druid's moon, falling (Dec 12: "it should be a moon falling"): a big moon (aim.scale: r = 11 x scale)
+   with a comet tail of moonlight streaming behind it (away from where it goes, aim.vx/vy), stars and motes shed off its
+   edge that hang in the air behind it, the light round it brightening as it comes down (aim.k: 1 high up .. 0 landing).
+   Arcs: it falls on a curve (render.js); timing: slow high up, fast as it lands. ---- */
 export const MOON = {
-  meta: { name: 'Moon', size: [96, 96], origin: [48, 48], duration: 2, loop: true, fps: 30, options: { aim: null, seed: 1 } },
+  meta: { name: 'Moon', size: [300, 300], origin: [150, 150], duration: 2, loop: true, fps: 30, options: { aim: null, seed: 1 } },
   create(o) {
     const R = new Rng(o.seed), ps = new Particles({ rng: R, sparks: [WHITE, MOONLIGHT[5], MOONLIGHT[4]] });
     let t = 0, acc = 0;
+    const sc = () => (o.aim && o.aim.scale) || 1;
     return {
       update(dt) {
         t += dt; ps.update(dt);
         const m = o.aim || {}, vx = m.vx || 0, vy = m.vy || 0;
         for (const q of ps.list) { q.x -= vx * dt; q.y -= vy * dt; }   /* what it leaves hangs in the air */
-        for (acc += dt * 50; acc >= 1; acc--) { const a = R.range(0, TAU), r = R.range(0, 10) * ((o.aim && o.aim.scale) || 1); ps.spawn(R.chance(0.6) ? P.MOTE : P.STAR, Math.cos(a) * r, Math.sin(a) * r, R.range(-6, 6), R.range(-10, 4), R.range(0.25, 0.5), R.pick([WHITE, MOONLIGHT[5], MOONLIGHT[4]]), R.chance(0.3) ? 1.4 : 0.8); }
+        const r = 11 * sc();
+        for (acc += dt * (40 + 4 * r); acc >= 1; acc--) {
+          const a = R.range(0, TAU), d = r * R.range(0.7, 1.05);
+          ps.spawn(R.chance(0.55) ? P.MOTE : P.STAR, Math.cos(a) * d, Math.sin(a) * d, R.range(-8, 8), R.range(-12, 6), R.range(0.3, 0.7), R.pick([WHITE, MOONLIGHT[6], MOONLIGHT[5], MOONLIGHT[4]]), R.chance(0.35) ? 1.6 : 0.9);
+        }
       },
       draw(p) {
-        const r = 11 * ((o.aim && o.aim.scale) || 1);
+        const m = o.aim || {}, r = 11 * sc(), sp = Math.hypot(m.vx || 0, m.vy || 0);
+        if (sp > 1) {   /* the comet tail: soft light and a few bright streaks, away from where it goes */
+          const ux = -(m.vx || 0) / sp, uy = -(m.vy || 0) / sp, L = r * 3.2;
+          p.glowLine(ux * r, uy * r, ux * L, uy * L, r * 0.9, MOONLIGHT[4], 0.35);
+          p.glowLine(ux * r, uy * r, ux * L * 0.7, uy * L * 0.7, r * 0.45, MOONLIGHT[6], 0.3);
+          for (let i = -3; i <= 3; i++) {
+            const ox = -uy * i * r * 0.25, oy = ux * i * r * 0.25, l = L * (0.55 + 0.4 * Math.cos(i * 0.9 + t * 9));
+            for (let s = 0; s < l; s += 1) p.dot(ox + ux * (r * 0.6 + s), oy + uy * (r * 0.6 + s), s < l * 0.3 ? WHITE : MOONLIGHT[5], 0.8 * (1 - s / l));
+          }
+        }
         ps.draw(p, 'front');
         moonDisc(p, 0, 0, r, t);
+      },
+    };
+  },
+};
+
+/* ---- The Infernal's meteor, falling (Dec 12: "why is the meteor so small?"): as big as the moon (aim.scale: r = 11 x
+   scale), a boiling ball of hellfire pointing where it goes, a long tail of flame and smoke behind it, embers shed off it
+   that hang in the air. Squash & stretch: the ball stretches along its fall; timing: slow high up, fast as it lands. ---- */
+const CRACKS = [[[-0.7, -0.2], [-0.3, -0.1], [-0.1, 0.3], [0.2, 0.4]], [[-0.3, -0.1], [0, -0.5], [0.4, -0.6]], [[0.1, 0.05], [0.5, 0.1], [0.7, 0.35]], [[-0.1, 0.3], [-0.4, 0.6]]];   /* lines across the rock, as a share of its radius */
+const HELL8_DARK = [HELL[0], HELL[1], HELL[2], HELL[3], HELL[4], HELL[4], HELL[5], HELL[6]];   /* the flame round the rock: red outside, orange inside */
+export const INFERNAL_METEOR = {
+  meta: { name: 'Infernal meteor', size: [300, 300], origin: [150, 150], duration: 2, loop: true, fps: 30, options: { aim: null, seed: 1 } },
+  create(o) {
+    const R = new Rng(o.seed), ps = new Particles({ rng: R, sparks: [WHITE, HELL[6], HELL[5], HELL[4]] });
+    let t = 0, acc = 0;
+    const sc = () => (o.aim && o.aim.scale) || 1;
+    return {
+      update(dt) {
+        t += dt; ps.update(dt);
+        const m = o.aim || {}, vx = m.vx || 0, vy = m.vy || 0, sp = Math.hypot(vx, vy) || 1;
+        for (const q of ps.list) { q.x -= vx * dt; q.y -= vy * dt; }   /* what it leaves hangs in the air */
+        const r = 11 * sc(), ux = -vx / sp, uy = -vy / sp;
+        for (acc += dt * (50 + 5 * r); acc >= 1; acc--) {
+          const a = R.range(0, TAU), d = r * R.range(0.5, 1);
+          const k = R.next();
+          if (k < 0.55) ps.spawn(P.FIRE, Math.cos(a) * d + ux * r * 0.5, Math.sin(a) * d + uy * r * 0.5, ux * 30 + R.range(-10, 10), uy * 30 + R.range(-20, 0), R.range(0.25, 0.45), 0, R.range(2.4, 4), 0, R.chance(0.35) ? PF.SMOKES : 0);
+          else if (k < 0.8) ps.spawn(P.EMBER, Math.cos(a) * d, Math.sin(a) * d, R.range(-30, 30), R.range(-40, 0), R.range(0.4, 0.8), R.pick([WHITE, HELL[6], HELL[5]]), R.range(0.9, 1.5));
+          else ps.spawn(P.SMOKE, Math.cos(a) * d + ux * r, Math.sin(a) * d + uy * r, ux * 20, uy * 20 - 10, R.range(0.5, 0.9), HELL[1], R.range(3, 5), 0, PF.BIG);
+        }
+      },
+      drawBack(p) { ps.draw(p, 'back'); },
+      draw(p) {
+        const m = o.aim || {}, r = 11 * sc(), sp = Math.hypot(m.vx || 0, m.vy || 0), a = sp > 1 ? Math.atan2(m.vy, m.vx) : Math.PI / 2;
+        if (sp > 1) { const ux = -m.vx / sp, uy = -m.vy / sp; p.glowLine(ux * r, uy * r, ux * r * 4, uy * r * 4, r, HELL[4], 0.35); }
+        ps.draw(p, 'front');
+        p.glowRing(0, 0, r * 1.3, r * 0.5, HELL[4], 0.4);
+        flameBall(p, 0, 0, a, r, t, HELL8_DARK, 1.3);   /* the fire wrapped round it, a long flickering tail */
+        const rr = r * 0.72, ca = Math.cos(a), sa = Math.sin(a);   /* the rock: dark, lit hot on the side it falls toward */
+        p.shade(-rr - 1, -rr - 1, rr + 1, rr + 1, (x, y) => {
+          const d = Math.hypot(x, y) / (rr * (1 + 0.08 * noise(Math.atan2(y, x) * 2.5, 7)));
+          if (d > 1) return;
+          const hot = (x * ca + y * sa) / rr;
+          if (d > 0.86) return hot > 0.3 ? HELL[6] : hot > -0.3 ? HELL[4] : HELL[3];
+          return hot > 0.6 ? HELL[5] : hot > 0.2 ? HELL[4] : hot > -0.3 ? HELL[3] : HELL[2];
+        });
+        const spin = t * 1.5;   /* glowing cracks across it, turning slowly as it tumbles */
+        for (const c of CRACKS) for (let k = 1; k < c.length; k++) {
+          const [ax, ay] = c[k - 1], [bx, by] = c[k], cs = Math.cos(spin), sn = Math.sin(spin);
+          const x0 = (ax * cs - ay * sn) * rr, y0 = (ax * sn + ay * cs) * rr, x1 = (bx * cs - by * sn) * rr, y1 = (bx * sn + by * cs) * rr;
+          p.line(x0, y0, x1, y1, ((x0 + x1) * ca + (y0 + y1) * sa) / 2 > 0 ? WHITE : HELL[6]);
+        }
       },
     };
   },

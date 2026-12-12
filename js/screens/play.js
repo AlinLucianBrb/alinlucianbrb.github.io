@@ -41,9 +41,10 @@ export default {
     let runId = saved ? saved.runId : null, starting = Promise.resolve({});
     /* Keep the run saved on this browser, so a refresh does not lose it: every few seconds and when the page is hidden. */
     const save = () => { const log = snapshot(); if (log) saveRun(uid, { log, runId }); };   /* (co-op matches are never saved) */
-    clearInterval(saver); saver = setInterval(save, 3000);
+    const lab = !!(params && params.lab);   /* the effects lab (js/game/fx-lab.js): nothing saved, nothing sent */
+    clearInterval(saver); if (!lab) saver = setInterval(save, 3000);
     if (onHide) removeEventListener('pagehide', onHide);
-    onHide = save; globalThis.addEventListener?.('pagehide', onHide);
+    onHide = lab ? () => {} : save; globalThis.addEventListener?.('pagehide', onHide);
 
     /* Every run is registered with the server when it starts; the server only accepts a result for a run it saw begin. */
     async function register() {
@@ -78,7 +79,7 @@ export default {
     startGame({
       stage, talents: state.profile.talents || [], lineup: state.profile.lineup, items: equipped, paths: activePaths(stage), shop: inMatch('shop', state.profile.levels_cleared, stage), matchEffects: inMatch('effects', state.profile.levels_cleared, stage), maxSpeed: maxSpeed(state.profile.levels_cleared, endless, stage), onRunEnd, resume: saved ? saved.log : null,
       coop: config ? { config, ...seat, transport: coop.direct || coop.channel || offlineChannel() } : null,
-      onRunStart: () => { runId = null; if (!config) clearRun(uid); starting = register(); },
+      onRunStart: () => { runId = null; if (!config) clearRun(uid); starting = lab ? Promise.resolve({ error: 'the effects lab saves nothing' }) : register(); },
       onExit: () => { if (!config) clearRun(uid); bus.emit('nav', { to: 'menu' }); },   /* quitting gives the run up (co-op: leaves the match) */
       onNext: () => bus.emit('nav', { to: 'levels', params: { stage: stage + 1 } })   /* choose heroes for the next level */
     });

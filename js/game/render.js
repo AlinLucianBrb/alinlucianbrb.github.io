@@ -14,7 +14,7 @@ import { beamBox } from './fx/lightning.js';
 import { groundBox } from './fx/moments.js';
 import { calm } from '../core/prefs.js';
 import { ART_PX, snapK, fitSize, scaleOf } from './pixels.js';
-import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
+import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_SKY, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
 
 const MAP_W = COLS * T, MAP_H = ROWS * T;
 /* Sprite sizes on the map (the art is 64 pixels a tile; the map uses T). Heroes stand on their tile, feet near its bottom. */
@@ -364,20 +364,22 @@ const ZONE_SPRITE = {
     if (z.spikeT > 0 && !pixelSpikes.has(z)) drawSprite(ctx, 'fx_spikes', z.x, z.y - 10, 52, 0, Math.min(2, Math.floor((1 - z.spikeT / 0.45) * 3)), 3);
     return true;
   },
-  /* Lunar Druid: the moon falls from the sky onto where it will land; its shadow grows underneath. */
+  /* Lunar Druid: the moon's shadow grows on the ground where it will land (the moon itself is in the sky: SKY below). */
   moonfall: (ctx, z) => {
     const k = Math.max(0, z.t / z.fall);   /* 1 at the top, 0 when it lands */
-    if (drawShot(ctx, 'moonShot', z, z.x + 70 * k, z.y - 12 - 220 * k * k, 0, unsquash, false, { scale: 1.2 + 0.4 * (1 - k) })) {   /* it falls on an arc, from the side (fx/moments.js) */
-      fade(ctx, 0.35 * (1 - k) + 0.1, () => { ctx.beginPath(); ctx.ellipse?.(z.x, z.y, z.r * (1 - 0.5 * k), z.r * 0.4 * (1 - 0.5 * k), 0, 0, 7); ctx.fillStyle = '#0a1020'; ctx.fill(); });
-      return true;
-    }
-    if (!sprite('fx_moon')) return false;
-    ctx.globalAlpha = 0.35 * (1 - k) + 0.1;
-    ctx.beginPath(); ctx.ellipse?.(z.x, z.y, z.r * (1 - 0.5 * k), z.r * 0.4 * (1 - 0.5 * k), 0, 0, 7); ctx.fillStyle = '#0a1020'; ctx.fill();
-    ctx.globalAlpha = 1;
-    drawSprite(ctx, 'fx_moon', z.x, z.y - 20 - 220 * k * k, 56 + 30 * (1 - k));
+    fade(ctx, 0.35 * (1 - k) + 0.1, () => { ctx.beginPath(); ctx.ellipse?.(z.x, z.y, z.r * (1 - 0.5 * k), z.r * 0.4 * (1 - 0.5 * k), 0, 0, 7); ctx.fillStyle = '#0a1020'; ctx.fill(); });
     return true;
   }
+};
+/* What falls from the sky (Dec 12), drawn over the heroes and enemies after the ground pass: the moon, the Infernal's
+   meteor (kit-art.js). They fall as things fall: slow at the top, fastest as they land, the path steepening to the ground. */
+const SKY = {
+  moonfall: (ctx, z) => {
+    const k = Math.max(0, z.t / z.fall);
+    if (drawShot(ctx, 'moonShot', z, z.x + 90 * k, z.y - 30 - 300 * (1 - (1 - k) * (1 - k)), 0, unsquash, false, { scale: 3.4 + 1.2 * (1 - k) })) return;   /* a big cratered moon with a comet tail (fx/moments.js) */
+    drawSprite(ctx, 'fx_moon', z.x, z.y - 20 - 220 * (1 - (1 - k) * (1 - k)), 56 + 30 * (1 - k));
+  },
+  ...KIT_SKY,
 };
 const sprung = new WeakSet(), pixelSpikes = new WeakSet();   /* thorn patches whose spikes have been played */
 function fade(ctx, a, fn) { ctx.globalAlpha = Math.max(0, Math.min(1, a)); const ok = fn(); ctx.globalAlpha = 1; return ok; }
@@ -709,6 +711,20 @@ const buffColor = b => (b.id === 'frenzy' ? 'rgba(229,100,90,.85)' : b.id === 'g
 function buffAuras(ctx, t) {
   t.buffs.slice(0, 2).forEach(b => drawShot(ctx, 'buffAura', 'buff:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id === 'frenzy' || b.id === 'grasp' ? b.id : 'motes', color: buffColor(b) }));
 }
+/* An ultimate's spotlight (Dec 12: "the ultimates dont actually look like ultimates"): the ground darkens everywhere but
+   round the hero, fast in (0.12 s), held while the column of light stands, slow out; drawn under the units and effects,
+   so they stand out. spotOn(x, y, speed) from game.js; the times shrink with the game's speed. */
+let spot = null;
+export function spotOn(x, y, speed = 1) { spot = { x, y, t0: performance.now(), k: Math.max(1, speed) }; }
+function drawSpot(ctx) {
+  if (!spot || calm()) return;
+  const s = (performance.now() - spot.t0) / 1000 * spot.k;
+  if (s > 1.4) { spot = null; return; }
+  const a = 0.55 * (s < 0.12 ? s / 0.12 : s < 0.6 ? 1 : 1 - (s - 0.6) / 0.8);
+  const g = ctx.createRadialGradient(spot.x, spot.y, T * 0.6, spot.x, spot.y, T * 3.2);
+  g.addColorStop(0, 'rgba(6,4,14,0)'); g.addColorStop(1, `rgba(6,4,14,${a.toFixed(3)})`);
+  ctx.fillStyle = g; ctx.fillRect(-T, -T, MAP_W + 2 * T, MAP_H + 2 * T);
+}
 /* A soft oval shadow on the ground (drawn inside at(): the tilt makes it flat). */
 function groundShadow(ctx, x, y, r) { at(ctx, x, y, () => { ctx.beginPath(); ctx.ellipse?.(x, y, r, r * 0.55, 0, 0, 7); ctx.fill(); }); }
 /* A point of the picture (camera.js project) as an array, for lines and outlines drawn straight in the picture. */
@@ -918,6 +934,7 @@ function drawScene(ctx, g, v) {
   if (v.tile && inside && !g.pathSet.has(h[0] + ',' + h[1]) && !(g.noBuild && g.noBuild.has(h[0] + ',' + h[1]))) drawTile(ctx, h[0], h[1], TILE_EFFECTS[v.tile].color, 1, 0.6, v.tile);   /* where the one being bought would go */
   /* Zones lie on the ground: drawn before heroes and enemies, so puddles never cover them. */
   for (const z of g.zones || []) at(ctx, z.x, z.y, () => { if (!(ZONE_SPRITE[z.type] && ZONE_SPRITE[z.type](ctx, z))) (ZONE_DRAW[z.type] || ZONE_DRAW.storm)(ctx, z); });
+  drawSpot(ctx);   /* an ultimate: the ground darkens round the hero for a moment (heroes, enemies and effects stay lit) */
   drawPixelFx(ctx, 'under', at, unsquash);   /* pixel effects on the ground (pixelfx.js) */
   /* Path previews: an echo of the hero runs the form's attack (js/engine/preview.js); its aura, pup, imp, ride and blink are
      drawn like the form's own. */
@@ -1007,6 +1024,7 @@ function drawScene(ctx, g, v) {
     else { if (a.t < (FLICKER[a.name] || 0)) ctx.globalAlpha = 0.35;   /* a bolt flickers faintly before it strikes */
       drawSprite(ctx, a.name, a.x, a.y, a.s, 0, f, a.frames); ctx.globalAlpha = 1; }
   });
+  for (const z of g.zones || []) if (SKY[z.type]) at(ctx, z.x, z.y, () => SKY[z.type](ctx, z));   /* what falls from the sky, over the units */
   drawPixelFx(ctx, 'over', at, unsquash);   /* pixel effects over the units (pixelfx.js) */
   drawJuice(ctx, m);   /* chunks, glints, puffs and rings (juice.js) */
   sky(ctx, v);
