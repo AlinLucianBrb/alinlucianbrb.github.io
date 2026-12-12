@@ -32,10 +32,11 @@ export const ATTACK_ICON = {
 };
 export const attackIcon = def => 'ability_' + (ATTACK_ICON[def.form || def.id] || 'atk_sword');
 export const ultimateIcon = def => 'ability_ult_' + def.ultimate;
-/* An ultimate relic's icon (js/content/legendaries.js): its form's basic attack or ultimate icon, the one it powers up. */
+/* An ultimate relic's icon (js/content/legendaries.js): the picture of its form's basic attack or ultimate, the one it powers
+   up, alone like every relic icon (relicu_: no slot, no rim; build_icons.py). */
 export function ultRelicIcon(l) {
   const c = HEROES.flatMap(h => h.evolutions.flatMap(st => st.choices)).find(c => c.id === l.form);
-  return l.slot === 'attack' ? attackIcon({ form: l.form }) : ultimateIcon({ ultimate: c ? c.ultimate : '' });
+  return (l.slot === 'attack' ? attackIcon({ form: l.form }) : ultimateIcon({ ultimate: c ? c.ultimate : '' })).replace(/^ability_/, 'relicu_');
 }
 /* A relic's icon (art/relics.py): relic_ and its name in lower case, every run of other characters turned into "_". */
 /* A relic's icon: a match relic names its own (match-relics.js), the others are relic_<name>. */

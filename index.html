@@ -1087,6 +1087,12 @@ body.calm .chest,body.calm .chest .chestglow,body.calm #over.jolt{animation:none
 #choices .fromchest.out{animation:cardOut .42s steps(7) both;animation-delay:calc(var(--i,0) * 90ms)}
 @keyframes cardOut{0%{opacity:0;transform:translate(var(--dx,0),var(--dy,0)) scale(.2)}70%{opacity:1;transform:translateY(-8px) scale(1.06)}100%{opacity:1;transform:none}}
 #choices .repop{animation:madeFlash .45s steps(5) both;animation-delay:calc(var(--i,0) * 80ms)}
+/* A Legendary relic's card (Dec 12): the icon slams in under its beam of light (result-fx.js legendBeam), then keeps a slow golden shine */
+#screen-play #pick .choose.relicard.legend .relicico.top{animation:legendShine 1.8s steps(9) infinite}
+#screen-play #pick .choose.relicard.legend.legslam .relicico.top{animation:legSlam .4s steps(6) both,legendShine 1.8s steps(9) .4s infinite}
+@keyframes legendShine{0%,100%{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 14px color-mix(in srgb,var(--rc) 70%,transparent)) drop-shadow(0 4px 0 rgba(0,0,0,.45))}50%{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 28px var(--rc)) drop-shadow(0 4px 0 rgba(0,0,0,.45)) brightness(1.18)}}
+@keyframes legSlam{0%{transform:scale(1.3,.7)}35%{transform:scale(.86,1.2)}65%{transform:scale(1.06,.95)}100%{transform:scale(1)}}
+body.calm #screen-play #pick .choose.relicard.legend .relicico.top{animation:none}
 /* The Hoard reroll: the item flips while the server rolls; an item put on: the hero hops; a newly opened level: its flag drops in */
 .loot .invcell.rerolling{animation:rerollFlip .5s steps(6) infinite}
 @keyframes rerollFlip{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}}

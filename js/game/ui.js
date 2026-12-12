@@ -501,7 +501,7 @@ function indicator(g, r, m) {
 /* An ultimate relic's card: for a class, its colour shows on the line under the name. */
 function legendCard(o, i) {
   const l = LEGENDARIES[o.id], card = el('div', 'card'), b = el('button', 'choose relicard'), tag = el('small', 'rar', SOURCES.ultimate.label), who = el('small', 'aff');
-  b.style.setProperty?.('--rc', LEGENDARY.color);
+  b.style.setProperty?.('--rc', LEGENDARY.color); b.classList.add('legend');   /* it stands out (result-fx.js relicChest, index.html) */
   const f = formOf(l);
   if (f) { const chip = el('span', 'chip'); chip.style.background = f.form.color || f.hero.color; who.append(chip, f.form.name + (l.slot === 'attack' ? ' · basic attack' : ' · ultimate')); }
   b.append(el('small', 'pickkey', 'Key ' + (i + 1)), spriteImg(ultRelicIcon(l), 'pix relicico top'), el('b', 'relicname', l.name), tag, el('small', '', l.desc), who);
@@ -520,6 +520,7 @@ export function showPick(g) {
     const tag = el('small', 'rar', o.relic.match ? SOURCES.legendary.label + (o.relic.group ? ' · ' + o.relic.group : '') : rar.name + ' ' + SOURCES.relic.label.toLowerCase());
     const k = (o.relic.match ? 1 : rar.mult) * g.fxm.relicPower;   /* Legendary relics have no rarity multiplier */
     tag.style.color = rar.color; b.classList.add('relicard'); b.style.setProperty('--rc', rar.color);   /* the card in its rarity's colour */
+    if (o.relic.match) b.classList.add('legend');   /* a Legendary relic stands out (result-fx.js relicChest, index.html) */
     const nm = el('b', 'relicname', o.relic.name);
     b.append(el('small', 'pickkey', 'Key ' + (i + 1)), spriteImg(relicIcon(o.relic.name), 'pix relicico top'), nm, tag, el('small', '', o.relic.desc(k)), indicator(g, o.relic, k));
     b.onclick = () => cb.onChoose(i); ban.onclick = () => cb.onBanish(i);

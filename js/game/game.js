@@ -15,12 +15,14 @@ import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
 import { LEGENDARY_RELIC } from '../content/match-relics.js';
 import { burst as uiBurst, pulse as uiPulse } from './ui-fx.js';
-import { draw, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts } from './render.js';
+import { draw, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
 import { preload as preloadArt, get as sprite, heroAnim, strikeDelay, attackPeriod, relicIcon, ultRelicIcon } from './sprites.js';
 import { LEGENDARIES } from '../content/legendaries.js';
+import { relicHelps } from './relic-book.js';
+import { LAND as LEGEND_LAND, STYLE as LEGEND_LOOK } from './fx/legend-pop.js';
 import { BURST as EVOLVE_BURST } from './fx/evolve-burst.js';
 import { HOLD as CRIT_HOLD } from './fx/crit.js';
 import { PX } from './pixels.js';
@@ -37,6 +39,17 @@ import { MATCH_EFFECTS } from '../content/match-effects.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
 import { SOURCES } from '../content/sources.js';
 import { worldOptions } from '../net/session.js';
+/* A relic popping over a hero (fx/relic-pop.js), drawn at the small size (Dec 12: half as big as before): its icon lands
+   just over the hero's head, 66 world px up, and its frame has room for the rays and sparks round it. */
+const RELIC_OVER = { top: -132, box: [200, 300, 100, 285] };
+/* A Legendary relic (a match one or an ultimate one) over the heroes it is for: its own moment (fx/legend-pop.js), the view
+   shaking as the icon lands or bursts out. LEGEND_STYLE: the look ('spiral', his pick, or 'beam'). */
+export const LEGEND_STYLE = { style: LEGEND_LOOK };
+function legendaryPop(hs, icon) {
+  const o = { color: LEGENDARY_RELIC.color, icon, top: -132, style: LEGEND_STYLE.style };
+  if (!hs.length || !hs.every(h => pfx.playOn('legendary', h.x, h.y + HERO_FEET, 0, null, o))) juice.onLegendary(hs, v.speed);
+  else juice.shake(0.3, v.speed, LEGEND_LAND[o.style] / Math.max(1, v.speed));
+}
 
 const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
@@ -105,10 +118,8 @@ function newRun(resumeLog = null) {
     (kind, color, n, dir) => { const lift = bodyOf(enemy).lift; return pfx.playOn('hit', enemy.x, enemy.y, lift, null, { kind, color, n, dir, floor: Math.round(lift / PX) }); }); });   /* the spray: js/game/fx/hit.js */
   w.ev.on('legendary', ({ player, id }) => {   /* its icon, twice as big, on a column of light (only a legendary has one) over each hero */
     if (!w.fx || calm() || player !== (coopInfo ? coopInfo.me : 0)) return;
-    const hs = w.heroes.filter(h => (h.owner || 0) === player && !h.echoOf), l = LEGENDARIES[id], icon = l ? pfx.imageCells(sprite(ultRelicIcon(l))) : null;
-    const o = { color: LEGENDARY_RELIC.color, big: true, icon };
-    if (!hs.length || !hs.every(h => pfx.playOn('legendary', h.x, h.y + HERO_FEET, 0, null, o) && pfx.playOn('legendaryColumn', h.x, h.y + HERO_FEET, 0, null, { ...o, column: true }))) juice.onLegendary(hs, v.speed);
-    else juice.shake(0.3, v.speed, 0.44 / pfx.USES.legendary.speed / Math.max(1, v.speed));   /* when the icon slams in (relic-pop.js SLAM) */
+    const hs = w.heroes.filter(h => (h.owner || 0) === player && !h.echoOf && h.def.form === id), l = LEGENDARIES[id], icon = l ? pfx.imageCells(sprite(ultRelicIcon(l))) : null;   /* only over the form it is for */
+    legendaryPop(hs, icon);
   });
   w.ev.on('gamble', ({ player, result }) => { if (!calm() && player === (coopInfo ? coopInfo.me : 0)) { gambleFx = result.id; } });   /* shown out of the result box once it is up (render) */
   w.ev.on('lifeRefund', () => { if (w.fx && !calm()) { bump('lives', 'saved'); banner('Second Chance', 'start'); } });
@@ -166,13 +177,14 @@ function newRun(resumeLog = null) {
   w.ev.on('blink', ({ enemy, x, y }) => { if (fxOn()) juice.onBlink(enemy, x, y, v.speed, bodyOf(enemy).h); });
   w.ev.on('relic', ({ player, relic, ri }) => {   /* the relic's own icon pops up over each hero, in its rarity's colour (pixelfx.js) */
     if (!fxOn() || player !== mine()) return;
-    const hs = w.heroes.filter(h => (h.owner || 0) === player && !h.echoOf), color = relic && relic.match ? LEGENDARY_RELIC.color : (RARITIES[ri] || RARITIES[0]).color;
+    const hs = w.heroes.filter(h => (h.owner || 0) === player && !h.echoOf && (!relic || relicHelps(relic, h.def))), color = relic && relic.match ? LEGENDARY_RELIC.color : (RARITIES[ri] || RARITIES[0]).color;   /* only over the heroes it helps */
     const icon = relic ? pfx.imageCells(sprite(relic.icon || relicIcon(relic.name))) : null;
-    if (!hs.length || !hs.every(h => pfx.playOn('relic', h.x, h.y + HERO_FEET, 0, null, { color, icon }))) juice.onRelic(hs, color, v.speed);
+    if (relic && relic.match) { legendaryPop(hs, icon); return; }   /* a Legendary relic: its own moment */
+    if (!hs.length || !hs.every(h => pfx.playOn('relic', h.x, h.y + HERO_FEET, 0, null, { color, icon, ...RELIC_OVER }))) juice.onRelic(hs, color, v.speed);
   });
   w.ev.on('killGold', ({ player, gold }) => { if (player === mine()) v.killGold = (v.killGold || 0) + gold; });
   w.ev.on('wavePay', ({ player, gold }) => { if (w.fx && player === mine() && gold > 0) goldPop(gold); });
-  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = hero.def.color || '#ffd84a'; juice.onUltimate(hero, col, v.speed, !!pfx.playOn('ultimate', hero.x, hero.y + HERO_FEET, 0, null, { color: col })); juice.flashHero(hero, 0.2, juice.ULT_WIND * 0.6 / Math.max(1, v.speed)); } });   /* rings on the ground (only an ultimate has them) and a flash
+  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = hero.def.color || '#ffd84a'; juice.onUltimate(hero, col, v.speed, !!pfx.playOn('ultimate', hero.x, hero.y + HERO_FEET, 0, null, { color: col, face: heroFace(v, hero), open: wingsReady(hero.id) })); juice.flashHero(hero, 0.2, juice.ULT_WIND * 0.6 / Math.max(1, v.speed)); } });   /* rings on the ground (only an ultimate has them) and a flash
   /* the map's life (pixelfx.js): a portal where the enemies come in, torches either side of where they head, the zone's weather */
   pfx.clearBoard();
   if (w.path && w.path.length) {

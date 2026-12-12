@@ -41,6 +41,7 @@ import * as fireworkBurst from '../vendor/pixelfx/fx/explosions/firework-burst.j
 /* the game's own effects, made with the library's drawing tools (js/game/fx) */
 import * as levelUpFx from './fx/level-up.js';
 import * as relicPop from './fx/relic-pop.js';
+import * as legendPop from './fx/legend-pop.js';
 import * as evolveBurst from './fx/evolve-burst.js';
 import * as tileGlow from './fx/tile-glow.js';
 import * as ultWings from './fx/ult-wings.js';
@@ -72,7 +73,7 @@ export const MODS = {
   'spawn/coin-drop': coinDrop, 'arcane/portal': portal, 'fire/torch': torch, 'weather/fireflies': fireflies,
   'weather/fog': fog, 'weather/god-rays': godRays, 'weather/snow': snow, 'weather/rain': rain, 'ui/confetti': confetti,
   'explosions/firework-burst': fireworkBurst,
-  'game/level-up': levelUpFx, 'game/relic-pop': relicPop, 'game/evolve-burst': evolveBurst, 'game/tile-glow': tileGlow, 'game/ult-wings': ultWings,
+  'game/level-up': levelUpFx, 'game/relic-pop': relicPop, 'game/legend-pop': legendPop, 'game/evolve-burst': evolveBurst, 'game/tile-glow': tileGlow, 'game/ult-wings': ultWings, 'game/ult-ready': ultWings.READY,
   'game/hit': hitFx, 'game/crit': critFx, 'game/spirit': spiritFx, 'game/torch-flare': torchFlare,
   'game/boss-arrive': bossArrive, 'game/split': splitFx, 'game/ward': wardFx, 'game/shield-break': shieldBreak, 'game/blink': blinkFx,
   'game/summon': summonFx,
@@ -172,17 +173,18 @@ export const USES = {
      moment gives (the form's, the rarity's, the tile's). */
   levelUp:  { ...C, effect: 'game/level-up', palette: 'own', speed: 1, size: 'medium', layer: 'over' },   /* gold arrows, LEVEL UP */
   evolve:   { ...C, effect: 'game/evolve-burst', palette: 'auto', speed: 1, size: 'medium', layer: 'over' },   /* a burst, the form's name */
-  relic:    { ...C, effect: 'game/relic-pop', palette: 'auto', speed: 1, size: 'medium', layer: 'over' },   /* the relic's icon pops up */
-  legendary: { ...C, effect: 'game/relic-pop', palette: 'auto', speed: 0.85, size: 'medium', layer: 'over' },   /* the same, twice as big */
-  legendaryColumn: { ...C, effect: 'game/relic-pop', palette: 'auto', speed: 0.85, size: 'medium', layer: 'under' },   /* its column, behind the hero */
+  relic:    { ...C, effect: 'game/relic-pop', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* the relic's icon pops up */
+  legendary: { ...C, effect: 'game/legend-pop', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* its own moment: a beam from the sky, LEGENDARY (fx/legend-pop.js) */
   tile:     { ...C, effect: 'game/tile-glow', palette: 'auto', speed: 1, size: 'medium', layer: 'under', flat: true },   /* a shop tile upgraded */
   ultimate: { ...C, effect: 'game/ult-wings', palette: 'auto', speed: 1, size: 'medium', layer: 'under' },   /* wings of light, behind the hero */
+  ultReady: { ...C, effect: 'game/ult-ready', palette: 'auto', speed: 1, size: 'medium' },   /* the same wings, up while the ultimate is ready (render.js drawHero, behind him) */
   prize:    { ...C, effect: 'game/pinata', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* a boss's prize: it pops like a pinata */
   /* the map's life: where the enemies come in, the torches at the gate they head for */
   portal:   { ...C, effect: 'arcane/portal', palette: 'shadow', speed: 0.8, size: 'small', layer: 'under' },
   torch:    { ...C, effect: 'fire/torch', palette: 'own', speed: 1, size: 'small', layer: 'over' },
   /* menus */
   claim:    { ...C, effect: 'ui/confetti', palette: 'gold', speed: 1.2, size: 'large' },   /* an achievement claimed */
+  legendPick: { ...C, effect: 'game/legend-pop', palette: 'auto', speed: 1, size: 'large' },   /* a beam of light onto a Legendary relic's card (result-fx.js relicChest; bare) */
   /* the screens' moments (js/game/fx/screen.js; ui-fx.js fx): 1 effect px = 3 window px */
   forge:    { ...C, effect: 'game/forge', palette: 'own', speed: 1, size: 'large' },   /* crafting: tap, tap, strike */
   spiral:   { ...C, effect: 'game/spiral', palette: 'auto', speed: 1, size: 'large' },   /* materials turned into one */
@@ -293,7 +295,7 @@ export function drawShot(ctx, key, who, x, y, ang, unsquash, big = false, live =
   let s = shots.get(who);
   if (!s || s.use !== use) {
     const aim = { a: ang, big, vx: 0, vy: 0, ...live };
-    s = make(use, 0, 0, { k: SIZE[use.size] || 1, aim, last: now }, { aim });
+    s = make(use, 0, 0, { k: SIZE[use.size] || 1, aim, last: now }, { aim, color: live && live.color });   /* live.color: its colour, for a palette 'auto' use */
     if (!s) return false;
     shots.set(who, s);
   }
@@ -336,20 +338,37 @@ export function drawBoard(ctx, layer, at, unsquash) {
   }
 }
 
-/* ---- the zone's weather, over the whole view ---- */
+/* ---- the zone's weather, over the land ---- */
 let sky = null;
 export function setWeather(zone, mapEffect) {
   const use = calm() ? null : WEATHER.map[mapEffect] || WEATHER.zone[zone] || null;
   if (sky && sky.use === use) return;
   sky = use ? make(use, 0, 0) : null;
 }
-export function drawWeather(ctx, dt, cw, ch) {
+/* In the world (Dec 12: the light belongs to the land, so it pans and zooms with it): centred on (x, y), k world px an
+   effect px, its edges fading out so a zoomed-out view never shows where it ends. */
+const FADE = 28;   /* effect px */
+let soft = null;
+function softEdges(w, h) {
+  if (soft && soft.w === w && soft.h === h) return soft;
+  const mk = () => (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
+  const mask = mk(), out = mk(), m = mask.getContext('2d'), img = m.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const e = Math.min(1, Math.min(x + 0.5, w - x - 0.5, y + 0.5, h - y - 0.5) / FADE);
+    img.data[(y * w + x) * 4 + 3] = Math.round(255 * e * e * (3 - 2 * e));
+  }
+  m.putImageData(img, 0, 0);
+  return (soft = { w, h, mask, out, o: out.getContext('2d') });
+}
+export function drawWeather(ctx, dt, x, y, k) {
   if (!sky) return;
   step(sky, dt);
   if (!sky.c2) return;
+  const s = softEdges(sky.w, sky.h);
+  s.o.globalCompositeOperation = 'copy'; s.o.drawImage(sky.cv, 0, 0);
+  s.o.globalCompositeOperation = 'destination-in'; s.o.drawImage(s.mask, 0, 0);
   ctx.save(); ctx.globalAlpha = sky.use.alpha ?? 1; ctx.imageSmoothingEnabled = false;
-  const k = Math.max(1, Math.ceil(Math.max(cw / sky.w, ch / sky.h)));   /* covers the view in whole pixels, cropped at the sides */
-  ctx.drawImage(sky.cv, (cw - sky.w * k) / 2, (ch - sky.h * k) / 2, sky.w * k, sky.h * k);
+  ctx.drawImage(s.out, x - sky.w * k / 2, y - sky.h * k / 2, sky.w * k, sky.h * k);
   ctx.restore();
 }
 

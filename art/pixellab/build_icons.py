@@ -7,7 +7,9 @@ Sources: art/pixellab/icons/*.png, sheets of icons made in Pixel Lab (8 per shee
 icon is found as a blob of pixels (the sheets do not keep to an exact grid) and named by its place in the sheet, reading
 rows top to bottom and left to right (SHEETS below).
   icon_*:    the icon alone, trimmed to a tight square (the CSS sizes it; drawn small and smooth).
-  ability_*, relic_*: 32x32, the icon on a dark slot with a bronze rim (gold for ultimates, violet for relics, orange for legendary ones).
+  ability_*: 32x32, the icon on a dark slot with a bronze rim (gold for ultimates).
+  relic_*:   32x32, the relic's picture alone on a clear background, no slot and no rim (Dec 12: every relic icon the same
+             format). relicu_<atk_|ult_ name>: the same for an ability's picture, for the ultimate relics (sprites.js ultRelicIcon).
   item_*_r:  64x64; rarity 0 (Common) is a little duller, 3 (Epic) gets a faint violet glow. The inventory cell's border
              shows the rarity colour as before.
 """
@@ -122,6 +124,15 @@ def badge(icon, rim, size=32):
     return b
 
 
+def bare(icon, size=32):
+    """The picture alone, centred on a clear size x size square (made smaller only if it does not fit)."""
+    b = Image.new('RGBA', (size, size))
+    s = (size - 2) / max(icon.size)
+    ic = icon.resize((max(1, round(icon.width * s)), max(1, round(icon.height * s))), Image.LANCZOS) if s < 1 else icon
+    b.alpha_composite(ic, ((size - ic.width) // 2, (size - ic.height) // 2))
+    return b
+
+
 def main():
     made = 0
     for sheet, names in S.items():
@@ -133,10 +144,9 @@ def main():
                 square(c).save(A(name + '.png'))
             elif name.startswith(('atk_', 'ult_')):
                 badge(c, (214, 168, 92) if name.startswith('ult_') else (143, 106, 58)).save(A('ability_' + name + '.png'))
-            elif name.startswith('r_'):
-                badge(c, (150, 110, 200)).save(A('relic_' + name[2:] + '.png'))
-            elif name.startswith('L_'):   # legendary relics: an orange rim
-                badge(c, (255, 150, 50)).save(A('relic_' + name[2:] + '.png'))
+                bare(c).save(A('relicu_' + name + '.png'))
+            elif name.startswith(('r_', 'L_')):   # relics (L_: the legendary ones): the picture alone
+                bare(c).save(A('relic_' + name[2:] + '.png'))
             else:
                 base = Image.new('RGBA', (64, 64)); s = min(1, 58 / max(c.size))
                 ic = c.resize((round(c.width * s), round(c.height * s)), Image.LANCZOS) if s < 1 else c

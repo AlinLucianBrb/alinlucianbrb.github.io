@@ -1,7 +1,7 @@
 /* The relic book's entries (js/game/relic-book.js): every relic a player can get, its kind, and who and what it is about. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bookEntries, filterBook, KINDS } from '../js/game/relic-book.js';
+import { bookEntries, filterBook, KINDS, relicHelps } from '../js/game/relic-book.js';
 import { STAT_RELICS, MATCH_RELICS } from '../js/content/match-relics.js';
 import { LEGENDARIES } from '../js/content/legendaries.js';
 import { MATCH_EFFECTS } from '../js/content/match-effects.js';
@@ -35,4 +35,13 @@ test('relic book: filters by kind, hero and damage type, and sorts', () => {
   const war = filterBook(book, { hero: 'warrior' }); assert.ok(war.every(e => e.heroes.includes('warrior')) && war.some(e => e.name === 'Rampage'));
   assert.ok(filterBook(book, { kind: 'boon' }).every(e => e.kind === 'boon'));
   const names = filterBook(book, { sort: 'name' }).map(e => e.name); assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
+});
+
+test('relic book: a relic helps the heroes its modifiers touch, a Legendary one those with what it needs (the match pops it only over them)', () => {
+  const H = id => HEROES.find(h => h.id === id), R = name => [...STAT_RELICS, ...MATCH_RELICS].find(r => r.name === name);
+  assert.equal(relicHelps(R('Fine arrows'), H('warrior')), false, 'arrows: not the Warrior');
+  assert.equal(relicHelps(R('Fine arrows'), H('ranger')), true);
+  assert.ok(HEROES.every(h => relicHelps(R('Four-leaf clover'), h)), 'a whole-match relic helps everyone');
+  const burn = MATCH_RELICS.find(r => r.needs && r.needs.includes('burn'));
+  assert.ok(relicHelps(burn, H('mage')) && !relicHelps(burn, H('warrior')), burn.name + ': only the heroes that burn');
 });

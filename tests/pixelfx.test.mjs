@@ -307,3 +307,22 @@ test('ability moments: each shows at once, moves, and ends; the sword drops befo
   assert.ok(reach(0.03) < reach(0.15), 'the spikes come up in a wave from the middle out');
   assert.ok(frameAt('moonShot', { aim: { a: 0, scale: 1.4 } }, 0.2).length > 100, 'the moon: a disc with its glow and motes');
 });
+
+test('Dec 12: a Legendary relic has its own moment in both looks, the ready wings stay up and turn with the hero', async () => {
+  const icon = { w: 8, h: 8, c: new Uint32Array(64).fill(0xff3366ff) }, lp = MODS['game/legend-pop'];
+  for (const style of ['beam', 'spiral']) {
+    assert.ok(inked(lp, { icon, style }, 1).n > inked(MODS['game/relic-pop'], { icon }, 1).n, style + ': grander than a relic');
+    assert.ok(inked(lp, { icon, style }, 3).done, style + ': it ends');
+  }
+  assert.ok(bounds(lp, { icon, style: 'beam' }, 0.3).top < bounds(lp, { icon, style: 'beam' }, 1).top - 100, 'the beam comes down from the sky');
+  assert.ok(inked(lp, { bare: true, top: 8 }, 0.3).n > 0 && inked(lp, { bare: true, top: 8 }, 1.5).n < inked(lp, { icon, top: 8 }, 1.5).n, 'bare (onto a card in the relic choice): only the light, no icon or word');
+  assert.equal(USES.legendPick.effect, 'game/legend-pop');
+  const ready = MODS['game/ult-ready'], side = (o, t) => { const [w, h] = ready.meta.size, [ox, oy] = ready.meta.origin, f = createFrame(w, h), fx = createFx(ready, { x: ox, y: oy, ...o });
+    fx.update(t); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); let L = 0, R = 0; for (let i = 0; i < f.color.length; i++) if (f.color[i]) (i % w < ox ? L++ : R++); return { L, R, done: fx.done() }; };
+  const left = side({ aim: { face: -1 } }, 1), right = side({ aim: { face: 1 } }, 1);
+  assert.ok(left.L > 40 && left.R > 40, 'both wings show');
+  assert.ok(left.R > left.L && right.L > right.R, 'the wing behind him (away from where he faces) is the long one');
+  assert.equal(side({ aim: { face: -1 } }, 20).done, false, 'they stay up until the ultimate is used');
+  const fire = MODS['game/ult-wings'];
+  assert.ok(inked(fire, { open: true }, 0.05).n > inked(fire, {}, 0.05).n, 'from the ready wings, the ultimate starts open and folds in');
+});

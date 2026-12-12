@@ -7,6 +7,8 @@ import { RARITIES } from '../content/data.js';
 import { asItem } from '../content/items.js';
 import { calm } from '../core/prefs.js';
 import { burst, shockwave, light, puffs, pulse, centre } from './ui-fx.js';
+import { playMenu } from './pixelfx.js';
+import { LAND, STYLE } from './fx/legend-pop.js';
 
 const STONE = '#c9b9a0', DUST = '#bfae8c';
 const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
@@ -87,6 +89,21 @@ export function milestoneFx(box, c = '#ffd84a') {
   setTimeout(() => { const t = box.querySelector('h2'); if (!box.hidden && t) burst(t, '#ffe7a8', { n: 16, a: 2, spread: 70 }); }, 780);
 }
 
+const iconOf = card => card.querySelector('.relicico') || card;
+const colourOf = (card, c) => { const b = card.querySelector('.relicard'); return (b && b.style.getPropertyValue('--rc')) || c; };
+/* A Legendary relic's card (class legend, ui.js) in the relic choice (Dec 12: "as it shows up you should know it's better"):
+   the light of its moment (fx/legend-pop.js, bare, the game's look: gold motes swirling in to its icon); as they meet, the
+   icon bursts (squash and spring back, index.html legslam) and gold glints fly out. Then it keeps a slow golden shine. */
+function legendMoment(card, c, wait) {
+  const b = card.querySelector('.relicard.legend');
+  if (!b) return;
+  setTimeout(() => {
+    if (!card.isConnected) return;
+    const [x, y] = centre(iconOf(card)), col = colourOf(card, c);
+    playMenu('legendPick', x, y, { color: col, bare: true, top: 8 });
+    setTimeout(() => { if (!card.isConnected) return; b.classList.remove('legslam'); void b.offsetWidth; b.classList.add('legslam'); burst(iconOf(card), col, { n: 22, a: 3, sparks: 8, pure: true, speed: [120, 260] }); }, LAND[STYLE] * 1000);   /* when it lands or bursts */
+  }, wait);
+}
 /* The relic choice (ui.js showPick). When it opens, a chest in the middle of the cards shakes, bursts open in the colour of
    the best offer, and the cards fly out of it to their places; a reroll pops the new cards in where they are. The cards can
    be picked at once (keys or clicks) while it plays. */
@@ -101,7 +118,7 @@ export function relicChest(box, c, first) {
     card.style.setProperty('--dx', Math.round(cx - (r.left + r.width / 2)) + 'px'); card.style.setProperty('--dy', Math.round(cy - (r.top + r.height / 2)) + 'px');
     card.style.setProperty('--i', i); card.classList.remove('fromchest', 'out', 'repop');
   });
-  if (!first) { void box.offsetWidth; cards.forEach(card => card.classList.add('repop')); setTimeout(() => cards.forEach(card => burst(card, c, { n: 6, a: 2 })), 60); return; }
+  if (!first) { void box.offsetWidth; cards.forEach(card => card.classList.add('repop')); setTimeout(() => cards.forEach(card => burst(iconOf(card), colourOf(card, c), { n: 8, a: 2, pure: true })), 60); cards.forEach((card, i) => legendMoment(card, c, 200 + i * 80)); return; }
   const chest = el('div', 'chest pickchest'), img = el('img', 'pix'); img.src = 'assets/chest_closed.png'; img.alt = '';
   chest.append(img); box.append(chest);
   cards.forEach(card => card.classList.add('fromchest'));
@@ -114,6 +131,9 @@ export function relicChest(box, c, first) {
     burst(mouth, c, { n: 20, a: 3, sparks: 6, up: 140, speed: [120, 260] });
     cards.forEach(card => card.classList.add('out'));
   }, 420);
+  /* each card lands with glints in its own rarity's colour (Dec 12), a Legendary one with a beam of light from the sky */
+  cards.forEach((card, i) => setTimeout(() => { if (card.isConnected) burst(iconOf(card), colourOf(card, c), { n: 10, a: 2, pure: true, speed: [70, 170] }); }, 820 + i * 90));
+  cards.forEach((card, i) => legendMoment(card, c, 760 + i * 90));
   setTimeout(() => chest.classList.add('gone'), 640);   /* out of the way of the middle card soon after the cards are out */
   setTimeout(() => chest.remove(), 1100);
 }

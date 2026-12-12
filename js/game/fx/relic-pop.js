@@ -54,7 +54,7 @@ export function create(o) {
         const rl = (o.big ? 44 : 26) * (1 - 0.35 * seg(t, OUT, END)) * Math.min(1.25, ease.outBack(seg(t, SLAM, SLAM + 0.3), 2.5)), turn = (t - SLAM) * 0.7;
         for (let i = 0; i < 10; i++) {
           const an = turn + i * TAU / 10, L = rl * (i % 2 ? 0.6 : 1);
-          p.line(0, cy, Math.cos(an) * L, cy + Math.sin(an) * L, u => (u < 0.4 ? C[6] : C[4]), u => (1 - u) * P.a * 0.85);
+          p.line(0, cy, Math.cos(an) * L, cy + Math.sin(an) * L, u => (u < 0.3 ? C[5] : C[4]), u => (1 - u) * P.a * 0.85);
         }
         p.glow(0, cy, 14 * k + 6, C[4], 0.5 * P.a);
       }
@@ -67,12 +67,12 @@ export function create(o) {
       if (sw > 0 && sw < 1) { const r = ic.w * k / 2 + 2 + ease.outExpo(sw) * 22 * k; p.ring(0, cy, r, sw < 0.3 ? 2 : 1, sw < 0.3 ? WHITE : C[6], 1 - sw); }
       /* 6. sparks thrown out of it on arcs, stretched while fast */
       const st = t - SLAM;
-      if (st > 0 && st < 0.9) for (const s of sparks) { const life = 0.6 + s.w * 0.3; if (st < life) spark(p, { ...s, y: cy }, st, st < 0.15 ? WHITE : s.w > 0.5 ? C[6] : C[5], 1 - st / life); }
+      if (st > 0 && st < 0.9) for (const s of sparks) { const life = 0.6 + s.w * 0.3; if (st < life) spark(p, { ...s, y: cy }, st, st < 0.08 ? C[6] : s.w > 0.5 ? C[5] : C[4], 1 - st / life);   /* the rarity's own colour (Dec 12), not white */ }
       /* twinkles at its corners while it hangs */
       if (t > SLAM + 0.25 && t < OUT) for (let i = 0; i < 4; i++) {
         if (Math.sin(t * 17 + i * 1.9) < 0.3) continue;
         const an = i * TAU / 4 + 0.6, r = ic.w * k / 2 + 4, x = Math.round(Math.cos(an) * r), y = Math.round(cy + Math.sin(an) * r);
-        p.dot(x, y, WHITE, P.a); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.dot(x + dx, y + dy, C[6], P.a);
+        p.dot(x, y, C[6], P.a); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.dot(x + dx, y + dy, C[4], P.a);
       }
     }
   };

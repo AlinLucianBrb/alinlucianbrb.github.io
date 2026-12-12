@@ -40,17 +40,24 @@ function modTypes(m) {
   return out;
 }
 
+const localMods = r => (r.mods ? r.mods(1) : r.itemMods ? r.itemMods(1) : []).filter(m => m.scope !== 'global');
+/* Does a relic help this hero definition (a base hero or a form)? A Legendary relic: it has what the relic needs; a stat relic:
+   its modifiers touch the hero's stats or tags (or it works on the whole match), and it is offered for that hero. The match
+   uses it to pop the relic only over the heroes it helps (game.js). */
+export function relicHelps(r, d) {
+  if (r.match) return !r.needs || hasAny(d, r.needs);
+  const local = localMods(r);
+  return (!r.lineup || r.lineup.includes(d.id)) && (!local.length || local.some(m => touches(d, m))) && (!r.needs || hasAny(d, r.needs));
+}
 function statEntry(r) {
-  const mods = r.mods ? r.mods(1) : r.itemMods ? r.itemMods(1) : [];
-  const local = mods.filter(m => m.scope !== 'global');
-  const helps = d => (!local.length || local.some(m => touches(d, m))) && (!r.needs || hasAny(d, r.needs));
-  const heroes = HEROES.filter(h => (!r.lineup || r.lineup.includes(h.id)) && defsOf(h).some(helps)).map(h => h.id);
+  const local = localMods(r);
+  const heroes = HEROES.filter(h => defsOf(h).some(d => relicHelps(r, d))).map(h => h.id);
   const types = new Set(); for (const m of local) for (const t of modTypes(m)) types.add(t);
   return { kind: 'relic', name: r.name, desc: r.desc(1), group: r.label || 'Stats', heroes, types: [...types], all: !local.length, icon: { relic: r.name },
     offered: r.needs ? offeredText(r.needs) : null };
 }
 function legendaryEntry(r) {
-  const heroes = HEROES.filter(h => !r.needs || defsOf(h).some(d => hasAny(d, r.needs))).map(h => h.id);
+  const heroes = HEROES.filter(h => defsOf(h).some(d => relicHelps(r, d))).map(h => h.id);
   return { kind: 'legendary', name: r.name, desc: r.desc(1), group: r.group, heroes, types: r.needs ? needTypes(r.needs) : [], all: !r.needs, icon: { sprite: r.icon },
     needs: r.needs || null, offered: r.needs ? offeredText(r.needs) : null };
 }

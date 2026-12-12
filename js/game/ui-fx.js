@@ -88,11 +88,11 @@ function draw(p) {
 
 /* ---- What the screens call ---- */
 /* A burst of glints (and sparks) flying out of a point or an element. */
-export function burst(at, c, { n = 12, speed = [90, 220], a = 2, sparks = 0, up = 0, spread = 0 } = {}) {
+export function burst(at, c, { n = 12, speed = [90, 220], a = 2, sparks = 0, up = 0, spread = 0, pure = false } = {}) {   /* pure: every glint in c (no white ones) */
   const [x, y] = centre(at);
   for (let i = 0; i < n; i++) {
     const ang = rnd(0, Math.PI * 2), sp = rnd(speed[0], speed[1]);
-    add({ kind: 'glint', x: x + Math.cos(ang) * spread, y: y + Math.sin(ang) * spread * 0.6, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - up, g: up ? 260 : 0, drag: 3, ttl: rnd(5, 9) * STEP, a: 1 + (i % a), c: i % 3 ? c : '#ffffff' });
+    add({ kind: 'glint', x: x + Math.cos(ang) * spread, y: y + Math.sin(ang) * spread * 0.6, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - up, g: up ? 260 : 0, drag: 3, ttl: rnd(5, 9) * STEP, a: 1 + (i % a), c: pure || i % 3 ? c : '#ffffff' });
   }
   for (let i = 0; i < sparks; i++) { const ang = rnd(0, Math.PI * 2), sp = rnd(150, 320); add({ kind: 'spark', x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, drag: 5, ttl: rnd(3, 5) * STEP, c }); }
 }

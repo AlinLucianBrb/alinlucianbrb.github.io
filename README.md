@@ -255,6 +255,38 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Relics, sun rays and the ultimate's wings, from the Dec 12 notes (Dec 12, v0.136.0)
+- **The weather lives on the land.** The zone's light and weather (the Meadow's sun rays, fireflies, fog, ash, rain) used to
+  be painted over the screen, so they slid along when the camera moved. They are now laid over the world, centred on the
+  board (3 world px a pixel, 6 of the board's), and pan and zoom with it; their edges fade out, so a zoomed-out view never
+  shows where they end (`pixelfx.js` drawWeather, `render.js` sky).
+- **A relic pops only over the heroes it helps, half as big.** Fine arrows shows over the ranged heroes, not the Warrior; a
+  whole-match relic (Four-leaf clover) over everyone; a Legendary relic over the heroes with what it needs; an ultimate relic
+  over its form only. The rule is `relicHelps` in `relic-book.js` (the relic book uses the same one). The pop is drawn at the
+  small size, landing just over the head, and its sparks, rays and twinkles are in the rarity's own colour instead of white.
+- **Relic icons are the picture alone.** No dark slot and no rim on any relic icon now (`build_icons.py` writes relic_* bare,
+  and relicu_* for the ultimate relics, which used the ability icons with their gold slot). The match's chips and the choice
+  cards keep their own frames and rarity glow.
+- **A Legendary relic has its own moment** (`fx/legend-pop.js`), for both the Legendary relics and the ultimate ones:
+  1. anticipation: gold motes swirl in on arcs to a point over the hero's head and the light gathers there, 2. squash &
+  stretch: the icon bursts out of it squashed, stretches up and settles, 3. follow-through: a star of light and a fountain of
+  sparks falling on arcs, LEGENDARY pops up over it letter by letter, three motes circle it while it hangs, 4. timing: a slow
+  gather, a sudden burst, a long hold, a slow float away, 5. arcs: the motes' spiral, the sparks' curves. He picked this look
+  ('spiral', `STYLE` in `fx/legend-pop.js`) over the other one kept there ('beam': light falls from the sky and the icon rides
+  down it). It replaces the bigger copy of the relic pop and its column.
+- **The ultimate's wings stay up while it is ready** (`fx/ult-wings.js` READY): when the energy bar fills, the wings fold in a
+  touch, sweep open on arcs, overshoot and settle, then beat slowly, a feather drifting off now and then, until the ultimate
+  fires. They turn with the hero: their root sits on his back and the wing behind him is the long one, easing across when he
+  turns. The ultimate starts from them: they fold tight (anticipation), then burst open as before. Fixed on the way: the left
+  wing bent back in behind the hero, so only one wing showed; the two now mirror each other.
+- **The relic choice too.** Each card lands with glints in its own rarity's colour (they were all the best offer's colour,
+  a third of them white). A Legendary relic's card stands out: after it lands, gold motes swirl in to its icon (the same
+  moment, light only), the icon bursts (squashed, then springing back) with gold glints, and it keeps a slow golden shine
+  while the choice is open (`result-fx.js` legendMoment, `.legend` cards in `ui.js`). The ultimate relic choice, all
+  Legendary, gets it on every card, one after another.
+- Board size (12x8 or 14x6): a mockup only, nothing changed.
+- No rules or SQL changed.
+
 ## The last ability moments as pixel effects (Dec 12, v0.135.0)
 Batch 6, the last of `PROJECTILES-SPEC.md`, in `js/game/fx/moments.js` (the hero abilities stay in `fx/abilities.js`),
 after the Pixel Lab sheets `fx_explosion`, `fx_moon`, `fx_moonburst`, `fx_spikes`, `fx_judgement` (kept as the reference,

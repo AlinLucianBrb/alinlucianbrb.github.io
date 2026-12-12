@@ -684,6 +684,24 @@ function roadBanks(cx, mx, W, H) {
 
 /* HERO_FOOT: where a hero's feet stand, below its tile's centre (world px). */
 const HERO_FOOT = T * 0.3;
+/* The way a hero faces: toward its last target (the art faces left), 1 right, -1 left. */
+export const heroFace = (v, t) => { const sw = v.swings && v.swings.get(t.id); return sw && Math.cos(sw.ang) > 0 ? 1 : -1; };
+/* The ready wings (Dec 12: up until the ultimate is used, turning with the hero): drawn behind the hero every frame while
+   its energy is full; false when they are not shown (Fewer effects, an echo). readySince: when they came up, so the
+   ultimate can start from them (wingsReady). */
+const readySince = new Map();
+function wingsUp(ctx, t, v) {
+  if (calm() || t.echoOf) return false;
+  const key = 'ultReady:' + t.id;
+  if (!drawShot(ctx, 'ultReady', key, t.x, t.y + HERO_FOOT, 0, unsquash, false, { face: heroFace(v, t), color: t.def.color || '#ffd84a' })) return false;
+  if (!readySince.has(t.id)) readySince.set(t.id, performance.now() / 1000);
+  return true;
+}
+/* Whether a hero's ready wings have been up long enough to be seen (then the ultimate folds them in first). */
+export function wingsReady(id) {
+  const s = readySince.get(id); readySince.delete(id);
+  return s !== undefined && performance.now() / 1000 - s > 0.25;
+}
 /* A soft oval shadow on the ground (drawn inside at(): the tilt makes it flat). */
 function groundShadow(ctx, x, y, r) { at(ctx, x, y, () => { ctx.beginPath(); ctx.ellipse?.(x, y, r, r * 0.55, 0, 0, 7); ctx.fill(); }); }
 /* A point of the picture (camera.js project) as an array, for lines and outlines drawn straight in the picture. */
@@ -727,13 +745,16 @@ function drawSwaying(ctx, d, now) {
   part(0, a, off); part(a, b, half); part(b, ih, 0);
 }
 
-/* The zone's weather over the whole view (pixelfx.js), on the real clock, in screen pixels. */
+/* The zone's weather (pixelfx.js), on the real clock: laid over the land in the world, so it pans and zooms with the
+   board instead of sticking to the screen (Dec 12). SKY_K world px an effect px (3 = 6 of the board's pixels): the
+   320x180 picture covers the board and a band of land round it. */
+const SKY_K = 3;
 let skyT = 0;
 function sky(ctx, v) {
   const now = performance.now() / 1000, dt = skyT ? Math.min(0.05, now - skyT) : 0;
   skyT = now;
-  ctx.save(); ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
-  drawWeather(ctx, dt, v.cw, v.ch);
+  ctx.save(); if (pictureNow) ctx.setTransform(...pictureNow);
+  drawWeather(ctx, dt, MAP_W / 2, MAP_H / 2, SKY_K);
   ctx.restore();
 }
 /* Leaves and dust blowing across the land (wind.js), over the units and the scenery, on the real clock. */
@@ -1092,7 +1113,8 @@ function drawHeroHere(ctx, g, v, t) {
     ctx.globalAlpha = 0.45 + 0.4 * Math.min(1, (t.level - 1) / 8); ctx.strokeStyle = t.preview.color; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.globalAlpha = base;
   }
-  if (full) {                            /* ultimate ready: a soft gold glow */
+  if (!full) readySince.delete(t.id);
+  else if (!wingsUp(ctx, t, v)) {          /* ultimate ready: wings of light behind him (fx/ult-wings.js READY), or a soft gold glow */
     ctx.beginPath(); ctx.arc(t.x, t.y, 21, 0, 7); ctx.fillStyle = 'rgba(255,216,74,.28)'; ctx.fill();
   }
   if (t.blink) at(ctx, t.blink.x, t.blink.y, () => {   /* Assassin: a faded copy behind the enemy it just struck */
