@@ -255,6 +255,21 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Lightning as pixel effects (Dec 12, v0.134.0)
+Batch 5 of `PROJECTILES-SPEC.md`, in `js/game/fx/lightning.js`, after the Pixel Lab sheets `fx_strike` and
+`fx_impact_lightning` (kept as the reference, and shown only with "Fewer effects" on).
+- **Strike from the sky** (the storm map effect, Thunder, the Lightning Mage's storm): a faint flicker up high, then the
+  bolt cracks down in two jagged steps, a flash squashed flat on the ground, sparks bouncing out and an afterglow that
+  flickers out.
+- **Beams** (chain lightning and every other drawn line between two points: the Paladin's chain and thrust, the Warlock's
+  drain, totems, procs): a crackling bolt with a glow, a coloured body and a white heart, re-forked every other picture,
+  with small side forks and sparks; it thins and flickers out. Each gets a frame just around its two ends.
+- **Crackle** where a chain bolt or a lightning shot lands: a pop of light, short forks crackling round it, sparks.
+- Fix (from v0.133.0): the hero's colour now reaches the melee slash's edge (an option named `color` was being taken
+  for the palette before it reached the effect; the effects' own colour option is now `tint`).
+- `tools/menu-fx-check.mjs`: scenes `bolts`, `bolts3` (strikes, chains and beams in a match).
+No SQL or rules changed.
+
 ## The melee slash as a pixel effect (Dec 12, v0.133.0)
 Batch 4 of `PROJECTILES-SPEC.md`, in `js/game/fx/slash.js`, after the Pixel Lab sheet `fx_slash2` (kept as the reference).
 - Every sword arc (the Warrior's, Rogue's and Paladin's swings, their forms, the Rogue's double swing, echoes) is now a

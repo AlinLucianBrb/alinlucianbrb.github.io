@@ -235,7 +235,7 @@ test('elemental and lobbed shots: a gather, a trail behind; a lobbed one is up i
 /* PROJECTILES-SPEC.md batch 4 (Dec 12): the melee slash. */
 test('the slash: sweeps along the blade\'s arc at the reach, the hero\'s colour on its edge, then ends', async () => {
   const { slashBox } = await import('../js/game/fx/slash.js');
-  const m = MODS[USES.slash.effect], o = { a: 0, h: 1, r: 100, color: '#ff0000' };
+  const m = MODS[USES.slash.effect], o = { a: 0, h: 1, r: 100, tint: '#ff0000' };
   const box = slashBox(0, 1, 100);
   assert.ok(box[0] < 150 && box[2] < 30, 'its frame is just the box round the arc, in front of the hero');
   const at = t => {
@@ -252,4 +252,35 @@ test('the slash: sweeps along the blade\'s arc at the reach, the hero\'s colour 
   assert.ok(mid.red > 10, 'the hero\'s colour along its edge');
   assert.ok(late.n < mid.n, 'thinning away');
   assert.equal(at(m.meta.duration + 0.05).n, 0, 'ends');
+});
+
+/* PROJECTILES-SPEC.md batch 5 (Dec 12): lightning. */
+test('lightning: the strike flickers, cracks down in two steps and lands; the crackle and the beam show at once and end', async () => {
+  const { beamBox, STRIKE_H } = await import('../js/game/fx/lightning.js');
+  const { cssHex } = await import('../js/game/render.js');
+  const m = MODS[USES.strike.effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin;
+  const rows = t => {
+    const f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy });
+    for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120);
+    clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    let lo = 1e9, hi = -1e9, n = 0;
+    for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) { const y = Math.floor(i / w) - oy; lo = Math.min(lo, y); hi = Math.max(hi, y); n++; }
+    return { lo, hi, n };
+  };
+  const flicker = rows(0.02), step1 = rows(0.08), down = rows(0.12);
+  assert.ok(flicker.n < step1.n, 'a faint flicker first');
+  assert.ok(step1.lo < -STRIKE_H + 10 && step1.hi < -40, 'then the upper half');
+  assert.ok(down.hi > -4, 'then all the way down');
+  assert.equal(rows(m.meta.duration + 0.05).n, 0, 'ends');
+  for (const [key, o] of [['crackle', {}], ['crackle', { tint: '#b08af0' }], ['beam', { x2: 120, y2: -40, w: 3, ttl: 0.12, box: beamBox(120, -40, 3) }], ['beam', { x2: 10, y2: 4, w: 6, ttl: 0.05 }]]) {
+    const mod = MODS[USES[key].effect], { box, ...opts } = o;
+    const [bw, bh, bx, by] = box || [...mod.meta.size, ...mod.meta.origin];
+    const at = t => { const f = createFrame(bw, bh), fx = createFx(mod, { x: bx, y: by, ...opts }); for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); let n = 0; for (const c of f.color) if (c >>> 24) n++; return n; };
+    assert.ok(at(0.02) > 0, key + ': at once');
+    assert.equal(at(mod.meta.duration + 0.05), 0, key + ': ends');
+  }
+  const [bw, bh, bx, by] = beamBox(120, -40, 3);
+  assert.ok(bx > 0 && bx + 120 < bw && by - 40 > 0, 'the beam\'s frame holds both ends');
+  assert.equal(cssHex('rgba(255,233,160,.8)'), '#ffe9a0');
+  assert.equal(cssHex('#c46aff'), '#c46aff');
 });

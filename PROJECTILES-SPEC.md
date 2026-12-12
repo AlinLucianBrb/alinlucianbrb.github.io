@@ -92,7 +92,9 @@ Built in `js/game/fx/slash.js`; every sword arc uses it (one crescent, sized by 
 | Slash (hand-timed attacks) | `fx_slash2` | A white crescent flung out when the blade lands, in the hero's colour along the edge, **following the blade's arc** and thinning from its tail. |
 | Old slash / swing | `fx_slash`, `fx_swing` | The same crescent, smaller, for heroes without a hand-timed attack. |
 
-### Batch 5: lightning
+### Batch 5: lightning (DONE, v0.134.0)
+Built in `js/game/fx/lightning.js`. Every beam (not only lightning) is drawn as the pixel bolt, as the old canvas beam
+was. Check with `node tools/menu-fx-check.mjs <out> bolts,bolts3`.
 | Effect | Reference | Signature move |
 |---|---|---|
 | Lightning strike | `fx_strike` | A faint flicker, then a bolt **cracks down** in two jagged steps and leaves sparks. |

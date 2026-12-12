@@ -10,6 +10,7 @@ import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, dra
 import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE } from './pixelfx.js';
 import { slashBox } from './fx/slash.js';
+import { beamBox } from './fx/lightning.js';
 import { calm } from '../core/prefs.js';
 import { ART_PX, snapK, fitSize, scaleOf } from './pixels.js';
 import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
@@ -84,9 +85,9 @@ export function flaskArc(p, kind) {
 const ORB_LIVE = { scale: 1.8 }, LANCE = { charge: 0, len: 56 }, LANCE_BIG = { charge: 0, len: 72, scale: 1.3 };
 const SHOT_LIVE = { ...ARROW_KIND, proj_flask_fire: { kind: 'fire' }, proj_flask_toxic: { kind: 'toxic' } };
 export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'lightHit', proj_shadow: 'skullHit', proj_seed: 'leafHit',
-  proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_flask_fire: 'splashHit', proj_flask_toxic: 'splashHit' };
+  proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_flask_fire: 'splashHit', proj_flask_toxic: 'splashHit', proj_spark: 'crackle' };
 /* Which impact plays where a bolt lands. */
-const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_spark: 'fx_impact_lightning' };
+const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_spark: 'fx_impact_lightning' };   /* only if the pixel effects can't play */
 /* Old sheets that show their whole shape on frame 1: a faint flicker first, for this many seconds. */
 const FLICKER = { fx_strike: 0.05 };
 export const impactOf = p => IMPACT[boltSprite(p)] || null;
@@ -99,7 +100,7 @@ export function boltImpacts(g, v) {
     const tg = p.target, k = (p.size > 5 ? 0.85 : 0.65);
     if (Math.hypot(tg.x - p.x, tg.y - p.y) >= 30) continue;
     const sp = boltSprite(p), old = IMPACT[sp], hit = HIT_FX[sp] || (old ? null : 'physHit');   /* any other: the physical hit (fx/weapons.js) */
-    if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] ? ARROW_KIND[sp].kind : null, kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire' });
+    if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] ? ARROW_KIND[sp].kind : null, kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', tint: sp === 'proj_spark' ? '#b08af0' : undefined });
     else addImpact(v.vfx, old, tg, k);
   }
   v.bolts = now;
@@ -244,6 +245,13 @@ export function addBeam(vfx, x1, y1, x2, y2, ttl, color, w = 3, from = null, to 
   b.l1 = b.l2 = 0;
   if (from) { const m = shotFrom(from, x2); x1 = m.x; y1 = m.y; b.l1 = m.lift; }
   if (to) b.l2 = bodyLift(to);
+  /* pixelfx (fx/lightning.js): the bolt, and a crackle where it lands on a figure; the old canvas line if it can't play */
+  const dx = (x2 - x1) / SLASH_K, dy = (y2 - b.l2 - (y1 - b.l1)) / SLASH_K, tint = cssHex(color);
+  if (pfxOn('beam', x1, y1, b.l1, null, { x2: dx, y2: dy, w, ttl, tint, box: beamBox(dx, dy, w) })) {
+    pool.push(b);
+    if (to) pfxOn('crackle', to.x, to.y, bodyLift(to), null, { tint });
+    return;
+  }
   b.x1 = x1; b.y1 = y1; b.x2 = x2; b.y2 = y2; b.t = b.ttl = ttl; b.c = color; b.w = w; b.seed = (Math.random() * 1e9) | 0;
   vfx.beams.push(b);
   if (to) addImpact(vfx, 'fx_impact_lightning', to, 0.6, 0.45);   /* a crackle where the bolt strikes */
@@ -275,11 +283,17 @@ export function tickBeams(vfx, dt) {
   for (let i = 0; i < list.length; i++) { const b = list[i]; if ((b.t -= dt) > 0) list[j++] = b; else pool.push(b); }
   list.length = j;
 }
+/* a CSS colour ('#rgb', '#rrggbb', 'rgb(a)(r, g, b, a)') as '#rrggbb' for the pixel effects */
+export function cssHex(c) {
+  if (typeof c !== 'string') return '#ffffff';
+  const m = c.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+  return m ? '#' + [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, '0')).join('') : c;
+}
 const spool = [];
 const SLASH_K = snapK(SIZE.small);   /* world px per effect px */
 function slashFx(s) {
   const r = s.r / SLASH_K, box = slashBox(s.a, s.h, r);
-  return pfxOn('slash', s.x, s.y, 0, null, { a: s.a, h: s.h, r, color: s.c, box });
+  return pfxOn('slash', s.x, s.y, 0, null, { a: s.a, h: s.h, r, tint: cssHex(s.c), box });
 }
 export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0) {
   const s = spool.pop() || {};

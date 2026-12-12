@@ -62,6 +62,7 @@ import { SHARD, LIGHT, SKULLFLAME, WHIRL, FUSION, SHATTER, STARBURST, DARKBURST,
 import { ARROW, DART, DAGGER, PIERCE, SWORD, SPEAR, BOOMERANG, PHYS_HIT } from './fx/weapons.js';
 import { FIREBALL, ICESHARD, ZAP, FLASK, METEOR, SWARM, FIRE_HIT, ICE_HIT, SPLASH } from './fx/elements.js';
 import { SLASH } from './fx/slash.js';
+import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
@@ -83,7 +84,8 @@ export const MODS = {
   'game/arrow': ARROW, 'game/dart': DART, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD, 'game/spear': SPEAR,
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
   'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR, 'game/swarm': SWARM,
-  'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH
+  'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
+  'game/strike': STRIKE, 'game/crackle': CRACKLE, 'game/beam': BEAM
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -138,6 +140,10 @@ export const USES = {
   splashHit: { ...C, effect: 'game/splash', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   /* the melee slash over a sword swing (PROJECTILES-SPEC.md batch 4; js/game/fx/slash.js), lying round the hero */
   slash: { ...C, effect: 'game/slash', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  /* lightning (PROJECTILES-SPEC.md batch 5; js/game/fx/lightning.js): a bolt from the sky, the crackle where a chain lands, every beam */
+  strike: { ...C, effect: 'game/strike', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  crackle: { ...C, effect: 'game/crackle', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  beam: { ...C, effect: 'game/beam', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   /* boss abilities (Dec 11): the enemy look, things pull in, dark with a bright core */
   bossArrive: { ...C, effect: 'game/boss-arrive', palette: 'own', speed: 1, size: 'small', layer: 'under' },   /* the ground darkens, a stomp */
   split:    { ...C, effect: 'game/split', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* a crack, it tears */

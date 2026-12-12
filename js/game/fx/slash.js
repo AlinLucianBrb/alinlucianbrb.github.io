@@ -1,6 +1,6 @@
 /* The melee slash over a sword swing (PROJECTILES-SPEC.md batch 4, Dec 12), in the pixelfx library's style like the shots,
    after the Pixel Lab sheet fx_slash2 (a white crescent flung out, specks behind it).
-   Options: a (the swing's direction, radians), h (half its arc), r (its reach, effect px), color (the hero's, on the outer
+   Options: a (the swing's direction, radians), h (half its arc), r (its reach, effect px), tint (the hero's colour, on the
    edge; gold on a critical hit), size (the frame, square, around the hero).
    Disney's rules: the head sweeps along the blade's arc in a few pictures (fast: timing; on a curve: arcs), the crescent
    thick at the head and thin at its tail (squash & stretch), then flung a little outwards while its tail is eaten away
@@ -11,9 +11,9 @@ export const STEEL = ['#3a4250', '#7d8a9c', '#c9d6e6', '#eef3f8'].map(hex);
 export const SWEEP = 0.07, FLY = 0.4;   /* the sweep along the arc; the whole slash (s at speed 1) */
 
 export const SLASH = {
-  meta: { name: 'Slash', size: [160, 160], origin: [80, 80], duration: FLY, loop: false, fps: 30, options: { a: 0, h: 1, r: 60, color: '#ffffff', seed: 1 } },
+  meta: { name: 'Slash', size: [160, 160], origin: [80, 80], duration: FLY, loop: false, fps: 30, options: { a: 0, h: 1, r: 60, tint: '#ffffff', seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), H = Math.min(o.h || 1, 1.25) * 0.92, r = o.r || 60, edge = hex(o.color || '#ffffff');
+    const R = new Rng(o.seed), H = Math.min(o.h || 1, 1.25) * 0.92, r = o.r || 60, edge = hex(o.tint || '#ffffff');
     const ps = new Particles({ rng: R, sparks: [WHITE, STEEL[3], STEEL[2], STEEL[1]] });
     const W = clamp(r * 0.13, 3, 9);   /* the crescent's thickness at its head */
     let t = 0, shed = 0;
