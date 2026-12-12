@@ -326,3 +326,26 @@ test('Dec 12: a Legendary relic has its own moment in both looks, the ready wing
   const fire = MODS['game/ult-wings'];
   assert.ok(inked(fire, { open: true }, 0.05).n > inked(fire, {}, 0.05).n, 'from the ready wings, the ultimate starts open and folds in');
 });
+
+/* Dec 12 notes, second part: the moments that had no picture (js/game/fx/cues.js). */
+test('Dec 12: the Poacher burst, a Blizzard gust and Doom gather first, then show, then end; buff auras loop in each look', () => {
+  const at = (key, o, t) => inked(MODS[key], o, t);
+  const b = MODS['game/toxic-burst'];
+  assert.ok(at('game/toxic-burst', { r: 60 }, 0.02).n > 0 && at('game/toxic-burst', { r: 60 }, 0.02).n < at('game/toxic-burst', { r: 60 }, 0.2).n, 'a small bead, then the burst');
+  assert.ok(at('game/toxic-burst', { r: 60 }, b.meta.duration + 0.05).done, 'it ends');
+  const g = MODS['game/snow-gust'];
+  assert.equal(at('game/snow-gust', { delay: 0.4 }, 0.2).n, 0, 'a later gust waits its turn (the storm sweeps across)');
+  assert.ok(at('game/snow-gust', { delay: 0 }, 0.15).n > 0, 'the cold gathers first');
+  assert.ok(at('game/snow-gust', { delay: 0 }, 0.5).n > at('game/snow-gust', { delay: 0 }, 0.15).n, 'then the gust sweeps across');
+  assert.ok(at('game/snow-gust', { delay: 0 }, 1.6).n > 0, 'flakes still settling after it');
+  assert.ok(at('game/snow-gust', {}, g.meta.duration + 0.05).done);
+  const d = MODS['game/doom'];
+  assert.ok(at('game/doom', { r: 150 }, 0.2).n > 0 && at('game/doom', { r: 150 }, 0.2).n < at('game/doom', { r: 150 }, 0.7).n, 'drawn in, then the wave');
+  assert.ok(at('game/doom', { r: 150 }, d.meta.duration + 0.05).done);
+  for (const kind of ['frenzy', 'grasp', 'motes']) {
+    const aim = { kind, color: 'rgba(127,179,255,.5)' };
+    assert.ok(at('game/buff-aura', { aim }, 0.5).n > 0, kind + ' shows');
+    assert.ok(!at('game/buff-aura', { aim }, 5).done, kind + ' lasts while the buff does');
+  }
+  assert.ok(USES.toxicBurst && USES.blizzard && USES.doomWave && USES.buffAura);
+});

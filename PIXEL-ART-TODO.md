@@ -59,6 +59,19 @@ Also bigger than before. Remake at 1:1:
   copies (art/pixellab/build_small.py). To bring them to one size, remake the big ones bigger (or the small ones smaller).
   `node tools/menu-fx-check.mjs <out> uipx` lists each screen's sizes (`UIPX=1` lists every picture, `VIEW=1920x1080`).
 
+## 6. Portal and gate torches (off since v0.138.0, Dec 12)
+- Why off: the old ones (a flat purple swirl, thin torch sticks, both effects only) "dont fit the style of the game".
+  `GATE_ART` in `js/game/game.js` switches them back on; the effects are kept (`portal`, `torch`, `gateFlare` in
+  `js/game/pixelfx.js`, `fx/torch-flare.js`: the torches flare when an enemy gets through).
+- Painted options already made (Pixel Lab Pro Flash, 96x96, styled on the forest rock, 5 generations each), in
+  `art/pixellab/terrain/`, side by side on the board in `portal_torch_options.png`:
+  - `portal_a.png` mossy stone arch with a purple swirl; `portal_b.png` ring of rune stones with goblin banners;
+    `portal_c.png` goblin gate of logs and bones.
+  - `torch_a.png` stone pillar with an empty fire bowl; `torch_b.png` wooden post with an empty iron cage.
+- Plan when we come back: he picks one of each (or asks for new ones); a build script copies them into `assets/`; the
+  art is drawn 1:1 on the board, the swirl and flames stay animated effects on top; the two torches stand either side
+  of the road (across it, not along it).
+
 ## Checking
 - `PNG=1 node tools/menu-fx-check.mjs <out> pixels`, then
   `python3 tools/pixel_audit.py --shot 2 <x0> <y0> <x1> <y1> <out>/pixels/003.png` on a part of the board: 100% means one

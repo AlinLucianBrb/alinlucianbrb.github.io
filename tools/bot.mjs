@@ -17,7 +17,7 @@ import { gearFor, playedDef } from './balance/gear.mjs';
 import { attach } from './balance/collect.mjs';
 
 /* What a relic costs by gambling, in gambles' price: what a gamble loses on average (the jackpot pays some back) over the
-   relics it gives on average (about 1.4 with the odds in js/content/shop.js). */
+   relics it gives on average (about 0.5 with the Dec 12 odds in js/content/shop.js: 1.4 before). */
 const pct = id => (OUTCOMES.find(o => o.id === id) || { chance: 0 }).chance / 100;
 export const GAMBLE_PER_RELIC = (1 - pct('jackpot') * JACKPOT) / (pct('relic') + 2 * pct('two'));
 

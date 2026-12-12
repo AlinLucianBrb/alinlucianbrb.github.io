@@ -65,6 +65,7 @@ import { FIREBALL, ICESHARD, ZAP, FLASK, METEOR, SWARM, FIRE_HIT, ICE_HIT, SPLAS
 import { SLASH } from './fx/slash.js';
 import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
 import { EXPLOSION, MOON, MOONBURST, SPIKES, JUDGEMENT, SLAM } from './fx/moments.js';
+import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA } from './fx/cues.js';
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
@@ -88,7 +89,8 @@ export const MODS = {
   'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR, 'game/swarm': SWARM,
   'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
   'game/strike': STRIKE, 'game/crackle': CRACKLE, 'game/beam': BEAM,
-  'game/explosion': EXPLOSION, 'game/moon': MOON, 'game/moonburst': MOONBURST, 'game/spikes': SPIKES, 'game/judgement': JUDGEMENT, 'game/slam': SLAM
+  'game/explosion': EXPLOSION, 'game/moon': MOON, 'game/moonburst': MOONBURST, 'game/spikes': SPIKES, 'game/judgement': JUDGEMENT, 'game/slam': SLAM,
+  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': DOOM, 'game/buff-aura': BUFF_AURA
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -153,6 +155,11 @@ export const USES = {
   moonburst: { ...C, effect: 'game/moonburst', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   spikes: { ...C, effect: 'game/spikes', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   judgement: { ...C, effect: 'game/judgement', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  /* moments that had no picture of their own (Dec 12 notes; fx/cues.js) */
+  toxicBurst: { ...C, effect: 'game/toxic-burst', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Poacher's arrow bursting */
+  blizzard: { ...C, effect: 'game/snow-gust', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* one gust of Blizzard, several across the map */
+  doomWave: { ...C, effect: 'game/doom', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* the Occult's Doom */
+  buffAura: { ...C, effect: 'game/buff-aura', palette: 'own', speed: 1, size: 'medium', fps: 30 },   /* medium: 2 art px a dot, so it still reads on a big hero */   /* a timed buff, while it lasts (drawShot) */
   slam: { ...C, effect: 'game/slam', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Crusader's spear lands */
   /* boss abilities (Dec 11): the enemy look, things pull in, dark with a bright core */
   bossArrive: { ...C, effect: 'game/boss-arrive', palette: 'own', speed: 1, size: 'small', layer: 'under' },   /* the ground darkens, a stomp */
@@ -382,7 +389,8 @@ function menuLayer() {
   document.body.appendChild(layerCv);
   return layerCv;
 }
-/* Plays use at (x, y) in the window (CSS px), e.g. the middle of a button. */
+/* Plays use at (x, y) in the window (CSS px), e.g. the middle of a button. Give the result a follow() returning [x, y] (or
+   null) to keep it on something that moves. */
 export const menuK = key => (SIZE[(USES[key] || {}).size] || 1) * 2.5;   /* window px per effect px */
 export function playMenu(key, x, y, opts = {}) {
   const use = USES[key], cv = use && !calm() && menuLayer();
@@ -401,7 +409,10 @@ function frame(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
   let j = 0;
-  for (const p of menu) if (step(p, dt)) { menu[j++] = p; if (p.c2) ctx.drawImage(p.cv, p.x - p.ox * p.k, p.y - p.oy * p.k, p.w * p.k, p.h * p.k); }
+  for (const p of menu) {
+    if (p.follow) { const at = p.follow(); if (at) { p.x = at[0]; p.y = at[1]; } }   /* stays on a moving thing (a card still flying in) */
+    if (step(p, dt)) { menu[j++] = p; if (p.c2) ctx.drawImage(p.cv, p.x - p.ox * p.k, p.y - p.oy * p.k, p.w * p.k, p.h * p.k); }
+  }
   menu.length = j;
   raf = menu.length ? requestAnimationFrame(frame) : 0;
   if (!raf) ctx.clearRect(0, 0, innerWidth, innerHeight);

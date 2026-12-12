@@ -255,6 +255,24 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Missing visual cues, gamble odds, the Legendary light (Dec 12, v0.138.0)
+From the Dec 12 notes ("Visual cues are necessary and mandatory"):
+- **Blizzard** now shows: a wave of snow gusts sweeps across the whole board (gather, then streaks curving down, flakes,
+  frost glints), before the freeze lands on each enemy (`fx/cues.js` SNOW_GUST).
+- **Doom** (Occult): a violet flame gathers at the hero and shoots up, wisps fly out, then a skull pops over each enemy
+  in range (DOOM).
+- **The Poacher's arrow burst**: a toxic gas bubble pops at the enemy's body, gas and drops spill out on arcs and sink
+  (TOXIC_BURST). The engine emits a `burst` event for the picture only.
+- **Timed buffs** (Frenzy, Rally, Nature's grasp and others): an aura rises around the hero while it lasts, in front of
+  the figure with its back half dimmer: flames, leaves or motes of the buff's colour (BUFF_AURA). The old ring stays for
+  "Fewer effects".
+- **Relic choice**: the Legendary light follows its card while it is still flying out of the chest, so it no longer sits
+  beside a Legendary in place 2-4.
+- **Portal and gate torches are off** for now ("they dont fit the style"). Painted options and the plan are kept in
+  `PIXEL-ART-TODO.md` (section 6); `GATE_ART` in `game.js` turns the old ones back on.
+- **Gamble odds**: 40% nothing, 20% jackpot (4x), 20% two relics, 20% curse; the plain "one relic" outcome is gone.
+  This is a rule change: engine 62. No SQL change.
+
 ## The board is 14 x 6 (Dec 12, v0.137.0)
 - **Wider and shallower:** the board is 14 tiles wide and 6 deep (was 12 x 8), as picked from the Dec 12 mockup. It fits a
   wide screen better, so the camera shows everything a little bigger.

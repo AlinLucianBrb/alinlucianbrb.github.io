@@ -113,9 +113,8 @@ test('the gamble: relics are won with exactly their modifiers, never lost; the j
   const w = shopWorld(), p = w.players[0], t = trio(w); place(w, 'warrior', ...t[0]);
   const go = (id, ...r) => { p.gambleN = 0; force(w, id, ...r); const g = p.gold, c = gambleCost(p); assert.ok(apply(w, { type: 'gamble' }).ok, id); return p.gold - g + c; };
   assert.ok(!OUTCOMES.some(o => o.id === 'lose'), 'the gamble never takes a relic');
-  go('relic'); assert.equal(p.relics.length, 1); assert.equal(p.relics[0].r, p.lastGamble.got[0].r, 'won at the rarity it was drawn at');
-  p.relics.length = 0; p.mods.length = 0; recalc(w);
-  go('two'); assert.equal(p.relics.length, 2);
+  assert.ok(!OUTCOMES.some(o => o.id === 'relic'), 'no single relic (Dec 12: 40 / 20 / 20 / 20)');
+  go('two'); assert.equal(p.relics.length, 2); assert.equal(p.relics[0].r, p.lastGamble.got[0].r, 'won at the rarity it was drawn at');
   p.relics.length = 0; p.mods.length = 0; recalc(w); const clean = JSON.stringify(w.heroes[0].s);
   const give = (name, ri) => { const d = RELICS.find(r => r.name === name); for (const x of d.mods ? d.mods(RARITIES[ri].mult) : []) p.mods.push({ ...x, source: name, ri }); p.relics.push({ name, r: ri }); recalc(w); };
   give('Sharpened rounds', 1); give('Sharpened rounds', 2);

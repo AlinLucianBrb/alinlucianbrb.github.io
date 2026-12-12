@@ -14,15 +14,14 @@ export const TILE_EFFECTS = {
 export const TILES = { max: 4, first: 300, more: 150, upgrade: [400, 800], levels: 3 };
 
 /* Gambling: `first` gold, `more` for each one before it this match, at most perWave times a wave. Chances are in %.
-   It never takes a relic (Nov 30: the old 15% "lose a relic" went to a relic and the jackpot). An outcome that cannot
-   happen becomes `otherwise`. */
+   It never takes a relic (Nov 30: the old 15% "lose a relic" went to a relic and the jackpot). Dec 12 notes: 40% nothing,
+   20% jackpot, 20% two relics, 20% curse (no single relic any more). An outcome that cannot happen becomes `otherwise`. */
 export const GAMBLE = { first: 150, more: 50, perWave: 3 };
 export const OUTCOMES = [
-  { id: 'relic',   chance: 19, text: 'A relic' },
-  { id: 'nothing', chance: 57, text: 'Nothing' },
-  { id: 'jackpot', chance: 17, text: 'Jackpot: 4× your gold back' },
-  { id: 'two',     chance: 2,  text: 'Two relics' },
-  { id: 'curse',   chance: 5,  text: 'Cursed: next wave +30% life, ×2 gold', otherwise: 'nothing' }
+  { id: 'nothing', chance: 40, text: 'Nothing' },
+  { id: 'jackpot', chance: 20, text: 'Jackpot: 4× your gold back' },
+  { id: 'two',     chance: 20, text: 'Two relics' },
+  { id: 'curse',   chance: 20, text: 'Cursed: next wave +30% life, ×2 gold', otherwise: 'nothing' }
 ];
 export const JACKPOT = 4;
 export const CURSE = { life: 0.3, gold: 1 };          /* per curse on the same wave: they add up */

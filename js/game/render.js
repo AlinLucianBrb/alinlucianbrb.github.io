@@ -702,6 +702,13 @@ export function wingsReady(id) {
   const s = readySince.get(id); readySince.delete(id);
   return s !== undefined && performance.now() / 1000 - s > 0.25;
 }
+/* Timed buffs (Dec 12: a visual cue for each): an aura rising around the hero while it lasts (fx/cues.js BUFF_AURA),
+   drawn over the figure (its back half dimmer, as if behind): flames for Frenzy, leaves for Nature's grasp, motes of the
+   buff's colour for the others (Rally soft blue). Two at most. */
+const buffColor = b => (b.id === 'frenzy' ? 'rgba(229,100,90,.85)' : b.id === 'grasp' ? 'rgba(143,191,90,.8)' : BUFF_COLOR[b.id] || 'rgba(127,179,255,.5)');
+function buffAuras(ctx, t) {
+  t.buffs.slice(0, 2).forEach(b => drawShot(ctx, 'buffAura', 'buff:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id === 'frenzy' || b.id === 'grasp' ? b.id : 'motes', color: buffColor(b) }));
+}
 /* A soft oval shadow on the ground (drawn inside at(): the tilt makes it flat). */
 function groundShadow(ctx, x, y, r) { at(ctx, x, y, () => { ctx.beginPath(); ctx.ellipse?.(x, y, r, r * 0.55, 0, 0, 7); ctx.fill(); }); }
 /* A point of the picture (camera.js project) as an array, for lines and outlines drawn straight in the picture. */
@@ -1099,11 +1106,8 @@ function drawHeroHere(ctx, g, v, t) {
     ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
   }
   const full = t.energy >= t.s.energyMax;
-  /* Timed buffs: a red ring for Frenzy, a soft blue one for Rally, a green one for Nature's grasp. */
-  if (t.buffs) t.buffs.forEach((b, i) => {
-    ctx.beginPath(); ctx.arc(t.x, t.y, 24 + i * 4, 0, 7);
-    ctx.strokeStyle = b.id === 'frenzy' ? 'rgba(229,100,90,.85)' : b.id === 'grasp' ? 'rgba(143,191,90,.8)' : BUFF_COLOR[b.id] || 'rgba(127,179,255,.5)'; ctx.lineWidth = 2.5; ctx.stroke();
-  });
+  /* Timed buffs: with "Fewer effects", a ring (else an aura in front of the figure, buffAuras below) */
+  if (t.buffs && calm()) t.buffs.forEach((b, i) => { ctx.beginPath(); ctx.arc(t.x, t.y, 24 + i * 4, 0, 7); ctx.strokeStyle = buffColor(b); ctx.lineWidth = 2.5; ctx.stroke(); });
   if (g.coop) {                          /* whose hero: a ring in the owner's colour, under its feet */
     ctx.beginPath(); ctx.ellipse?.(t.x, t.y + 15, 17, 6, 0, 0, 7);
     ctx.strokeStyle = PLAYER_COLORS[t.owner || 0]; ctx.lineWidth = 3; ctx.stroke();
@@ -1161,6 +1165,7 @@ function drawHeroHere(ctx, g, v, t) {
     ctx.beginPath(); ctx.arc(t.x, t.y, 18, 0, 7); ctx.strokeStyle = '#f2b84b'; ctx.lineWidth = 2.5; ctx.stroke();
   }
   ctx.globalAlpha = 1;
+  if (t.buffs && !calm()) buffAuras(ctx, t);
   if (t.stun > 0) upright(ctx, t.x, t.y + HERO_FOOT, () => drawSprite(ctx, 'ail_stun', t.x, t.y + HERO_FOOT - T * (anim ? anim.tiles : 1.2) * unsquash() - 10, 18));   /* stunned by an enemy: the icon over its head */
 }
 

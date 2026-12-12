@@ -184,10 +184,13 @@ function newRun(resumeLog = null) {
   });
   w.ev.on('killGold', ({ player, gold }) => { if (player === mine()) v.killGold = (v.killGold || 0) + gold; });
   w.ev.on('wavePay', ({ player, gold }) => { if (w.fx && player === mine() && gold > 0) goldPop(gold); });
-  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = hero.def.color || '#ffd84a'; juice.onUltimate(hero, col, v.speed, !!pfx.playOn('ultimate', hero.x, hero.y + HERO_FEET, 0, null, { color: col, face: heroFace(v, hero), open: wingsReady(hero.id) })); juice.flashHero(hero, 0.2, juice.ULT_WIND * 0.6 / Math.max(1, v.speed)); } });   /* rings on the ground (only an ultimate has them) and a flash
-  /* the map's life (pixelfx.js): a portal where the enemies come in, torches either side of where they head, the zone's weather */
+  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = hero.def.color || '#ffd84a'; juice.onUltimate(hero, col, v.speed, !!pfx.playOn('ultimate', hero.x, hero.y + HERO_FEET, 0, null, { color: col, face: heroFace(v, hero), open: wingsReady(hero.id) })); juice.flashHero(hero, 0.2, juice.ULT_WIND * 0.6 / Math.max(1, v.speed)); } });   /* its wings (fx/ult-wings.js) and a flash on the hero */
+  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) ultCue(hero); });
+  w.ev.on('burst', ({ x, y, r, look, enemy }) => { if (w.fx && look === 'toxic') pfx.playOn('toxicBurst', x, y, 0, null, { r: r * 2, h: enemy ? Math.round(bodyOf(enemy).lift * 2) + 10 : 30 }); });   /* the Poacher's arrows */
+  /* the map's life (pixelfx.js): the zone's weather. The portal where the enemies come in and the torches where they head are
+     off for now (Dec 12: "they dont fit the style"); PIXEL-ART-TODO.md keeps the painted options to come back to. */
   pfx.clearBoard();
-  if (w.path && w.path.length) {
+  if (GATE_ART && w.path && w.path.length) {
     const a = w.path[0], b = w.path[w.path.length - 1];
     pfx.keepOn('portal', (a[0] + 0.5) * T, (a[1] + 0.5) * T);
     gateTorches.length = 0;
@@ -344,6 +347,25 @@ const closeMenu = () => { if (hooks.coop) { $('menuConfirm').hidden = true; $('m
    never holds (everyone shares one clock). */
 /* The hero's feet above its tile's middle (render.js HERO_FOOT): where the moments on a hero play from. */
 const HERO_FEET = T * 0.3;
+/* The ultimates whose effect is on the whole map or an aura, with no shot or zone of their own to show (Dec 12 notes:
+   "Ult like blizzard doesn't seem to have any effects"; fx/cues.js). Blizzard: gusts of snow over the map, each a little
+   later than the one upwind (left to right), so the storm is seen sweeping across. Doom: a dark wave out of the warlock to
+   the edge of his aura, then a dark burst on every enemy it reached. */
+function ultCue(hero) {
+  const u = hero.def.ultimate;
+  if (u === 'blizzard') {
+    for (let i = 0; i < 5; i++) for (const fy of [0.3, 0.78]) {
+      const fx = 0.1 + i * 0.2;
+      pfx.playOn('blizzard', MAP_W * fx, MAP_H * fy, 0, null, { delay: fx * 0.35 + (fy > 0.5 ? 0.06 : 0), seed: 1 + i * 2 + (fy > 0.5 ? 1 : 0) });
+    }
+  } else if (u === 'doom') {
+    const r = hero.s.range;
+    pfx.playOn('doomWave', hero.x, hero.y + HERO_FEET, 0, null, { r: r * 2 });
+    const hit = w.enemies.filter(e => !e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r * r).slice(0, 12);
+    setTimeout(() => { for (const e of hit) if (!e.dead) pfx.playOn('skullHit', e.x, e.y, bodyOf(e).lift, null, {}); }, 650 / Math.max(1, v.speed));
+  }
+}
+const GATE_ART = false;   /* the portal and the gate's torches (see the map's life in startMatch) */
 const gateTorches = [];   /* where the gate's torches burn (they flare when an enemy gets through) */
 /* Empower's Ground slam: its ring and dust wait this long (s at x1) for the Warrior's blade to come down (his attack's
    wind-up, art/pixellab/attacks). */

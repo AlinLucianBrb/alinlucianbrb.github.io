@@ -56,8 +56,7 @@ export function shopCommands({ fail, OK, playerOf, blocked, inBounds, drawRelics
       const can = { curse: w.wave < w.maxWave };
       const id = o.id in can && !can[o.id] ? o.otherwise : o.id, got = [];
       const give = () => { const d = drawRelics(w, p, 1, [])[0]; if (d) { takeRelic(w, p, d.relic, d.ri); got.push({ name: d.relic.name, r: d.ri }); } };
-      if (id === 'relic') give();
-      else if (id === 'two') { give(); give(); }
+      if (id === 'two') { give(); give(); }
       else if (id === 'jackpot') p.gold += cost * JACKPOT;
       else if (id === 'curse') w.curse = { wave: w.wave + 1, n: w.curse && w.curse.wave === w.wave + 1 ? w.curse.n + 1 : 1 };
       recalc(w);

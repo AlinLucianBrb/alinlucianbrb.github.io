@@ -93,14 +93,17 @@ const iconOf = card => card.querySelector('.relicico') || card;
 const colourOf = (card, c) => { const b = card.querySelector('.relicard'); return (b && b.style.getPropertyValue('--rc')) || c; };
 /* A Legendary relic's card (class legend, ui.js) in the relic choice (Dec 12: "as it shows up you should know it's better"):
    the light of its moment (fx/legend-pop.js, bare, the game's look: gold motes swirling in to its icon); as they meet, the
-   icon bursts (squash and spring back, index.html legslam) and gold glints fly out. Then it keeps a slow golden shine. */
+   icon bursts (squash and spring back, index.html legslam) and gold glints fly out. Then it keeps a slow golden shine. The
+   light follows the icon each frame: measured once, a card still flying out of the chest (late on a busy page) left it
+   beside the card (Dec 12 notes: "for pos 3 out of 4, the effect is not on the relic"). */
 function legendMoment(card, c, wait) {
   const b = card.querySelector('.relicard.legend');
   if (!b) return;
   setTimeout(() => {
     if (!card.isConnected) return;
     const [x, y] = centre(iconOf(card)), col = colourOf(card, c);
-    playMenu('legendPick', x, y, { color: col, bare: true, top: 8 });
+    const p = playMenu('legendPick', x, y, { color: col, bare: true, top: 8 });
+    if (p) p.follow = () => (card.isConnected ? centre(iconOf(card)) : null);   /* on its icon all the way, even while the card still flies in (Dec 12) */
     setTimeout(() => { if (!card.isConnected) return; b.classList.remove('legslam'); void b.offsetWidth; b.classList.add('legslam'); burst(iconOf(card), col, { n: 22, a: 3, sparks: 8, pure: true, speed: [120, 260] }); }, LAND[STYLE] * 1000);   /* when it lands or bursts */
   }, wait);
 }

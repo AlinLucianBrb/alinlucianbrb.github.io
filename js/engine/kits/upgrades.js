@@ -11,6 +11,7 @@ const splash = (g, p, e, u) => {
 
 /* Poacher: a splash that also poisons. */
 BOLT_HOOKS.hunter_attack = (g, p, e, u) => {
+  g.ev?.emit('burst', { x: e.x, y: e.y, r: u.radius, look: 'toxic', enemy: e });   /* for the picture only (game.js) */
   for (const o of around(g, e.x, e.y, u.radius, e)) {
     g.attack(p.owner, o, p.scale * u.scale);
     if (!o.dead) inflict(g, p.owner, o, 'poison', p.owner.s.damage * p.scale * u.poison);

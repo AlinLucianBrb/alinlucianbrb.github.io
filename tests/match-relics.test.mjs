@@ -139,8 +139,8 @@ test('Bounty Board: every 10 waves, half the next relic', () => {
 });
 
 
-test('the gamble gives 0.23 relics on average (19% one, 2% two) and never takes one', async () => {
+test('the gamble (Dec 12): 40% nothing, 20% jackpot, 20% two relics, 20% curse; 0.4 relics on average, never takes one', async () => {
   const { OUTCOMES } = await import('../js/content/shop.js');
-  const c = id => OUTCOMES.find(o => o.id === id).chance / 100;
-  assert.ok(near(c('relic') + 2 * c('two'), 0.23)); assert.ok(!OUTCOMES.some(o => o.id === 'lose')); assert.equal(OUTCOMES.reduce((a, o) => a + o.chance, 0), 100);
+  const c = id => (OUTCOMES.find(o => o.id === id) || { chance: 0 }).chance / 100;
+  assert.deepEqual(['nothing', 'jackpot', 'two', 'curse'].map(c), [0.4, 0.2, 0.2, 0.2]); assert.ok(near(c('relic') + 2 * c('two'), 0.4)); assert.ok(!OUTCOMES.some(o => o.id === 'lose')); assert.equal(OUTCOMES.reduce((a, o) => a + o.chance, 0), 100);
 });

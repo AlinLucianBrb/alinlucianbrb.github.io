@@ -6,8 +6,8 @@ import { goldRelicValue, offerValue, LOOKAHEAD, lookAhead } from '../tools/balan
 import { RELICS } from '../js/content/data.js';
 import { richWorld } from './helpers.mjs';
 
-test('a relic by gambling costs about 1.4 gambles', () => {
-  assert.ok(GAMBLE_PER_RELIC > 1.3 && GAMBLE_PER_RELIC < 1.5, String(GAMBLE_PER_RELIC));
+test('a relic by gambling costs about half a gamble (Dec 12 odds: the jackpot pays most of it back)', () => {
+  assert.ok(Math.abs(GAMBLE_PER_RELIC - 0.5) < 1e-9, String(GAMBLE_PER_RELIC));
 });
 
 test('gold relics are worth a lot early and little late, as relics get dearer', () => {
