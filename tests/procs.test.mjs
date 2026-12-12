@@ -25,7 +25,7 @@ const FRESH = RELICS.filter(r => r.fresh);
 /* A world with a Warrior (and a Hunter beside it or far away), a relic or stat on, and fixed rolls. */
 function setup(stat = null, v = 0, roll = 0.5, hero = 'warrior') {
   const w = richWorld({ stage: 2, lineup: ['warrior', 'ranger', 'mage'] }), free = []; w.gold = 0; w.lives = 20;
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 12; x++) if (!w.pathSet.has(x + ',' + y)) free.push([x, y]);
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 14; x++) if (!w.pathSet.has(x + ',' + y)) free.push([x, y]);
   const a = free.find(([x, y]) => free.some(t => t[0] === x + 1 && t[1] === y)), far = free.filter(t => Math.max(Math.abs(t[0] - a[0]), Math.abs(t[1] - a[1])) > PROC.loneReach);
   const h = place(w, hero, ...a);
   if (stat) w.mods.push({ stat, type: 'flat', value: v, scope: ['all'], source: 'test', ri: 0 });

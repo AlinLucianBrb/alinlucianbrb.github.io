@@ -17,7 +17,7 @@ function setup(heroId, mods = [], seed = 31) {
   const w = richWorld({ seed });
   for (const m of [NO_ATTRIBUTE, ...mods]) w.mods.push(m);
   recalc(w);
-  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
+  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
   return { w, h: place(w, heroId, ...tile) };
 }
 const tick = (w, e, seconds) => { for (let i = 0; i < seconds * 60; i++) tickEffects(w, e, 1 / 60); };
@@ -154,7 +154,7 @@ test('a whole match with every ailment switched on runs, and every ailment happe
   for (const id in AILMENTS) w.mods.push(mod(id + 'Chance', 0.25));
   w.mods.push(mod('fireDamage', 3), mod('coldDamage', 3), mod('lightningDamage', 3), mod('toxicDamage', 2));
   recalc(w);
-  const free = []; for (const [x, y] of w.path.slice(3)) for (const dy of [-1, 1]) { const c = [x, y + dy]; if (c[1] >= 0 && c[1] < 8 && !w.pathSet.has(c.join())) free.push(c); }
+  const free = []; for (const [x, y] of w.path.slice(3)) for (const dy of [-1, 1]) { const c = [x, y + dy]; if (c[1] >= 0 && c[1] < 6 && !w.pathSet.has(c.join())) free.push(c); }
   place(w, 'warrior', ...free[0]); place(w, 'ranger', ...free[6]); place(w, 'mage', ...free[12]);
   let seen = new Set(); w.ev.on('ailment', a => seen.add(a.id));
   w.auto = true;

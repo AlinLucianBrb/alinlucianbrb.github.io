@@ -255,6 +255,17 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The board is 14 x 6 (Dec 12, v0.137.0)
+- **Wider and shallower:** the board is 14 tiles wide and 6 deep (was 12 x 8), as picked from the Dec 12 mockup. It fits a
+  wide screen better, so the camera shows everything a little bigger.
+- **New roads:** every level got a new road from `npm run maps` (same seed, same turn counts: 10 turns on the first levels
+  down to 4 on the last). Most roads are about as long as before (20-31 tiles); levels 14-21 are 3-6 tiles shorter, since the
+  board is less deep. No balance pass was done.
+- **Rules changed** (the map is part of the match), so the engine version is now 61: replays and runs recorded before
+  this one no longer play back. **No SQL change:** the server does not check the board.
+- Tests that searched for a free tile up to row 8 now use the new size; the bot's shop test uses another seed, because on
+  the new level 12 road the old seed lost before it could buy a tile.
+
 ## Relics, sun rays and the ultimate's wings, from the Dec 12 notes (Dec 12, v0.136.0)
 - **The weather lives on the land.** The zone's light and weather (the Meadow's sun rays, fireflies, fog, ash, rain) used to
   be painted over the screen, so they slid along when the camera moved. They are now laid over the world, centred on the

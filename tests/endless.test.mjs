@@ -115,7 +115,7 @@ test('an endless match replays, resumes and stays within what the server accepts
     const w = createWorld({ seed, stage: ENDLESS[n].n, matchEffects: true, shop: true, lineup: ['warrior', 'ranger', 'mage'] }); let mid = null;
     for (let k = 0; k < 60 * 1500 && w.phase !== 'over' && w.wave < 32; k++) {
       if (w.vote) apply(w, { type: 'vote', index: 1 });
-      for (const id of w.lineup) if (!w.heroes.some(h => h.base.id === id)) search: for (let x = 2; x < 12; x++) for (let y = 0; y < 8; y++) if (apply(w, { type: 'place', hero: id, cx: x, cy: y }).ok) break search;
+      for (const id of w.lineup) if (!w.heroes.some(h => h.base.id === id)) search: for (let x = 2; x < 14; x++) for (let y = 0; y < 6; y++) if (apply(w, { type: 'place', hero: id, cx: x, cy: y }).ok) break search;
       if (w.phase === 'build') apply(w, { type: 'wave' });
       if (k % 1200 === 0) { apply(w, { type: 'buyRelic' }); if (w.pick) apply(w, { type: 'choose', index: 0 }); }
       step(w);

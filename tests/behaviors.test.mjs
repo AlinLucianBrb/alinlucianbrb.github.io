@@ -9,7 +9,7 @@ import { richWorld, place, archivedUnit, enemyAt, dealt } from './helpers.mjs';
 
 /* A hero on a free tile; enemies are put at exact spots around it, standing still. */
 function freeTile(w) {
-  for (let cx = 4; cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) return [cx, cy];
+  for (let cx = 4; cx < 12; cx++) for (let cy = 2; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) return [cx, cy];
 }
 function setup(heroId) {
   const w = richWorld({ seed: 31 });

@@ -19,7 +19,7 @@ import { richWorld, place, enemyAt, dealt } from './helpers.mjs';
 const FORMS = ['animalic', 'naturist', 'lunar'];
 function hero(id = 'druid', seed = 41, lineup = [id]) {
   const w = richWorld({ seed, lineup });
-  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
+  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
   const h = place(w, id, ...tile);
   h.level = 15; h.lvlMods = levelMods(15); w.statsFor(h);   /* test only: skip the XP */
   return { w, h };
@@ -61,7 +61,7 @@ test('the Druid\'s bolts root with their chance (15%), on the seeded combat stre
 
 test("Nature's grasp: heroes near the Druid (and the Druid) gain +10% root chance for 6 seconds", () => {
   const w = richWorld({ seed: 3, lineup: ['druid', 'warrior', 'ranger'] });
-  const spots = []; for (let cx = 2; cx < 11; cx++) for (let cy = 1; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) spots.push([cx, cy]);
+  const spots = []; for (let cx = 2; cx < 11; cx++) for (let cy = 1; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) spots.push([cx, cy]);
   const d = place(w, 'druid', ...spots[20]);
   const near = spots.find(([x, y]) => Math.hypot(x - d.cx, y - d.cy) * T < 120 && (x !== d.cx || y !== d.cy));
   const far = spots.find(([x, y]) => Math.hypot(x - d.cx, y - d.cy) * T > 260);

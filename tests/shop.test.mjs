@@ -19,8 +19,8 @@ const near = (a, b) => Math.abs(a - b) < 1e-9;
 const shopWorld = (o = {}) => richWorld({ stage: 2, shop: true, lineup: ['warrior', 'ranger', 'mage'], ...o });
 /* Three free tiles side by side (a, b, c), b in the middle. */
 function trio(w) {
-  const free = (x, y) => x >= 0 && y >= 0 && x < 12 && y < 8 && !w.pathSet.has(x + ',' + y);
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 9; x++) if ([0, 1, 2, 3].every(k => free(x + k, y))) return [[x, y], [x + 1, y], [x + 2, y], [x + 3, y]];
+  const free = (x, y) => x >= 0 && y >= 0 && x < 14 && y < 6 && !w.pathSet.has(x + ',' + y);
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 9; x++) if ([0, 1, 2, 3].every(k => free(x + k, y))) return [[x, y], [x + 1, y], [x + 2, y], [x + 3, y]];
   throw new Error('no room');
 }
 const buy = (w, effect, [cx, cy], p) => apply(w, { type: 'buyTile', effect, cx, cy, ...(p ? { p } : {}) });
@@ -41,7 +41,7 @@ test('tiles: the price rises, at most 4, off the path, one effect a tile; two up
   g = w.gold; const up = () => apply(w, { type: 'upgradeTile', cx: t[0][0], cy: t[0][1] });
   assert.ok(up().ok); assert.ok(up().ok); assert.equal(g - w.gold, 1200); assert.equal(up().reason, 'max level');
   const one = shopWorld(); buy(one, 'greed', t[0]); assert.equal(buy(one, 'conduit', t[0]).reason, 'blocked', 'already an effect there');
-  one.gold = 10; assert.equal(buy(one, 'greed', t[1]).reason, 'gold'); assert.equal(apply(one, { type: 'upgradeTile', cx: 0, cy: 0 }).reason, 'no such tile');
+  one.gold = 10; assert.equal(buy(one, 'greed', t[1]).reason, 'gold'); assert.equal(apply(one, { type: 'upgradeTile', cx: t[3][0], cy: t[3][1] }).reason, 'no such tile');
 });
 
 test('Greed: only the kills of the hero on the tile pay more, by its level', () => {

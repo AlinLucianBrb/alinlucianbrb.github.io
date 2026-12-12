@@ -6,7 +6,7 @@ import { ENDLESS_RULES, TESTING } from './rules.js';
 import { EFFECT_STATS, EFFECT_BASE } from './effect-stats.js';
 import { COMBAT_STATS, COMBAT_LABELS } from './combat.js';
 
-export const COLS = 12, ROWS = 8, T = 40;
+export const COLS = 14, ROWS = 6, T = 40;
 import { ZONES, LEVELS, zoneOf, levelCode } from './zones.js';
 export { ZONES, LEVELS, zoneOf, levelCode };
 

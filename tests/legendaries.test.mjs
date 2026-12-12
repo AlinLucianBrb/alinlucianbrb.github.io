@@ -18,7 +18,7 @@ import { richWorld, place, enemyAt, withTemp, nearestPathD } from './helpers.mjs
 
 const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
 const FORMS = HEROES.flatMap(h => h.evolutions[0].choices.map(c => ({ hero: h.id, form: c.id })));
-const freeTiles = w => { const out = []; for (let y = 0; y < 8; y++) for (let x = 0; x < 12; x++) if (!w.pathSet.has(x + ',' + y)) out.push([x, y]); return out; };
+const freeTiles = w => { const out = []; for (let y = 0; y < 6; y++) for (let x = 0; x < 14; x++) if (!w.pathSet.has(x + ',' + y)) out.push([x, y]); return out; };
 /* Turns a placed hero into one of its forms (as the first evolution does). */
 function evolveTo(w, h, form) { h.def = evolvedDef(h.def, h.base.evolutions[0].choices.find(c => c.id === form)); h.tier = 1; recalc(w); return h; }
 /* A world with one hero of that form, the player's ultimate relic `id` (or none), and fixed rolls. */

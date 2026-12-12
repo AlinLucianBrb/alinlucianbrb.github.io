@@ -176,7 +176,7 @@ test('every relic has an icon', () => {
 /* Empower (Dec 9): the base Warrior's and Mage's ultimate upgrades the attack instead of doubling it. */
 const empowered = id => {
   const w = richWorld({ seed: 5, lineup: [id] });
-  let t; for (let cx = 4; !t && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) t = [cx, cy];
+  let t; for (let cx = 4; !t && cx < 12; cx++) for (let cy = 2; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) t = [cx, cy];
   const h = place(w, id, ...t); w.rng.combat.next = () => 0.5;
   return { w, h };
 };

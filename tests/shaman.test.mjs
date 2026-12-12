@@ -78,7 +78,7 @@ test('Witch Doctor: darts link the target with 2 nearby enemies; 30% of the dama
 
 test('a Shaman on the Totemist path keeps one totem and cycles Flame, Frost, Storm as each expires', () => {
   const w = richWorld({ seed: 5, lineup: ['shaman', 'warrior'], paths: { shaman: 'totemist' } });
-  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
+  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
   const h = place(w, 'shaman', ...tile);
   h.level = 15; h.lvlMods = levelMods(15); w.statsFor(h);
   onPath(w, h, 0);

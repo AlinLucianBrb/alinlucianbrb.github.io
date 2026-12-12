@@ -19,7 +19,7 @@ import { richWorld, place, enemyAt, dealt } from './helpers.mjs';
 const FORMS = ['assassin', 'toxicologist', 'alchemist'];
 function hero(id = 'rogue', seed = 31) {
   const w = richWorld({ seed, lineup: [id] });
-  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
+  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
   const h = place(w, id, ...tile);
   h.level = 15; h.lvlMods = levelMods(15); w.statsFor(h);   /* test only: skip the XP */
   return { w, h };
@@ -168,7 +168,7 @@ test('ground spots: under enemies in range first (furthest along first), then th
 
 test('Hunter traps use the same spots: under enemies in range, or toward the entrance', () => {
   const w = richWorld({ seed: 31 });
-  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
+  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
   const h = place(w, 'ranger', ...tile); h.level = 15; h.lvlMods = levelMods(15); w.statsFor(h);
   assert.ok(apply(w, { type: 'evolve', id: h.id, choice: 2 }).ok);
   const r2 = h.s.range ** 2, inRange = w.path.map((c, i) => i).filter(i => ((w.path[i][0] + 0.5) * T - h.x) ** 2 + ((w.path[i][1] + 0.5) * T - h.y) ** 2 <= r2);
@@ -181,7 +181,7 @@ test('Hunter traps use the same spots: under enemies in range, or toward the ent
 test('Boomerang Ranger: the spinning blade hits for 3x', () => {
   assert.equal(ORBIT_SCALE, 3);
   const w = richWorld({ seed: 31 });
-  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
+  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
   const h = place(w, 'ranger', ...tile); h.level = 15; h.lvlMods = levelMods(15); w.statsFor(h);
   apply(w, { type: 'evolve', id: h.id, choice: 1 });
   enemyAt(w, h.x + 50, h.y, 10, 1e9);
@@ -199,7 +199,7 @@ test('cast speed: the Mage attacks at its cast speed; attack speed does not help
   assert.ok(Math.abs(heroStats(mage, cast).castSpeed - c0 * 1.12) < 1e-9, 'cast speed: +12% (Epic)');
   assert.equal(heroStats(ranger, cast).speed, 1, 'and nothing for the Ranger');
   const w = richWorld({ seed: 31 }), [cx, cy] = [5, 0];
-  let t; for (let x = 4; !t && x < 12; x++) for (let y = 2; y < 8; y++) if (!w.pathSet.has(x + ',' + y)) { t = [x, y]; break; }
+  let t; for (let x = 4; !t && x < 14; x++) for (let y = 2; y < 6; y++) if (!w.pathSet.has(x + ',' + y)) { t = [x, y]; break; }
   const m = place(w, 'mage', ...t);
   m.mods.push(...cast.map(x => ({ ...x, source: 'test', ri: -2 }))); w.statsFor(m);
   assert.ok(Math.abs(rateOf(m) - c0 * 1.12) < 1e-9);
@@ -217,7 +217,7 @@ test('the new relics: crit chance, crit damage and cast speed (and they can be i
 test('a match with each Rogue form replays exactly', () => {
   for (const form of FORMS) {
     const w = createWorld({ seed: 7, stage: 2, lineup: ['rogue'] });
-    let t; for (let x = 4; !t && x < 12; x++) for (let y = 2; y < 8; y++) if (!w.pathSet.has(x + ',' + y)) { t = [x, y]; break; }
+    let t; for (let x = 4; !t && x < 14; x++) for (let y = 2; y < 6; y++) if (!w.pathSet.has(x + ',' + y)) { t = [x, y]; break; }
     for (const [x, y] of w.path.slice(4)) { if (apply(w, { type: 'place', hero: 'rogue', cx: x, cy: y + 1 }).ok || apply(w, { type: 'place', hero: 'rogue', cx: x, cy: y - 1 }).ok) break; }
     apply(w, { type: 'auto', on: true }); apply(w, { type: 'wave' });
     const h = w.heroes[0];

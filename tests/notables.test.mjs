@@ -15,7 +15,7 @@ import { richWorld, place, enemyAt } from './helpers.mjs';
 /* A Warrior with one effect stat on and fixed rolls. */
 function setup(stat, v, roll = 0.5) {
   const w = richWorld({ stage: 2, lineup: ['warrior', 'ranger', 'mage'] }); w.lives = 20;
-  let t; for (let y = 0; y < 8 && !t; y++) for (let x = 0; x < 12; x++) if (!w.pathSet.has(x + ',' + y)) { t = [x, y]; break; }
+  let t; for (let y = 0; y < 6 && !t; y++) for (let x = 0; x < 14; x++) if (!w.pathSet.has(x + ',' + y)) { t = [x, y]; break; }
   const h = place(w, 'warrior', ...t);
   w.mods.push({ stat, type: 'flat', value: v, scope: ['all'], source: 'test', ri: 0 });
   recalc(w); w.rng.combat.next = () => roll;

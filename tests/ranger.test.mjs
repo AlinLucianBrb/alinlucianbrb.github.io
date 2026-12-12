@@ -17,7 +17,7 @@ import { richWorld, tilesNearPath, place, enemyAt, dealt, gentleLevel1 } from '.
 const FORMS = ['marksman', 'boomeranger', 'hunter'];
 function ranger(seed = 31) {
   const w = richWorld({ seed });
-  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
+  let tile; for (let cx = 4; !tile && cx < 12; cx++) for (let cy = 2; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) { tile = [cx, cy]; break; }
   const h = place(w, 'ranger', ...tile);
   h.level = 15; h.lvlMods = levelMods(15); w.statsFor(h);   /* test only: skip the XP */
   return { w, h };

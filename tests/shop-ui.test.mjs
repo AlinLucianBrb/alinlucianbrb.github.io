@@ -41,7 +41,7 @@ test('the shop: always on screen at the left, icons with their price, the boss i
     assert.equal(view().tile, 'greed'); assert.match(byId.tileHint._text ?? byId.tileHint._v, /Greed · 300 gold/);
     const t0 = w.tick; dom.frames(5); assert.equal(w.tick, t0, 'paused while choosing the tile');
     click(...w.path[4]); assert.equal(w.tiles.length, 0); assert.match(byId.tileHint._text ?? byId.tileHint._v, /Not there/);
-    let t; for (const [x, y] of w.path.slice(3)) for (const d of [1, -1]) if (!t && y + d >= 0 && y + d < 8 && x < 12 && !w.pathSet.has(x + ',' + (y + d))) t = [x, y + d];
+    let t; for (const [x, y] of w.path.slice(3)) for (const d of [1, -1]) if (!t && y + d >= 0 && y + d < 6 && x < 14 && !w.pathSet.has(x + ',' + (y + d))) t = [x, y + d];
     click(...t); dom.frames(2); assert.deepEqual(w.tiles.map(x => [x.effect, x.cx, x.cy]), [['greed', ...t]]); assert.equal(view().tile, null);
     btn(/^Greed level 1, upgrade for 400 gold$/)[0].onclick(); dom.frames(1); assert.equal(w.tiles[0].level, 2); assert.equal(btn(/^Greed level 2/).length, 1);
     for (let k = 0; k < 3; k++) btn(/^Gamble/)[0].onclick();

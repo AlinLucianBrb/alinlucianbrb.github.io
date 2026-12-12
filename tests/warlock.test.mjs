@@ -21,7 +21,7 @@ import { pathPos } from '../js/engine/enemies.js';
 const FORMS = ['occult', 'summoner', 'infernalist'];
 function setup(lineup = ['warlock', 'warrior'], seed = 5) {
   const w = richWorld({ seed, lineup });
-  const free = []; for (let cx = 3; cx < 13; cx++) for (let cy = 1; cy < 9; cy++) if (!w.pathSet.has(cx + ',' + cy)) free.push([cx, cy]);
+  const free = []; for (let cx = 3; cx < 13; cx++) for (let cy = 1; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) free.push([cx, cy]);
   const h = place(w, 'warlock', ...free[0]);
   h.level = 15; h.lvlMods = levelMods(15); w.statsFor(h);
   return { w, h, free };

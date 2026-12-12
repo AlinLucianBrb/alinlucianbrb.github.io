@@ -8,7 +8,7 @@ import { COLS, ROWS } from '../js/content/data.js';
 import { LEVELS } from '../js/content/zones.js';
 
 export const SEED = 20261112;
-/* Turns in level n's path (1 = the first level): from 10 on level 1 down to 4 on the last (on the 12 x 8 grid). Always even:
+/* Turns in level n's path (1 = the first level): from 10 on level 1 down to 4 on the last (on the 14 x 6 grid since Dec 12; 12 x 8 before). Always even:
    the road starts and ends going right. */
 export const TURNS = n => 2 * Math.round((10 - (n - 1) * 6 / Math.max(1, LEVELS - 1)) / 2);
 

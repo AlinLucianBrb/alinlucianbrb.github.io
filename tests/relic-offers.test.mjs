@@ -10,7 +10,7 @@ import { richWorld, place } from './helpers.mjs';
 /* Every relic offered over many picks, for a lineup and its paths (with a lot of relic luck, so most offers are Legendary). */
 function offered(lineup, paths = {}) {
   const w = richWorld({ seed: 9, lineup, paths }), seen = new Set();
-  let t; for (let cx = 4; !t && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) t = [cx, cy];
+  let t; for (let cx = 4; !t && cx < 12; cx++) for (let cy = 2; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) t = [cx, cy];
   place(w, lineup[0], ...t);
   for (let i = 0; i < 25 && (w.players[0].gs.relicLuck = 5) && apply(w, { type: 'buyRelic' }).ok; i++) { for (const o of w.pick.offers) seen.add(o.relic.name); apply(w, { type: 'choose', index: 0 }); }
   return seen;
@@ -52,7 +52,7 @@ test('offers follow the heroes on the map, not the whole lineup; an evolved hero
   const w = richWorld({ seed: 4, lineup: ['warrior', 'mage'] }), p = w.players[0];
   const fits = name => relicFits(RELICS.find(r => r.name === name), p, w);
   assert.ok(fits('Arcane focus'), 'nothing placed yet: the lineup (a Mage) counts');
-  let t; for (let cx = 4; !t && cx < 12; cx++) for (let cy = 2; cy < 8; cy++) if (!w.pathSet.has(cx + ',' + cy)) t = [cx, cy];
+  let t; for (let cx = 4; !t && cx < 12; cx++) for (let cy = 2; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) t = [cx, cy];
   const h = place(w, 'warrior', ...t);
   assert.ok(!fits('Arcane focus'), 'only the Warrior on the map: no spell relics');
   assert.ok(fits('Fine arrows'), 'a basic Warrior with no path could still become a Commander (projectile)');

@@ -18,7 +18,7 @@ const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
 /* A hero with one effect stat on and fixed rolls, on a free tile (the one closest to `to` if given, else the first). */
 function setup(stat, v, { hero = 'warrior', lineup = ['warrior', 'ranger', 'mage'], to = null, far = false } = {}) {
   const w = richWorld({ stage: 2, lineup }); w.lives = 20;
-  const free = []; for (let y = 0; y < 8; y++) for (let x = 0; x < 12; x++) if (!w.pathSet.has(x + ',' + y)) free.push([x, y]);
+  const free = []; for (let y = 0; y < 6; y++) for (let x = 0; x < 14; x++) if (!w.pathSet.has(x + ',' + y)) free.push([x, y]);
   const d = t => (t[0] - w.path[0][0]) ** 2 + (t[1] - w.path[0][1]) ** 2;
   const tile = far ? free.reduce((a, b) => (d(b) > d(a) ? b : a)) : to ? free.reduce((a, b) => (d(b) < d(a) ? b : a)) : free[0];
   const h = place(w, hero, ...tile);

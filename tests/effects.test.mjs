@@ -134,7 +134,7 @@ test('Storm: every 8 s of a wave it hurts 3 enemies and stuns a hero', () => {
 test('Overgrown: the tiles beside the road cannot be used (heroes, ground effects, totems); melee heroes reach further', () => {
   const w = richWorld({ stage: 2, mapEffect: 'overgrown', shop: true, lineup: ['warrior', 'ranger', 'shaman'] }), plain = richWorld({ stage: 2, lineup: ['warrior', 'ranger'] });
   const beside = tilesNearPath(w, 6); for (const [cx, cy] of beside) { assert.equal(apply(w, { type: 'place', hero: 'warrior', cx, cy }).reason, 'blocked'); assert.equal(apply(w, { type: 'buyTile', effect: 'greed', cx, cy }).reason, 'blocked'); }
-  let t; for (let y = 0; y < 8 && !t; y++) for (let x = 0; x < 12 && !t; x++) if (!w.pathSet.has(x + ',' + y) && !w.noBuild.has(x + ',' + y)) t = [x, y];
+  let t; for (let y = 0; y < 6 && !t; y++) for (let x = 0; x < 14 && !t; x++) if (!w.pathSet.has(x + ',' + y) && !w.noBuild.has(x + ',' + y)) t = [x, y];
   const h = place(w, 'warrior', ...t), o = place(plain, 'warrior', ...tilesNearPath(plain, 1)[0]); assert.ok(near(h.s.range / o.s.range, 1.5));
   assert.equal(apply(w, { type: 'move', id: h.id, cx: beside[0][0], cy: beside[0][1] }).reason, 'blocked');
   for (const s of [21, 22, 23, 24, 25]) { const x = createWorld({ stage: s, mapEffect: 'overgrown' }); let free = 0; for (let k = 0; k < 96; k++) { const c = (k % 12) + ',' + (k / 12 | 0); if (!x.pathSet.has(c) && !x.noBuild.has(c)) free++; } assert.ok(free >= 10, 'level ' + s + ' has room: ' + free); }
@@ -145,7 +145,7 @@ test('matches with effects and maps replay and resume exactly', () => {
     const w = createWorld({ seed, stage: 2, matchEffects: true, mapEffect: map, shop: true, lineup: ['warrior', 'ranger', 'mage'] }); let mid = null;
     for (let k = 0; k < 60 * 4000 && w.phase !== 'over'; k++) {
       if (w.vote && !w.coop) { if (w.effects.length === 1 && !mid) mid = { log: exportLog(w), hash: hashWorld(w) }; apply(w, { type: 'vote', index: w.effects.length % 3 }); }
-      for (const id of w.lineup) if (!w.heroes.some(h => h.base.id === id)) search: for (let x = 2; x < 12; x++) for (let y = 0; y < 8; y++) if (apply(w, { type: 'place', hero: id, cx: x, cy: y }).ok) break search;
+      for (const id of w.lineup) if (!w.heroes.some(h => h.base.id === id)) search: for (let x = 2; x < 14; x++) for (let y = 0; y < 6; y++) if (apply(w, { type: 'place', hero: id, cx: x, cy: y }).ok) break search;
       if (w.phase === 'build' && !w.vote) apply(w, { type: 'wave' });
       if (k % 900 === 0) { apply(w, { type: 'buyRelic' }); if (w.pick) apply(w, { type: 'choose', index: 0 }); apply(w, { type: 'gamble' }); }
       step(w);

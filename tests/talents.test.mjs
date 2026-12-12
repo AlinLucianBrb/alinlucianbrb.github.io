@@ -181,7 +181,7 @@ test('quality of life: Training, Merchant and Economy change the match; Rewards 
   /* Training: +1 three times and +2 = heroes start at level 6; -1 three times and -2 = evolve at level 10. */
   const tr = createWorld({ seed: 1, talents: all('training') }); tr.gold = 1e6;
   assert.equal(tr.gs.heroStartLevel, 5); assert.equal(tr.gs.evolveLevel, -5);
-  let t; for (let x = 4; !t && x < 12; x++) for (let y = 2; y < 8; y++) if (!tr.pathSet.has(x + ',' + y)) { t = [x, y]; break; }
+  let t; for (let x = 4; !t && x < 14; x++) for (let y = 2; y < 6; y++) if (!tr.pathSet.has(x + ',' + y)) { t = [x, y]; break; }
   const placed = apply(tr, { type: 'place', hero: 'warrior', cx: t[0], cy: t[1] }), h = tr.heroes.find(x => x.id === placed.id);
   assert.equal(h.level, 6); assert.ok(near(h.s.strength, 10 + 15), 'its level bonus too (+3 strength a level)');
   assert.equal(tr.evolveLevel(h), 10);
