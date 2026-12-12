@@ -100,7 +100,9 @@ was. Check with `node tools/menu-fx-check.mjs <out> bolts,bolts3`.
 | Lightning strike | `fx_strike` | A faint flicker, then a bolt **cracks down** in two jagged steps and leaves sparks. |
 | Chain lightning | `fx_impact_lightning` + the beam | A crackling line that **jumps** from target to target, a small crackle on each. |
 
-### Batch 6: the last ability sheets
+### Batch 6: the last ability sheets (DONE, v0.135.0)
+Built in `js/game/fx/moments.js`, with the Infernal's meteor (Hellfire's, big) and the spear's landing. No rings on the
+ground (README v0.126.0): light and dust pushed out instead. Check with `node tools/menu-fx-check.mjs <out> moments`.
 | Effect | Reference | Signature move |
 |---|---|---|
 | Explosion | `fx_explosion` | A squash-then-burst fireball with smoke rolling up. |

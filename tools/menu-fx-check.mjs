@@ -335,6 +335,32 @@ for (const [nm, sp, team] of [['shots', 1, ['mage', 'priest', 'warlock']], ['sho
   apply(w, { type: 'wave' }); w.spawnLeft = 1e9;
 })()`, 90, 0, true);
 /* The casters' shots side by side, big (x4), each flying across then landing, on the board's ground colour: a review bench. */
+/* Batch 6 in a match: the last ability moments, pushed straight into the world on a wave: the Infernal's meteor (and its
+   explosion), Moonfall (the moon and its burst), Bramble spikes from thorn patches, Judgement's sword, the Crusader's spear
+   and its landing. 'moments3' at x3. */
+for (const [nm, sp] of [['moments', 1], ['moments3', 3]]) if (scenes.includes(nm)) await scene(nm, go('play', { stage: 7 }).replace("lineup: ['warrior']", "lineup: ['warlock', 'druid', 'paladin']"), `(async () => {
+  const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt, panBy } = await import('./js/game/camera.js');
+  const d = _debug(), w = d.world; w.gold = 99999; for (const p of w.players) p.gold = 99999;
+  const c = w.path[6];
+  for (const id of ['warlock', 'druid', 'paladin']) { let ok = false; for (let r = 1; r <= 3 && !ok; r++) for (let a = -r; a <= r && !ok; a++) for (const b of [-r, r]) if (!ok && apply(w, { type: 'place', hero: id, cx: c[0] + a, cy: c[1] + b }).ok) ok = true; }
+  const [sx, sy] = toScreen(d.view.cam, (c[0] + 0.5) * 40, (c[1] + 0.5) * 40); zoomAt(d.view.cam, sx, sy, 2.4); d.view.cam.touched = true;
+  setTimeout(() => { const es = w.enemies.filter(q => !q.dead); if (!es.length) return; const mx = es.reduce((a, q) => a + q.x, 0) / es.length, my = es.reduce((a, q) => a + q.y, 0) / es.length, [hx, hy] = toScreen(d.view.cam, mx, my); panBy(d.view.cam, innerWidth / 2 - hx, innerHeight / 2 - hy + 40); }, 1500 / ${sp});   /* on the enemies */
+  d.view.speed = ${sp};
+  apply(w, { type: 'wave' }); w.spawnLeft = 1e9;
+  setInterval(() => w.enemies.forEach((e, i) => { e.hp = e.max = 1e7; if (e.d > 270) e.d = 190 + (i * 23) % 50; }), 50);
+  let n = 0;
+  setInterval(() => {
+    const es = w.enemies.filter(q => !q.dead), [wl, dr, pa] = w.heroes; n++;
+    if (!es.length || !wl) return;
+    const e = es[n % es.length], k = n % 5;
+    if (k === 0) w.zones.push({ type: 'meteor', owner: wl, x: e.x, y: e.y, r: 60, t: 0.6, life: 0.6 });
+    else if (k === 1) w.zones.push({ type: 'moonfall', owner: dr, x: e.x, y: e.y, r: 70, t: 0.6, fall: 0.6, scale: 0.01 });
+    else if (k === 2) w.zones.push({ type: 'thorns', owner: dr, x: e.x, y: e.y, r: 22, t: 0.8, life: 1.5, every: 9, scale: 0, next: 9, spikeT: 0.45 });
+    else if (k === 3) w.zones.push({ type: 'judgement', owner: pa, x: e.x, y: e.y, r: 26, t: 0.5, life: 0.5 });
+    else { const dd = Math.hypot(e.x - pa.x, e.y - pa.y) || 1; w.projs.push({ type: 'spear', owner: pa, x: pa.x, y: pa.y, tx: e.x, ty: e.y, dx: (e.x - pa.x) / dd, dy: (e.y - pa.y) / dd, left: dd }); }
+  }, 450 / ${sp});
+})()`, 120, 0, true);
+
 /* Batch 5 in a match: lightning. Strikes from the sky, chain lightning from the Mage jumping between the enemies (with a
    crackle on each), the Paladin's chain, the Warlock's drain line. 'bolts3' at x3. */
 for (const [nm, sp] of [['bolts', 1], ['bolts3', 3]]) if (scenes.includes(nm)) await scene(nm, go('play', { stage: 7 }).replace("lineup: ['warrior']", "lineup: ['mage', 'warlock', 'paladin']"), `(async () => {

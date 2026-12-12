@@ -9,6 +9,7 @@ import { replayFile } from './replay-file.js';
 import { heroStats } from '../engine/stats.js';
 import * as juice from './juice.js';
 import * as pfx from './pixelfx.js';
+import { groundBox } from './fx/moments.js';
 import { mitigate } from '../engine/combat.js';
 import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
@@ -97,7 +98,7 @@ function newRun(resumeLog = null) {
   w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) { const b = bodyOf(enemy), sp = juice.spiritOf(enemy, b.face), drawn = !!(sp && pfx.playOn('spirit', enemy.x, enemy.y, 0, null, sp));
     if (!drawn) pfx.playOn('physHit', enemy.x, enemy.y, b.lift, null, { big: true });   /* pixelfx (fx/weapons.js) */
     juice.onKill(enemy, b.lift, b.h, b.face, v.speed, drawn); if (!enemy.def.minion && !enemy.def.summoned) juice.onCoin(enemy, b.lift); }   /* minions pay nothing; a summoned boss has its prize */ });
-  w.ev.on('explode', ({ zone }) => { if (w.fx) { addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
+  w.ev.on('explode', ({ zone }) => { if (w.fx) { if (!pfx.playOn('explosion', zone.x, zone.y, 0, null, { r: zone.r ? Math.min(72, zone.r * 1.2) : 40 })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates spread wings of light and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
   w.ev.on('damage', ({ hero, enemy, kind, type }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share, hero ? [hero.x, hero.y] : null,
@@ -182,7 +183,7 @@ function newRun(resumeLog = null) {
   }
   pfx.setWeather(stageDef(stageN).zone, w.mapEffect);
   w.ev.on('effect', () => pfx.setWeather(stageDef(stageN).zone, w.mapEffect));
-  w.ev.on('moonfall', ({ zone }) => { if (w.fx) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });
+  w.ev.on('moonfall', ({ zone }) => { if (w.fx && !pfx.playOn('moonburst', zone.x, zone.y, 0, null, { r: zone.r * 2, box: groundBox(zone.r * 2, 70) })) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });   /* pixelfx (fx/moments.js); the sheet if it can't play */
   { const c = $('c'), o = $('over'); if (c && c.classList) c.classList.remove('fallen'); if (o && o.classList) o.classList.remove('late'); }
   pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); resetBossBar(); v.bossHold = 0; if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; v.vfx.anims.length = 0; juice.clear(); v.swings.clear(); v.needFit = true;
   if (!c && !resumeLog && playOnPickSaved()) apply(world, { type: 'playOnPick', on: true });

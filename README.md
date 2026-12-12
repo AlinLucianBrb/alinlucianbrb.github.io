@@ -255,6 +255,25 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The last ability moments as pixel effects (Dec 12, v0.135.0)
+Batch 6, the last of `PROJECTILES-SPEC.md`, in `js/game/fx/moments.js` (the hero abilities stay in `fx/abilities.js`),
+after the Pixel Lab sheets `fx_explosion`, `fx_moon`, `fx_moonburst`, `fx_spikes`, `fx_judgement` (kept as the reference,
+shown only with "Fewer effects" on). No rings on the ground: light and dust are pushed out over it instead.
+- **Explosion** (the Infernal's meteor, Fire Mage splash, totems, procs): a hot ball squashed flat for a moment, then it
+  bursts into a boiling fireball stretched upwards, flames and embers thrown out, smoke rolling up after, its light and
+  dust pushed out over the ground.
+- **Infernal's meteor**: Hellfire's flaming rock, big, falling on its curve with flame and smoke behind it.
+- **Moonfall**: a pale cratered moon falling on an arc from the side, motes trailing behind; where it lands, a flash
+  squashed on the ground, pale light racing out, moon rock and frost thrown on arcs, motes drifting up.
+- **Bramble spikes**: thorny spikes shoot up out of the ground in a wave from the middle out, past their height and back,
+  then sink; dirt thrown up.
+- **Judgement**: a glint up high, then a great sword of light drops point-first and slams in: a flash, sparks and dirt,
+  light pushed out; it stays lodged, shining, and fades.
+- **Crusader's spear landing** (left from batch 2): a flash, then a wave of dust and gold light shoved out.
+- No longer loaded: `proj_fireball`.
+- `tools/menu-fx-check.mjs`: scenes `moments`, `moments3` (all of them on a wave).
+No SQL or rules changed.
+
 ## Lightning as pixel effects (Dec 12, v0.134.0)
 Batch 5 of `PROJECTILES-SPEC.md`, in `js/game/fx/lightning.js`, after the Pixel Lab sheets `fx_strike` and
 `fx_impact_lightning` (kept as the reference, and shown only with "Fewer effects" on).

@@ -3,6 +3,9 @@
    sprite when the art has loaded and a plain shape otherwise. */
 import { drawSprite, frameOf, at, drawEnemyArt, enemyHeight } from './sprites.js';
 import { T } from '../content/data.js';
+import { drawShot, playOn as pfxOn } from './pixelfx.js';
+
+const judged = new WeakMap();   /* Judgement zones -> played as pixelfx (fx/moments.js) */
 
 const ENEMY_SIZE = { runner: 44, grunt: 48, brute: 56, boss: 68 };
 
@@ -144,6 +147,7 @@ export const KIT_ZONE = {
     const k = 1 - z.t / z.life;
     ctx.beginPath(); ctx.ellipse?.(z.x, z.y, z.r * k, z.r * 0.4 * k, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill();
     const y = z.y - 140 * (1 - k), s = 24 + 30 * k;
+    if (drawShot(ctx, 'meteorShot', z, z.x + 30 * (1 - k), y, Math.PI / 2 + 0.4, null, false, { scale: (z.small ? 1.2 : 1.7) * (0.7 + 0.3 * k) })) return;   /* pixelfx: Hellfire's meteor, big (fx/elements.js) */
     if (!drawSprite(ctx, 'proj_fireball', z.x + 30 * (1 - k), y, s, Math.PI / 2 + 0.4)) { ctx.beginPath(); ctx.arc(z.x, y, s / 3, 0, 7); ctx.fillStyle = '#ff6a3a'; ctx.fill(); }
   },
   /* Totems (Totemist): the carved pole for its kind, a flash when it fires, fading in its last half second. */
@@ -170,6 +174,8 @@ export const KIT_ZONE = {
   drain() {},
   /* Judgement: a giant blade drops from above and flashes where it lands. */
   judgement(ctx, z) {
+    if (!judged.has(z)) judged.set(z, !!pfxOn('judgement', z.x, z.y, 0, null, { r: z.r * 2 }));   /* pixelfx: played once (fx/moments.js) */
+    if (judged.get(z)) return;
     const k = 1 - z.t / z.life, drop = Math.min(1, k * 3), y = z.y - 70 * (1 - drop);
     if (!drawSprite(ctx, 'fx_judgement', z.x, y - 18, 56)) {
       ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = 6; ctx.lineCap = 'round';

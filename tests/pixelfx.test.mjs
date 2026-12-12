@@ -284,3 +284,26 @@ test('lightning: the strike flickers, cracks down in two steps and lands; the cr
   assert.equal(cssHex('rgba(255,233,160,.8)'), '#ffe9a0');
   assert.equal(cssHex('#c46aff'), '#c46aff');
 });
+
+/* PROJECTILES-SPEC.md batch 6 (Dec 12): the last ability moments (js/game/fx/moments.js). */
+test('ability moments: each shows at once, moves, and ends; the sword drops before it slams; the spikes come up from the middle out', async () => {
+  const { groundBox } = await import('../js/game/fx/moments.js');
+  const frameAt = (key, o, t, box) => {
+    const m = MODS[USES[key].effect], [w, h, ox, oy] = box || [...m.meta.size, ...m.meta.origin], f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120);
+    clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy]);
+    return px;
+  };
+  for (const [key, o, box] of [['explosion', { r: 40 }], ['explosion', { r: 64 }], ['moonburst', { r: 140 }, groundBox(140, 70)], ['spikes', { r: 48 }, groundBox(48, 60)], ['judgement', { r: 52 }], ['slam', { r: 150 }, groundBox(150, 50)]]) {
+    const m = MODS[USES[key].effect];
+    assert.ok(frameAt(key, o, 0.02, box).length > 0, key + ': at once');
+    assert.ok(frameAt(key, o, 0.2, box).length > 0, key + ': then its move');
+    assert.equal(frameAt(key, o, m.meta.duration + 0.05, box).length, 0, key + ' ends');
+  }
+  const top = px => Math.min(...px.map(q => q[1]));
+  assert.ok(top(frameAt('judgement', {}, 0.1)) < top(frameAt('judgement', {}, 0.3)) - 40, 'the sword drops from high up, then stands lodged');
+  const reach = (t) => Math.max(0, ...frameAt('spikes', { r: 48 }, t, groundBox(48, 60)).map(q => Math.abs(q[0])));
+  assert.ok(reach(0.03) < reach(0.15), 'the spikes come up in a wave from the middle out');
+  assert.ok(frameAt('moonShot', { aim: { a: 0, scale: 1.4 } }, 0.2).length > 100, 'the moon: a disc with its glow and motes');
+});

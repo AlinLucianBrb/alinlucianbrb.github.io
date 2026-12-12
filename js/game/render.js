@@ -11,6 +11,7 @@ import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE } from './pixelfx.js';
 import { slashBox } from './fx/slash.js';
 import { beamBox } from './fx/lightning.js';
+import { groundBox } from './fx/moments.js';
 import { calm } from '../core/prefs.js';
 import { ART_PX, snapK, fitSize, scaleOf } from './pixels.js';
 import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
@@ -106,8 +107,9 @@ export function boltImpacts(g, v) {
   v.bolts = now;
   /* lobbed things that came down: Hellfire lands in flame and smoke, the poison flask smashes in a green splash */
   const lobs = new Set();
-  for (const p of g.projs) if (p.type === 'flask' || (p.type === 'lob' && p.look === 'hellfire')) lobs.add(p);
-  if (v.lobs) for (const p of v.lobs) if (!lobs.has(p)) pfxOn('splashHit', p.tx, p.ty, 0, null, p.type === 'flask' ? { kind: 'toxic', big: true } : { kind: 'fire', big: true, glass: false });
+  for (const p of g.projs) if (p.type === 'flask' || (p.type === 'lob' && p.look === 'hellfire') || (p.type === 'spear' && !p.side)) lobs.add(p);
+  if (v.lobs) for (const p of v.lobs) if (!lobs.has(p) && p.type === 'spear') pfxOn('slam', p.tx, p.ty, 0, null, { r: 150, box: groundBox(150, 50) });   /* the spear lands: a shockwave shoves them back */
+  if (v.lobs) for (const p of v.lobs) if (!lobs.has(p) && p.type !== 'spear') pfxOn('splashHit', p.tx, p.ty, 0, null, p.type === 'flask' ? { kind: 'toxic', big: true } : { kind: 'fire', big: true, glass: false });
   v.lobs = lobs;
 }
 /* The Mage's fusion bolt: a small fireball, ice shard and spark twisting round each other along the line it flies (a third
@@ -358,13 +360,18 @@ const ZONE_SPRITE = {
   thorns: (ctx, z) => {
     if (!sprite('zone_thorns')) return false;
     if (z.t > 0) fade(ctx, Math.min(1, (z.life - z.t) * 8, z.t * 4), () => drawSprite(ctx, 'zone_thorns', z.x, z.y, z.r * 2.4));
-    if (z.spikeT > 0) drawSprite(ctx, 'fx_spikes', z.x, z.y - 10, 52, 0, Math.min(2, Math.floor((1 - z.spikeT / 0.45) * 3)), 3);
+    if (z.spikeT > 0 && !sprung.has(z)) { sprung.add(z); if (pfxOn('spikes', z.x, z.y, 0, null, { r: z.r * 2.2, box: groundBox(z.r * 2.2, 60) })) pixelSpikes.add(z); }   /* pixelfx (fx/moments.js) */
+    if (z.spikeT > 0 && !pixelSpikes.has(z)) drawSprite(ctx, 'fx_spikes', z.x, z.y - 10, 52, 0, Math.min(2, Math.floor((1 - z.spikeT / 0.45) * 3)), 3);
     return true;
   },
   /* Lunar Druid: the moon falls from the sky onto where it will land; its shadow grows underneath. */
   moonfall: (ctx, z) => {
-    if (!sprite('fx_moon')) return false;
     const k = Math.max(0, z.t / z.fall);   /* 1 at the top, 0 when it lands */
+    if (drawShot(ctx, 'moonShot', z, z.x + 70 * k, z.y - 12 - 220 * k * k, 0, unsquash, false, { scale: 1.2 + 0.4 * (1 - k) })) {   /* it falls on an arc, from the side (fx/moments.js) */
+      fade(ctx, 0.35 * (1 - k) + 0.1, () => { ctx.beginPath(); ctx.ellipse?.(z.x, z.y, z.r * (1 - 0.5 * k), z.r * 0.4 * (1 - 0.5 * k), 0, 0, 7); ctx.fillStyle = '#0a1020'; ctx.fill(); });
+      return true;
+    }
+    if (!sprite('fx_moon')) return false;
     ctx.globalAlpha = 0.35 * (1 - k) + 0.1;
     ctx.beginPath(); ctx.ellipse?.(z.x, z.y, z.r * (1 - 0.5 * k), z.r * 0.4 * (1 - 0.5 * k), 0, 0, 7); ctx.fillStyle = '#0a1020'; ctx.fill();
     ctx.globalAlpha = 1;
@@ -372,6 +379,7 @@ const ZONE_SPRITE = {
     return true;
   }
 };
+const sprung = new WeakSet(), pixelSpikes = new WeakSet();   /* thorn patches whose spikes have been played */
 function fade(ctx, a, fn) { ctx.globalAlpha = Math.max(0, Math.min(1, a)); const ok = fn(); ctx.globalAlpha = 1; return ok; }
 const ZONE_DRAW = {
   /* The Lightning Mage's storm: a flickering circle that fades as it ends. */

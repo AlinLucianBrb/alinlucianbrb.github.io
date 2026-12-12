@@ -63,6 +63,7 @@ import { ARROW, DART, DAGGER, PIERCE, SWORD, SPEAR, BOOMERANG, PHYS_HIT } from '
 import { FIREBALL, ICESHARD, ZAP, FLASK, METEOR, SWARM, FIRE_HIT, ICE_HIT, SPLASH } from './fx/elements.js';
 import { SLASH } from './fx/slash.js';
 import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
+import { EXPLOSION, MOON, MOONBURST, SPIKES, JUDGEMENT, SLAM } from './fx/moments.js';
 
 export const MODS = {
   'impacts/ground-slam': groundSlam, 'explosions/plasma-explosion': plasmaExplosion, 'impacts/crit-hit': critHit,
@@ -85,7 +86,8 @@ export const MODS = {
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
   'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR, 'game/swarm': SWARM,
   'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
-  'game/strike': STRIKE, 'game/crackle': CRACKLE, 'game/beam': BEAM
+  'game/strike': STRIKE, 'game/crackle': CRACKLE, 'game/beam': BEAM,
+  'game/explosion': EXPLOSION, 'game/moon': MOON, 'game/moonburst': MOONBURST, 'game/spikes': SPIKES, 'game/judgement': JUDGEMENT, 'game/slam': SLAM
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -144,6 +146,13 @@ export const USES = {
   strike: { ...C, effect: 'game/strike', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   crackle: { ...C, effect: 'game/crackle', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   beam: { ...C, effect: 'game/beam', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  /* the last ability pictures (PROJECTILES-SPEC.md batch 6; js/game/fx/moments.js), on the ground where they happen */
+  explosion: { ...C, effect: 'game/explosion', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  moonShot: { ...C, effect: 'game/moon', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Lunar Druid's moon, falling */
+  moonburst: { ...C, effect: 'game/moonburst', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  spikes: { ...C, effect: 'game/spikes', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  judgement: { ...C, effect: 'game/judgement', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  slam: { ...C, effect: 'game/slam', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Crusader's spear lands */
   /* boss abilities (Dec 11): the enemy look, things pull in, dark with a bright core */
   bossArrive: { ...C, effect: 'game/boss-arrive', palette: 'own', speed: 1, size: 'small', layer: 'under' },   /* the ground darkens, a stomp */
   split:    { ...C, effect: 'game/split', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* a crack, it tears */
