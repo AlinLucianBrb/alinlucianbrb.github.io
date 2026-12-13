@@ -326,11 +326,19 @@ test('impacts: the reach is lit over its whole radius while it falls; the crater
     const ground = frameAt('craterGround', { r: 120, kind, part: 'back' }, 0.3, areaBox(120, 20));
     assert.ok(far(ground) > 90, kind + ': its cracks run out toward the edge of the reach');
   }
-  for (const [key, o] of [['moonCrater', { r: 140 }], ['fireCrater', { r: 120 }], ['craterGround', { r: 120, kind: 'fire', part: 'back' }], ['impactMark', { r: 120, kind: 'moon', fall: 0.6 }], ['moonHit', {}]]) {
-    const m = MODS[USES[key].effect], box = key === 'moonHit' ? null : areaBox(o.r, 170);
+  for (const [key, o] of [['moonCrater', { r: 140 }], ['fireCrater', { r: 120 }], ['craterGround', { r: 120, kind: 'fire', part: 'back' }], ['impactMark', { r: 120, kind: 'moon', fall: 0.6 }]]) {
+    const m = MODS[USES[key].effect], box = areaBox(o.r, 170);
     assert.ok(frameAt(key, o, 0.1, box).length > 0, key + ': shows');
     assert.equal(frameAt(key, o, m.meta.duration + 0.05, box).length, 0, key + ' ends');
   }
+  /* the moonlight on an enemy: loops while hit, fades once not */
+  const aim = { on: true }, mh = MODS[USES.moonHit.effect], [w, h] = mh.meta.size, f = createFrame(w, h), fx = createFx(mh, { x: mh.meta.origin[0], y: mh.meta.origin[1], aim });
+  const inkNow = () => { clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); let n = 0; for (const c of f.color) if (c >>> 24) n++; return n; };
+  const run = s => { for (let i = 0; i < s * 60; i++) fx.update(1 / 60); };
+  let rounds = 0, was = 0; for (let i = 0; i < 120; i++) { run(1 / 60); const n = inkNow(); if (n > was * 1.5 && n > 40) rounds++; was = n; }
+  assert.ok(inkNow() > 0 && rounds >= 2, 'moonlight: still showing after 2 s of hits, and it goes round again (' + rounds + ')');
+  aim.on = false; run(1);
+  assert.equal(inkNow(), 0, 'moonlight: gone a second after the hits stop');
   const burn = left => frameAt('hellGround', { aim: { r: 40, left, next: 0.3 } }, 0.4);
   assert.ok(far(burn(1.5)) > 70, 'the Hellfire ground covers its whole reach (80 effect px)');
   assert.ok(burn(1.5).length > burn(0.05).length, 'and dies down as it ends');

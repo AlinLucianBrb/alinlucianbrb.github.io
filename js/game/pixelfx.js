@@ -171,7 +171,7 @@ export const USES = {
   moonCrater: { ...C, effect: 'game/moon-crater', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* Moonfall landing: the burst, the dust wall, rocks */
   fireCrater: { ...C, effect: 'game/fire-crater', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* the Infernal's meteor landing */
   hellGround: { ...C, effect: 'game/hell-ground', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 20 },   /* Hellfire's burning ground, while it burns (drawShot) */
-  moonHit: { ...C, effect: 'game/moon-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* the Lunar Druid's beam landing, every hit */
+  moonHit: { ...C, effect: 'game/moon-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Lunar Druid's moonlight on an enemy, while her beam hits it (drawShot, render.js moonlight) */
   moonburst: { ...C, effect: 'game/moonburst', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   spikes: { ...C, effect: 'game/spikes', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   judgement: { ...C, effect: 'game/judgement', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },

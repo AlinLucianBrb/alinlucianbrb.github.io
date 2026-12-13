@@ -256,6 +256,14 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The moonlight on the Lunar Druid's targets moves, loops and fades (Dec 13, v0.141.2)
+- The moonlight her beam puts on an enemy now rides on the enemy instead of staying where it was hit. While the beam keeps
+  hitting it, it goes round again and again: a sliver of moonlight drops on it, a silver star opens wide and closes, moon
+  dust falls off it, a crescent circles it and a soft glow holds. When the hits stop (a little longer than the time
+  between two of her attacks) or the enemy dies, it fades out in under half a second (`render.js` moonlight,
+  `fx/impact.js` MOON_HIT).
+- No rule change, no SQL change.
+
 ## No effect caps for now, the moonbeam on every hit, new ground effects (Dec 13, v0.141.1)
 - The caps on effects are off for now (`CAPS.on` in `js/game/pixelfx.js`): every effect plays, every hit flashes and sprays,
   nothing is thinned when the board is busy or sped up. The tests still check the caps with the switch on.

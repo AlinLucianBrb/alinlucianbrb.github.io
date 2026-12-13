@@ -1028,6 +1028,7 @@ function drawScene(ctx, g, v) {
       drawSprite(ctx, a.name, a.x, a.y, a.s, 0, f, a.frames); ctx.globalAlpha = 1; }
   });
   for (const z of g.zones || []) if (SKY[z.type]) at(ctx, z.x, z.y, () => SKY[z.type](ctx, z));   /* what falls from the sky, over the units */
+  moonlight(ctx, v);
   drawPixelFx(ctx, 'over', at, unsquash);   /* pixel effects over the units (pixelfx.js) */
   drawJuice(ctx, m);   /* chunks, glints, puffs and rings (juice.js) */
   sky(ctx, v);
@@ -1113,6 +1114,20 @@ function drawEnemy(ctx, e) {
 }
 
 /* One hero: range ring when selected, buff rings, its co-op ring, ultimate glow, the Assassin's blink copy, the sprite. */
+/* The Lunar Druid's moonlight on the enemies her beam hits (game.js moonHit): it rides on the enemy and loops while the
+   hits keep coming (a little longer than the gap between them), then fades; at once when the enemy dies. */
+const MOON_FADE = 0.45;
+function moonlight(ctx, v) {
+  const lit = v.vfx.moonlit; if (!lit || !lit.size) return;
+  const now = performance.now() / 1000;
+  for (const [e, m] of lit) {
+    const alive = !e.dead && e.hp > 0, hold = Math.max(0.45, Math.min(2, m.gap || 0) + 0.2), on = alive && now - m.last < hold;
+    if (alive) { m.x = e.x; m.y = e.y; m.lift = bodyOf(e).lift; }
+    if (on) m.off = null;
+    else { if (m.off === null) m.off = now; if (now - m.off > MOON_FADE) { lit.delete(e); continue; } }
+    at(ctx, m.x, m.y, () => drawShot(ctx, 'moonHit', e, m.x, m.y - m.lift * unsquash(), 0, unsquash, false, { on }));
+  }
+}
 function drawHero(ctx, g, v, t) { at(ctx, t.x, t.y, () => drawHeroHere(ctx, g, v, t)); }
 function drawHeroHere(ctx, g, v, t) {
   const d = t.def, [n, rot] = d.shape, under = v.hoverHero ? v.hoverHero === t : v.hover && v.hover[0] === t.cx && v.hover[1] === t.cy;

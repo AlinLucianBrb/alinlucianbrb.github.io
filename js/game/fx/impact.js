@@ -231,28 +231,46 @@ export const HELL_GROUND = {
   },
 };
 
-/* ---- the Lunar Druid's beam landing on an enemy, every hit ---- */
+/* ---- the Lunar Druid's moonlight on an enemy: rides on it, loops while the beam keeps hitting it, fades when it stops ----
+   Drawn each frame (drawShot) at the enemy, aim.on: hit lately and alive. Each round: a sliver of moonlight drops onto it
+   (anticipation), a silver star opens wide and closes (squash and stretch), dust falls off it (follow-through); a crescent
+   circles it on an arc and a soft glow holds while it is lit. Off: no new round, the glow and crescent fade, the dust
+   finishes falling. */
 export const MOON_HIT = {
-  meta: { name: 'Moonlight hit', size: [72, 96], origin: [36, 60], duration: 0.45, loop: false, fps: 30, options: { seed: 1 } },
+  meta: { name: 'Moonlight on an enemy', size: [72, 96], origin: [36, 60], duration: 3600, loop: false, fps: 30, options: { aim: null, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed || 1), ps = new Particles({ rng: R, sparks: [WHITE, MOONLIGHT[5], ICE[5]] });
-    const DROP = 0.05;
-    let t = 0, hit = false;
+    const R = new Rng(o.seed || 1), ps = new Particles({ rng: R, sparks: [WHITE, MOONLIGHT[5], ICE[5]] }), m = () => o.aim || { on: true };
+    const DROP = 0.06, ROUND = 0.5;
+    let t = 0, level = 0, c = -1, burst = false;
     return {
       update(dt) {
         t += dt; ps.update(dt);
-        if (!hit && t >= DROP) {
-          hit = true;
-          for (let i = 0; i < 7; i++) { const a = R.range(0, TAU), v = R.range(25, 60); ps.spawn(P.SPARK, 0, 0, Math.cos(a) * v, Math.sin(a) * v - 15, R.range(0.15, 0.3), R.pick([WHITE, MOONLIGHT[5]]), 1); }
-          for (let i = 0; i < 6; i++) ps.spawn(P.MOTE, R.range(-6, 6), R.range(-6, 2), R.range(-6, 6), R.range(8, 22), R.range(0.25, 0.38), R.pick([WHITE, MOONLIGHT[5], ICE[5]]), 1, R.range(0, 0.06));   /* moon dust drifting down */
+        const on = m().on !== false;
+        level = on ? Math.min(1, level + dt / 0.1) : Math.max(0, level - dt / 0.35);
+        if (c < 0 && on) { c = 0; burst = false; }   /* a new round */
+        if (c >= 0) {
+          c += dt;
+          if (!burst && c >= DROP) {   /* the sliver lands: sparks and moon dust off it */
+            burst = true;
+            for (let i = 0; i < 7; i++) { const a = R.range(0, TAU), v = R.range(25, 60); ps.spawn(P.SPARK, 0, 0, Math.cos(a) * v, Math.sin(a) * v - 15, R.range(0.15, 0.3), R.pick([WHITE, MOONLIGHT[5]]), 1); }
+            for (let i = 0; i < 6; i++) ps.spawn(P.MOTE, R.range(-6, 6), R.range(-6, 2), R.range(-6, 6), R.range(8, 22), R.range(0.25, 0.4), R.pick([WHITE, MOONLIGHT[5], ICE[5]]), 1, R.range(0, 0.06));
+          }
+          if (c >= ROUND) c = on ? 0 : -1, burst = false;   /* still hit: round again; else this was the last */
         }
       },
-      draw(p, tt) {
-        if (tt < DROP) { const u = tt / DROP; p.glowLine(0, -40, 0, -40 + 40 * u, 2, MOONLIGHT[5], 0.6); p.line(0, -40 + 30 * u, 0, -40 + 40 * u, WHITE); return; }   /* a sliver of moonlight drops onto it */
-        const s = (tt - DROP) / 0.4, k = 1 - s;
-        if (s < 0.5) sparkle(p, 0, 0, 3 + 7 * Math.sin((1 - s * 2) * Math.PI / 2), WHITE, MOONLIGHT[5]);   /* a silver star opens and closes */
-        p.glow(0, 0, 14 + 8 * s, MOONLIGHT[4], 0.7 * k);
-        if (s < 0.6) p.arc(0, 0, 7 + 6 * s, 2, Math.PI * 0.6, Math.PI * 1.5, MOONLIGHT[5], 1 - s / 0.6);   /* a crescent of light round it */
+      draw(p) {
+        const k = level;
+        if (k > 0.01) {
+          p.glow(0, 0, 12 + 2 * Math.sin(t * 7), MOONLIGHT[4], 0.5 * k);   /* holds while it is lit */
+          const a = t * 5;   /* a crescent circling it */
+          p.fade = k; p.arc(0, 0, 9 + Math.sin(t * 3), 2, a, a + Math.PI * 0.8, MOONLIGHT[5], 1); p.fade = 1;
+        }
+        if (c >= 0 && c < DROP) { const u = c / DROP; p.glowLine(0, -40, 0, -40 + 40 * u, 2, MOONLIGHT[5], 0.6); p.line(0, -40 + 30 * u, 0, -40 + 40 * u, WHITE); }   /* the sliver drops */
+        else if (c >= DROP) {
+          const s = (c - DROP) / (ROUND - DROP);
+          if (s < 0.55) sparkle(p, 0, 0, 3 + 7 * Math.sin((1 - s / 0.55) * Math.PI / 2), WHITE, MOONLIGHT[5]);   /* the star opens wide, then closes */
+          p.glow(0, 0, 14 + 8 * s, MOONLIGHT[4], 0.6 * (1 - s));
+        }
         ps.draw(p, 'front');
       },
     };
