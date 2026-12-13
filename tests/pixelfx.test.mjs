@@ -391,3 +391,33 @@ test('Dec 13: with the caps off an ailment still plays at its own pace, back to 
   assert.equal(board.find(p => p.use === USES.chill).x, 160, 'and melts where it died');
   CAPS.on = true; clearBoard();
 });
+
+/* Dec 13 notes: "For Warrior, lets use as example/reference Sword slash for the basic attack and Quake for the ultimate". */
+test('Dec 13: the Warrior swings the library\'s Sword slash round his arc and his Ground slam tears rifts out to the edge of his reach', async () => {
+  const { areaBox } = await import('../js/game/fx/impact.js');
+  const { swordBox, bladeRamp } = await import('../js/game/fx/warrior.js');
+  const frameAt = (key, o, t, box) => {
+    const m = MODS[USES[key].effect], [w, h, ox, oy] = box, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120);
+    clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]);
+    return px;
+  };
+  assert.ok(MODS['melee/sword-slash'] && MODS['nature/quake'], 'the library\'s own two are in the game (its references)');
+  /* the slash: on his arc, facing the way he swings, its own white to blue or in a colour */
+  const a = 0, h = 1, r = 60, box = swordBox(a, h, r), slash = frameAt('swordSlash', { a, h, r }, 0.08, box);
+  assert.ok(slash.length > 150, 'the crescent shows as the blade lands');
+  const mx = slash.reduce((s, q) => s + q[0], 0) / slash.length;
+  assert.ok(mx > 20, 'it lies on the side he swings at');
+  assert.ok(Math.max(...slash.map(q => Math.hypot(q[0], q[1]))) <= r + 32, 'and no further than his reach (and its sparks)');
+  const ownColours = new Set(slash.map(q => q[2])), red = frameAt('swordSlash', { a, h, r, tint: '#e5645a' }, 0.08, box);
+  assert.ok(red.length > 150 && red.some(q => !ownColours.has(q[2])), 'a form\'s colour gives its own ramp');
+  assert.equal(bladeRamp('#e5645a').length, 7);
+  assert.equal(frameAt('swordSlash', { a, h, r }, 0.65, box).length, 0, 'the slash ends');
+  /* the quake: rifts to the edge of the reach, under the figures; what heaves and flies over them */
+  const R = 190, qb = areaBox(R, 60);
+  const rifts = frameAt('groundQuakeRift', { r: R, part: 'back' }, 0.6, qb), far = Math.max(...rifts.map(q => Math.hypot(q[0], q[1])));
+  assert.ok(far > R * 0.8 && far <= R + 4, 'the rifts run out to the edge of his reach, not past it');
+  assert.ok(frameAt('groundQuake', { r: R, part: 'front' }, 0.4, qb).length > 200, 'slabs, pebbles and dust heave up over the figures');
+  for (const key of ['groundQuake', 'groundQuakeRift']) assert.equal(frameAt(key, { r: R, part: key === 'groundQuake' ? 'front' : 'back' }, MODS[USES[key].effect].meta.duration + 0.05, qb).length, 0, key + ' ends');
+});

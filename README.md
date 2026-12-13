@@ -256,6 +256,22 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Warrior's slash and Ground slam after the library's Sword slash and Quake (Dec 13, v0.142.0)
+- Basic attack (`js/game/fx/warrior.js`, SWORD_SLASH). It follows the pixelfx library's Sword slash, laid round his arc on the board:
+  - a crescent whips round in two pictures, white on its rim and cooling to deep blue as it trails off;
+  - a thinner echo follows a beat behind, and a dotted trace of the blade's path lingers;
+  - the tip glints, sparks fly off it and shavings off the arc.
+  The Berserker and the Sentinel swing it in their own colour, and a critical hit is gold. The other melee heroes keep the old slash.
+- Ultimate, Ground slam (GROUND_QUAKE). It follows the library's Quake, made round:
+  - the ground jolts three times, each jolt weaker, and the screen shakes with each one;
+  - six rifts tear out to the edge of his reach, lit on their lip and glowing deep inside;
+  - a few slabs of floor heave up and drop back askew, and pebbles hop and bounce;
+  - dust bursts out of the splits and puffs up where each rift ends;
+  - then the rifts close and the slabs sink back.
+  The rifts lie under the figures, and the flying parts are drawn over them. The library's dark stone leans toward the board's earth colour.
+- The library's own two effects are now in `js/vendor/pixelfx` (copied by `tools/vendor-pixelfx.mjs`), as references.
+- No rule change, no SQL change.
+
 ## The spinning moonlight on the Lunar Druid's targets is gone (Dec 13, v0.141.4)
 - The moonlight with the circling crescent that v0.141.0 and v0.141.2 put on every enemy her beam hits is removed. The
   effects on her targets are the ones from before, plus the chill fixed in v0.141.3.

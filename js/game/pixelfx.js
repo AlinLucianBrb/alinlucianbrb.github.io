@@ -39,6 +39,8 @@ import * as snow from '../vendor/pixelfx/fx/weather/snow.js';
 import * as rain from '../vendor/pixelfx/fx/weather/rain.js';
 import * as confetti from '../vendor/pixelfx/fx/ui/confetti.js';
 import * as fireworkBurst from '../vendor/pixelfx/fx/explosions/firework-burst.js';
+import * as swordSlash from '../vendor/pixelfx/fx/melee/sword-slash.js';   /* Dec 13: the Warrior's references (fx/warrior.js) */
+import * as quake from '../vendor/pixelfx/fx/nature/quake.js';
 /* the game's own effects, made with the library's drawing tools (js/game/fx) */
 import * as levelUpFx from './fx/level-up.js';
 import * as relicPop from './fx/relic-pop.js';
@@ -65,6 +67,7 @@ import { SHARD, LIGHT, SKULLFLAME, WHIRL, FUSION, SHATTER, STARBURST, DARKBURST,
 import { ARROW, DART, DAGGER, PIERCE, SWORD, SPEAR, BOOMERANG, PHYS_HIT } from './fx/weapons.js';
 import { FIREBALL, ICESHARD, ZAP, FLASK, METEOR, SWARM, FIRE_HIT, ICE_HIT, SPLASH } from './fx/elements.js';
 import { SLASH } from './fx/slash.js';
+import { SWORD_SLASH, GROUND_QUAKE } from './fx/warrior.js';
 import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
 import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT, SLAM } from './fx/moments.js';
 import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA } from './fx/cues.js';
@@ -76,7 +79,7 @@ export const MODS = {
   'ice/snowflake-burst': snowflakeBurst,
   'spawn/coin-drop': coinDrop, 'arcane/portal': portal, 'fire/torch': torch, 'weather/fireflies': fireflies,
   'weather/fog': fog, 'weather/god-rays': godRays, 'weather/snow': snow, 'weather/rain': rain, 'ui/confetti': confetti,
-  'explosions/firework-burst': fireworkBurst,
+  'explosions/firework-burst': fireworkBurst, 'melee/sword-slash': swordSlash, 'nature/quake': quake,
   'game/level-up': levelUpFx, 'game/relic-pop': relicPop, 'game/legend-pop': legendPop, 'game/evolve-burst': evolveBurst, 'game/tile-glow': tileGlow, 'game/ult-wings': ultWings, 'game/ult-ready': ultWings.READY,
   'game/ult-cast': ultCast, 'game/hit': hitFx, 'game/crit': critFx, 'game/spirit': spiritFx, 'game/torch-flare': torchFlare,
   'game/boss-arrive': bossArrive, 'game/split': splitFx, 'game/ward': wardFx, 'game/shield-break': shieldBreak, 'game/blink': blinkFx,
@@ -91,6 +94,7 @@ export const MODS = {
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
   'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR, 'game/swarm': SWARM,
   'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
+  'game/sword-slash': SWORD_SLASH, 'game/ground-quake': GROUND_QUAKE,
   'game/strike': STRIKE, 'game/crackle': CRACKLE, 'game/beam': BEAM,
   'game/explosion': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 0.45 }),   /* also every Fire Mage shot: a smaller afterglow */
   'game/meteor-blast': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),   /* the Infernal's meteor landing: the full afterglow */
@@ -157,6 +161,11 @@ export const USES = {
   splashHit: { ...C, effect: 'game/splash', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   /* the melee slash over a sword swing (PROJECTILES-SPEC.md batch 4; js/game/fx/slash.js), lying round the hero */
   slash: { ...C, effect: 'game/slash', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  /* the Warrior's (Dec 13; js/game/fx/warrior.js, after the library's Sword slash and Quake): his swing, and his Ground slam's
+     rifts (under the figures) and what heaves and flies out of them (over them) */
+  swordSlash: { ...C, effect: 'game/sword-slash', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  groundQuakeRift: { ...C, effect: 'game/ground-quake', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },
+  groundQuake: { ...C, effect: 'game/ground-quake', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },
   /* lightning (PROJECTILES-SPEC.md batch 5; js/game/fx/lightning.js): a bolt from the sky, the crackle where a chain lands, every beam */
   strike: { ...C, effect: 'game/strike', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   crackle: { ...C, effect: 'game/crackle', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },

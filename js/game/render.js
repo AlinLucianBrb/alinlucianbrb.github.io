@@ -10,6 +10,7 @@ import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, dra
 import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE } from './pixelfx.js';
 import { slashBox } from './fx/slash.js';
+import { swordBox } from './fx/warrior.js';
 import { beamBox } from './fx/lightning.js';
 import { areaBox } from './fx/impact.js';
 import { groundBox } from './fx/moments.js';
@@ -296,12 +297,14 @@ export function cssHex(c) {
 const spool = [];
 const SLASH_K = snapK(SIZE.small);   /* world px per effect px */
 function slashFx(s) {
-  const r = s.r / SLASH_K, box = slashBox(s.a, s.h, r);
-  return pfxOn('slash', s.x, s.y, 0, null, { a: s.a, h: s.h, r, tint: cssHex(s.c), box });
+  const r = s.r / SLASH_K;
+  if (s.sword) return pfxOn('swordSlash', s.x, s.y, 0, null, { a: s.a, h: s.h, r, tint: s.sword === 'own' ? null : cssHex(s.c), box: swordBox(s.a, s.h, r) });   /* the Warrior's (fx/warrior.js) */
+  return pfxOn('slash', s.x, s.y, 0, null, { a: s.a, h: s.h, r, tint: cssHex(s.c), box: slashBox(s.a, s.h, r) });
 }
-export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0) {
+/* sword: the Warrior's Sword slash ('own': its own white to blue, 'tint': in the colour), else the plain slash */
+export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0, sword = null) {
   const s = spool.pop() || {};
-  s.fx = undefined; s.delay = delay; s.x = x; s.y = y; s.a = ang; s.h = half; s.r = r; s.t = s.ttl = ttl * 1.8; s.c = color;   /* shown a little longer than the hit lasts, so the swing reads */
+  s.fx = undefined; s.delay = delay; s.sword = sword; s.x = x; s.y = y; s.a = ang; s.h = half; s.r = r; s.t = s.ttl = ttl * 1.8; s.c = color;   /* shown a little longer than the hit lasts, so the swing reads */
   vfx.slashes.push(s);
 }
 export function tickSlashes(vfx, dt) {
