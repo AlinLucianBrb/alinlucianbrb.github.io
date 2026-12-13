@@ -318,9 +318,9 @@ function slashFx(s) {
 }
 /* sword: the Warrior's steel sweep ('own': steel, 'tint': in the colour), else the plain slash; hits: [[dx, dy, crit, enemy]] (world
    px from him) of the enemies the swing hit, for its sparks and cuts; accent: a crit's colour (the form's) */
-export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0, sword = null, hits = null, accent = null) {
+export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0, sword = null, hits = null, accent = null, onLand = null) {
   const s = spool.pop() || {};
-  s.fx = undefined; s.delay = delay; s.sword = sword; s.accent = accent; s.crit = !!(hits && hits.some(q => q[2])); s.hits = hits ? hits.map(q => [q[0] / SLASH_K, q[1] / SLASH_K, q[2]]) : [];
+  s.onLand = onLand; s.fx = undefined; s.delay = delay; s.sword = sword; s.accent = accent; s.crit = !!(hits && hits.some(q => q[2])); s.hits = hits ? hits.map(q => [q[0] / SLASH_K, q[1] / SLASH_K, q[2]]) : [];
   s.foes = hits ? hits.map(q => q[3]).filter(Boolean) : []; s.critOn = new Set(hits ? hits.filter(q => q[2]).map(q => q[3]) : []); s.x = x; s.y = y; s.a = ang; s.h = half; s.r = r; s.t = s.ttl = ttl * 1.8; s.c = color;   /* shown a little longer than the hit lasts, so the swing reads */
   vfx.slashes.push(s);
 }
@@ -330,7 +330,7 @@ export function tickSlashes(vfx, dt) {
     const s = list[i];
     if (s.delay > 0) { s.delay -= dt; list[j++] = s; continue; }
     /* a sword arc: the pixelfx slash (fx/slash.js) once the blade lands; the Pixel Lab sheet only if it can't play */
-    if (s.fx === undefined) s.fx = s.h < Math.PI - 0.01 && !!slashFx(s);
+    if (s.fx === undefined) { s.fx = s.h < Math.PI - 0.01 && !!slashFx(s); if (s.onLand) { const f = s.onLand; s.onLand = null; f(); } }   /* the blade lands: its hits react now */
     if (!s.fx && (s.t -= dt) > 0) list[j++] = s; else spool.push(s);
   }
   list.length = j;

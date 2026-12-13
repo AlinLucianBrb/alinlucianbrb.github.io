@@ -256,6 +256,13 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Warrior's hits flash when his blade lands, with the cut (Dec 13, v0.144.2)
+- Fix: the enemy's white flash, push-back and spray came from the engine's hit, a moment before his hand-timed swing
+  lands, while the band and cut wait for the blade. A swing's hit reactions now wait too and play from the swing itself as
+  the blade lands. The crit freeze and shake do the same, so they keep in step through pauses and speed changes. This
+  includes the Berserker's quick extra swings. Heroes without a hand-timed swing (the Rogue) are unchanged.
+- No rule or SQL change.
+
 ## The Warrior's swing band rides out from him to the edge of his reach (Dec 13, v0.144.1)
 - The band starts close to him and moves out to the edge of his reach while it shows, fast at first and easing in at the
   edge. It is thinner near him and full width at the edge, still sweeping across the area he hits. Its dotted trace is
