@@ -256,6 +256,16 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Warrior's hits cut: a slash on each enemy, bigger on a crit, an X on a quick second swing (Dec 13, v0.144.0)
+- **Swing band**: now drawn over the enemies instead of under them. The Ground slam's rifts stay on the floor.
+- **Every hit**: a cut across the enemy's body, along the swing and leaned a little so it reads as a slash. A glint comes
+  first, then a white flash, and sparks fly the way the blade goes. It is quick, about a quarter of a second.
+- **Crit**: the same cut, much bigger and thicker, with its accent and sparks in the form's colour. The game freezes
+  briefly and the screen shakes a little, on crits only. The band also stays longer, glows stronger and throws sparks
+  along its whole edge.
+- **Berserker**: a second swing that hits the same enemy while the first cut still shows crosses it into an X.
+- No rule or SQL change.
+
 ## No light beam on the Warrior's Ground slam; a Crit row in the effects lab (Dec 13, v0.143.1)
 - **Ground slam**: the light column from above is gone. Its moment is now a war cry (streaks flung out sideways, dust
   blown out) before the slam lands.

@@ -37,14 +37,15 @@ export function bladeRamp(tint) {
 export const SWEEP_TIME = { sweep: 0.07, hold: 0.05, trail: 0.2 };
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 export const SWEEP = {
-  meta: { name: 'Steel sweep', size: [300, 300], origin: [150, 150], duration: 0.6, loop: false, fps: 30, options: { a: 0, h: 1, r: 120, tint: null, crit: false, hits: [], part: 'all', seed: 3 } },
+  meta: { name: 'Steel sweep', size: [300, 300], origin: [150, 150], duration: 0.75, loop: false, fps: 30, options: { a: 0, h: 1, r: 120, tint: null, accent: null, crit: false, hits: [], part: 'all', seed: 3 } },
   create(o) {
     const part = o.part || 'all', back = part !== 'front', front = part !== 'back';
     const C = o.tint ? bladeRamp(o.tint) : STEEL, n = C.length, Rg = new Rng(o.seed), crit = !!o.crit;
     const ps = new Particles({ rng: Rg, sparks: [WHITE, C[5], C[4], C[3]] });
     const H = Math.min(o.h || 1, Math.PI), R0 = o.r || 120, a0 = (o.a || 0) - H, span = 2 * H;
     const W = clamp(R0 * 0.13, 5, 18) * (crit ? 1.7 : 1), IN = R0 * 0.5;   /* the band's thickness; how far in the faint smear reaches */
-    const { sweep, hold, trail } = SWEEP_TIME, life = sweep + hold + trail;
+    const { sweep, hold } = SWEEP_TIME, trail = SWEEP_TIME.trail * (crit ? 1.6 : 1), life = sweep + hold + trail;   /* a crit stays longer */
+    const AC = o.accent ? bladeRamp(o.accent) : C;   /* a crit's accent: the form's colour */
     const hits = (o.hits || []).map(([x, y, c]) => ({ x, y, c, at: clamp(angDiff(Math.atan2(y, x), a0 + H) / span + 0.5), done: false }));
     let t = 0;
     const headAt = u => ease.outExpo(clamp(u / sweep)), tailAt = u => smooth(sweep + hold, life, u);
@@ -53,6 +54,10 @@ export const SWEEP = {
         t += dt;
         if (front) {
           const h = headAt(t);
+          if (crit && t < sweep + 0.03) for (let i = 0; i < 3; i++) {   /* a crit throws sparks all along its edge as the head runs */
+            const g = a0 + span * h * Rg.range(0.6, 1), tx = -Math.sin(g), ty = Math.cos(g), v = Rg.range(60, 160);
+            ps.spawn(P.SPARK, Math.cos(g) * R0, Math.sin(g) * R0, tx * v + Math.cos(g) * 50, ty * v + Math.sin(g) * 50, Rg.range(0.12, 0.3), Rg.pick([WHITE, AC[5], AC[4]]));
+          }
           for (const e of hits) if (!e.done && h >= e.at) {   /* the head reaches an enemy: sparks spring off it along the swing */
             e.done = true;
             const g = a0 + span * e.at, tx = -Math.sin(g), ty = Math.cos(g), k = e.c || crit ? 2 : 1;
@@ -102,7 +107,7 @@ export const SWEEP = {
       draw(p) {
         if (!front) return;
         const head = headAt(t);
-        if (t < sweep + 0.08) { const g = a0 + span * head; p.glow(Math.cos(g) * (R0 - 3), Math.sin(g) * (R0 - 3), crit ? 34 : 24, C[4], (crit ? 0.55 : 0.4) * (1 - t / (sweep + 0.08))); }   /* light rides the head */
+        if (t < sweep + 0.08) { const g = a0 + span * head; p.glow(Math.cos(g) * (R0 - 3), Math.sin(g) * (R0 - 3), crit ? 44 : 24, crit ? AC[5] : C[4], (crit ? 0.75 : 0.4) * (1 - t / (sweep + 0.08))); }   /* light rides the head */
         for (const e of hits) if (e.glint !== undefined) { const g = t - e.glint; if (g < 0.14) sparkle(p, e.x, e.y, (e.c || crit ? 8 : 5) * ease.outBack(Math.min(1, g / 0.04)) * (1 - g / 0.14), C[6], C[4], 0.6); }   /* a glint on each enemy hit */
         ps.draw(p, 'front');
       },
@@ -111,6 +116,71 @@ export const SWEEP = {
 };
 /* The frame for one sweep of reach r (effect px), centred on him. */
 export const sweepBox = r => { const R = Math.ceil(r + 30); return [2 * R, 2 * R, R, R]; };
+
+/* ---------------- the hit: a cut across each enemy his swing hits ---------------- */
+/* Dec 13 notes: "make the hit look better, there is not impact on the hits", then his answers: a cut across the enemy's body
+   along the swing, a white flash and sparks flying the way the blade goes; clear but quick; a crit the same cut much bigger,
+   with its accent in the form's colour; a second swing on the same enemy while the cut still shows crosses it into an X.
+   Disney's rules: anticipation, a glint on the spot for a frame before the cut opens; stretch, the cut shoots out from the
+   middle to its full length in two pictures, thick in the middle and sharp at the ends; timing, fast (a quarter second, a
+   crit a little longer, with a hold on its brightest picture); follow-through, it thins to a hairline and slides on a little
+   along the blade's way while sparks fly on and fall; arcs, the sparks fly on curves and drop.
+   Options: a (the blade's way across him), len (effect px), crit, tint (null: steel; a form's colour), accent (a crit's
+   colour: the form's), seed. Drawn on the enemy's body (lift). */
+export const CUT_TIME = { glint: 0.025, open: 0.05, hold: 0.04, fade: 0.14 };
+export const SWORD_CUT = {
+  meta: { name: 'Sword cut', size: [160, 160], origin: [80, 80], duration: 0.4, loop: false, fps: 30, options: { a: 0, len: 30, crit: false, tint: null, accent: null, seed: 5 } },
+  create(o) {
+    const crit = !!o.crit, C = o.tint ? bladeRamp(o.tint) : STEEL, AC = o.accent ? bladeRamp(o.accent) : C, Rg = new Rng(o.seed);
+    const L = (o.len || 30) * (crit ? 1.8 : 1), Wd = crit ? 10 : 5.5, ux = Math.cos(o.a || 0), uy = Math.sin(o.a || 0);
+    const { glint, open, hold } = CUT_TIME, fade = CUT_TIME.fade * (crit ? 1.5 : 1), life = glint + open + hold + fade;
+    const ps = new Particles({ rng: Rg, sparks: crit ? [WHITE, AC[5], AC[4], AC[3]] : [WHITE, C[5], C[4]] });
+    let t = 0, burst = false;
+    return {
+      update(dt) {
+        t += dt;
+        if (!burst && t >= glint) {   /* the cut opens: sparks fly the blade's way, on curves */
+          burst = true;
+          const n = crit ? 16 : 7;
+          for (let i = 0; i < n; i++) {
+            const a = Math.atan2(uy, ux) + Rg.range(-0.55, 0.55), v = Rg.range(90, 240) * (crit ? 1.35 : 1), at = Rg.range(-0.3, 0.3) * L;
+            ps.spawn(P.SPARK, ux * at, uy * at, Math.cos(a) * v, Math.sin(a) * v - Rg.range(10, 50), Rg.range(0.12, 0.28) * (crit ? 1.3 : 1), crit && i % 2 ? AC[4] : undefined);
+          }
+          for (let i = 0; i < (crit ? 6 : 2); i++) ps.spawn(P.MOTE, Rg.range(-4, 4), Rg.range(-4, 4), ux * Rg.range(20, 60), uy * Rg.range(20, 60) - 15, Rg.range(0.2, 0.4), crit ? AC[5] : C[5], 0.7);
+        }
+        ps.update(dt);
+      },
+      drawBack() {},
+      draw(p) {
+        if (t < glint) { sparkle(p, 0, 0, crit ? 6 : 3, WHITE, C[5], 0.8); return; }   /* the glint before it opens */
+        const u = t - glint;
+        if (u < life - glint) {
+          const grow = ease.outExpo(clamp(u / open)), thin = smooth(open + hold, life - glint, u), slide = ease.outCubic(clamp(u / (life - glint))) * (crit ? 8 : 4);
+          const half = (L / 2) * grow, w = Wd * (1 - thin * 0.8), ox = ux * slide, oy = uy * slide;
+          if (w > 0.3) for (let s = -half; s <= half; s += 0.5) {
+            const q = Math.abs(s) / Math.max(1, L / 2), ww = w * Math.sqrt(Math.max(0, 1 - q * q));   /* thick in the middle, sharp at the ends */
+            for (const c of [-ww / 2 - 1, ww / 2 + 1]) if (ww > 1 && thin < 0.5) p.dot(ox + ux * s - uy * c, oy + uy * s + ux * c, C[0], 0.55);   /* a dark outline, so it reads on any enemy */
+            for (let c = -ww / 2; c <= ww / 2; c += 0.5) {
+              const m = Math.abs(c) / Math.max(0.5, ww / 2), edge = m > 0.6;
+              const col = thin > 0.6 ? C[3] : edge ? (crit ? AC[4] : C[4]) : thin > 0.3 ? C[5] : WHITE;
+              p.dot(ox + ux * s - uy * c, oy + uy * s + ux * c, col, 1 - thin * 0.5);
+            }
+          }
+          const fl = 1 - clamp(u / (open + hold));   /* the flash on the hit, held on its brightest picture */
+          if (fl > 0) { p.glow(ox, oy, (crit ? 30 : 16) * (0.6 + 0.4 * grow), crit ? AC[5] : C[5], (crit ? 0.8 : 0.55) * fl); sparkle(p, ox, oy, (crit ? 12 : 6) * fl, WHITE, crit ? AC[5] : C[5], 0.9); }
+        }
+        ps.draw(p, 'back'); ps.draw(p, 'front');
+      },
+    };
+  },
+};
+/* The cut's frame on an enemy: big enough for a crit's. */
+export const cutBox = len => { const R = Math.ceil(len * 1.4 + 40); return [2 * R, 2 * R, R, R]; };
+/* The way a cut runs across an enemy hit at angle g from him: along the swing. The second cut on the same enemy while the
+   first still shows (a Berserker's quick second swing) crosses it into an X. */
+export const CROSS_AFTER = 0.35;
+export const CUT_LEAN = 0.45;   /* leaned off upright, so a cut beside him still reads as a slash */
+export const cutAngle = (g, prev) => (prev === undefined ? g + Math.PI / 2 + CUT_LEAN : prev + Math.PI / 2);
 
 /* ---------------- the Ground slam: a star of steel-lit rifts ---------------- */
 export const QUAKE_TIME = 1.2;

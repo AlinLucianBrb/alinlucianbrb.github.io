@@ -10,7 +10,8 @@ import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, dra
 import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE } from './pixelfx.js';
 import { slashBox } from './fx/slash.js';
-import { sweepBox } from './fx/warrior.js';
+import { sweepBox, cutBox, cutAngle, CROSS_AFTER } from './fx/warrior.js';
+const cuts = new WeakMap();   /* enemy -> its last cut (the X) */
 import { beamBox } from './fx/lightning.js';
 import { areaBox } from './fx/impact.js';
 import { groundBox } from './fx/moments.js';
@@ -299,18 +300,28 @@ const SLASH_K = snapK(SIZE.small);   /* world px per effect px */
 function slashFx(s) {
   const r = s.r / SLASH_K;
   if (s.sword) {   /* the Warrior's (fx/warrior.js): a low steel sweep over the wedge he hits, sparks on each enemy hit */
-    const o = { a: s.a, h: s.h, r, tint: s.sword === 'own' ? null : cssHex(s.c), crit: s.crit, hits: s.hits, box: sweepBox(r) };
+    const tint = s.sword === 'own' ? null : cssHex(s.c), accent = s.accent ? cssHex(s.accent) : null;
+    const o = { a: s.a, h: s.h, r, tint, accent, crit: s.crit, hits: s.hits, box: sweepBox(r) };
     const fx = pfxOn('sweep', s.x, s.y, 0, null, { ...o, part: 'back' });
     pfxOn('sweepFx', s.x, s.y, 0, null, { ...o, part: 'front' });
+    const now = performance.now() / 1000;
+    for (const e of s.foes) {   /* a cut across each enemy it hit, on its body, along the swing (an X on a quick second cut) */
+      if (e.dead && e.hp > 0) continue;
+      const b = bodyOf(e), last = cuts.get(e), prev = last && now - last.at < CROSS_AFTER ? last.a : undefined;
+      const a = cutAngle(Math.atan2(e.y - s.y, e.x - s.x), prev), len = Math.max(18, b.h * 0.55 / SLASH_K);
+      cuts.set(e, { at: now, a: prev === undefined ? a : a + Math.PI / 2 });   /* a third cut crosses the second */
+      pfxOn('swordCut', e.x, e.y, b.lift, null, { a, len, crit: s.critOn.has(e), tint, accent, box: cutBox(len * 2) });
+    }
     return fx;
   }
   return pfxOn('slash', s.x, s.y, 0, null, { a: s.a, h: s.h, r, tint: cssHex(s.c), box: slashBox(s.a, s.h, r) });
 }
-/* sword: the Warrior's steel sweep ('own': steel, 'tint': in the colour), else the plain slash; hits: [[dx, dy, crit]] (world px
-   from him) of the enemies the swing hit, for its sparks */
-export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0, sword = null, hits = null) {
+/* sword: the Warrior's steel sweep ('own': steel, 'tint': in the colour), else the plain slash; hits: [[dx, dy, crit, enemy]] (world
+   px from him) of the enemies the swing hit, for its sparks and cuts; accent: a crit's colour (the form's) */
+export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0, sword = null, hits = null, accent = null) {
   const s = spool.pop() || {};
-  s.fx = undefined; s.delay = delay; s.sword = sword; s.crit = !!(hits && hits.some(q => q[2])); s.hits = hits ? hits.map(q => [q[0] / SLASH_K, q[1] / SLASH_K, q[2]]) : []; s.x = x; s.y = y; s.a = ang; s.h = half; s.r = r; s.t = s.ttl = ttl * 1.8; s.c = color;   /* shown a little longer than the hit lasts, so the swing reads */
+  s.fx = undefined; s.delay = delay; s.sword = sword; s.accent = accent; s.crit = !!(hits && hits.some(q => q[2])); s.hits = hits ? hits.map(q => [q[0] / SLASH_K, q[1] / SLASH_K, q[2]]) : [];
+  s.foes = hits ? hits.map(q => q[3]).filter(Boolean) : []; s.critOn = new Set(hits ? hits.filter(q => q[2]).map(q => q[3]) : []); s.x = x; s.y = y; s.a = ang; s.h = half; s.r = r; s.t = s.ttl = ttl * 1.8; s.c = color;   /* shown a little longer than the hit lasts, so the swing reads */
   vfx.slashes.push(s);
 }
 export function tickSlashes(vfx, dt) {

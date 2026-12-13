@@ -396,7 +396,7 @@ test('Dec 13: with the caps off an ailment still plays at its own pace, back to 
    answers: a low steel band at the edge of the wedge he hits, sparks on each enemy hit, a crit brighter and bigger; the slam a
    star of steel-lit rifts aimed at the enemies in his reach, out to its edge, in about 1.2 s. */
 test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he hits; his Ground slam tears steel-lit rifts toward the enemies in his reach', async () => {
-  const { sweepBox, bladeRamp, quakeBox, riftAngles, QUAKE_TIME } = await import('../js/game/fx/warrior.js');
+  const { sweepBox, bladeRamp, quakeBox, riftAngles, QUAKE_TIME, cutBox, cutAngle } = await import('../js/game/fx/warrior.js');
   const { Rng } = await import('../js/vendor/pixelfx/core/index.js');
   const frameAt = (key, o, t, box) => {
     const m = MODS[USES[key].effect], [w, h, ox, oy] = box, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
@@ -423,6 +423,15 @@ test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he h
   assert.ok(red.some(q => !steel.has(q[2])), 'a form\'s colour gives its own ramp');
   assert.equal(bladeRamp('#e5645a').length, 7);
   for (const key of ['sweep', 'sweepFx']) assert.equal(frameAt(key, { ...o, hits: [hit], part: key === 'sweep' ? 'back' : 'front' }, 0.62, box).length, 0, key + ' ends');
+  assert.equal(USES.sweep.layer, 'over', 'the band is drawn over the enemies');
+  /* the hit: a cut across the enemy along the swing, a crit's much bigger, a quick second one crossing it */
+  const len = 30, cb = cutBox(len * 2), cut = frameAt('swordCut', { a: 0, len }, 0.09, cb), big = frameAt('swordCut', { a: 0, len, crit: true, accent: '#e5645a' }, 0.09, cb);
+  const spanX = px => Math.max(...px.map(q => q[0])) - Math.min(...px.map(q => q[0]));
+  assert.ok(cut.length > 60 && spanX(cut) >= len * 0.9, 'a cut the length of the blade\'s way across him (' + spanX(cut) + ')');
+  assert.ok(big.length > cut.length * 2 && spanX(big) > spanX(cut) * 1.4, 'a crit: the same cut, much bigger');
+  assert.ok(big.some(q => !new Set(cut.map(c => c[2])).has(q[2])), 'a crit\'s accent in the form\'s colour');
+  assert.ok(Math.abs(cutAngle(0) - Math.PI / 2) < 0.6 && Math.abs(cutAngle(0, 1) - (1 + Math.PI / 2)) < 1e-9, 'along the swing; a quick second cut crosses the first (X)');
+  assert.equal(frameAt('swordCut', { a: 0, len, crit: true }, 0.45, cb).length, 0, 'the cut ends');
   /* the slam: rifts toward each enemy in reach (and more so the circle reads), out to its edge, steel-lit */
   const R = 190, qb = quakeBox(R), aims = [0.3, 2.2];
   assert.equal(riftAngles([], new Rng(1)).length, 6, 'six rifts with nobody in reach');

@@ -67,7 +67,7 @@ import { SHARD, LIGHT, SKULLFLAME, WHIRL, FUSION, SHATTER, STARBURST, DARKBURST,
 import { ARROW, DART, DAGGER, PIERCE, SWORD, SPEAR, BOOMERANG, PHYS_HIT } from './fx/weapons.js';
 import { FIREBALL, ICESHARD, ZAP, FLASK, METEOR, SWARM, FIRE_HIT, ICE_HIT, SPLASH } from './fx/elements.js';
 import { SLASH } from './fx/slash.js';
-import { SWEEP, QUAKE_STAR } from './fx/warrior.js';
+import { SWEEP, QUAKE_STAR, SWORD_CUT } from './fx/warrior.js';
 import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
 import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT, SLAM } from './fx/moments.js';
 import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA } from './fx/cues.js';
@@ -94,7 +94,7 @@ export const MODS = {
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
   'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR, 'game/swarm': SWARM,
   'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
-  'game/sweep': SWEEP, 'game/quake-star': QUAKE_STAR,
+  'game/sweep': SWEEP, 'game/quake-star': QUAKE_STAR, 'game/sword-cut': SWORD_CUT,
   'game/strike': STRIKE, 'game/crackle': CRACKLE, 'game/beam': BEAM,
   'game/explosion': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 0.45 }),   /* also every Fire Mage shot: a smaller afterglow */
   'game/meteor-blast': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),   /* the Infernal's meteor landing: the full afterglow */
@@ -161,10 +161,11 @@ export const USES = {
   splashHit: { ...C, effect: 'game/splash', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   /* the melee slash over a sword swing (PROJECTILES-SPEC.md batch 4; js/game/fx/slash.js), lying round the hero */
   slash: { ...C, effect: 'game/slash', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
-  /* the Warrior's (Dec 13; js/game/fx/warrior.js): his swing, a low steel sweep over the wedge he hits (the band on the floor
-     under the figures, its sparks and light over them), and his Ground slam, a star of steel-lit rifts to the edge of his
+  /* the Warrior's (Dec 13; js/game/fx/warrior.js): his swing, a low steel sweep over the wedge he hits (drawn over the
+     figures), a cut across each enemy it hits, and his Ground slam, a star of steel-lit rifts to the edge of his
      reach (the rifts under the figures, the slam, rocks and dust over them) */
-  sweep: { ...C, effect: 'game/sweep', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },
+  sweep: { ...C, effect: 'game/sweep', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* over the enemies (Dec 13) */
+  swordCut: { ...C, effect: 'game/sword-cut', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, lift: 'body', fps: 30 },   /* the cut on each enemy hit */
   sweepFx: { ...C, effect: 'game/sweep', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   groundQuakeRift: { ...C, effect: 'game/quake-star', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },
   groundQuake: { ...C, effect: 'game/quake-star', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },
