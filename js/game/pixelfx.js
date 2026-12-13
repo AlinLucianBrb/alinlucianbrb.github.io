@@ -18,7 +18,7 @@
    live effect draws into its own small frame, made into an image every frame on the CPU; at most MAX play at once
    (the oldest goes), and none with "Fewer effects". */
 import { snapK } from './pixels.js';
-import { IMPACT_MARK, CRATER, HELL_GROUND, MOON_HIT, together } from './fx/impact.js';
+import { IMPACT_MARK, CRATER, HELL_GROUND, together } from './fx/impact.js';
 import { createFrame, clearFrame, createFx, composite, PAL } from '../vendor/pixelfx/core/index.js';
 import { calm } from '../core/prefs.js';
 import * as groundSlam from '../vendor/pixelfx/fx/impacts/ground-slam.js';
@@ -99,7 +99,7 @@ export const MODS = {
   'game/spikes': afterglow(SPIKES, { at: 0.05, pal: PAL.leaf, up: 6, k: 0.8 }), 'game/judgement': afterglow(JUDGEMENT, { at: 0.16, pal: PAL.holy, up: 4 }),
   'game/slam': afterglow(SLAM, { at: 0, pal: PAL.holy, up: 4 }),
   /* weight and reach (Dec 13; fx/impact.js): the reach lit while it falls, the crater, the Hellfire ground, the moonbeam's hit */
-  'game/impact-mark': IMPACT_MARK, 'game/crater': CRATER, 'game/hell-ground': HELL_GROUND, 'game/moon-hit': MOON_HIT,
+  'game/impact-mark': IMPACT_MARK, 'game/crater': CRATER, 'game/hell-ground': HELL_GROUND,
   'game/moon-crater': afterglow(together(MOONBURST, CRATER, { kind: 'moon', part: 'front' }), { at: 0, pal: PAL.ice, up: 4, k: 1.2 }),
   'game/fire-crater': afterglow(together(EXPLOSION, CRATER, { kind: 'fire', part: 'front' }), { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),
   'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA
@@ -171,7 +171,6 @@ export const USES = {
   moonCrater: { ...C, effect: 'game/moon-crater', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* Moonfall landing: the burst, the dust wall, rocks */
   fireCrater: { ...C, effect: 'game/fire-crater', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* the Infernal's meteor landing */
   hellGround: { ...C, effect: 'game/hell-ground', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 20 },   /* Hellfire's burning ground, while it burns (drawShot) */
-  moonHit: { ...C, effect: 'game/moon-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Lunar Druid's moonlight on an enemy, while her beam hits it (drawShot, render.js moonlight) */
   moonburst: { ...C, effect: 'game/moonburst', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   spikes: { ...C, effect: 'game/spikes', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   judgement: { ...C, effect: 'game/judgement', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
@@ -191,7 +190,7 @@ export const USES = {
   gateFlare: { ...C, effect: 'game/torch-flare', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* an enemy got through */
   burn:     { ...C, effect: 'game/burn', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, every: 1.2 },   /* ailments: js/game/fx/ailments.js */
   shock:    { ...C, effect: 'game/shock', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, every: 1 },
-  chill:    { ...C, effect: 'game/chill', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, every: 2 },
+  chill:    { ...C, effect: 'game/chill', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, every: 0.85 },   /* back to back while it lasts (Dec 13): a loop, melting away once it ends */
   freeze:   { ...C, effect: 'game/freeze', palette: 'own', speed: 1, size: 'small', layer: 'over', every: 1, once: true },   /* as it freezes (game.js), then the tint (juice-looks.js FROZEN) */
   thaw:     { ...C, effect: 'game/freeze', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* it falls away (mode 'thaw') */
   poison:   { ...C, effect: 'game/poison', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, every: 2 },
@@ -308,12 +307,12 @@ export const ONE_AT_A_TIME = 0.8;
 const lastOn = new WeakMap();
 export function playOn(key, x, y, body = 0, who = null, opts = {}) {
   const use = USES[key];
-  if (CAPS.on && who && use && use.every) {
+  if (who && use && use.every) {   /* its own pace (not a cap: with the caps off, one ailment no longer hides the others) */
     const seen = lastOn.get(who) || {}, now = performance.now() / 1000;
-    if (now - (seen[key] ?? -1e9) < use.every || now - (seen.any ?? -1e9) < ONE_AT_A_TIME) return null;
+    if (now - (seen[key] ?? -1e9) < use.every || (CAPS.on && now - (seen.any ?? -1e9) < ONE_AT_A_TIME)) return null;
     seen[key] = seen.any = now; lastOn.set(who, seen);
   }
-  return use && !calm() ? add(board, make(use, x, y, { lift: use.lift === 'body' ? body : use.lift || 0, k: SIZE[use.size] || 1 }, opts)) : null;
+  return use && !calm() ? add(board, make(use, x, y, { lift: use.lift === 'body' ? body : use.lift || 0, k: SIZE[use.size] || 1, rides: use.every && who && who.x !== undefined ? who : null }, opts)) : null;
 }
 /* A looping effect that stays (the portal, the torches) until clearBoard. */
 /* ---- shots: an effect that follows something moving (a projectile), drawn where it is each frame ---- */
@@ -353,7 +352,10 @@ export function clearBoard() { board.length = 0; }
 export function tickBoard(dt) {
   sweepShots();
   let j = 0;
-  for (const p of board) if (step(p, dt)) board[j++] = p;
+  for (const p of board) {
+    if (p.rides && !p.rides.dead) { p.x = p.rides.x; p.y = p.rides.y; }   /* an ailment rides on its enemy (where it died, once dead) */
+    if (step(p, dt)) board[j++] = p;
+  }
   board.length = j;
 }
 /* Draws the board's effects of one layer; at(ctx, x, y, fn) places a picture at a spot on the board (sprites.js), lying on

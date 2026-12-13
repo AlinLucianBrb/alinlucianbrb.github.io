@@ -81,16 +81,11 @@ function heavyLands(z, kind) {
 }
 /* Screen-only state: chosen hero button, hover, selection, speed, pause, camera, canvas size and visual effects. */
 const v = { sel: 0, hover: null, selected: null, moving: null, speed: 1, paused: false, needFit: true,
-  cam: createCamera(), dpr: 1, cw: MAP_W, ch: MAP_H, vfx: { beams: [], slashes: [], anims: [], moonlit: new Map() }, fx: null,
+  cam: createCamera(), dpr: 1, cw: MAP_W, ch: MAP_H, vfx: { beams: [], slashes: [], anims: [] }, fx: null,
   swings: new Map() };   /* hero id -> its last swing { ang, start } (render.js plays the attack animation and faces it) */
 /* a hand-timed attack (sprites.js strikeDelay) shows its slash when the blade lands, not during the wind-up */
 const slashDelay = t => { const A = t && !t.echoOf && t.def ? heroAnim(t.def) : null; return A ? strikeDelay(A.attack, attackPeriod(t)) : 0; };
 v.fx = { beam: (...a) => addBeam(v.vfx, ...a), slash: (...a) => { addSlash(v.vfx, a[0], a[1], a[2], a[3], a[4], a[5], a[6], slashDelay(a[7])); if (a[7] && !a[7].echoOf) v.swings.set(a[7].id, { ang: a[2], start: -1 }); },
-  moonHit: e => {   /* the Lunar Druid's beam lands on an enemy: its moonlight rides on it while hit (render.js moonlight, fx/impact.js) */
-    const now = performance.now() / 1000, m = v.vfx.moonlit.get(e) || { off: null };
-    if (m.last !== undefined) m.gap = now - m.last;
-    m.last = now; m.x = e.x; m.y = e.y; m.lift = bodyOf(e).lift; v.vfx.moonlit.set(e, m);
-  },
   shot: (t, ang) => { if (!t.echoOf) v.swings.set(t.id, { ang, start: -1 }); },
   /* The Lightning Mage's storm: a bolt from the sky onto the enemy (a plain beam while the art is not loaded). */
   strike: (x, y) => { if (pfx.playOn('strike', x, y)) return; /* pixelfx (fx/lightning.js); the sheet if it can't play */ if (sprite('fx_strike')) addAnim(v.vfx, 'fx_strike', x, y - 34, 72, 0.28, 3); else addBeam(v.vfx, x + 6, y - 70, x, y, 0.12, '#ffe45c', 3); } };
@@ -221,7 +216,7 @@ function newRun(resumeLog = null) {
   w.ev.on('effect', () => pfx.setWeather(stageDef(stageN).zone, w.mapEffect));
   w.ev.on('moonfall', ({ zone }) => { if (w.fx && !heavyLands(zone, 'moon') && !pfx.playOn('moonburst', zone.x, zone.y, 0, null, { r: zone.r * 2, box: groundBox(zone.r * 2, 70) })) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });   /* pixelfx (fx/impact.js); the sheet if it can't play */
   { const c = $('c'), o = $('over'); if (c && c.classList) c.classList.remove('fallen'); if (o && o.classList) o.classList.remove('late'); }
-  pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); resetBossBar(); v.bossHold = 0; if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; v.vfx.anims.length = 0; v.vfx.moonlit.clear(); juice.clear(); v.swings.clear(); v.needFit = true;
+  pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); resetBossBar(); v.bossHold = 0; if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; v.vfx.anims.length = 0; juice.clear(); v.swings.clear(); v.needFit = true;
   if (!c && !resumeLog && playOnPickSaved()) apply(world, { type: 'playOnPick', on: true });
   if (!c && !resumeLog && getPrefs().auto) apply(world, { type: 'auto', on: true });   /* Settings: Auto-start on */
   if (!c) v.speed = Math.min(topSpeed(), getPrefs().speed);   /* Settings: the speed to start at */   /* logged, so the replay plays the same way */

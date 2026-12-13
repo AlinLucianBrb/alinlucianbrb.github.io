@@ -331,14 +331,6 @@ test('impacts: the reach is lit over its whole radius while it falls; the crater
     assert.ok(frameAt(key, o, 0.1, box).length > 0, key + ': shows');
     assert.equal(frameAt(key, o, m.meta.duration + 0.05, box).length, 0, key + ' ends');
   }
-  /* the moonlight on an enemy: loops while hit, fades once not */
-  const aim = { on: true }, mh = MODS[USES.moonHit.effect], [w, h] = mh.meta.size, f = createFrame(w, h), fx = createFx(mh, { x: mh.meta.origin[0], y: mh.meta.origin[1], aim });
-  const inkNow = () => { clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); let n = 0; for (const c of f.color) if (c >>> 24) n++; return n; };
-  const run = s => { for (let i = 0; i < s * 60; i++) fx.update(1 / 60); };
-  let rounds = 0, was = 0; for (let i = 0; i < 120; i++) { run(1 / 60); const n = inkNow(); if (n > was * 1.5 && n > 40) rounds++; was = n; }
-  assert.ok(inkNow() > 0 && rounds >= 2, 'moonlight: still showing after 2 s of hits, and it goes round again (' + rounds + ')');
-  aim.on = false; run(1);
-  assert.equal(inkNow(), 0, 'moonlight: gone a second after the hits stop');
   const burn = left => frameAt('hellGround', { aim: { r: 40, left, next: 0.3 } }, 0.4);
   assert.ok(far(burn(1.5)) > 70, 'the Hellfire ground covers its whole reach (80 effect px)');
   assert.ok(burn(1.5).length > burn(0.05).length, 'and dies down as it ends');
@@ -384,4 +376,18 @@ test('Dec 12: the Poacher burst, a Blizzard gust and Doom gather first, then sho
     assert.ok(!at('game/buff-aura', { aim }, 5).done, kind + ' lasts while the buff does');
   }
   assert.ok(USES.toxicBurst && USES.blizzard && USES.doomWave && USES.buffAura);
+});
+
+test('Dec 13: with the caps off an ailment still plays at its own pace, back to back, and rides on its enemy', () => {
+  clearBoard(); CAPS.on = false;
+  const e = { x: 100, y: 100 };
+  assert.ok(playOn('chill', e.x, e.y, 0, e), 'the chill shows');
+  for (let i = 0; i < 10; i++) playOn('chill', e.x, e.y, 0, e);
+  assert.equal(board.filter(p => p.use === USES.chill).length, 1, 'not again every frame (that piled them up, frozen in place)');
+  assert.ok(USES.chill.every <= MODS[USES.chill.effect].meta.duration, 'the next starts as one ends: it loops while the chill lasts');
+  e.x = 160; tickBoard(1 / 60);
+  assert.equal(board.find(p => p.use === USES.chill).x, 160, 'it moves with the enemy');
+  e.dead = true; e.x = 500; tickBoard(1 / 60);
+  assert.equal(board.find(p => p.use === USES.chill).x, 160, 'and melts where it died');
+  CAPS.on = true; clearBoard();
 });

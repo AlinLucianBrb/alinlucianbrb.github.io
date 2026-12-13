@@ -256,6 +256,20 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The spinning moonlight on the Lunar Druid's targets is gone (Dec 13, v0.141.4)
+- The moonlight with the circling crescent that v0.141.0 and v0.141.2 put on every enemy her beam hits is removed. The
+  effects on her targets are the ones from before, plus the chill fixed in v0.141.3.
+- No rule change, no SQL change.
+
+## The chill at the enemies' feet moves, loops and melts (Dec 13, v0.141.3)
+- Fixed: with the caps off (v0.141.1), an ailment's effect (the frost at the feet of a chilled enemy, burn, poison...)
+  started again on every frame, so copies piled up and looked frozen in place. Each ailment plays at its own pace again;
+  that pace is not a cap. With the caps off, one ailment no longer hides the others on the same enemy.
+- Ailment effects ride on their enemy instead of staying where they started, and melt where it died.
+- The chill starts again as the last one ends, so it loops while the enemy stays chilled (the Lunar Druid's beam keeps it
+  chilled) and melts away once it is not.
+- No rule change, no SQL change.
+
 ## The moonlight on the Lunar Druid's targets moves, loops and fades (Dec 13, v0.141.2)
 - The moonlight her beam puts on an enemy now rides on the enemy instead of staying where it was hit. While the beam keeps
   hitting it, it goes round again and again: a sliver of moonlight drops on it, a silver star opens wide and closes, moon

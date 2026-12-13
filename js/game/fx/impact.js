@@ -12,9 +12,8 @@
    - HELL_GROUND: the Hellfire's burning ground, drawn each frame while it burns (drawShot): it splashes out when the
      fireball lands; scorch blotches over its reach; library Blazes burning all over it; glowing cracks with embers; it
      flares with each tick of damage and dies down into smoke and embers.
-   - MOON_HIT: the Lunar Druid's beam landing on an enemy, on every hit.
    Sizes in effect px (2 to a world px); r: the reach. The board has no squash (TILT 1), so a reach is a circle. */
-import { Particles, Lights, Blazes, P, PF, Rng, hex, mix, clamp, ease, smooth, rand, sparkle, flare, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { Particles, Lights, Blazes, P, PF, Rng, hex, mix, clamp, ease, smooth, rand, flare, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { stone, star, drawCracks, rock, rockShape, SOOT } from '../../vendor/pixelfx/fx/impacts/_lib.js';
 import { MOONLIGHT } from './moments.js';
 import { HELL } from './elements.js';
@@ -227,52 +226,6 @@ export const HELL_GROUND = {
         ps.draw(p, 'back'); blazes.drawBack(p);
       },
       draw(p) { ps.draw(p, 'front'); lights.draw(p); },
-    };
-  },
-};
-
-/* ---- the Lunar Druid's moonlight on an enemy: rides on it, loops while the beam keeps hitting it, fades when it stops ----
-   Drawn each frame (drawShot) at the enemy, aim.on: hit lately and alive. Each round: a sliver of moonlight drops onto it
-   (anticipation), a silver star opens wide and closes (squash and stretch), dust falls off it (follow-through); a crescent
-   circles it on an arc and a soft glow holds while it is lit. Off: no new round, the glow and crescent fade, the dust
-   finishes falling. */
-export const MOON_HIT = {
-  meta: { name: 'Moonlight on an enemy', size: [72, 96], origin: [36, 60], duration: 3600, loop: false, fps: 30, options: { aim: null, seed: 1 } },
-  create(o) {
-    const R = new Rng(o.seed || 1), ps = new Particles({ rng: R, sparks: [WHITE, MOONLIGHT[5], ICE[5]] }), m = () => o.aim || { on: true };
-    const DROP = 0.06, ROUND = 0.5;
-    let t = 0, level = 0, c = -1, burst = false;
-    return {
-      update(dt) {
-        t += dt; ps.update(dt);
-        const on = m().on !== false;
-        level = on ? Math.min(1, level + dt / 0.1) : Math.max(0, level - dt / 0.35);
-        if (c < 0 && on) { c = 0; burst = false; }   /* a new round */
-        if (c >= 0) {
-          c += dt;
-          if (!burst && c >= DROP) {   /* the sliver lands: sparks and moon dust off it */
-            burst = true;
-            for (let i = 0; i < 7; i++) { const a = R.range(0, TAU), v = R.range(25, 60); ps.spawn(P.SPARK, 0, 0, Math.cos(a) * v, Math.sin(a) * v - 15, R.range(0.15, 0.3), R.pick([WHITE, MOONLIGHT[5]]), 1); }
-            for (let i = 0; i < 6; i++) ps.spawn(P.MOTE, R.range(-6, 6), R.range(-6, 2), R.range(-6, 6), R.range(8, 22), R.range(0.25, 0.4), R.pick([WHITE, MOONLIGHT[5], ICE[5]]), 1, R.range(0, 0.06));
-          }
-          if (c >= ROUND) c = on ? 0 : -1, burst = false;   /* still hit: round again; else this was the last */
-        }
-      },
-      draw(p) {
-        const k = level;
-        if (k > 0.01) {
-          p.glow(0, 0, 12 + 2 * Math.sin(t * 7), MOONLIGHT[4], 0.5 * k);   /* holds while it is lit */
-          const a = t * 5;   /* a crescent circling it */
-          p.fade = k; p.arc(0, 0, 9 + Math.sin(t * 3), 2, a, a + Math.PI * 0.8, MOONLIGHT[5], 1); p.fade = 1;
-        }
-        if (c >= 0 && c < DROP) { const u = c / DROP; p.glowLine(0, -40, 0, -40 + 40 * u, 2, MOONLIGHT[5], 0.6); p.line(0, -40 + 30 * u, 0, -40 + 40 * u, WHITE); }   /* the sliver drops */
-        else if (c >= DROP) {
-          const s = (c - DROP) / (ROUND - DROP);
-          if (s < 0.55) sparkle(p, 0, 0, 3 + 7 * Math.sin((1 - s / 0.55) * Math.PI / 2), WHITE, MOONLIGHT[5]);   /* the star opens wide, then closes */
-          p.glow(0, 0, 14 + 8 * s, MOONLIGHT[4], 0.6 * (1 - s));
-        }
-        ps.draw(p, 'front');
-      },
     };
   },
 };
