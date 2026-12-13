@@ -39,7 +39,7 @@ export const SWEEP_TIME = { sweep: 0.07, hold: 0.05, trail: 0.2 };
 export const SWEEP_FROM = 0.2;   /* the band starts at this share of his reach and rides out to its edge as it plays */
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 export const SWEEP = {
-  meta: { name: 'Steel sweep', size: [300, 300], origin: [150, 150], duration: 0.75, loop: false, fps: 30, options: { a: 0, h: 1, r: 120, tint: null, accent: null, crit: false, hits: [], part: 'all', seed: 3 } },
+  meta: { name: 'Steel sweep', size: [300, 300], origin: [150, 150], duration: 0.75, loop: false, fps: 30, options: { a: 0, h: 1, r: 120, tint: null, accent: null, crit: false, rev: false, hits: [], part: 'all', seed: 3 } },
   create(o) {
     const part = o.part || 'all', back = part !== 'front', front = part !== 'back';
     const C = o.tint ? bladeRamp(o.tint) : STEEL, n = C.length, Rg = new Rng(o.seed), crit = !!o.crit;
@@ -49,7 +49,9 @@ export const SWEEP = {
     const W = clamp(RMAX * 0.13, 5, 18) * (crit ? 1.7 : 1);   /* the band's thickness at the edge (thinner nearer him); the faint smear reaches in to IN */
     const { sweep, hold } = SWEEP_TIME, trail = SWEEP_TIME.trail * (crit ? 1.6 : 1), life = sweep + hold + trail;   /* a crit stays longer */
     const AC = o.accent ? bladeRamp(o.accent) : C;   /* a crit's accent: the form's colour */
-    const hits = (o.hits || []).map(([x, y, c]) => ({ x, y, c, at: clamp(angDiff(Math.atan2(y, x), a0 + H) / span + 0.5), done: false }));
+    /* rev: the swing comes from the other side (a quick second swing, Dec 13): drawn mirrored across its own middle */
+    const c2 = Math.cos(2 * (o.a || 0)), s2 = Math.sin(2 * (o.a || 0)), M = o.rev ? (x, y) => [x * c2 + y * s2, x * s2 - y * c2] : (x, y) => [x, y];
+    const hits = (o.hits || []).map(([x, y, c]) => { const [mx, my] = M(x, y); return { x, y, c, at: clamp(angDiff(Math.atan2(my, mx), a0 + H) / span + 0.5), done: false }; });
     let t = 0;
     const headAt = u => ease.outExpo(clamp(u / sweep)), tailAt = u => smooth(sweep + hold, life, u);
     const reach = u => RMAX * (SWEEP_FROM + (1 - SWEEP_FROM) * ease.outCubic(clamp(u / (life * 0.85))));   /* out fast, easing in to the edge */
@@ -61,16 +63,18 @@ export const SWEEP = {
           const h = headAt(t);
           if (crit && t < sweep + 0.03) for (let i = 0; i < 3; i++) {   /* a crit throws sparks all along its edge as the head runs */
             const g = a0 + span * h * Rg.range(0.6, 1), tx = -Math.sin(g), ty = Math.cos(g), v = Rg.range(60, 160);
-            ps.spawn(P.SPARK, Math.cos(g) * R0, Math.sin(g) * R0, tx * v + Math.cos(g) * 50, ty * v + Math.sin(g) * 50, Rg.range(0.12, 0.3), Rg.pick([WHITE, AC[5], AC[4]]));
+            const [px, py] = M(Math.cos(g) * R0, Math.sin(g) * R0), [vx, vy] = M(tx * v + Math.cos(g) * 50, ty * v + Math.sin(g) * 50);
+            ps.spawn(P.SPARK, px, py, vx, vy, Rg.range(0.12, 0.3), Rg.pick([WHITE, AC[5], AC[4]]));
           }
           for (const e of hits) if (!e.done && h >= e.at) {   /* the head reaches an enemy: sparks spring off it along the swing */
             e.done = true;
             const g = a0 + span * e.at, tx = -Math.sin(g), ty = Math.cos(g), k = e.c || crit ? 2 : 1;
             for (let i = 0; i < 4 * k; i++) {
               const a = Math.atan2(ty, tx) + Rg.range(-0.7, 0.7), v = Rg.range(90, 220) * (e.c ? 1.3 : 1);
-              ps.spawn(P.SPARK, e.x, e.y, Math.cos(a) * v + Math.cos(g) * 40, Math.sin(a) * v + Math.sin(g) * 40, Rg.range(0.1, 0.25));
+              const [vx, vy] = M(Math.cos(a) * v + Math.cos(g) * 40, Math.sin(a) * v + Math.sin(g) * 40);
+              ps.spawn(P.SPARK, e.x, e.y, vx, vy, Rg.range(0.1, 0.25));
             }
-            for (let i = 0; i < 2 * k; i++) ps.spawn(P.MOTE, e.x, e.y, tx * Rg.range(20, 60), ty * Rg.range(20, 60) - 10, Rg.range(0.2, 0.4), C[5], 0.6);
+            for (let i = 0; i < 2 * k; i++) { const [vx, vy] = M(tx * Rg.range(20, 60), ty * Rg.range(20, 60)); ps.spawn(P.MOTE, e.x, e.y, vx, vy - 10, Rg.range(0.2, 0.4), C[5], 0.6); }
             e.glint = t;
           }
         }
@@ -82,8 +86,8 @@ export const SWEEP = {
         if (tail < 1 && head - tail > 0.005) {
           const g0 = a0 + span * tail, L = span * (head - tail);
           const B = RMAX + 2;
-          p.shade(-B, -B, B, B, (x, y, out) => {
-            const r = Math.hypot(x, y);
+          p.shade(-B, -B, B, B, (x0, y0, out) => {
+            const [x, y] = M(x0, y0), r = Math.hypot(x, y);
             if (r > R0 + 0.5 || r < IN) return;
             let u = (Math.atan2(y, x) - g0) % TAU;
             if (u < 0) u += TAU;
@@ -101,18 +105,18 @@ export const SWEEP = {
             if (k < 0.04) return;
             out.c = C[3]; out.a = k;
           });
-          for (let u = 0; u <= L; u += 0.25) { const g = g0 + u, rr = R0 - Wn * 0.4; p.glow(Math.cos(g) * rr, Math.sin(g) * rr, 6 + Wn, crit ? C[n - 2] : C[n - 3], (crit ? 0.45 : 0.2) * (1 - age) * (u / L)); }
+          for (let u = 0; u <= L; u += 0.25) { const g = g0 + u, rr = R0 - Wn * 0.4, [gx, gy] = M(Math.cos(g) * rr, Math.sin(g) * rr); p.glow(gx, gy, 6 + Wn, crit ? C[n - 2] : C[n - 3], (crit ? 0.45 : 0.2) * (1 - age) * (u / L)); }
         }
         /* a dotted trace of the edge lingers where the band has gone */
         const th = 0.6 * (1 - clamp((t - sweep - hold) / (trail + 0.2)));
-        if (tail > 0.02 && th > 0) for (let k = 0; k <= tail; k += 0.6 / (span * R0)) { const g = a0 + span * k; p.dot(Math.cos(g) * (R0 - 0.5), Math.sin(g) * (R0 - 0.5), C[2], th * (0.4 + 0.6 * k)); }
+        if (tail > 0.02 && th > 0) for (let k = 0; k <= tail; k += 0.6 / (span * R0)) { const g = a0 + span * k, [dx, dy] = M(Math.cos(g) * (R0 - 0.5), Math.sin(g) * (R0 - 0.5)); p.dot(dx, dy, C[2], th * (0.4 + 0.6 * k)); }
         if (!front) return;
         ps.draw(p, 'back');
       },
       draw(p) {
         if (!front) return;
         const head = headAt(t);
-        if (t < sweep + 0.08) { const g = a0 + span * head; p.glow(Math.cos(g) * (R0 - 3), Math.sin(g) * (R0 - 3), crit ? 44 : 24, crit ? AC[5] : C[4], (crit ? 0.75 : 0.4) * (1 - t / (sweep + 0.08))); }   /* light rides the head */
+        if (t < sweep + 0.08) { const g = a0 + span * head, [gx, gy] = M(Math.cos(g) * (R0 - 3), Math.sin(g) * (R0 - 3)); p.glow(gx, gy, crit ? 44 : 24, crit ? AC[5] : C[4], (crit ? 0.75 : 0.4) * (1 - t / (sweep + 0.08))); }   /* light rides the head */
         for (const e of hits) if (e.glint !== undefined) { const g = t - e.glint; if (g < 0.14) sparkle(p, e.x, e.y, (e.c || crit ? 8 : 5) * ease.outBack(Math.min(1, g / 0.04)) * (1 - g / 0.14), C[6], C[4], 0.6); }   /* a glint on each enemy hit */
         ps.draw(p, 'front');
       },
@@ -205,37 +209,41 @@ export function riftAngles(aims = [], R) {
   return out;
 }
 export const QUAKE_STAR = {
-  meta: { name: 'Ground slam', size: [440, 480], origin: [220, 260], duration: QUAKE_TIME, loop: false, fps: 30, options: { r: 190, aims: [], part: 'all', seed: 12 } },
+  meta: { name: 'Ground slam', size: [440, 480], origin: [220, 260], duration: QUAKE_TIME, loop: false, fps: 30, options: { r: 190, aims: [], crit: false, accent: null, part: 'all', seed: 12 } },
   create(o) {
     const part = o.part || 'all', back = part !== 'front', front = part !== 'back';
     const R = new Rng(o.seed), r = o.r || 190, K = clamp(r / 160, 0.8, 1.4), D = QUAKE_TIME, S = ROCK.map((c, i) => mix(c, EARTH[i], 0.3));
     const DUST = mix(S[6], hex('#9a9690'), 0.4), DUST2 = mix(S[5], hex('#7a7670'), 0.35);
+    /* a crit (Dec 13: "make a crit version for warrior ultimate"): the same slam, bigger and hotter, like a critical swing:
+       wider cracks lit whiter for longer, a bigger star and flash, more sparks and rocks, sparks spitting out of the cracks,
+       its accent in his colour */
+    const crit = !!o.crit, CK = crit ? 1.45 : 1, AC = o.accent ? bladeRamp(o.accent) : null;
     /* the rifts: jagged lines out from under him to the edge of the reach, each step with its way (for the lip) */
     const rifts = riftAngles(o.aims, R).map(a => {
       const pts = []; let x = Math.cos(a) * 6, y = Math.sin(a) * 6, d = 6, cur = a;
       while (d < r) { const s = Math.min(r - d, R.range(3, 6)); cur += R.range(-0.3, 0.3) + (a - cur) * 0.5; x += Math.cos(cur) * s; y += Math.sin(cur) * s; d += s; pts.push({ x, y, d, ang: cur }); }
       return { pts, t0: R.range(0, 0.03), puffed: false };
     });
-    const ps = new Particles({ rng: R, sparks: [WHITE, LIGHT[3], LIGHT[2]] }), lights = new Lights(), rocks = [];
-    const burst = Array.from({ length: 8 }, (_, i) => ({ a: i * TAU / 8 + R.range(-0.15, 0.15), len: R.range(18, 28) * K * (i % 2 ? 0.55 : 1), w: R.range(1.6, 2.2) }));
+    const ps = new Particles({ rng: R, sparks: crit && AC ? [WHITE, LIGHT[3], AC[5], AC[4]] : [WHITE, LIGHT[3], LIGHT[2]] }), lights = new Lights(), rocks = [];
+    const burst = Array.from({ length: 8 }, (_, i) => ({ a: i * TAU / 8 + R.range(-0.15, 0.15), len: R.range(18, 28) * K * CK * (i % 2 ? 0.55 : 1), w: R.range(1.6, 2.2) }));
     const FLASH = [LIGHT[3], LIGHT[4], WHITE, WHITE];
     const open = (f, tt) => ease.outCubic(clamp((tt - f.t0) / 0.14)) * r;   /* the rifts tear out in a few pictures */
-    const gap = dd => (1 - smooth(0.75, 1.05, t)) * (2.6 + 7 * Math.pow(1 - dd / r, 1.1)) * K;   /* wide at his feet, narrower at the edge; closing at the end */
-    const glowK = () => (1 - smooth(0.35, 0.85, t));   /* the light holds, then cools */
+    const gap = dd => (1 - smooth(0.75, 1.05, t)) * (2.6 + 7 * Math.pow(1 - dd / r, 1.1)) * K * (crit ? 1.4 : 1);   /* wide at his feet, narrower at the edge; closing at the end */
+    const glowK = () => (1 - smooth(crit ? 0.55 : 0.35, crit ? 0.95 : 0.85, t)) * (crit ? 1.35 : 1);   /* the light holds, then cools */
     let t = 0, landed = false;
     return {
       update(dt) {
         t += dt;
         if (front && !landed) {
           landed = true;
-          lights.add(0, -8, 90 * K, LIGHT[3], 0.8, 0.5);
-          lights.add(0, -4, 40 * K, WHITE, 0.9, 0.1);
-          for (let i = 0; i < 26; i++) { const a = -Math.PI / 2 + R.range(-1.3, 1.3), v = R.range(160, 380); ps.spawn(P.SPARK, R.range(-4, 4), -2, Math.cos(a) * v, Math.sin(a) * v, R.range(0.15, 0.4), WHITE, 1, R.range(0, 0.03)); }
+          lights.add(0, -8, 90 * K * CK, LIGHT[3], crit ? 1 : 0.8, crit ? 0.7 : 0.5);
+          lights.add(0, -4, 40 * K * CK, WHITE, crit ? 1 : 0.9, crit ? 0.18 : 0.1);
+          for (let i = 0; i < (crit ? 44 : 26); i++) { const a = -Math.PI / 2 + R.range(-1.3, 1.3), v = R.range(160, 380); ps.spawn(P.SPARK, R.range(-4, 4), -2, Math.cos(a) * v, Math.sin(a) * v, R.range(0.15, 0.4), WHITE, 1, R.range(0, 0.03)); }
           for (let i = 0; i < 16; i++) {   /* the dust column at his feet: shoots up and spreads */
             const core = i < 8, s = R.sign();
             ps.spawn(P.SMOKE, core ? R.range(-6, 6) : s * R.range(6, 18), -R.range(2, 10), core ? R.range(-12, 12) : s * R.range(14, 40), -R.range(50, 120) * (core ? 1 : 0.5), R.range(0.8, 1.1), R.chance(0.4) ? DUST : DUST2, R.range(5, 9) * K, R.range(0, 0.1), PF.BIG);
           }
-          for (const f of rifts) for (let i = 0; i < 2; i++) {   /* rocks thrown up out of each crack, tumbling and bouncing */
+          for (const f of rifts) for (let i = 0; i < (crit ? 3 : 2); i++) {   /* rocks thrown up out of each crack, tumbling and bouncing */
             const q = f.pts[R.int(1, Math.max(1, Math.floor(f.pts.length * 0.7)))] || f.pts[0], a = R.range(0, TAU), go = R.range(10, 40);
             rocks.push({ x: q.x, y: q.y, h: 2, vx: Math.cos(a) * go, vy: Math.sin(a) * go, vh: R.range(130, 260), a: R.range(0, TAU), va: R.range(-14, 14), s: R.range(2, 4) * K, pts: stoneShape(R), life: R.range(0.8, 1.05), rest: false, delay: q.d / r * 0.12 });
           }
@@ -243,6 +251,7 @@ export const QUAKE_STAR = {
         if (front) for (const f of rifts) if (!f.puffed && open(f, t) >= r - 1) {   /* dust bursts out of each crack, all along it */
           f.puffed = true;
           for (let i = 0; i < 4; i++) { const q = R.pick(f.pts); ps.spawn(P.SMOKE, q.x, q.y - R.range(1, 3), R.range(-20, 20), -R.range(15, 45), R.range(0.6, 0.9), R.chance(0.5) ? DUST : DUST2, R.range(4, 7) * K, R.range(0, 0.06), PF.BIG); }
+          if (crit) for (let i = 0; i < 5; i++) { const q = R.pick(f.pts), a = -Math.PI / 2 + R.range(-0.9, 0.9), v = R.range(90, 220); ps.spawn(P.SPARK, q.x, q.y - 1, Math.cos(a) * v, Math.sin(a) * v, R.range(0.15, 0.35)); }   /* a crit: the cracks spit sparks */
           for (let i = 0; i < 6; i++) { const q = R.pick(f.pts); ps.spawn(P.GRIT, q.x, q.y - 1, R.range(-30, 30), -R.range(40, 110), R.range(0.3, 0.5), R.pick([S[6], S[5], S[4]]), R.chance(0.35) ? 2 : 1); }
         }
         for (const k of rocks) {
@@ -301,9 +310,9 @@ export const QUAKE_STAR = {
         }
         ps.draw(p, 'front');
         /* the slam: a white star flat on the floor (squash), then a wider softer one, and a flash along the ground */
-        if (t < 0.04) { p.ellipse(0, 0, 38 * K, 6 * K, d => (d > 0.8 ? LIGHT[3] : d > 0.5 ? LIGHT[4] : WHITE)); star(p, 0, -2, burst, 1, 1, FLASH); }
-        else if (t < 0.09) star(p, 0, -2, burst, 1.3, 0.5, FLASH);
-        if (t < 0.16) p.glowLine(-r * 0.6, 0, r * 0.6, 0, 10, LIGHT[3], 0.45 * (1 - t / 0.16));
+        if (t < (crit ? 0.06 : 0.04)) { p.ellipse(0, 0, 38 * K * CK, 6 * K * CK, d => (d > 0.8 ? LIGHT[3] : d > 0.5 ? LIGHT[4] : WHITE)); star(p, 0, -2, burst, 1, 1, FLASH); }
+        else if (t < (crit ? 0.13 : 0.09)) star(p, 0, -2, burst, 1.3, 0.5, FLASH);
+        if (t < 0.16) p.glowLine(-r * 0.6, 0, r * 0.6, 0, 10 * CK, LIGHT[3], (crit ? 0.7 : 0.45) * (1 - t / 0.16));
         lights.draw(p);
       },
     };

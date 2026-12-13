@@ -424,6 +424,9 @@ test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he h
   assert.equal(bladeRamp('#e5645a').length, 7);
   for (const key of ['sweep', 'sweepFx']) assert.equal(frameAt(key, { ...o, hits: [hit], part: key === 'sweep' ? 'back' : 'front' }, 0.62, box).length, 0, key + ' ends');
   assert.equal(USES.sweep.layer, 'over', 'the band is drawn over the enemies');
+  /* a quick second swing comes from the other side: the head starts at the far end of the wedge (Dec 13) */
+  const headSide = rev => { const px = frameAt('sweep', { ...o, rev, part: 'back' }, 0.02, box); return px.reduce((a2, [x, y]) => a2 + ang(x, y, a), 0) / px.length; };
+  assert.ok(headSide(false) * headSide(true) < 0, 'the second swing starts on the other side (' + headSide(false).toFixed(2) + ' / ' + headSide(true).toFixed(2) + ')');
   /* the hit: a cut across the enemy along the swing, a crit's much bigger, a quick second one crossing it */
   const len = 30, cb = cutBox(len * 2), cut = frameAt('swordCut', { a: 0, len }, 0.09, cb), big = frameAt('swordCut', { a: 0, len, crit: true, accent: '#e5645a' }, 0.09, cb);
   const spanX = px => Math.max(...px.map(q => q[0])) - Math.min(...px.map(q => q[0]));
@@ -442,6 +445,10 @@ test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he h
   const sectors = new Set(far.map(([x, y]) => Math.floor((Math.atan2(y, x) + Math.PI) / (Math.PI / 4))));
   assert.ok(sectors.size >= 5, 'a star all round him, not one line (' + sectors.size + ' of 8 directions)');
   assert.ok(frameAt('groundQuake', { r: R, aims, part: 'front' }, 0.02, qb).length > 400, 'the slam lands: a white star on the floor');
+  const bright = px => px.filter(q => (q[2] & 0xffffff) === 0xffffff).length;
+  const critRifts = frameAt('groundQuakeRift', { r: R, aims, crit: true, part: 'back' }, 0.5, qb);
+  assert.ok(critRifts.length > rifts.length * 1.2, 'a crit slam: wider cracks (' + critRifts.length + ' / ' + rifts.length + ')');
+  assert.ok(bright(frameAt('groundQuake', { r: R, aims, crit: true, part: 'front' }, 0.02, qb)) > bright(frameAt('groundQuake', { r: R, aims, part: 'front' }, 0.02, qb)), 'and a bigger white star');
   assert.ok(QUAKE_TIME <= 1.3, 'snappy: about 1.2 s');
   for (const key of ['groundQuake', 'groundQuakeRift']) assert.equal(frameAt(key, { r: R, aims, part: key === 'groundQuake' ? 'front' : 'back' }, QUAKE_TIME + 0.05, qb).length, 0, key + ' ends');
 });

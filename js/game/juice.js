@@ -501,11 +501,11 @@ export function onTectonic(h, range, speed) {
 }
 /* The Warrior's Ground slam (fx/warrior.js, after the library's Quake): one rift through him out to both edges of his reach under the
    figures, slabs, pebbles and dust over them, and the screen jolts with the ground, each jolt weaker. r: the reach (world px). */
-export function onGroundSlam(h, r, speed, aims = []) {
-  const er = Math.round(r / ART), box = quakeBox(er), s = Math.max(1, speed || 1);
-  if (!playOn('groundQuake', h.x, h.y, 0, null, { r: er, aims, part: 'front', box })) { onTectonic(h, r, speed); return false; }
-  playOn('groundQuakeRift', h.x, h.y, 0, null, { r: er, aims, part: 'back', box });
-  shake(0.45, speed); shake(0.15, speed, 0.1 / s);
+export function onGroundSlam(h, r, speed, aims = [], crit = false) {
+  const er = Math.round(r / ART), box = quakeBox(er), s = Math.max(1, speed || 1), o = { r: er, aims, crit, accent: h.def && h.def.color, box };
+  if (!playOn('groundQuake', h.x, h.y, 0, null, { ...o, part: 'front' })) { onTectonic(h, r, speed); return false; }
+  playOn('groundQuakeRift', h.x, h.y, 0, null, { ...o, part: 'back' });
+  shake(crit ? 0.7 : 0.45, speed); shake(crit ? 0.3 : 0.15, speed, 0.1 / s); if (crit) shake(0.15, speed, 0.22 / s);   /* a crit: harder, and a third aftershock */
   return true;
 }
 /* A shop tile laid down (a ring, dust and glints in its colour) or upgraded (a column of light and a ring, bigger at each
