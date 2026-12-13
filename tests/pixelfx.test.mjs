@@ -407,7 +407,7 @@ test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he h
   };
   const ang = (x, y, a) => { let d = Math.atan2(y, x) - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
   /* the swing: a band at the edge of his reach, inside the wedge he hits (120°, toward the enemy) */
-  const r = 120, H = Math.PI / 3, a = 0.4, box = sweepBox(r), o = { a, h: H, r };
+  const r = 120, H = Math.PI / 3, a = 0.4, box = sweepBox(r, a, H), o = { a, h: H, r };
   const band = frameAt('sweep', { ...o, part: 'back' }, 0.08, box);
   assert.ok(band.length > 150, 'the band shows as the blade lands (' + band.length + ')');
   assert.ok(band.every(([x, y]) => Math.abs(ang(x, y, a)) <= H + 0.08), 'nothing outside the wedge he hits');
@@ -415,20 +415,22 @@ test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he h
   const meanR = px => px.reduce((a, [x, y]) => a + Math.hypot(x, y), 0) / px.length, early = frameAt('sweep', { ...o, part: 'back' }, 0.02, box), late = frameAt('sweep', { ...o, part: 'back' }, 0.24, box);
   assert.ok(meanR(early) < r * 0.6 && meanR(late) > r * 0.8, 'it starts near him and rides out to the edge of his reach (' + Math.round(meanR(early)) + ' → ' + Math.round(meanR(late)) + ')');
   const hit = [Math.cos(a) * 100, Math.sin(a) * 100, false], near = px => px.filter(([x, y]) => Math.hypot(x - hit[0], y - hit[1]) < 14).length;
-  const sparks = frameAt('sweepFx', { ...o, hits: [hit], part: 'front' }, 0.06, box), none = frameAt('sweepFx', { ...o, part: 'front' }, 0.06, box);
+  const sparks = frameAt('sweep', { ...o, hits: [hit], part: 'front' }, 0.06, box), none = frameAt('sweep', { ...o, part: 'front' }, 0.06, box);
   assert.ok(near(sparks) > near(none) + 4, 'sparks where it crosses an enemy it hits');
   const white = px => px.filter(q => (q[2] & 0xffffff) === 0xffffff).length, crit = frameAt('sweep', { ...o, crit: true, part: 'back' }, 0.08, box);
   assert.ok(crit.length > band.length && white(crit) > white(band), 'a critical swing: bigger and brighter');
   const steel = new Set(band.map(q => q[2])), red = frameAt('sweep', { ...o, tint: '#e5645a', part: 'back' }, 0.08, box);
   assert.ok(red.some(q => !steel.has(q[2])), 'a form\'s colour gives its own ramp');
   assert.equal(bladeRamp('#e5645a').length, 7);
-  for (const key of ['sweep', 'sweepFx']) assert.equal(frameAt(key, { ...o, hits: [hit], part: key === 'sweep' ? 'back' : 'front' }, 0.62, box).length, 0, key + ' ends');
+  assert.equal(frameAt('sweep', { ...o, hits: [hit] }, 0.62, box).length, 0, 'the sweep ends');
+  const [bw, bh] = box, [fw, fh] = sweepBox(r);
+  assert.ok(bw * bh < fw * fh * 0.7, 'its frame covers only the slice it sweeps (' + bw + 'x' + bh + ' of ' + fw + 'x' + fh + ')');
   assert.equal(USES.sweep.layer, 'over', 'the band is drawn over the enemies');
   /* a quick second swing comes from the other side: the head starts at the far end of the wedge (Dec 13) */
   const headSide = rev => { const px = frameAt('sweep', { ...o, rev, part: 'back' }, 0.02, box); return px.reduce((a2, [x, y]) => a2 + ang(x, y, a), 0) / px.length; };
   assert.ok(headSide(false) * headSide(true) < 0, 'the second swing starts on the other side (' + headSide(false).toFixed(2) + ' / ' + headSide(true).toFixed(2) + ')');
   /* the hit: a cut across the enemy along the swing, a crit's much bigger, a quick second one crossing it */
-  const len = 30, cb = cutBox(len * 2), cut = frameAt('swordCut', { a: 0, len }, 0.09, cb), big = frameAt('swordCut', { a: 0, len, crit: true, accent: '#e5645a' }, 0.09, cb);
+  const len = 30, cb = cutBox(len), cut = frameAt('swordCut', { a: 0, len }, 0.09, cb), big = frameAt('swordCut', { a: 0, len, crit: true, accent: '#e5645a' }, 0.09, cb);
   const spanX = px => Math.max(...px.map(q => q[0])) - Math.min(...px.map(q => q[0]));
   assert.ok(cut.length > 60 && spanX(cut) >= len * 0.9, 'a cut the length of the blade\'s way across him (' + spanX(cut) + ')');
   assert.ok(big.length > cut.length * 2 && spanX(big) > spanX(cut) * 1.4, 'a crit: the same cut, much bigger');

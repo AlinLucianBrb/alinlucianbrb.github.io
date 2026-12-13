@@ -46,6 +46,7 @@ export const SWEEP = {
     const ps = new Particles({ rng: Rg, sparks: [WHITE, C[5], C[4], C[3]] });
     const H = Math.min(o.h || 1, Math.PI), RMAX = o.r || 120, a0 = (o.a || 0) - H, span = 2 * H;
     let R0 = RMAX * SWEEP_FROM, IN = R0 * 0.5;   /* where the band is now: from near him out to the edge of his reach (Dec 13) */
+    const BOUNDS = sectorBounds(RMAX + 2, o.a || 0, H).map((v, i) => (i < 2 ? Math.floor(v) : Math.ceil(v)));   /* only the slice it covers */
     const W = clamp(RMAX * 0.13, 5, 18) * (crit ? 1.7 : 1);   /* the band's thickness at the edge (thinner nearer him); the faint smear reaches in to IN */
     const { sweep, hold } = SWEEP_TIME, trail = SWEEP_TIME.trail * (crit ? 1.6 : 1), life = sweep + hold + trail;   /* a crit stays longer */
     const AC = o.accent ? bladeRamp(o.accent) : C;   /* a crit's accent: the form's colour */
@@ -85,8 +86,8 @@ export const SWEEP = {
         const head = headAt(t), tail = tailAt(t), age = clamp(t / life), Wn = W * (1 - tail * 0.55) * (0.45 + 0.55 * R0 / RMAX);
         if (tail < 1 && head - tail > 0.005) {
           const g0 = a0 + span * tail, L = span * (head - tail);
-          const B = RMAX + 2;
-          p.shade(-B, -B, B, B, (x0, y0, out) => {
+          const [bx0, by0, bx1, by1] = BOUNDS;
+          p.shade(bx0, by0, bx1, by1, (x0, y0, out) => {
             const [x, y] = M(x0, y0), r = Math.hypot(x, y);
             if (r > R0 + 0.5 || r < IN) return;
             let u = (Math.atan2(y, x) - g0) % TAU;
@@ -123,8 +124,19 @@ export const SWEEP = {
     };
   },
 };
-/* The frame for one sweep of reach r (effect px), centred on him. */
-export const sweepBox = r => { const R = Math.ceil(r + 30); return [2 * R, 2 * R, R, R]; };
+/* The box round a slice of a circle (him at 0, 0; reach r; a +/- h): only the slice, not the whole circle, so the frame the
+   game blends every frame stays small (Dec 13: performance). [x0, y0, x1, y1] */
+export function sectorBounds(r, a = 0, h = Math.PI) {
+  if (h >= Math.PI - 1e-6) return [-r, -r, r, r];
+  const xs = [0, r * Math.cos(a - h), r * Math.cos(a + h)], ys = [0, r * Math.sin(a - h), r * Math.sin(a + h)];
+  for (let k = -4; k <= 4; k++) { const g = k * Math.PI / 2; if (Math.abs(angDiff(g, a)) <= h) { xs.push(r * Math.cos(g)); ys.push(r * Math.sin(g)); } }
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+/* The frame for one sweep of reach r (effect px) over a +/- h, with room for its glow and sparks. [w, h, ox, oy] */
+export const sweepBox = (r, a = 0, h = Math.PI) => {
+  const [x0, y0, x1, y1] = sectorBounds(r, a, h), m = 18, L = Math.ceil(-x0 + m), T = Math.ceil(-y0 + m);
+  return [L + Math.ceil(x1 + m), T + Math.ceil(y1 + m), L, T];
+};
 
 /* ---------------- the hit: a cut across each enemy his swing hits ---------------- */
 /* Dec 13 notes: "make the hit look better, there is not impact on the hits", then his answers: a cut across the enemy's body
@@ -152,7 +164,7 @@ export const SWORD_CUT = {
           burst = true;
           const n = crit ? 16 : 7;
           for (let i = 0; i < n; i++) {
-            const a = Math.atan2(uy, ux) + Rg.range(-0.55, 0.55), v = Rg.range(90, 240) * (crit ? 1.35 : 1), at = Rg.range(-0.3, 0.3) * L;
+            const a = Math.atan2(uy, ux) + Rg.range(-0.55, 0.55), v = Rg.range(70, 170) * (crit ? 1.2 : 1), at = Rg.range(-0.3, 0.3) * L;
             ps.spawn(P.SPARK, ux * at, uy * at, Math.cos(a) * v, Math.sin(a) * v - Rg.range(10, 50), Rg.range(0.12, 0.28) * (crit ? 1.3 : 1), crit && i % 2 ? AC[4] : undefined);
           }
           for (let i = 0; i < (crit ? 6 : 2); i++) ps.spawn(P.MOTE, Rg.range(-4, 4), Rg.range(-4, 4), ux * Rg.range(20, 60), uy * Rg.range(20, 60) - 15, Rg.range(0.2, 0.4), crit ? AC[5] : C[5], 0.7);
@@ -183,8 +195,8 @@ export const SWORD_CUT = {
     };
   },
 };
-/* The cut's frame on an enemy: big enough for a crit's. */
-export const cutBox = len => { const R = Math.ceil(len * 1.4 + 40); return [2 * R, 2 * R, R, R]; };
+/* The cut's frame on an enemy of cut length len: big enough for a crit's (1.8x) and its sparks, no bigger. */
+export const cutBox = len => { const R = Math.ceil(len * 0.95 + 36); return [2 * R, 2 * R, R, R]; };
 /* The way a cut runs across an enemy hit at angle g from him: along the swing. The second cut on the same enemy while the
    first still shows (a Berserker's quick second swing) crosses it into an X. */
 export const CROSS_AFTER = 0.35;

@@ -256,6 +256,16 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Warrior's attack animation is off for now; the swing effects cost a third as much (Dec 13, v0.146.1)
+- **No attack animation for the Warrior and his forms** (Berserker, Commander, Sentinel) until new attack art is made. They
+  stay in their idle loop, facing their target, while the band, cut and slam play. The art stays in `assets/`; the list is
+  `ATTACK_OFF` in `js/game/sprites.js`.
+- **Performance**: in the lab at x3 with 10 walking dummies, the Warrior took 28 ms a frame on average (77 ms for the
+  slowest 5% of frames), against 19 ms for a hero without the new swing. Most of it was the game blending each effect's
+  canvas, which costs by canvas size. The band's canvas now covers only the slice it sweeps, its two parts are one effect,
+  and the cut's canvas is about a third the size. Now 18 ms on average and 28 ms for the slowest 5% (Ranger: 17 / 22).
+- No rule or SQL change.
+
 ## Quick second swings come from the other side; a crit Ground slam (Dec 13, v0.146.0)
 - **Double swings**: the heroes that hit twice in a row (Berserker, Rogue) swing their second hit from the other side.
   The band sweeps the wedge the opposite way, its sparks fly the other way, and the second cut crosses the first into an X.

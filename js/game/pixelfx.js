@@ -166,7 +166,6 @@ export const USES = {
      reach (the rifts under the figures, the slam, rocks and dust over them) */
   sweep: { ...C, effect: 'game/sweep', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* over the enemies (Dec 13) */
   swordCut: { ...C, effect: 'game/sword-cut', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, lift: 'body', fps: 30 },   /* the cut on each enemy hit */
-  sweepFx: { ...C, effect: 'game/sweep', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   groundQuakeRift: { ...C, effect: 'game/quake-star', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },
   groundQuake: { ...C, effect: 'game/quake-star', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },
   /* lightning (PROJECTILES-SPEC.md batch 5; js/game/fx/lightning.js): a bolt from the sky, the crackle where a chain lands, every beam */

@@ -127,6 +127,11 @@ for (const [id, f] of Object.entries(FORMS)) {
     attack: f.durations ? { name: 'anim_' + id + '_attack', frames: f.durations.length, frame: 256, foot: [f.foot[0] + 48, f.foot[1] + 95], durations: f.durations, strike: f.strike, swings: 'left' }
       : { name: 'anim_' + id + '_attack', frames: f.attack, fps: b.attack.fps || 12, swings: 'left' } };
 }
+/* Attacks not played for now (Dec 13: "Remove the animation attack for now, when we get credits, will make attacks animation
+   that fits them"): these heroes stand in their idle loop, facing their target, while their swing's effects play. Their art
+   stays in assets/; take an id out of this list to play it again. */
+export const ATTACK_OFF = new Set(['warrior', 'berserker', 'commander', 'sentinel']);
+for (const id of ATTACK_OFF) if (HERO_ANIM[id]) HERO_ANIM[id].attack.off = true;
 /* Animated enemies (Pixel Lab, the same style as the heroes; sources in art/pixellab/): an 8-frame walk loop facing left,
    mirrored when the enemy walks right. foot: where the feet touch the ground; height: the figure's height in frame pixels;
    tiles: how tall it is drawn, in tiles. The walk moves one frame per stride/8 px walked, so faster enemies step faster. */

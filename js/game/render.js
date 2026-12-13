@@ -301,16 +301,14 @@ function slashFx(s) {
   const r = s.r / SLASH_K;
   if (s.sword) {   /* the Warrior's (fx/warrior.js): a low steel sweep over the wedge he hits, sparks on each enemy hit */
     const tint = s.sword === 'own' ? null : cssHex(s.c), accent = s.accent ? cssHex(s.accent) : null;
-    const o = { a: s.a, h: s.h, r, tint, accent, crit: s.crit, rev: s.rev, hits: s.hits, box: sweepBox(r) };
-    const fx = pfxOn('sweep', s.x, s.y, 0, null, { ...o, part: 'back' });
-    pfxOn('sweepFx', s.x, s.y, 0, null, { ...o, part: 'front' });
+    const fx = pfxOn('sweep', s.x, s.y, 0, null, { a: s.a, h: s.h, r, tint, accent, crit: s.crit, rev: s.rev, hits: s.hits, box: sweepBox(r, s.a, s.h) });   /* one effect: the band and its sparks, both over the figures */
     const now = performance.now() / 1000;
     for (const e of s.foes) {   /* a cut across each enemy it hit, on its body, along the swing (an X on a quick second cut) */
       if (e.dead && e.hp > 0) continue;
       const b = bodyOf(e), last = cuts.get(e), prev = last && now - last.at < CROSS_AFTER ? last.a : undefined;
       const a = cutAngle(Math.atan2(e.y - s.y, e.x - s.x), prev), len = Math.max(18, b.h * 0.55 / SLASH_K);
       cuts.set(e, { at: now, a: prev === undefined ? a : a + Math.PI / 2 });   /* a third cut crosses the second */
-      pfxOn('swordCut', e.x, e.y, b.lift, null, { a, len, crit: s.critOn.has(e), tint, accent, box: cutBox(len * 2) });
+      pfxOn('swordCut', e.x, e.y, b.lift, null, { a, len, crit: s.critOn.has(e), tint, accent, box: cutBox(len) });
     }
     return fx;
   }
@@ -1225,7 +1223,7 @@ function drawAnimated(ctx, g, v, t, A) {
   const right = !!sw && Math.cos(sw.ang) > 0;
   let part = A.idle, f = Math.floor((g.tick + t.id * 17) / 60 * A.idle.fps) % A.idle.frames, face = right ? 1 : -1;
   /* the attack art swings toward A.attack.swings ('right' or 'left'): mirrored when the target is on the other side */
-  const swing = (sec, toRight) => { const af = attackFrame(A.attack, sec, period); if (af < 0) return false; part = A.attack; f = af; face = toRight === (A.attack.swings === 'right') ? -1 : 1; return true; };
+  const swing = (sec, toRight) => { const af = A.attack.off ? -1 : attackFrame(A.attack, sec, period); if (af < 0) return false;   /* off: idle (sprites.js ATTACK_OFF) */ part = A.attack; f = af; face = toRight === (A.attack.swings === 'right') ? -1 : 1; return true; };
   let busy = false;
   if (sw) {
     if (sw.start < 0 || sw.start > g.tick) sw.start = g.tick - (sw.lead || 0) * 60;   /* a hand-timed swing: its blade is down at the hit */
@@ -1233,7 +1231,7 @@ function drawAnimated(ctx, g, v, t, A) {
   }
   /* the wind-up of a hand-timed swing, drawn ahead of its hit (its attack is about to fire at a target in reach), so the blade
      comes down on the hit, like an attack with no wind-up (Dec 13: "make warrior work just like rogue") */
-  const lead = !busy && A.attack.durations ? strikeDelay(A.attack, period) : 0;
+  const lead = !busy && !A.attack.off && A.attack.durations ? strikeDelay(A.attack, period) : 0;
   if (lead > 0 && g.phase === 'wave' && t.cd > 0 && t.cd <= lead && !(t.stun > 0) && !(t.settle > 0) && t.s) {
     const e = aimOf(g, t);
     if (e) swing(lead - t.cd, e.x > t.x);
