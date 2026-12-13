@@ -256,6 +256,14 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## No light beam on the Warrior's Ground slam; a Crit row in the effects lab (Dec 13, v0.143.1)
+- **Ground slam**: the light column from above is gone. Its moment is now a war cry (streaks flung out sideways, dust
+  blown out) before the slam lands.
+- **Critical swing**: much thicker and whiter than a normal one, with a stronger glow.
+- **Effects lab**: a Crit row (His own / 50% / 100%) adds crit chance to the hero, so critical attacks can be seen. The
+  Warrior's own chance is only about 0.4%, so a crit almost never happened there before.
+- No rule or SQL change.
+
 ## The Warrior's swing shows where it hits, his Ground slam is a star of rifts, and an attack crits as a whole (Dec 13, v0.143.0)
 - **Swing**: a low steel band lies on the floor at the edge of his reach, over exactly the 120° wedge he hits, with a faint
   smear inside it. It shows only with the swing. Sparks and a glint fly where it crosses each enemy it hits. A critical swing

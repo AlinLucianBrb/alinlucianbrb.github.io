@@ -30,7 +30,7 @@ export const effectOpts = (key, def) => {
     box: key === 'moonburst' ? groundBox(80, 70) : undefined, dir: 0, type: def.damageType, mode: key === 'thaw' ? 'thaw' : undefined };
 };
 
-const S = { form: 0, count: 6, type: 'grunt', walk: false, die: false, autoUlt: false, noUlt: false, world: null, panel: null };
+const S = { form: 0, crit: 0, count: 6, type: 'grunt', walk: false, die: false, autoUlt: false, noUlt: false, world: null, panel: null };
 const SPEEDS = [0.25, 0.5, 1, 2, 3];
 const dbg = () => _debug();
 
@@ -55,9 +55,17 @@ function setForm(i) {
   const [b, c] = LAB_FORMS[S.form];
   for (let i = w.zones.length - 1; i >= 0; i--) if (w.zones[i].owner === h) w.zones.splice(i, 1);   /* the last form's totems, traps, barricades */
   h.def = labDef(LAB_FORMS[S.form]); h.base = b; h.tier = c ? 1 : 0; h.energy = 0; h.cd = 0; h.buffs = [];
+  setCrit(h);
   w.statsFor(h);
   refresh();
 }
+
+/* The lab's crit chance (Dec 13: to see a critical swing): a lab mod on the hero, on top of his own chance. */
+function setCrit(h) {
+  h.mods = (h.mods || []).filter(m => m.source !== 'lab');
+  if (S.crit) h.mods.push({ stat: 'critChance', type: 'flat', value: S.crit, scope: ['all'], source: 'lab', ri: 0 });
+}
+const crit = c => { const w = dbg().world, h = hero(); S.crit = c; if (w && h) { setCrit(h); w.statsFor(h); } refresh(); };
 
 /* The dummies: on the road next to the hero and either side of it; they never die (or, with "Die", come back), and stand or walk on a loop. */
 function dummies(w) {
@@ -152,6 +160,10 @@ function build() {
   const auto = btn('Every 3 s', () => { S.autoUlt = !S.autoUlt; S.noUlt = false; refresh(); }), none = btn('Never (attacks only)', () => { S.noUlt = !S.noUlt; S.autoUlt = false; refresh(); });
   auto.id = 'labAuto'; none.id = 'labNone'; ultRow.append(auto, none); p.append(ultRow);
 
+  const cr = el('div', { className: 'row' }, el('span', { textContent: 'Crit' }));
+  for (const c of [0, 0.5, 1]) { const b = btn(c ? 'Crit ' + c * 100 + '%' : 'His own', () => crit(c), 'crit chance added to his own'); b.dataset.crit = c; cr.append(b); }
+  p.append(cr);
+
   const sp = el('div', { className: 'row' }, el('span', { textContent: 'Speed' }));
   for (const s of SPEEDS) { const b = btn((s < 1 ? '×' + s : 'x' + s), () => setSpeed(s)); b.dataset.speed = s; sp.append(b); }
   const pb = btn('Pause', pause); pb.id = 'labPause'; sp.append(pb, btn('Next frame', step)); p.append(sp);
@@ -183,6 +195,7 @@ function refresh() {
   if (!S.panel) return;
   const d = dbg(), h = hero(), v = d.view;
   for (const b of S.panel.querySelectorAll('.forms button')) b.classList.toggle('on', +b.dataset.i === S.form);
+  for (const b of S.panel.querySelectorAll('[data-crit]')) b.classList.toggle('on', +b.dataset.crit === S.crit);
   for (const b of S.panel.querySelectorAll('[data-speed]')) b.classList.toggle('on', +b.dataset.speed === v.speed && !v.paused);
   S.panel.querySelector('#labPause').classList.toggle('on', !!v.paused);
   S.panel.querySelector('#labAuto').classList.toggle('on', S.autoUlt);

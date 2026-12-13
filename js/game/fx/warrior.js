@@ -43,7 +43,7 @@ export const SWEEP = {
     const C = o.tint ? bladeRamp(o.tint) : STEEL, n = C.length, Rg = new Rng(o.seed), crit = !!o.crit;
     const ps = new Particles({ rng: Rg, sparks: [WHITE, C[5], C[4], C[3]] });
     const H = Math.min(o.h || 1, Math.PI), R0 = o.r || 120, a0 = (o.a || 0) - H, span = 2 * H;
-    const W = clamp(R0 * 0.13, 5, 18) * (crit ? 1.35 : 1), IN = R0 * 0.5;   /* the band's thickness; how far in the faint smear reaches */
+    const W = clamp(R0 * 0.13, 5, 18) * (crit ? 1.7 : 1), IN = R0 * 0.5;   /* the band's thickness; how far in the faint smear reaches */
     const { sweep, hold, trail } = SWEEP_TIME, life = sweep + hold + trail;
     const hits = (o.hits || []).map(([x, y, c]) => ({ x, y, c, at: clamp(angDiff(Math.atan2(y, x), a0 + H) / span + 0.5), done: false }));
     let t = 0;
@@ -81,7 +81,7 @@ export const SWEEP = {
             const v = u / L, w = Wn * Math.pow(Math.sin(Math.PI * Math.pow(v, 2.2)), 0.6);   /* thickest just behind the head */
             const q = (R0 - r) / Math.max(0.5, w);
             if (q <= 1 && w >= 0.35) {   /* the band: white on its rim, cooling inward, with age and towards the tail */
-              const ci = q < 0.25 && age < 0.5 ? 0 : Math.round(q * (n - 1) * 0.7 + age * 2.4 - v * 0.8 + (crit ? 0 : 0.5));
+              const ci = q < 0.25 && age < 0.5 ? 0 : Math.round(q * (n - 1) * (crit ? 0.5 : 0.7) + age * 2.4 - v * 0.8 + (crit ? -0.8 : 0.5));
               out.c = C[n - 1 - clamp(ci, 0, n - 1)];
               out.a = Math.min(1, v / 0.35);
               return;
@@ -91,7 +91,7 @@ export const SWEEP = {
             if (k < 0.04) return;
             out.c = C[3]; out.a = k;
           });
-          for (let u = 0; u <= L; u += 0.25) { const g = g0 + u, rr = R0 - Wn * 0.4; p.glow(Math.cos(g) * rr, Math.sin(g) * rr, 6 + Wn, C[n - 3], (crit ? 0.3 : 0.2) * (1 - age) * (u / L)); }
+          for (let u = 0; u <= L; u += 0.25) { const g = g0 + u, rr = R0 - Wn * 0.4; p.glow(Math.cos(g) * rr, Math.sin(g) * rr, 6 + Wn, crit ? C[n - 2] : C[n - 3], (crit ? 0.45 : 0.2) * (1 - age) * (u / L)); }
         }
         /* a dotted trace of the edge lingers where the band has gone */
         const th = 0.6 * (1 - clamp((t - sweep - hold) / (trail + 0.2)));
