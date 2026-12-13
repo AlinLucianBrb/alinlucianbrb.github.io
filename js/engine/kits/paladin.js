@@ -62,7 +62,7 @@ registerBehavior('verdict', {
         const fin = !e.dead && relicOf(t, 'inquisitor');   /* Final verdict: at full stacks a weak enemy dies */
         if (fin && e.fx.verdict.n >= fin.max) execute(g, t, e, fin.execute);
         g.fx?.beam(t.x, t.y - 6, e.x, e.y, 0.12, mult > 1 ? '#fff6c8' : 'rgba(200,200,190,.85)', mult > 1 ? 4 : 2);   /* the chain */
-        g.fx?.slash(e.x, e.y, Math.atan2(e.y - t.y, e.x - t.x), Math.PI / 4, 18, 0.15, look(t, mult));
+        g.fx?.slash(e.x, e.y, Math.atan2(e.y - t.y, e.x - t.x), Math.PI / 4, 18, 0.15, look(t, mult), t);
       }
     }
     charge(g, t);

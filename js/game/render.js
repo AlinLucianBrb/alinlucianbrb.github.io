@@ -1,7 +1,7 @@
 /* Canvas drawing. The world is drawn through the camera; the board is cheap enough to draw every frame, which keeps it sharp at any zoom. */
 import { COLS, ROWS, T, HEROES } from '../content/data.js';
 import { tintOf } from '../engine/effects.js';
-import { get as sprite, tiles as tileSheet, drawSprite, heroSprite, frameOf, heroAnim, attackFrame, attackPeriod, terrain, drawEnemyArt, enemyHeight, ENEMY_ANIM, upright, unsquash, at, setPicture } from './sprites.js';
+import { get as sprite, tiles as tileSheet, drawSprite, heroSprite, frameOf, heroAnim, attackFrame, attackPeriod, strikeDelay, terrain, drawEnemyArt, enemyHeight, ENEMY_ANIM, upright, unsquash, at, setPicture } from './sprites.js';
 import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
@@ -318,9 +318,9 @@ function slashFx(s) {
 }
 /* sword: the Warrior's steel sweep ('own': steel, 'tint': in the colour), else the plain slash; hits: [[dx, dy, crit, enemy]] (world
    px from him) of the enemies the swing hit, for its sparks and cuts; accent: a crit's colour (the form's) */
-export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0, sword = null, hits = null, accent = null, onLand = null) {
+export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0, sword = null, hits = null, accent = null) {
   const s = spool.pop() || {};
-  s.onLand = onLand; s.fx = undefined; s.delay = delay; s.sword = sword; s.accent = accent; s.crit = !!(hits && hits.some(q => q[2])); s.hits = hits ? hits.map(q => [q[0] / SLASH_K, q[1] / SLASH_K, q[2]]) : [];
+  s.fx = undefined; s.delay = delay; s.sword = sword; s.accent = accent; s.crit = !!(hits && hits.some(q => q[2])); s.hits = hits ? hits.map(q => (q[3] ? [(q[3].x - x) / SLASH_K, (q[3].y - y) / SLASH_K, q[2]] : [q[0] / SLASH_K, q[1] / SLASH_K, q[2]])) : [];   /* from the swing's own middle */
   s.foes = hits ? hits.map(q => q[3]).filter(Boolean) : []; s.critOn = new Set(hits ? hits.filter(q => q[2]).map(q => q[3]) : []); s.x = x; s.y = y; s.a = ang; s.h = half; s.r = r; s.t = s.ttl = ttl * 1.8; s.c = color;   /* shown a little longer than the hit lasts, so the swing reads */
   vfx.slashes.push(s);
 }
@@ -330,7 +330,7 @@ export function tickSlashes(vfx, dt) {
     const s = list[i];
     if (s.delay > 0) { s.delay -= dt; list[j++] = s; continue; }
     /* a sword arc: the pixelfx slash (fx/slash.js) once the blade lands; the Pixel Lab sheet only if it can't play */
-    if (s.fx === undefined) { s.fx = s.h < Math.PI - 0.01 && !!slashFx(s); if (s.onLand) { const f = s.onLand; s.onLand = null; f(); } }   /* the blade lands: its hits react now */
+    if (s.fx === undefined) s.fx = s.h < Math.PI - 0.01 && !!slashFx(s);
     if (!s.fx && (s.t -= dt) > 0) list[j++] = s; else spool.push(s);
   }
   list.length = j;
@@ -1214,15 +1214,29 @@ function drawHeroHere(ctx, g, v, t) {
    otherwise the idle loop, each hero on its own beat. It faces its last target: the art faces left, so it is mirrored when
    the target was to the right; the attack is mirrored so its swing goes toward the target. Drawn standing on the tile's lower part, scaled smoothly (the art is finer than the map). */
 const FOOT_DY = T * 0.42;
+/* who a hero's next attack will go for: the enemy in reach furthest along the road (engine behaviors.js pickTarget) */
+function aimOf(g, t) {
+  const r2 = t.s.range * t.s.range; let best = null;
+  for (const e of g.enemies) if (!e.dead && (e.x - t.x) ** 2 + (e.y - t.y) ** 2 <= r2 && (!best || e.d > best.d)) best = e;
+  return best;
+}
 function drawAnimated(ctx, g, v, t, A) {
-  const sw = v.swings && v.swings.get(t.id);
+  const sw = v.swings && v.swings.get(t.id), period = attackPeriod(t);
   const right = !!sw && Math.cos(sw.ang) > 0;
   let part = A.idle, f = Math.floor((g.tick + t.id * 17) / 60 * A.idle.fps) % A.idle.frames, face = right ? 1 : -1;
+  /* the attack art swings toward A.attack.swings ('right' or 'left'): mirrored when the target is on the other side */
+  const swing = (sec, toRight) => { const af = attackFrame(A.attack, sec, period); if (af < 0) return false; part = A.attack; f = af; face = toRight === (A.attack.swings === 'right') ? -1 : 1; return true; };
+  let busy = false;
   if (sw) {
-    if (sw.start < 0 || sw.start > g.tick) sw.start = g.tick;
-    const af = attackFrame(A.attack, (g.tick - sw.start) / 60, attackPeriod(t));
-    /* the attack art swings toward A.attack.swings ('right' or 'left'): mirrored when the target is on the other side */
-    if (af >= 0) { part = A.attack; f = af; face = right === (A.attack.swings === 'right') ? -1 : 1; }
+    if (sw.start < 0 || sw.start > g.tick) sw.start = g.tick - (sw.lead || 0) * 60;   /* a hand-timed swing: its blade is down at the hit */
+    busy = swing((g.tick - sw.start) / 60, right);
+  }
+  /* the wind-up of a hand-timed swing, drawn ahead of its hit (its attack is about to fire at a target in reach), so the blade
+     comes down on the hit, like an attack with no wind-up (Dec 13: "make warrior work just like rogue") */
+  const lead = !busy && A.attack.durations ? strikeDelay(A.attack, period) : 0;
+  if (lead > 0 && g.phase === 'wave' && t.cd > 0 && t.cd <= lead && !(t.stun > 0) && !(t.settle > 0) && t.s) {
+    const e = aimOf(g, t);
+    if (e) swing(lead - t.cd, e.x > t.x);
   }
   return drawAnimFrame(ctx, A, part, f, t.x, t.y + HERO_FOOT - FOOT_DY, face);
 }

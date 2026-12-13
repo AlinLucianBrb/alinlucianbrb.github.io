@@ -83,21 +83,21 @@ function heavyLands(z, kind) {
 const v = { sel: 0, hover: null, selected: null, moving: null, speed: 1, paused: false, needFit: true,
   cam: createCamera(), dpr: 1, cw: MAP_W, ch: MAP_H, vfx: { beams: [], slashes: [], anims: [] }, fx: null,
   swings: new Map() };   /* hero id -> its last swing { ang, start } (render.js plays the attack animation and faces it) */
-/* a hand-timed attack (sprites.js strikeDelay) shows its slash when the blade lands, not during the wind-up */
-const SWINGS = new Set(['swing', 'doubleswing']);   /* attacks that land as a swing (their hits wait for the blade) */
-const slashDelay = t => { const A = t && !t.echoOf && t.def ? heroAnim(t.def) : null; return A ? strikeDelay(A.attack, attackPeriod(t)) : 0; };
-/* the Warrior and his forms swing a low steel sweep (fx/warrior.js): steel for him, a form's colour for a form; the enemies the
-   swing just hit (their damage comes just before its slash) give its sparks, a critical hit makes it brighter and bigger */
+/* a hand-timed attack (sprites.js strikeDelay): its wind-up is drawn ahead of the hit (render.js drawAnimated), so the blade
+   lands on the hit and everything shows at once, like the Rogue's (Dec 13: "make warrior work just like rogue") */
+const swingLead = t => { const A = t && !t.echoOf && t.def ? heroAnim(t.def) : null; return A ? strikeDelay(A.attack, attackPeriod(t)) : 0; };
+/* the enemies a swing just hit (their damage comes just before its slash) give its sparks and cuts; a crit makes it bigger */
 const swingHits = new Map();
-const landing = new Map();   /* hero -> the hit reactions waiting for its swing's blade to land */
-/* after each game step: hits no swing took (not a swing's after all) react now */
-const landNow = () => { if (!landing.size) return; for (const l of landing.values()) for (const f of l) f(); landing.clear(); };
 /* a critical swing lands: a short freeze and a small shake as its blade comes down (crits only, Dec 13) */
 const critLands = () => { if (calm()) return; if (!hooks.coop) v.hitStop = Math.max(v.hitStop || 0, HIT_STOP * 0.7 / Math.sqrt(Math.max(1, v.speed))); juice.shake(0.12, v.speed); };
-const isWarrior = t => !!(t && t.type !== undefined && HEROES[t.type] && HEROES[t.type].id === 'warrior');
-const swordOf = (t, c) => isWarrior(t) ? (c === HEROES[t.type].color || c === '#fff6c8' ? 'own' : 'tint') : null;
-v.fx = { beam: (...a) => addBeam(v.vfx, ...a), slash: (...a) => { const hits = swingHits.get(a[7]) || null; swingHits.delete(a[7]); const wait = slashDelay(a[7]), reacts = landing.get(a[7]); landing.delete(a[7]); const crit = !!(hits && hits.some(q => q[2]));
-  addSlash(v.vfx, a[0], a[1], a[2], a[3], a[4], a[5], a[6], wait, swordOf(a[7], a[6]), hits, isWarrior(a[7]) ? a[7].def.color : null, reacts || crit ? () => { if (reacts) for (const f of reacts) f(); if (crit) critLands(); } : null); if (a[7] && !a[7].echoOf) v.swings.set(a[7].id, { ang: a[2], start: -1 }); },
+/* the heroes who attack with a blade (Dec 13: "All swing attacks in the game should work, behave and feel the same"): each swing
+   is a band over what it hits, a cut on each enemy hit, a crit bigger with a freeze and a shake, in the hero's own colour
+   (the Warrior steel) */
+const SWINGERS = new Set(['warrior', 'berserker', 'sentinel', 'rogue', 'assassin', 'paladin', 'heretic', 'inquisitor']);
+const isSwinger = t => !!(t && t.def && !t.echoOf && SWINGERS.has(t.def.form || t.def.id));
+const swordOf = t => (isSwinger(t) ? (t.def.form || t.def.id) === 'warrior' ? 'own' : 'tint' : null);
+v.fx = { beam: (...a) => addBeam(v.vfx, ...a), slash: (...a) => { const hits = swingHits.get(a[7]) || null; swingHits.delete(a[7]); const crit = !!(hits && hits.some(q => q[2]));
+  const sw = swordOf(a[7]); addSlash(v.vfx, a[0], a[1], a[2], a[3], a[4], a[5], sw ? a[7].def.color : a[6], 0, sw, hits, sw ? a[7].def.color : null); if (crit) critLands(); if (a[7] && !a[7].echoOf) v.swings.set(a[7].id, { ang: a[2], start: -1, lead: swingLead(a[7]) }); },
   shot: (t, ang) => { if (!t.echoOf) v.swings.set(t.id, { ang, start: -1 }); },
   /* The Lightning Mage's storm: a bolt from the sky onto the enemy (a plain beam while the art is not loaded). */
   strike: (x, y) => { if (pfx.playOn('strike', x, y)) return; /* pixelfx (fx/lightning.js); the sheet if it can't play */ if (sprite('fx_strike')) addAnim(v.vfx, 'fx_strike', x, y - 34, 72, 0.28, 3); else addBeam(v.vfx, x + 6, y - 70, x, y, 0.12, '#ffe45c', 3); } };
@@ -142,15 +142,12 @@ function newRun(resumeLog = null) {
   w.ev.on('explode', ({ zone }) => { if (zone.type === 'meteor' && !zone.small && w.fx && heavyLands(zone, 'fire')) return; if (w.fx) { if (!pfx.playOn(zone.type === 'meteor' && !zone.small ? 'meteorBlast' : 'explosion', zone.x, zone.y, 0, null, { r: zone.r ? Math.min(72, zone.r * 1.2) : 40 })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates spread wings of light and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
-  /* a hand-timed swing (the Warrior's) lands when its blade comes down (slashDelay), after the engine's hit: its enemies flash
-     then, with its cut and band, not before them (Dec 13: "there is a delay between the animations and effects") */
   w.ev.on('damage', ({ hero, enemy, kind, type }) => {
     if (!w.fx || kind === 'ailment' || calm()) return;
     const blocked = mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share, from = hero ? [hero.x, hero.y] : null;
     const react = () => juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, blocked, from,
       (kind, color, n, dir) => { const lift = bodyOf(enemy).lift; return pfx.playOn('hit', enemy.x, enemy.y, lift, null, { kind, color, n, dir, floor: Math.round(lift / PX) }); });
-    const wait = (kind === 'basic' || kind === 'other') && hero && SWINGS.has(hero.def.kind) ? slashDelay(hero) : 0;   /* a quick second swing's hits come as 'other' */
-    if (wait > 0) { const l = landing.get(hero) || []; l.push(react); landing.set(hero, l); } else react();   /* played by its slash as the blade lands (below) */
+    react();
   });   /* the spray: js/game/fx/hit.js */
   w.ev.on('legendary', ({ player, id }) => {   /* its icon, twice as big, on a column of light (only a legendary has one) over each hero */
     if (!w.fx || calm() || player !== (coopInfo ? coopInfo.me : 0)) return;
@@ -202,7 +199,7 @@ function newRun(resumeLog = null) {
   w.ev.on('sanctuary', ({ enemy }) => { if (fxOn()) { const s = w.path[0]; juice.onSanctuary(enemy.x, enemy.y, (s[0] + 0.5) * T, (s[1] + 0.5) * T, v.speed); } });
   w.ev.on('heresy', ({ paid }) => { if (fxOn()) juice.onHeresy(w.heroes, paid, v.speed); });
   w.ev.on('tectonic', ({ hero }) => { if (fxOn()) juice.onTectonic(hero, hero.s.range || 90, v.speed); });
-  w.ev.on('damage', ({ hero, enemy, kind, crit }) => { if (kind !== 'ailment' && isWarrior(hero) && !hero.echoOf) { const l = swingHits.get(hero) || []; if (l.length < 16) l.push([enemy.x - hero.x, enemy.y - hero.y, !!crit, enemy]); swingHits.set(hero, l); } });   /* the sweep's sparks (above) */
+  w.ev.on('damage', ({ hero, enemy, kind, crit }) => { if (kind !== 'ailment' && isSwinger(hero)) { const l = swingHits.get(hero) || []; if (l.length < 16) l.push([enemy.x - hero.x, enemy.y - hero.y, !!crit, enemy]); swingHits.set(hero, l); } });   /* the sweep's sparks (above) */
   w.ev.on('groundSlam', ({ hero, r }) => { if (fxOn()) setTimeout(() => {
     const aims = w.enemies.filter(e => !e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r * r).map(e => Math.atan2(e.y - hero.y, e.x - hero.x));   /* a rift toward each enemy in reach */
     if (juice.onGroundSlam(hero, r, v.speed, aims) && !hooks.coop) v.hitStop = HIT_STOP * 0.6 / Math.sqrt(Math.max(1, v.speed));   /* a short freeze as it lands */
@@ -240,7 +237,7 @@ function newRun(resumeLog = null) {
   w.ev.on('effect', () => pfx.setWeather(stageDef(stageN).zone, w.mapEffect));
   w.ev.on('moonfall', ({ zone }) => { if (w.fx && !heavyLands(zone, 'moon') && !pfx.playOn('moonburst', zone.x, zone.y, 0, null, { r: zone.r * 2, box: groundBox(zone.r * 2, 70) })) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });   /* pixelfx (fx/impact.js); the sheet if it can't play */
   { const c = $('c'), o = $('over'); if (c && c.classList) c.classList.remove('fallen'); if (o && o.classList) o.classList.remove('late'); }
-  pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); resetBossBar(); v.bossHold = 0; if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; landing.clear(); swingHits.clear(); v.vfx.anims.length = 0; juice.clear(); v.swings.clear(); v.needFit = true;
+  pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); resetBossBar(); v.bossHold = 0; if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; swingHits.clear(); v.vfx.anims.length = 0; juice.clear(); v.swings.clear(); v.needFit = true;
   if (!c && !resumeLog && playOnPickSaved()) apply(world, { type: 'playOnPick', on: true });
   if (!c && !resumeLog && getPrefs().auto) apply(world, { type: 'auto', on: true });   /* Settings: Auto-start on */
   if (!c) v.speed = Math.min(topSpeed(), getPrefs().speed);   /* Settings: the speed to start at */   /* logged, so the replay plays the same way */
@@ -440,14 +437,12 @@ function frame(now) {
     acc = 0;
     while (n-- > 0) {
       if (!step(world)) break;
-      landNow();
       net.afterStep();
       if (performance.now() > deadline + (hidden ? 0 : 8)) break;
     }
   } else {
     while (acc >= STEP) {
-      if (!step(world)) { landNow(); acc = 0; break; }
-      landNow();
+      if (!step(world)) { acc = 0; break; }
       acc -= STEP;
       if (performance.now() > deadline) break;
     }

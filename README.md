@@ -256,6 +256,16 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Every swing works like the Rogue's: one band, cut and crit for all eight blade heroes (Dec 13, v0.145.0)
+- **Timing**: the Warrior's wind-up now plays ahead of his hit, starting when his next attack is about to fire at an enemy
+  in reach. His blade comes down on the hit, and the hit, flash, band, cut and kills all happen on that frame, like the
+  Rogue's. The delay from v0.144.2 is gone.
+- **One swing for all**: Warrior, Berserker, Sentinel, Rogue, Assassin, Paladin, Heretic and Inquisitor all show the band
+  over what they hit (riding out to its reach), a cut on each enemy hit, an X on a quick second hit, and a crit with a
+  bigger cut, a short freeze and a small shake. Each uses its own colour; the Warrior is steel.
+- The Assassin's and the Inquisitor's slashes now come after their hits, so the screen shows them together. Display only:
+  no rule change, engine version unchanged, no SQL change.
+
 ## The Warrior's hits flash when his blade lands, with the cut (Dec 13, v0.144.2)
 - Fix: the enemy's white flash, push-back and spray came from the engine's hit, a moment before his hand-timed swing
   lands, while the band and cut wait for the blade. A swing's hit reactions now wait too and play from the swing itself as

@@ -243,14 +243,14 @@ registerBehavior('assassin', {
     const len = Math.hypot(tg.x - t.x, tg.y - t.y) || 1, bx = tg.x + (tg.x - t.x) / len * 16, by = tg.y + (tg.y - t.y) / len * 16;
     t.blink = { x: bx, y: by, t: 0.22 };
     g.fx?.beam(t.x, t.y, bx, by, 0.12, 'rgba(155,107,214,.55)', 2);
-    g.fx?.slash(bx, by, Math.atan2(tg.y - by, tg.x - bx), Math.PI / 3, 26, 0.18, look(t, mult));
     g.attack(t, tg, mult * bane(t, tg));
+    g.fx?.slash(bx, by, Math.atan2(tg.y - by, tg.x - bx), Math.PI / 3, 26, 0.18, look(t, mult), t);   /* after its hit: the screen shows them together */
     const spree = upgradeOf(t, 'assassin_attack');   /* a kill strikes the next one at once */
     for (let k = 0, last = tg; spree && last.dead && k < spree.chain; k++) {
       const next = pickTarget(g, t, t.s.range);
       if (!next) break;
-      g.fx?.slash(next.x, next.y, 0, Math.PI / 3, 26, 0.18, look(t, mult));
       g.attack(t, next, mult * bane(t, next)); last = next;
+      g.fx?.slash(next.x, next.y, 0, Math.PI / 3, 26, 0.18, look(t, mult), t);
     }
     rearm(t); charge(g, t);
   }
