@@ -10,6 +10,7 @@ import { heroStats } from '../engine/stats.js';
 import * as juice from './juice.js';
 import * as pfx from './pixelfx.js';
 import { groundBox } from './fx/moments.js';
+import { areaBox } from './fx/impact.js';
 import { lookOf } from './fx/ult-cast.js';
 import { mitigate } from '../engine/combat.js';
 import { BLOCKED } from './juice-looks.js';
@@ -64,6 +65,20 @@ let w;                          /* the same world as the local player sees it (t
 /* Who acts: in solo, commands go straight into the world; in co-op, through the lockstep host or guest (js/net/lockstep.js). */
 let net = null, coopInfo = null, netDead = false;
 let last = -1, acc = 0, active = false, raf = 0, hooks = {}, uiT = 0, stageN = 1, bgWorker = null, bgTimer = 0, drawErr = false;
+/* Something heavy lands (Moonfall, the Infernal's meteor; Dec 13 notes: "no weight on impact, not clear how big their range
+   is"): its crater and cracks on the ground under the figures, the burst, the dust wall that stops at the edge of the reach
+   and the rocks over them (fx/impact.js); a freeze-frame, a hard shake and every enemy in reach thrown back (drawn only).
+   False if it could not play. */
+const HIT_STOP = 0.075;   /* real seconds the picture holds as it lands */
+function heavyLands(z, kind) {
+  const r = z.r * 2;   /* effect px */
+  if (!pfx.playOn(kind === 'moon' ? 'moonCrater' : 'fireCrater', z.x, z.y, 0, null, { r, box: areaBox(r, 170) })) return false;
+  pfx.playOn('craterGround', z.x, z.y, 0, null, { r, kind, part: 'back', box: areaBox(r, 20) });
+  juice.shake(0.65, v.speed);
+  if (!hooks.coop) v.hitStop = HIT_STOP / Math.sqrt(Math.max(1, v.speed));
+  for (const e of w.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= (z.r + 10) ** 2) juice.shove(e, z.x, z.y, 3);
+  return true;
+}
 /* Screen-only state: chosen hero button, hover, selection, speed, pause, camera, canvas size and visual effects. */
 const v = { sel: 0, hover: null, selected: null, moving: null, speed: 1, paused: false, needFit: true,
   cam: createCamera(), dpr: 1, cw: MAP_W, ch: MAP_H, vfx: { beams: [], slashes: [], anims: [] }, fx: null,
@@ -112,9 +127,10 @@ function newRun(resumeLog = null) {
   w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) { const b = bodyOf(enemy), sp = juice.spiritOf(enemy, b.face), drawn = !!(sp && pfx.playOn('spirit', enemy.x, enemy.y, 0, null, sp));
     if (!drawn) pfx.playOn('physHit', enemy.x, enemy.y, b.lift, null, { big: true });   /* pixelfx (fx/weapons.js) */
     juice.onKill(enemy, b.lift, b.h, b.face, v.speed, drawn); if (!enemy.def.minion && !enemy.def.summoned) juice.onCoin(enemy, b.lift); }   /* minions pay nothing; a summoned boss has its prize */ });
-  w.ev.on('explode', ({ zone }) => { if (w.fx) { if (!pfx.playOn(zone.type === 'meteor' && !zone.small ? 'meteorBlast' : 'explosion', zone.x, zone.y, 0, null, { r: zone.r ? Math.min(72, zone.r * 1.2) : 40 })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
+  w.ev.on('explode', ({ zone }) => { if (zone.type === 'meteor' && !zone.small && w.fx && heavyLands(zone, 'fire')) return; if (w.fx) { if (!pfx.playOn(zone.type === 'meteor' && !zone.small ? 'meteorBlast' : 'explosion', zone.x, zone.y, 0, null, { r: zone.r ? Math.min(72, zone.r * 1.2) : 40 })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates spread wings of light and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
+  w.ev.on('damage', ({ hero, enemy, kind }) => { if (w.fx && kind === 'basic' && hero.def.kind === 'moonbeam') pfx.playOn('moonHit', enemy.x, enemy.y, bodyOf(enemy).lift); });   /* the Lunar Druid's beam lands on every one it hits (fx/impact.js) */
   w.ev.on('damage', ({ hero, enemy, kind, type }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share, hero ? [hero.x, hero.y] : null,
     (kind, color, n, dir) => { const lift = bodyOf(enemy).lift; return pfx.playOn('hit', enemy.x, enemy.y, lift, null, { kind, color, n, dir, floor: Math.round(lift / PX) }); }); });   /* the spray: js/game/fx/hit.js */
   w.ev.on('legendary', ({ player, id }) => {   /* its icon, twice as big, on a column of light (only a legendary has one) over each hero */
@@ -199,7 +215,7 @@ function newRun(resumeLog = null) {
   }
   pfx.setWeather(stageDef(stageN).zone, w.mapEffect);
   w.ev.on('effect', () => pfx.setWeather(stageDef(stageN).zone, w.mapEffect));
-  w.ev.on('moonfall', ({ zone }) => { if (w.fx && !pfx.playOn('moonburst', zone.x, zone.y, 0, null, { r: zone.r * 2, box: groundBox(zone.r * 2, 70) })) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });   /* pixelfx (fx/moments.js); the sheet if it can't play */
+  w.ev.on('moonfall', ({ zone }) => { if (w.fx && !heavyLands(zone, 'moon') && !pfx.playOn('moonburst', zone.x, zone.y, 0, null, { r: zone.r * 2, box: groundBox(zone.r * 2, 70) })) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });   /* pixelfx (fx/impact.js); the sheet if it can't play */
   { const c = $('c'), o = $('over'); if (c && c.classList) c.classList.remove('fallen'); if (o && o.classList) o.classList.remove('late'); }
   pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); resetBossBar(); v.bossHold = 0; if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; v.vfx.anims.length = 0; juice.clear(); v.swings.clear(); v.needFit = true;
   if (!c && !resumeLog && playOnPickSaved()) apply(world, { type: 'playOnPick', on: true });
@@ -388,7 +404,8 @@ function frame(now) {
   /* Solo: the Menu, the evolve picker and (unless the player chose otherwise) the relic picker pause. Co-op never pauses. */
   if (bossArrived() && !hooks.coop && !hidden) v.bossHold = BOSS_HOLD;
   const holding = v.bossHold > 0; if (holding) v.bossHold -= real;
-  const running = hooks.coop ? world.phase !== 'over' && !netDead : !v.paused && !v.evo && !v.tile && !holding && world.phase !== 'over' && (!w.picking || w.playOnPick);
+  const stopped = v.hitStop > 0; if (stopped) v.hitStop -= real;   /* a freeze-frame as something heavy lands (heavyLands; solo only) */
+  const running = hooks.coop ? world.phase !== 'over' && !netDead : !v.paused && !v.evo && !v.tile && !holding && !stopped && world.phase !== 'over' && (!w.picking || w.playOnPick);
   world.fx = hidden ? null : v.fx;
   if (net && !net.isHost) v.speed = net.speed;   /* a guest plays at the host's speed */
   const speed = v.speed;
@@ -412,7 +429,7 @@ function frame(now) {
   }
   if (net && net.isHost) { net.setSpeed(v.speed); net.flush(); }
   if (hidden) return;
-  try { render(running ? real * v.speed : holding ? real : 0, real); }   /* held for a boss: the effects and idles go on */ catch (err) { if (!drawErr) { drawErr = true; console.error('Drawing failed (the game keeps running):', err); } }
+  try { render(running ? real * v.speed : holding && !stopped ? real : 0, real); }   /* held for a boss: the effects and idles go on */ catch (err) { if (!drawErr) { drawErr = true; console.error('Drawing failed (the game keeps running):', err); } }
 }
 function render(dt, real = 0) {
   updatePending();

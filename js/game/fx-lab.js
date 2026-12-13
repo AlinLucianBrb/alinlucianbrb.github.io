@@ -20,7 +20,7 @@ export const labDef = ([b, c]) => (c ? evolvedDef(b, c) : b);
 
 /* The single effects worth playing on their own: on the board (a layer), drawn once (not a shot that follows a projectile),
    not one that stays (the portal, the torches) or is drawn each frame (the ultimate's wings while ready, a buff's aura). */
-const SKIP = new Set(['portal', 'torch', 'ultReady', 'buffAura']);
+const SKIP = new Set(['portal', 'torch', 'ultReady', 'buffAura', 'hellGround']);   /* hellGround burns while its zone lasts (drawShot) */
 export const LAB_EFFECTS = Object.keys(USES).filter(k => USES[k].layer && USES[k].fps !== 0 && !SKIP.has(k));
 
 /* What an effect needs to be told, as the game tells it (game.js). */

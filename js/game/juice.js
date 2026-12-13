@@ -257,6 +257,12 @@ export function shudder(e, s) { shudders.set(e, s); }
 const holds = new Map();
 export function hold(e, s) { if (!holds.has(e)) holds.set(e, { x: e.x, y: e.y, d: e.d, t: s }); }
 export const holdOf = e => holds.get(e) || null;
+/* Thrown back from (x, y) by something heavy landing (Moonfall, the Infernal's meteor): drawn m times as far as a hit's push
+   (drawn only, like every push). */
+export function shove(e, x, y, m = 3) {
+  const dx = e.x - x, dy = e.y - y, l = Math.hypot(dx, dy) || 1;
+  pushes.set(e, { ux: l > 1 ? dx / l : 0, uy: l > 1 ? dy / l : -1, t: PUSH * 2, dur: PUSH * 2, big: !!(e.def && e.def.boss), m });   /* out fast, back slow: twice as long */
+}
 /* Where the last blow on an enemy came from: its direction [x, depth] (unit), or null. */
 export const blowOf = e => { const p = pushes.get(e); return p ? [p.ux, p.uy] : null; };
 /* An enemy's picture this moment, for its spirit (js/game/fx/spirit.js): its frame's pixels, where its feet are, how many
@@ -280,7 +286,7 @@ export function pushOf(e) {
   const sh = shudders.get(e), p = pushes.get(e);
   if (sh) { const j = Math.floor(st.clock * 30) % 2 ? 1 : -1; return [j + (p ? p.ux : 0), 0]; }
   if (!p) return null;
-  const k = 1 - p.t / PUSH, a = (k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7) * (p.big ? 1.5 : 3);
+  const k = 1 - p.t / (p.dur || PUSH), a = (k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7) * (p.big ? 1.5 : 3) * (p.m || 1);
   return [p.ux * a, p.uy * a];
 }
 const pick = r => r ? rnd(r[0], r[1]) : 0;

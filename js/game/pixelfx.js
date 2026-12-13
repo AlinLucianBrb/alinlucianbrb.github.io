@@ -18,6 +18,7 @@
    live effect draws into its own small frame, made into an image every frame on the CPU; at most MAX play at once
    (the oldest goes), and none with "Fewer effects". */
 import { snapK } from './pixels.js';
+import { IMPACT_MARK, CRATER, HELL_GROUND, MOON_HIT, together } from './fx/impact.js';
 import { createFrame, clearFrame, createFx, composite, PAL } from '../vendor/pixelfx/core/index.js';
 import { calm } from '../core/prefs.js';
 import * as groundSlam from '../vendor/pixelfx/fx/impacts/ground-slam.js';
@@ -97,6 +98,10 @@ export const MODS = {
   'game/infernal-meteor': INFERNAL_METEOR, 'game/moonburst': afterglow(MOONBURST, { at: 0, pal: PAL.ice, up: 4 }),
   'game/spikes': afterglow(SPIKES, { at: 0.05, pal: PAL.leaf, up: 6, k: 0.8 }), 'game/judgement': afterglow(JUDGEMENT, { at: 0.16, pal: PAL.holy, up: 4 }),
   'game/slam': afterglow(SLAM, { at: 0, pal: PAL.holy, up: 4 }),
+  /* weight and reach (Dec 13; fx/impact.js): the reach lit while it falls, the crater, the Hellfire ground, the moonbeam's hit */
+  'game/impact-mark': IMPACT_MARK, 'game/crater': CRATER, 'game/hell-ground': HELL_GROUND, 'game/moon-hit': MOON_HIT,
+  'game/moon-crater': afterglow(together(MOONBURST, CRATER, { kind: 'moon', part: 'front' }), { at: 0, pal: PAL.ice, up: 4, k: 1.2 }),
+  'game/fire-crater': afterglow(together(EXPLOSION, CRATER, { kind: 'fire', part: 'front' }), { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),
   'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
@@ -161,6 +166,12 @@ export const USES = {
   meteorBlast: { ...C, effect: 'game/meteor-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },
   infernalShot: { ...C, effect: 'game/infernal-meteor', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Infernalist's ultimate meteor, falling */
   moonShot: { ...C, effect: 'game/moon', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Lunar Druid's moon, falling */
+  impactMark: { ...C, effect: 'game/impact-mark', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },   /* the reach lit while the moon or meteor falls */
+  craterGround: { ...C, effect: 'game/crater', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },   /* its crater and cracks, under the figures (part 'back') */
+  moonCrater: { ...C, effect: 'game/moon-crater', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* Moonfall landing: the burst, the dust wall, rocks */
+  fireCrater: { ...C, effect: 'game/fire-crater', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* the Infernal's meteor landing */
+  hellGround: { ...C, effect: 'game/hell-ground', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 20 },   /* Hellfire's burning ground, while it burns (drawShot) */
+  moonHit: { ...C, effect: 'game/moon-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* the Lunar Druid's beam landing, every hit */
   moonburst: { ...C, effect: 'game/moonburst', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   spikes: { ...C, effect: 'game/spikes', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   judgement: { ...C, effect: 'game/judgement', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },

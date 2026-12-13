@@ -11,6 +11,7 @@ import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE } from './pixelfx.js';
 import { slashBox } from './fx/slash.js';
 import { beamBox } from './fx/lightning.js';
+import { areaBox } from './fx/impact.js';
 import { groundBox } from './fx/moments.js';
 import { calm } from '../core/prefs.js';
 import { ART_PX, snapK, fitSize, scaleOf } from './pixels.js';
@@ -215,7 +216,8 @@ const PROJ_DRAW = {
 
 Object.assign(PROJ_DRAW, KIT_PROJ);
 /* batch 3 (fx/elements.js): Hellfire lobbed on its arc, the Archangel's lance, the Witch Doctor's locusts; the kit's drawing if it can't */
-PROJ_DRAW.lob = (ctx, p) => { const k = Math.min(1, p.t / p.dur), hw = Math.sin(k * Math.PI) * 40; if (p.look !== 'hellfire' || !drawShot(ctx, 'meteorShot', p, p.x, p.y, Math.atan2(p.ty - p.sy, p.tx - p.sx), unsquash, false, { hw, hmaxw: 40 })) KIT_PROJ.lob(ctx, p); };
+const HELLFIRE_SIZE = 3;   /* the Hellfire ball, bigger than a shot (Dec 13: "too small, make it bigger to be visible") */
+PROJ_DRAW.lob = (ctx, p) => { const k = Math.min(1, p.t / p.dur), hw = Math.sin(k * Math.PI) * 40; if (p.look !== 'hellfire' || !drawShot(ctx, 'meteorShot', p, p.x, p.y, Math.atan2(p.ty - p.sy, p.tx - p.sx), unsquash, false, { hw, hmaxw: 40, scale: HELLFIRE_SIZE })) KIT_PROJ.lob(ctx, p); };
 PROJ_DRAW.lance = (ctx, p) => { if (!drawShot(ctx, 'lanceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.scale > 1 ? LANCE_BIG : LANCE)) KIT_PROJ.lance(ctx, p); };
 PROJ_DRAW.swarm = (ctx, p) => { if (!drawShot(ctx, 'swarmShot', p, p.x, p.y, 0, unsquash)) KIT_PROJ.swarm(ctx, p); };
 /* the Crusader's spear: pixelfx (fx/weapons.js), the kit's drawing if it can't */
@@ -366,6 +368,7 @@ const ZONE_SPRITE = {
   },
   /* Lunar Druid: the moon's shadow grows on the ground where it will land (the moon itself is in the sky: SKY below). */
   moonfall: (ctx, z) => {
+    if (!marked.has(z)) { marked.add(z); pfxOn('impactMark', z.x, z.y, 0, null, { r: z.r * 2, kind: 'moon', fall: z.t, box: areaBox(z.r * 2, 20) }); }   /* its whole reach lit while it falls (fx/impact.js) */
     const k = Math.max(0, z.t / z.fall);   /* 1 at the top, 0 when it lands */
     fade(ctx, 0.35 * (1 - k) + 0.1, () => { ctx.beginPath(); ctx.ellipse?.(z.x, z.y, z.r * (1 - 0.5 * k), z.r * 0.4 * (1 - 0.5 * k), 0, 0, 7); ctx.fillStyle = '#0a1020'; ctx.fill(); });
     return true;
@@ -381,7 +384,7 @@ const SKY = {
   },
   ...KIT_SKY,
 };
-const sprung = new WeakSet(), pixelSpikes = new WeakSet();   /* thorn patches whose spikes have been played */
+const sprung = new WeakSet(), pixelSpikes = new WeakSet(), marked = new WeakSet();   /* marked: falling things whose reach has been lit */   /* thorn patches whose spikes have been played */
 function fade(ctx, a, fn) { ctx.globalAlpha = Math.max(0, Math.min(1, a)); const ok = fn(); ctx.globalAlpha = 1; return ok; }
 const ZONE_DRAW = {
   /* The Lightning Mage's storm: a flickering circle that fades as it ends. */

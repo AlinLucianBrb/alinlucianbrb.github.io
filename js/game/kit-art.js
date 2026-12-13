@@ -4,6 +4,8 @@
 import { drawSprite, frameOf, at, drawEnemyArt, enemyHeight } from './sprites.js';
 import { T } from '../content/data.js';
 import { drawShot, playOn as pfxOn } from './pixelfx.js';
+import { areaBox } from './fx/impact.js';
+const marked = new WeakSet();   /* meteors whose reach has been lit */
 
 const judged = new WeakMap();   /* Judgement zones -> played as pixelfx (fx/moments.js) */
 
@@ -131,6 +133,7 @@ export const KIT_ZONE = {
       if (!drawSprite(ctx, frameOf('minion_golem', ((z.t * 4) | 0) % 2 === 1), z.x, z.y - 14, 56)) { ctx.beginPath(); ctx.arc(z.x, z.y - 8, 16, 0, 7); ctx.fillStyle = '#5a3a2a'; ctx.fill(); }
       ctx.globalAlpha = 1; return;
     }
+    if (z.look === 'hellfire' && drawShot(ctx, 'hellGround', z, z.x, z.y, 0, null, false, { r: z.r, left: z.t, next: z.next })) return;   /* burning ground (fx/impact.js) */
     const col = z.look === 'consecrate' ? '255,233,160' : '255,106,58';
     ctx.globalAlpha = fade;
     ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 7); ctx.fillStyle = 'rgba(' + col + ',' + (0.22 * flick) + ')'; ctx.fill();
@@ -144,6 +147,7 @@ export const KIT_ZONE = {
   },
   /* Infernal's meteor: its shadow on the ground, growing as it falls. */
   meteor(ctx, z) {
+    if (!marked.has(z)) { marked.add(z); pfxOn('impactMark', z.x, z.y, 0, null, { r: z.r * 2, kind: 'fire', fall: z.t, box: areaBox(z.r * 2, 20) }); }   /* its whole reach glows while it falls (fx/impact.js) */
     const k = 1 - z.t / z.life;
     ctx.beginPath(); ctx.ellipse?.(z.x, z.y, z.r * k, z.r * 0.4 * k, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill();   /* its shadow on the ground; the meteor itself is in the sky (KIT_SKY) */
   },

@@ -308,6 +308,33 @@ test('ability moments: each shows at once, moves, and ends; the sword drops befo
   assert.ok(frameAt('moonShot', { aim: { a: 0, scale: 1.4 } }, 0.2).length > 100, 'the moon: a disc with its glow and motes');
 });
 
+/* Dec 13 notes (fx/impact.js): weight and reach for Moonfall and the Infernal's meteor, the Hellfire ground, the moonbeam's hit. */
+test('impacts: the reach is lit over its whole radius while it falls; the crater\'s dust stops at the edge; every one ends', async () => {
+  const { areaBox } = await import('../js/game/fx/impact.js');
+  const frameAt = (key, o, t, box) => {
+    const m = MODS[USES[key].effect], [w, h, ox, oy] = box || [...m.meta.size, ...m.meta.origin], f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120);
+    clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy]);
+    return px;
+  };
+  const far = px => Math.max(0, ...px.map(q => Math.hypot(q[0], q[1])));
+  for (const kind of ['moon', 'fire']) {
+    const mark = frameAt('impactMark', { r: 120, kind, fall: 0.6 }, 0.5, areaBox(120, 20));
+    assert.ok(far(mark) > 100 && far(mark) <= 125, kind + ': the falling thing\'s reach is lit out to its edge, not past it');
+    const ground = frameAt('craterGround', { r: 120, kind, part: 'back' }, 0.3, areaBox(120, 20));
+    assert.ok(far(ground) > 90, kind + ': its cracks run out toward the edge of the reach');
+  }
+  for (const [key, o] of [['moonCrater', { r: 140 }], ['fireCrater', { r: 120 }], ['craterGround', { r: 120, kind: 'fire', part: 'back' }], ['impactMark', { r: 120, kind: 'moon', fall: 0.6 }], ['moonHit', {}]]) {
+    const m = MODS[USES[key].effect], box = key === 'moonHit' ? null : areaBox(o.r, 170);
+    assert.ok(frameAt(key, o, 0.1, box).length > 0, key + ': shows');
+    assert.equal(frameAt(key, o, m.meta.duration + 0.05, box).length, 0, key + ' ends');
+  }
+  const burn = left => frameAt('hellGround', { aim: { r: 40, left, next: 0.3 } }, 0.4);
+  assert.ok(far(burn(1.5)) > 70, 'the Hellfire ground covers its whole reach (80 effect px)');
+  assert.ok(burn(1.5).length > burn(0.05).length, 'and dies down as it ends');
+});
+
 test('Dec 12: a Legendary relic has its own moment in both looks, the ready wings stay up and turn with the hero', async () => {
   const icon = { w: 8, h: 8, c: new Uint32Array(64).fill(0xff3366ff) }, lp = MODS['game/legend-pop'];
   for (const style of ['beam', 'spiral']) {

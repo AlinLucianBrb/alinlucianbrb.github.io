@@ -256,6 +256,27 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Weight and reach: Moonfall, the Infernal's meteor, Hellfire, the moonbeam (Dec 13, v0.141.0)
+From his notes: the Lunar Druid's and the Infernalist's effects are "on point", but their ultimates "don't have weight
+on impact and also its not clear how big their range is"; the Lunar Druid's hits did not show on every hit; Hellfire was
+too small and its burning ground still had the old look. New effects in `js/game/fx/impact.js`, in the pixelfx look.
+- **The reach, before it lands:** while the moon or the meteor falls, the ground under it darkens and lights up over its
+  whole reach (exactly the radius it hits), stronger each moment, with motes (the moon) or embers (the meteor) pulled
+  in to the middle.
+- **Weight when it lands:** the picture holds for a moment (a freeze-frame, solo only), a hard shake, and every enemy in
+  reach is thrown back from the middle (drawn only). The landing is squashed flat on the ground, then light shoots up;
+  a crater opens with cracks running out to the edge of the reach (frost-lit for the moon, glowing and cooling for the
+  meteor, small fires where they end); rocks are thrown out on arcs and bounce; a cloud of dust rolls out and stops at the
+  edge of the reach. The old burst and the afterglow are still in it.
+- **The Lunar Druid's beam** now lands on every enemy it hits: a sliver of moonlight drops on it, a silver star and a
+  crescent of light open, moon dust drifts down. (Before, each hit only had the small cold spray, and the frost puff of
+  the chill shows at most every 2 seconds, so most hits looked like nothing.)
+- **Hellfire** is three times its old size. Its burning ground is new: it splashes out when the ball lands, the earth is
+  charred over the whole reach with a ragged edge, flames lick up all over it, cracks of lava glow, it surges on each
+  tick of damage and dies down into smoke and embers.
+- The effects lab no longer lists the burning ground on its own (it only burns under a zone).
+- No rule change, no SQL change.
+
 ## Effects lab (Dec 12, v0.140.0)
 From his note: "can you make a tool where i can see the animations/effects in actions? instead of playing until they
 evolve and get to use an ultimate".
