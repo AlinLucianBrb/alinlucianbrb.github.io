@@ -14,7 +14,7 @@ export const PROJECTILES = {
       if (len) { p.dx = dx / len; p.dy = dy / len; }
       if (len <= step + 6) {
         p.slowed = !!(e.fx && (e.fx.chill || e.fx.slow));   /* before this hit, which may slow it too */
-        g.attack(p.owner, e, p.scale, 1, p.as || null);
+        { g.attackRoll = p.attackRoll || (p.attackRoll = {}); g.attack(p.owner, e, p.scale, 1, p.as || null); g.attackRoll = null; }
         boltHit(g, p, e);
         return false;
       }
@@ -42,7 +42,7 @@ export const PROJECTILES = {
       for (const e of g.enemies) {
         if (e.dead || p.hit.has(e)) continue;
         const ex = e.x - p.x, ey = e.y - p.y;
-        if (ex * ex + ey * ey <= (e.def.radius + 10) ** 2) { p.hit.add(e); g.attack(p.owner, e, p.scale); }
+        if (ex * ex + ey * ey <= (e.def.radius + 10) ** 2) { p.hit.add(e); { g.attackRoll = p.attackRoll || (p.attackRoll = {}); g.attack(p.owner, e, p.scale); g.attackRoll = null; } }
       }
       if (p.dist < p.max) return true;
       if (p.back || !upgradeOf(p.owner, 'commander_attack')) return false;
@@ -59,7 +59,7 @@ export const PROJECTILES = {
       for (const e of g.enemies) {
         if (e.dead || p.hit.has(e)) continue;
         const ex = e.x - p.x, ey = e.y - p.y;
-        if (ex * ex + ey * ey <= (e.def.radius + 8) ** 2) { p.hit.add(e); g.attack(p.owner, e, p.scale); }
+        if (ex * ex + ey * ey <= (e.def.radius + 8) ** 2) { p.hit.add(e); { g.attackRoll = p.attackRoll || (p.attackRoll = {}); g.attack(p.owner, e, p.scale); g.attackRoll = null; } }
       }
       return p.dist < p.max;
     }
@@ -79,7 +79,7 @@ export const PROJECTILES = {
       for (const e of g.enemies) {
         if (e.dead || p.hitT.has(e)) continue;
         const ex = e.x - p.x, ey = e.y - p.y;
-        if (ex * ex + ey * ey <= 256) { p.hitT.set(e, p.rehit || 0.4); g.attack(o, e, p.scale); }
+        if (ex * ex + ey * ey <= 256) { p.hitT.set(e, p.rehit || 0.4); { g.attackRoll = p.attackRoll || (p.attackRoll = {}); g.attack(o, e, p.scale); g.attackRoll = null; } }
       }
       return true;
     }
@@ -99,7 +99,7 @@ export const PROJECTILES = {
       for (const e of g.enemies) {
         if (e.dead || p.hit.has(e)) continue;
         const dx = e.x - p.x, dy = e.y - p.y;
-        if (dx * dx + dy * dy <= 256) { p.hit.add(e); g.attack(p.owner, e, p.scale); }
+        if (dx * dx + dy * dy <= 256) { p.hit.add(e); { g.attackRoll = p.attackRoll || (p.attackRoll = {}); g.attack(p.owner, e, p.scale); g.attackRoll = null; } }
       }
       return true;
     },

@@ -34,12 +34,21 @@ const raw = Object.fromEntries(DAMAGE_TYPES.map(t => [t, 0]));
 const ELEMENT_OF = Object.fromEntries(Object.entries(ELEMENT_AILMENTS).map(([t, id]) => [id, t]));   /* burn: fire... */   /* reused for every hit: no garbage */
 
 /* Critical hits: the hero's critChance, plus a Rogue's Mark on the enemy (more chance and more crit damage against it).
-   Rolled once per hit on the seeded combat stream, and only when there is a chance, so heroes without crits use no rolls.
+   Rolled on the seeded combat stream, and only when there is a chance, so heroes without crits use no rolls. An ATTACK is
+   critical or not (Dec 13: "a swing can be critical or not, and projectiles (even multiple) can be critical or not", "one
+   attack even if it means multiple projectile has the same outcome for all of them"): while w.attackRoll is set (a hero's
+   turn in world.js, carried on by the projectiles it fires and a Berserker's quick extra swings) its one roll counts for
+   everything that attack hits (and whatever else that hero's turn hits in the same moment: a minion's bite, an aura's
+   tick); a Mark's extra chance still applies per enemy, against that same roll. Ailments and anything outside a hero's
+   turn roll per hit.
    rate < 1 (a beam's sliver per frame) scales the chance, like ailments. Returns the multiplier for this hit (1 or the crit's).
    Precision (s.overload): each 1% of crit chance above 100% adds overload% crit damage. */
 export function critMult(w, hero, e, rate = 1, stats = null) {
   const s = stats || hero.s, mark = e.fx && e.fx.mark, chance = (s.critChance || 0) + (mark ? mark.chance : 0);
-  if (!(chance > 0) || Math.min(w.rng.combat.next(), s.lucky > 0 ? w.rng.combat.next() : 1) >= Math.min(1, chance) * rate) return 1;
+  if (!(chance > 0)) return 1;
+  const st = w.attackRoll, roll = st && st.roll !== undefined ? st.roll : Math.min(w.rng.combat.next(), s.lucky > 0 ? w.rng.combat.next() : 1);
+  if (st) st.roll = roll;
+  if (roll >= Math.min(1, chance) * rate) return 1;
   w.ev.emit('crit', { hero, enemy: e });
   return (s.critDamage || 1.5) + (mark ? mark.dmg : 0) + (s.overload > 0 && chance > 1 ? (chance - 1) * s.overload : 0);
 }

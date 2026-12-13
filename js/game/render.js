@@ -10,8 +10,7 @@ import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, dra
 import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE } from './pixelfx.js';
 import { slashBox } from './fx/slash.js';
-import { swordBox } from './fx/warrior.js';
-const SWORD_FEET = 12;   /* a hero's feet below his tile's middle (world px; game.js HERO_FEET) */
+import { sweepBox } from './fx/warrior.js';
 import { beamBox } from './fx/lightning.js';
 import { areaBox } from './fx/impact.js';
 import { groundBox } from './fx/moments.js';
@@ -299,16 +298,19 @@ const spool = [];
 const SLASH_K = snapK(SIZE.small);   /* world px per effect px */
 function slashFx(s) {
   const r = s.r / SLASH_K;
-  if (s.sword) {   /* the Warrior's (fx/warrior.js): standing up over him from his feet, facing the enemy */
-    const face = Math.cos(s.a) < 0 ? -1 : 1;
-    return pfxOn('swordSlash', s.x, s.y + SWORD_FEET, 0, null, { flip: face < 0, tint: s.sword === 'own' ? null : cssHex(s.c), box: swordBox(face) });
+  if (s.sword) {   /* the Warrior's (fx/warrior.js): a low steel sweep over the wedge he hits, sparks on each enemy hit */
+    const o = { a: s.a, h: s.h, r, tint: s.sword === 'own' ? null : cssHex(s.c), crit: s.crit, hits: s.hits, box: sweepBox(r) };
+    const fx = pfxOn('sweep', s.x, s.y, 0, null, { ...o, part: 'back' });
+    pfxOn('sweepFx', s.x, s.y, 0, null, { ...o, part: 'front' });
+    return fx;
   }
   return pfxOn('slash', s.x, s.y, 0, null, { a: s.a, h: s.h, r, tint: cssHex(s.c), box: slashBox(s.a, s.h, r) });
 }
-/* sword: the Warrior's Sword slash ('own': its own white to blue, 'tint': in the colour), else the plain slash */
-export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0, sword = null) {
+/* sword: the Warrior's steel sweep ('own': steel, 'tint': in the colour), else the plain slash; hits: [[dx, dy, crit]] (world px
+   from him) of the enemies the swing hit, for its sparks */
+export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0, sword = null, hits = null) {
   const s = spool.pop() || {};
-  s.fx = undefined; s.delay = delay; s.sword = sword; s.x = x; s.y = y; s.a = ang; s.h = half; s.r = r; s.t = s.ttl = ttl * 1.8; s.c = color;   /* shown a little longer than the hit lasts, so the swing reads */
+  s.fx = undefined; s.delay = delay; s.sword = sword; s.crit = !!(hits && hits.some(q => q[2])); s.hits = hits ? hits.map(q => [q[0] / SLASH_K, q[1] / SLASH_K, q[2]]) : []; s.x = x; s.y = y; s.a = ang; s.h = half; s.r = r; s.t = s.ttl = ttl * 1.8; s.c = color;   /* shown a little longer than the hit lasts, so the swing reads */
   vfx.slashes.push(s);
 }
 export function tickSlashes(vfx, dt) {

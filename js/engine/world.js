@@ -38,7 +38,7 @@ import { cleanPaths, pathChoice, pathDef, previewMods, syncPreview, updatePrevie
 
 export const STEP = 1 / 60;          /* seconds of game time per step */
 export const REROLL_GOLD = 0.25;
-export const ENGINE_VERSION = 62;     /* bump when a rule change would make old command logs play out differently */
+export const ENGINE_VERSION = 63;     /* bump when a rule change would make old command logs play out differently */
 
 /* Checks a lineup: up to LINEUP_SIZE different, playable heroes. Returns a clean copy, or the full roster if it is empty. */
 export function cleanLineup(lineup) {
@@ -320,7 +320,12 @@ export function step(w) {
     if (h.settle > 0) h.settle -= STEP;   /* just moved: resting before its next attack (shown on screen) */
     if (h.s.crowd > 0 && w.phase === 'wave') h.cd -= STEP * crowdHaste(w, h);   /* Thick of battle: attacks come sooner */
     if (h.s.energyPerSecond > 0 && w.phase === 'wave') gainEnergy(h, h.s.energyPerSecond * STEP);
+    /* one attack, one critical roll (combat.js critMult): every enemy its swing hits and every projectile it fires share it */
+    const shot0 = w.projs.length;
+    w.attackRoll = {};
     BEHAVIORS[h.def.kind].update(w, h, STEP);
+    for (let i = shot0; i < w.projs.length; i++) if (!w.projs[i].attackRoll) w.projs[i].attackRoll = w.attackRoll;
+    w.attackRoll = null;
     if (h.preview) updatePreview(w, h, STEP);
     w.basicNow = null;   /* a basic attack's hits end with its hero's turn (ultimates.js) */
   }

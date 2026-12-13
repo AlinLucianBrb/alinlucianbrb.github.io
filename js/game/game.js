@@ -85,10 +85,12 @@ const v = { sel: 0, hover: null, selected: null, moving: null, speed: 1, paused:
   swings: new Map() };   /* hero id -> its last swing { ang, start } (render.js plays the attack animation and faces it) */
 /* a hand-timed attack (sprites.js strikeDelay) shows its slash when the blade lands, not during the wind-up */
 const slashDelay = t => { const A = t && !t.echoOf && t.def ? heroAnim(t.def) : null; return A ? strikeDelay(A.attack, attackPeriod(t)) : 0; };
-/* the Warrior and his forms swing the library's Sword slash (fx/warrior.js): his own steel is its white to blue, a form's colour or a
-   critical hit's gold its ramp */
-const swordOf = (t, c) => t && t.type !== undefined && HEROES[t.type] && HEROES[t.type].id === 'warrior' ? (c === HEROES[t.type].color ? 'own' : 'tint') : null;
-v.fx = { beam: (...a) => addBeam(v.vfx, ...a), slash: (...a) => { addSlash(v.vfx, a[0], a[1], a[2], a[3], a[4], a[5], a[6], slashDelay(a[7]), swordOf(a[7], a[6])); if (a[7] && !a[7].echoOf) v.swings.set(a[7].id, { ang: a[2], start: -1 }); },
+/* the Warrior and his forms swing a low steel sweep (fx/warrior.js): steel for him, a form's colour for a form; the enemies the
+   swing just hit (their damage comes just before its slash) give its sparks, a critical hit makes it brighter and bigger */
+const swingHits = new Map();
+const isWarrior = t => !!(t && t.type !== undefined && HEROES[t.type] && HEROES[t.type].id === 'warrior');
+const swordOf = (t, c) => isWarrior(t) ? (c === HEROES[t.type].color || c === '#fff6c8' ? 'own' : 'tint') : null;
+v.fx = { beam: (...a) => addBeam(v.vfx, ...a), slash: (...a) => { const hits = swingHits.get(a[7]) || null; swingHits.delete(a[7]); addSlash(v.vfx, a[0], a[1], a[2], a[3], a[4], a[5], a[6], slashDelay(a[7]), swordOf(a[7], a[6]), hits); if (a[7] && !a[7].echoOf) v.swings.set(a[7].id, { ang: a[2], start: -1 }); },
   shot: (t, ang) => { if (!t.echoOf) v.swings.set(t.id, { ang, start: -1 }); },
   /* The Lightning Mage's storm: a bolt from the sky onto the enemy (a plain beam while the art is not loaded). */
   strike: (x, y) => { if (pfx.playOn('strike', x, y)) return; /* pixelfx (fx/lightning.js); the sheet if it can't play */ if (sprite('fx_strike')) addAnim(v.vfx, 'fx_strike', x, y - 34, 72, 0.28, 3); else addBeam(v.vfx, x + 6, y - 70, x, y, 0.12, '#ffe45c', 3); } };
@@ -185,7 +187,11 @@ function newRun(resumeLog = null) {
   w.ev.on('sanctuary', ({ enemy }) => { if (fxOn()) { const s = w.path[0]; juice.onSanctuary(enemy.x, enemy.y, (s[0] + 0.5) * T, (s[1] + 0.5) * T, v.speed); } });
   w.ev.on('heresy', ({ paid }) => { if (fxOn()) juice.onHeresy(w.heroes, paid, v.speed); });
   w.ev.on('tectonic', ({ hero }) => { if (fxOn()) juice.onTectonic(hero, hero.s.range || 90, v.speed); });
-  w.ev.on('groundSlam', ({ hero, r }) => { if (fxOn()) setTimeout(() => { juice.onGroundSlam(hero, r, v.speed); }, SLAM_LANDS * 1000 / (v.speed || 1)); });   /* Empower: the Warrior's slam, when his blade comes down */
+  w.ev.on('damage', ({ hero, enemy, kind, crit }) => { if (kind !== 'ailment' && isWarrior(hero) && !hero.echoOf) { const l = swingHits.get(hero) || []; if (l.length < 16) l.push([enemy.x - hero.x, enemy.y - hero.y, !!crit]); swingHits.set(hero, l); } });   /* the sweep's sparks (above) */
+  w.ev.on('groundSlam', ({ hero, r }) => { if (fxOn()) setTimeout(() => {
+    const aims = w.enemies.filter(e => !e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r * r).map(e => Math.atan2(e.y - hero.y, e.x - hero.x));   /* a rift toward each enemy in reach */
+    if (juice.onGroundSlam(hero, r, v.speed, aims) && !hooks.coop) v.hitStop = HIT_STOP * 0.6 / Math.sqrt(Math.max(1, v.speed));   /* a short freeze as it lands */
+  }, SLAM_LANDS * 1000 / (v.speed || 1)); });   /* Empower: the Warrior's slam, when his blade comes down */
   w.ev.on('orbBurst', ({ x, y, r }) => { if (w.fx) { if (calm()) addAnim(v.vfx, 'fx_explosion', x, y, r * 2, 0.45, 5); else juice.onOrb(x, y, r, v.speed); } });   /* Empower: the Mage's orb, a pixel burst (pixelfx.js; rings and an explosion before it) */
   w.ev.on('trap', ({ zone }) => { if (fxOn()) juice.onTrap(zone.x, zone.y, v.speed); });
   /* summoned bosses' abilities, relics and the wave's pay */

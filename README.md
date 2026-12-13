@@ -256,6 +256,19 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Warrior's swing shows where it hits, his Ground slam is a star of rifts, and an attack crits as a whole (Dec 13, v0.143.0)
+- **Swing**: a low steel band lies on the floor at the edge of his reach, over exactly the 120° wedge he hits, with a faint
+  smear inside it. It shows only with the swing. Sparks and a glint fly where it crosses each enemy it hits. A critical swing
+  is whiter and thicker, with more sparks. The Warrior is plain steel; Berserker and Sentinel use their own colour.
+- **Ground slam** (about 1.2 s): a white star flat on the floor and a short freeze as his blade lands, a dent and a dust
+  column. Thick rifts tear out to the edge of his reach, one toward each enemy in it (up to 8), plus more until there are 6.
+  Each has a lit lip, a dark wall and cold steel-white light deep inside. Rocks are thrown out and bounce, dust bursts from
+  the cracks, and the screen jolts once. The slabs are gone.
+- **Rules**: a critical hit is now decided per attack, not per enemy. One swing is critical or not for every enemy it
+  hits, and every projectile one attack fires shares the same result (a Berserker's quick extra swings too). A Rogue's Mark
+  still adds its chance per enemy. Ailment ticks still roll per hit. Engine version 62 → 63, so saved runs from before
+  can't be resumed. No SQL change.
+
 ## The Warrior's slash and Ground slam keep the library's key points (Dec 13, v0.142.1)
 - Before this redo, all 232 of the library's effects were rendered and studied for what makes each one work.
 - Sword slash (`js/game/fx/warrior.js`):

@@ -17,7 +17,7 @@ import { imageCells, playOn, USES as PFX, CAPS } from './pixelfx.js';
 import { STOMP } from './fx/boss-arrive.js';
 import { TEAR } from './fx/split.js';
 import { POP } from './fx/summon.js';
-import { JOLTS, quakeBox } from './fx/warrior.js';
+import { quakeBox } from './fx/warrior.js';
 import { BURST } from './fx/pinata.js';
 const HERO_FEET = 12;   /* a hero's feet below its tile's middle (game.js: T * 0.3) */
 import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT, TRAIL, BLOCKED, REWARD, BOSS_LOOK } from './juice-looks.js';
@@ -501,11 +501,12 @@ export function onTectonic(h, range, speed) {
 }
 /* The Warrior's Ground slam (fx/warrior.js, after the library's Quake): one rift through him out to both edges of his reach under the
    figures, slabs, pebbles and dust over them, and the screen jolts with the ground, each jolt weaker. r: the reach (world px). */
-export function onGroundSlam(h, r, speed) {
-  const er = Math.round(r / ART), box = quakeBox(er), s = Math.max(1, speed || 1), y = h.y + HERO_FEET;   /* the rift runs through his feet */
-  if (!playOn('groundQuake', h.x, y, 0, null, { r: er, part: 'front', box })) return onTectonic(h, r, speed);
-  playOn('groundQuakeRift', h.x, y, 0, null, { r: er, part: 'back', box });
-  JOLTS.forEach((at, i) => shake([0.4, 0.28, 0.18][i], speed, at / s));
+export function onGroundSlam(h, r, speed, aims = []) {
+  const er = Math.round(r / ART), box = quakeBox(er), s = Math.max(1, speed || 1);
+  if (!playOn('groundQuake', h.x, h.y, 0, null, { r: er, aims, part: 'front', box })) { onTectonic(h, r, speed); return false; }
+  playOn('groundQuakeRift', h.x, h.y, 0, null, { r: er, aims, part: 'back', box });
+  shake(0.45, speed); shake(0.15, speed, 0.1 / s);
+  return true;
 }
 /* A shop tile laid down (a ring, dust and glints in its colour) or upgraded (a column of light and a ring, bigger at each
    level). x, y: the tile's middle (world px). */

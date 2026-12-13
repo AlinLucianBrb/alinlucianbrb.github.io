@@ -90,7 +90,7 @@ registerBehavior('doubleswing', {
   update(g, t, dt) {
     if (t.second > 0 && (t.second -= dt) <= 0) {
       const tg = pickTarget(g, t, t.s.range);
-      if (tg) swingAt(g, t, tg, t.secondMult || 1, 0.16);
+      if (tg) { const own = g.attackRoll; g.attackRoll = t.secondRoll || own; swingAt(g, t, tg, t.secondMult || 1, 0.16); g.attackRoll = own; }   /* the same attack: the same critical roll */
       if (--t.swingsLeft > 0) t.second = DOUBLE_SWING_GAP;   /* Third swing */
     }
     if (!ready(t, dt)) return;
@@ -99,7 +99,7 @@ registerBehavior('doubleswing', {
     const mult = strike(g, t, tg);
     if (mult === 0) { rearm(t); charge(g, t); return; }
     swingAt(g, t, tg, mult, 0.16);
-    t.second = DOUBLE_SWING_GAP; t.secondMult = mult; t.swingsLeft = (upgradeOf(t, 'berserker_attack') || { swings: 2 }).swings - 1;
+    t.second = DOUBLE_SWING_GAP; t.secondMult = mult; t.secondRoll = g.attackRoll; t.swingsLeft = (upgradeOf(t, 'berserker_attack') || { swings: 2 }).swings - 1;
     rearm(t); charge(g, t);
   }
 });

@@ -7,7 +7,7 @@ import { tickEffects } from '../js/engine/effects.js';
 import { AILMENTS, COMBAT_STATS } from '../js/content/combat.js';
 import { HEROES } from '../js/content/data.js';
 import { hashWorld } from '../js/engine/hash.js';
-import { richWorld, place, enemyAt, dealt } from './helpers.mjs';
+import { richWorld, place, enemyAt, dealt, tilesNearPath } from './helpers.mjs';
 
 const near = 1e-6;
 const mod = (stat, value, type = 'flat', scope = ['all']) => ({ stat, type, value, scope, source: 'test', ri: 0 });
@@ -160,4 +160,26 @@ test('a whole match with every ailment switched on runs, and every ailment happe
   w.auto = true;
   for (let i = 0; i < 30000 && step(w); i++);
   assert.deepEqual([...seen].sort(), ['bleed', 'burn', 'freeze', 'poison', 'root', 'shock']);
+});
+
+/* Dec 13 notes: "the attacks should be critical, not the damage on the enemy, so a swing can be critical or not, and projectiles
+   (even multiple) can be critical or not", "one attack even if it means multiple projectile has the same outcome for all of them". */
+test('Dec 13: an attack is critical or not as a whole: every enemy one swing hits, every bolt one cast fires', () => {
+  for (const [id, extra] of [['warrior', []], ['mage', [mod('targets', 3)]]]) {
+    const w = richWorld({ seed: 31 }), [cx, cy] = tilesNearPath(w, 6)[5];
+    for (const m of [NO_ATTRIBUTE, mod('critChance', 0.5), ...extra]) w.mods.push(m);
+    recalc(w);
+    const h = place(w, id, cx, cy);
+    w.phase = 'wave'; w.spawnLeft = 0;
+    const tile = h.x / (cx + 0.5), k = w.path.findIndex(([x, y]) => Math.abs(x - cx) + Math.abs(y - cy) === 1);   /* the path tile beside him */
+    for (let i = 0; i < 4; i++) { const e = enemyAt(w, 0, 0, 0, 1e9); e.d = (k + (i - 1.5) * 0.12) * tile; }   /* four enemies close together there */
+    const byAttack = new Map();
+    w.ev.on('damage', ({ hero, crit, kind }) => { if (hero !== h || kind === 'ailment') return; const k = w.attackRoll; assert.ok(k, id + ': its hits belong to an attack (' + kind + ')'); (byAttack.get(k) || byAttack.set(k, []).get(k)).push(crit); });
+    for (let i = 0; i < 60 * 20; i++) step(w);
+    const attacks = [...byAttack.values()].filter(l => l.length > 1);
+    assert.ok(attacks.length > 8, id + ': many attacks hitting more than one enemy (' + attacks.length + ')');
+    for (const l of attacks) assert.ok(l.every(c => c === l[0]), id + ': one outcome for the whole attack ' + JSON.stringify(l));
+    const crits = attacks.filter(l => l[0]).length;
+    assert.ok(crits > 0 && crits < attacks.length, id + ': some attacks crit, some don\'t (' + crits + '/' + attacks.length + ')');
+  }
 });
