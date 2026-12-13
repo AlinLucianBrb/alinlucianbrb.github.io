@@ -10,7 +10,8 @@
    stones and dust), adapted like the library's from Sprite Fusion's open-source slash and explosion
    (https://www.spritefusion.com/pixel-art-vfx), MIT License, Copyright (c) 2026 Hugo Duprez.
 
-   - SWEEP: the blade's edge whips across the wedge in two pictures (timing: fast), a thick band at the edge of the reach
+   - SWEEP: the blade's edge whips across the wedge in two pictures (timing: fast), a thick band that starts near him and
+     rides out to the edge of his reach while it shows (Dec 13: "come from the center and move towards the outer edge")
      with a faint smear inside it, thickest just behind its head and a hair at its tail (stretch); it holds, then its tail
      eats it away and a dotted trace lingers (follow-through); everything on the swing's own curve (arcs). As the head
      passes each enemy hit, sparks spring off it along the swing. His attack's wind-up is the anticipation: it plays when
@@ -35,6 +36,7 @@ export function bladeRamp(tint) {
   return [mix(DARK, c, 0.3), mix(DARK, c, 0.55), mix(DARK, c, 0.8), c, mix(c, WHITE, 0.45), mix(c, WHITE, 0.75), WHITE];
 }
 export const SWEEP_TIME = { sweep: 0.07, hold: 0.05, trail: 0.2 };
+export const SWEEP_FROM = 0.2;   /* the band starts at this share of his reach and rides out to its edge as it plays */
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 export const SWEEP = {
   meta: { name: 'Steel sweep', size: [300, 300], origin: [150, 150], duration: 0.75, loop: false, fps: 30, options: { a: 0, h: 1, r: 120, tint: null, accent: null, crit: false, hits: [], part: 'all', seed: 3 } },
@@ -42,16 +44,19 @@ export const SWEEP = {
     const part = o.part || 'all', back = part !== 'front', front = part !== 'back';
     const C = o.tint ? bladeRamp(o.tint) : STEEL, n = C.length, Rg = new Rng(o.seed), crit = !!o.crit;
     const ps = new Particles({ rng: Rg, sparks: [WHITE, C[5], C[4], C[3]] });
-    const H = Math.min(o.h || 1, Math.PI), R0 = o.r || 120, a0 = (o.a || 0) - H, span = 2 * H;
-    const W = clamp(R0 * 0.13, 5, 18) * (crit ? 1.7 : 1), IN = R0 * 0.5;   /* the band's thickness; how far in the faint smear reaches */
+    const H = Math.min(o.h || 1, Math.PI), RMAX = o.r || 120, a0 = (o.a || 0) - H, span = 2 * H;
+    let R0 = RMAX * SWEEP_FROM, IN = R0 * 0.5;   /* where the band is now: from near him out to the edge of his reach (Dec 13) */
+    const W = clamp(RMAX * 0.13, 5, 18) * (crit ? 1.7 : 1);   /* the band's thickness at the edge (thinner nearer him); the faint smear reaches in to IN */
     const { sweep, hold } = SWEEP_TIME, trail = SWEEP_TIME.trail * (crit ? 1.6 : 1), life = sweep + hold + trail;   /* a crit stays longer */
     const AC = o.accent ? bladeRamp(o.accent) : C;   /* a crit's accent: the form's colour */
     const hits = (o.hits || []).map(([x, y, c]) => ({ x, y, c, at: clamp(angDiff(Math.atan2(y, x), a0 + H) / span + 0.5), done: false }));
     let t = 0;
     const headAt = u => ease.outExpo(clamp(u / sweep)), tailAt = u => smooth(sweep + hold, life, u);
+    const reach = u => RMAX * (SWEEP_FROM + (1 - SWEEP_FROM) * ease.outCubic(clamp(u / (life * 0.85))));   /* out fast, easing in to the edge */
     return {
       update(dt) {
         t += dt;
+        R0 = reach(t); IN = R0 * 0.5;
         if (front) {
           const h = headAt(t);
           if (crit && t < sweep + 0.03) for (let i = 0; i < 3; i++) {   /* a crit throws sparks all along its edge as the head runs */
@@ -73,10 +78,10 @@ export const SWEEP = {
       },
       drawBack(p) {
         if (!back) return;
-        const head = headAt(t), tail = tailAt(t), age = clamp(t / life), Wn = W * (1 - tail * 0.55);
+        const head = headAt(t), tail = tailAt(t), age = clamp(t / life), Wn = W * (1 - tail * 0.55) * (0.45 + 0.55 * R0 / RMAX);
         if (tail < 1 && head - tail > 0.005) {
           const g0 = a0 + span * tail, L = span * (head - tail);
-          const B = R0 + 2;
+          const B = RMAX + 2;
           p.shade(-B, -B, B, B, (x, y, out) => {
             const r = Math.hypot(x, y);
             if (r > R0 + 0.5 || r < IN) return;

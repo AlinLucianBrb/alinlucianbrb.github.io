@@ -256,6 +256,12 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Warrior's swing band rides out from him to the edge of his reach (Dec 13, v0.144.1)
+- The band starts close to him and moves out to the edge of his reach while it shows, fast at first and easing in at the
+  edge. It is thinner near him and full width at the edge, still sweeping across the area he hits. Its dotted trace is
+  left at the edge.
+- No rule or SQL change.
+
 ## The Warrior's hits cut: a slash on each enemy, bigger on a crit, an X on a quick second swing (Dec 13, v0.144.0)
 - **Swing band**: now drawn over the enemies instead of under them. The Ground slam's rifts stay on the floor.
 - **Every hit**: a cut across the enemy's body, along the swing and leaned a little so it reads as a slash. A glint comes

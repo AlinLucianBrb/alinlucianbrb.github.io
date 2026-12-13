@@ -409,11 +409,11 @@ test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he h
   /* the swing: a band at the edge of his reach, inside the wedge he hits (120°, toward the enemy) */
   const r = 120, H = Math.PI / 3, a = 0.4, box = sweepBox(r), o = { a, h: H, r };
   const band = frameAt('sweep', { ...o, part: 'back' }, 0.08, box);
-  assert.ok(band.length > 300, 'the band shows as the blade lands (' + band.length + ')');
+  assert.ok(band.length > 150, 'the band shows as the blade lands (' + band.length + ')');
   assert.ok(band.every(([x, y]) => Math.abs(ang(x, y, a)) <= H + 0.08), 'nothing outside the wedge he hits');
   assert.ok(band.every(([x, y]) => Math.hypot(x, y) <= r + 1.5), 'nothing past his reach');
-  const edge = band.filter(([x, y]) => Math.hypot(x, y) > r - 20).length;
-  assert.ok(edge > band.length * 0.6, 'it lies at the edge of his reach (' + edge + '/' + band.length + ')');
+  const meanR = px => px.reduce((a, [x, y]) => a + Math.hypot(x, y), 0) / px.length, early = frameAt('sweep', { ...o, part: 'back' }, 0.02, box), late = frameAt('sweep', { ...o, part: 'back' }, 0.24, box);
+  assert.ok(meanR(early) < r * 0.6 && meanR(late) > r * 0.8, 'it starts near him and rides out to the edge of his reach (' + Math.round(meanR(early)) + ' → ' + Math.round(meanR(late)) + ')');
   const hit = [Math.cos(a) * 100, Math.sin(a) * 100, false], near = px => px.filter(([x, y]) => Math.hypot(x - hit[0], y - hit[1]) < 14).length;
   const sparks = frameAt('sweepFx', { ...o, hits: [hit], part: 'front' }, 0.06, box), none = frameAt('sweepFx', { ...o, part: 'front' }, 0.06, box);
   assert.ok(near(sparks) > near(none) + 4, 'sparks where it crosses an enemy it hits');
