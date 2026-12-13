@@ -256,6 +256,18 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Warrior's slash and Ground slam keep the library's key points (Dec 13, v0.142.1)
+- Before this redo, all 232 of the library's effects were rendered and studied for what makes each one work.
+- Sword slash (`js/game/fx/warrior.js`):
+  - The crescent now stands up over him on the library's tilted oval, from behind his head down to low in front, facing the enemy. It's the library's own shape, 2.4 times as big to match our 125 px heroes.
+  - The rest is the library's too: the two-frame whip, the white edge cooling to blue, the echo, the dotted trace, the tip glint, and warm sparks bouncing on the floor.
+  - The flat ring round his feet is gone.
+- Ground slam:
+  - The Quake is now ONE rift along the floor through his feet, out to both edges of his reach. It is thick and molten in the middle and lit on its lip.
+  - It keeps the library's three jolts and timing (3.1 s): slabs heave along it and drop back askew, stones hop, big dust puffs burst out all along it, then it cools, closes and leaves a scar.
+  - Its detail is drawn twice as big for our heroes, still at one pixel size. Its glow is a little stronger than the library's, to show on the brighter board.
+- No rule change, no SQL change.
+
 ## The Warrior's slash and Ground slam after the library's Sword slash and Quake (Dec 13, v0.142.0)
 - Basic attack (`js/game/fx/warrior.js`, SWORD_SLASH). It follows the pixelfx library's Sword slash, laid round his arc on the board:
   - a crescent whips round in two pictures, white on its rim and cooling to deep blue as it trails off;

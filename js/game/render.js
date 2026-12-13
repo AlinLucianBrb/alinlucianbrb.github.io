@@ -11,6 +11,7 @@ import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE } from './pixelfx.js';
 import { slashBox } from './fx/slash.js';
 import { swordBox } from './fx/warrior.js';
+const SWORD_FEET = 12;   /* a hero's feet below his tile's middle (world px; game.js HERO_FEET) */
 import { beamBox } from './fx/lightning.js';
 import { areaBox } from './fx/impact.js';
 import { groundBox } from './fx/moments.js';
@@ -298,7 +299,10 @@ const spool = [];
 const SLASH_K = snapK(SIZE.small);   /* world px per effect px */
 function slashFx(s) {
   const r = s.r / SLASH_K;
-  if (s.sword) return pfxOn('swordSlash', s.x, s.y, 0, null, { a: s.a, h: s.h, r, tint: s.sword === 'own' ? null : cssHex(s.c), box: swordBox(s.a, s.h, r) });   /* the Warrior's (fx/warrior.js) */
+  if (s.sword) {   /* the Warrior's (fx/warrior.js): standing up over him from his feet, facing the enemy */
+    const face = Math.cos(s.a) < 0 ? -1 : 1;
+    return pfxOn('swordSlash', s.x, s.y + SWORD_FEET, 0, null, { flip: face < 0, tint: s.sword === 'own' ? null : cssHex(s.c), box: swordBox(face) });
+  }
   return pfxOn('slash', s.x, s.y, 0, null, { a: s.a, h: s.h, r, tint: cssHex(s.c), box: slashBox(s.a, s.h, r) });
 }
 /* sword: the Warrior's Sword slash ('own': its own white to blue, 'tint': in the colour), else the plain slash */

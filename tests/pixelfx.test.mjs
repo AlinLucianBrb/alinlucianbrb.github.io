@@ -392,10 +392,10 @@ test('Dec 13: with the caps off an ailment still plays at its own pace, back to 
   CAPS.on = true; clearBoard();
 });
 
-/* Dec 13 notes: "For Warrior, lets use as example/reference Sword slash for the basic attack and Quake for the ultimate". */
-test('Dec 13: the Warrior swings the library\'s Sword slash round his arc and his Ground slam tears rifts out to the edge of his reach', async () => {
-  const { areaBox } = await import('../js/game/fx/impact.js');
-  const { swordBox, bladeRamp } = await import('../js/game/fx/warrior.js');
+/* Dec 13 notes: "For Warrior, lets use as example/reference Sword slash for the basic attack and Quake for the ultimate", then
+   "they are missing their key points": the slash stands up over him, the quake is one rift along the floor. */
+test('Dec 13: the Warrior\'s Sword slash stands up over him and faces the enemy; his Ground slam tears one rift through him to both edges of his reach', async () => {
+  const { swordBox, bladeRamp, quakeBox, SLASH_SIZE } = await import('../js/game/fx/warrior.js');
   const frameAt = (key, o, t, box) => {
     const m = MODS[USES[key].effect], [w, h, ox, oy] = box, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
     for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120);
@@ -404,20 +404,23 @@ test('Dec 13: the Warrior swings the library\'s Sword slash round his arc and hi
     return px;
   };
   assert.ok(MODS['melee/sword-slash'] && MODS['nature/quake'], 'the library\'s own two are in the game (its references)');
-  /* the slash: on his arc, facing the way he swings, its own white to blue or in a colour */
-  const a = 0, h = 1, r = 60, box = swordBox(a, h, r), slash = frameAt('swordSlash', { a, h, r }, 0.08, box);
-  assert.ok(slash.length > 150, 'the crescent shows as the blade lands');
-  const mx = slash.reduce((s, q) => s + q[0], 0) / slash.length;
-  assert.ok(mx > 20, 'it lies on the side he swings at');
-  assert.ok(Math.max(...slash.map(q => Math.hypot(q[0], q[1]))) <= r + 32, 'and no further than his reach (and its sparks)');
-  const ownColours = new Set(slash.map(q => q[2])), red = frameAt('swordSlash', { a, h, r, tint: '#e5645a' }, 0.08, box);
-  assert.ok(red.length > 150 && red.some(q => !ownColours.has(q[2])), 'a form\'s colour gives its own ramp');
+  /* the slash: an upright crescent from over his head down to the floor in front of him */
+  const right = frameAt('swordSlash', {}, 0.08, swordBox(1)), left = frameAt('swordSlash', { flip: true }, 0.08, swordBox(-1));
+  assert.ok(right.length > 400, 'the crescent shows as the blade lands');
+  assert.ok(Math.min(...right.map(q => q[1])) < -100, 'it rises over his head (125 px tall)');
+  assert.ok(Math.max(...right.map(q => q[1])) > -45, 'and comes down low in front of him');
+  const mx = px => px.reduce((s, q) => s + q[0], 0) / px.length;
+  assert.ok(mx(right) > 20 && mx(left) < -20, 'it faces the enemy');
+  const own = new Set(right.map(q => q[2])), red = frameAt('swordSlash', { tint: '#e5645a' }, 0.08, swordBox(1));
+  assert.ok(red.some(q => !own.has(q[2])), 'a form\'s colour gives its own ramp');
   assert.equal(bladeRamp('#e5645a').length, 7);
-  assert.equal(frameAt('swordSlash', { a, h, r }, 0.65, box).length, 0, 'the slash ends');
-  /* the quake: rifts to the edge of the reach, under the figures; what heaves and flies over them */
-  const R = 190, qb = areaBox(R, 60);
-  const rifts = frameAt('groundQuakeRift', { r: R, part: 'back' }, 0.6, qb), far = Math.max(...rifts.map(q => Math.hypot(q[0], q[1])));
-  assert.ok(far > R * 0.8 && far <= R + 4, 'the rifts run out to the edge of his reach, not past it');
-  assert.ok(frameAt('groundQuake', { r: R, part: 'front' }, 0.4, qb).length > 200, 'slabs, pebbles and dust heave up over the figures');
+  assert.ok(SLASH_SIZE >= 2, 'grown to our heroes');
+  assert.equal(frameAt('swordSlash', {}, 0.8, swordBox(1)).length, 0, 'the slash ends');
+  /* the quake: one rift along the floor through him, out to both edges of his reach */
+  const R = 192, qb = quakeBox(R);
+  const rift = frameAt('groundQuakeRift', { r: R, part: 'back' }, 1.2, qb), xs = rift.map(q => q[0]), ys = rift.map(q => q[1]);
+  assert.ok(Math.min(...xs) < -R * 0.85 && Math.max(...xs) > R * 0.85 && Math.max(...xs) <= R + 10, 'it runs out to both edges of his reach, not past them');
+  assert.ok(Math.max(...ys) - Math.min(...ys) < 40, 'one rift along the floor, not rays');
+  assert.ok(frameAt('groundQuake', { r: R, part: 'front' }, 0.6, qb).length > 400, 'slabs, stones and dust heave up over the figures');
   for (const key of ['groundQuake', 'groundQuakeRift']) assert.equal(frameAt(key, { r: R, part: key === 'groundQuake' ? 'front' : 'back' }, MODS[USES[key].effect].meta.duration + 0.05, qb).length, 0, key + ' ends');
 });

@@ -17,8 +17,7 @@ import { imageCells, playOn, USES as PFX, CAPS } from './pixelfx.js';
 import { STOMP } from './fx/boss-arrive.js';
 import { TEAR } from './fx/split.js';
 import { POP } from './fx/summon.js';
-import { JOLTS } from './fx/warrior.js';
-import { areaBox } from './fx/impact.js';
+import { JOLTS, quakeBox } from './fx/warrior.js';
 import { BURST } from './fx/pinata.js';
 const HERO_FEET = 12;   /* a hero's feet below its tile's middle (game.js: T * 0.3) */
 import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT, TRAIL, BLOCKED, REWARD, BOSS_LOOK } from './juice-looks.js';
@@ -500,12 +499,12 @@ export function onTectonic(h, range, speed) {
   for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), d = rnd(range * 0.3, range * 0.9); add({ kind: 'chunk', wx: h.x + Math.cos(a) * d, wy: h.y + Math.sin(a) * d, oz: 2, vx: rnd(-20, 20), vz: rnd(90, 160), g: 520, bounce: 1, ttl: rnd(0.45, 0.65), n: 2 + (i % 2), c: i % 2 ? '#6a5236' : '#9a8058' }); }
   shakeBy(0.25, speed);
 }
-/* The Warrior's Ground slam (fx/warrior.js, after the library's Quake): rifts out to the edge of his reach under the figures,
-   slabs, pebbles and dust over them, and the screen jolts with the ground, each jolt weaker. r: the reach (world px). */
+/* The Warrior's Ground slam (fx/warrior.js, after the library's Quake): one rift through him out to both edges of his reach under the
+   figures, slabs, pebbles and dust over them, and the screen jolts with the ground, each jolt weaker. r: the reach (world px). */
 export function onGroundSlam(h, r, speed) {
-  const er = Math.round(r / ART), box = areaBox(er, 60), s = Math.max(1, speed || 1);
-  if (!playOn('groundQuake', h.x, h.y, 0, null, { r: er, part: 'front', box })) return onTectonic(h, r, speed);
-  playOn('groundQuakeRift', h.x, h.y, 0, null, { r: er, part: 'back', box });
+  const er = Math.round(r / ART), box = quakeBox(er), s = Math.max(1, speed || 1), y = h.y + HERO_FEET;   /* the rift runs through his feet */
+  if (!playOn('groundQuake', h.x, y, 0, null, { r: er, part: 'front', box })) return onTectonic(h, r, speed);
+  playOn('groundQuakeRift', h.x, y, 0, null, { r: er, part: 'back', box });
   JOLTS.forEach((at, i) => shake([0.4, 0.28, 0.18][i], speed, at / s));
 }
 /* A shop tile laid down (a ring, dust and glints in its colour) or upgraded (a column of light and a ring, bigger at each
