@@ -233,7 +233,11 @@ export const WEATHER = {
   },
   map: { storm: { ...C, effect: 'weather/rain', palette: 'water', speed: 1, alpha: 0.5 } }
 };
-export const MAX = 24, MAX_MANY = 120, PICS = 15;   /* at once: the bigger effects; the small common ones (use.many) */
+export const MAX = 24, MAX_MANY = 120, PICS = 15;
+/* The caps on effects (Dec 13: "remove the effects cap for now"): on, at most MAX (and MAX_MANY) play at once, a use with
+   every plays on one figure at most that often, and juice.js thins its particles when busy or sped up. Off: every effect
+   plays, every time. */
+export const CAPS = { on: false };   /* at once: the bigger effects; the small common ones (use.many) */
 
 /* A dark-to-light ramp of 8 made from one colour (#rrggbb): black into it, then it into white. */
 export function rampOf(color) {
@@ -291,7 +295,7 @@ function step(p, dt) {
 function add(list, p) {
   if (!p) return null;
   const many = !!p.use.many, cap = many ? MAX_MANY : MAX;
-  if (list.reduce((n, q) => n + (!!q.use.many === many), 0) >= cap) { const i = list.findIndex(q => !q.kept && !!q.use.many === many); if (i < 0) return null; list.splice(i, 1); }
+  if (CAPS.on && list.reduce((n, q) => n + (!!q.use.many === many), 0) >= cap) { const i = list.findIndex(q => !q.kept && !!q.use.many === many); if (i < 0) return null; list.splice(i, 1); }
   list.push(p); return p;
 }
 
@@ -304,7 +308,7 @@ export const ONE_AT_A_TIME = 0.8;
 const lastOn = new WeakMap();
 export function playOn(key, x, y, body = 0, who = null, opts = {}) {
   const use = USES[key];
-  if (who && use && use.every) {
+  if (CAPS.on && who && use && use.every) {
     const seen = lastOn.get(who) || {}, now = performance.now() / 1000;
     if (now - (seen[key] ?? -1e9) < use.every || now - (seen.any ?? -1e9) < ONE_AT_A_TIME) return null;
     seen[key] = seen.any = now; lastOn.set(who, seen);
@@ -328,7 +332,7 @@ export function drawShot(ctx, key, who, x, y, ang, unsquash, big = false, live =
     if (!s) return false;
     shots.set(who, s);
   }
-  const dt = Math.min(0.1, now - s.last), k = snapK(s.k); s.last = now;
+  const dt = Math.max(0, Math.min(0.1, now - s.last)), k = snapK(s.k); s.last = now;   /* never backwards (a clock that was reset) */
   /* how fast it moves, in the effect's px a second, measured where it shows on the screen (the view smooths the
      simulation's steps): what it drops behind is moved back by it, so it stays put */
   const m = ctx.getTransform ? ctx.getTransform() : null, sx = m ? m.a * x + m.c * y + m.e : x, sy = m ? m.b * x + m.d * y + m.f : y, z = (m ? Math.hypot(m.a, m.b) : 1) * k;

@@ -86,6 +86,7 @@ const v = { sel: 0, hover: null, selected: null, moving: null, speed: 1, paused:
 /* a hand-timed attack (sprites.js strikeDelay) shows its slash when the blade lands, not during the wind-up */
 const slashDelay = t => { const A = t && !t.echoOf && t.def ? heroAnim(t.def) : null; return A ? strikeDelay(A.attack, attackPeriod(t)) : 0; };
 v.fx = { beam: (...a) => addBeam(v.vfx, ...a), slash: (...a) => { addSlash(v.vfx, a[0], a[1], a[2], a[3], a[4], a[5], a[6], slashDelay(a[7])); if (a[7] && !a[7].echoOf) v.swings.set(a[7].id, { ang: a[2], start: -1 }); },
+  moonHit: e => { pfx.playOn('moonHit', e.x, e.y, bodyOf(e).lift); },   /* the Lunar Druid's beam lands on every enemy it touches (fx/impact.js) */
   shot: (t, ang) => { if (!t.echoOf) v.swings.set(t.id, { ang, start: -1 }); },
   /* The Lightning Mage's storm: a bolt from the sky onto the enemy (a plain beam while the art is not loaded). */
   strike: (x, y) => { if (pfx.playOn('strike', x, y)) return; /* pixelfx (fx/lightning.js); the sheet if it can't play */ if (sprite('fx_strike')) addAnim(v.vfx, 'fx_strike', x, y - 34, 72, 0.28, 3); else addBeam(v.vfx, x + 6, y - 70, x, y, 0.12, '#ffe45c', 3); } };
@@ -130,7 +131,6 @@ function newRun(resumeLog = null) {
   w.ev.on('explode', ({ zone }) => { if (zone.type === 'meteor' && !zone.small && w.fx && heavyLands(zone, 'fire')) return; if (w.fx) { if (!pfx.playOn(zone.type === 'meteor' && !zone.small ? 'meteorBlast' : 'explosion', zone.x, zone.y, 0, null, { r: zone.r ? Math.min(72, zone.r * 1.2) : 40 })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates spread wings of light and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
-  w.ev.on('damage', ({ hero, enemy, kind }) => { if (w.fx && kind === 'basic' && hero.def.kind === 'moonbeam') pfx.playOn('moonHit', enemy.x, enemy.y, bodyOf(enemy).lift); });   /* the Lunar Druid's beam lands on every one it hits (fx/impact.js) */
   w.ev.on('damage', ({ hero, enemy, kind, type }) => { if (w.fx && kind !== 'ailment' && !calm()) juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share, hero ? [hero.x, hero.y] : null,
     (kind, color, n, dir) => { const lift = bodyOf(enemy).lift; return pfx.playOn('hit', enemy.x, enemy.y, lift, null, { kind, color, n, dir, floor: Math.round(lift / PX) }); }); });   /* the spray: js/game/fx/hit.js */
   w.ev.on('legendary', ({ player, id }) => {   /* its icon, twice as big, on a column of light (only a legendary has one) over each hero */

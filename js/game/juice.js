@@ -13,7 +13,7 @@ import { project, scaleAt, TILT } from './camera.js';
 import { WIND } from './fx/ult-wings.js';
 import { get as sprite, ENEMY_ANIM, unsquash } from './sprites.js';
 import { PX, snapK } from './pixels.js';
-import { imageCells, playOn, USES as PFX } from './pixelfx.js';
+import { imageCells, playOn, USES as PFX, CAPS } from './pixelfx.js';
 import { STOMP } from './fx/boss-arrive.js';
 import { TEAR } from './fx/split.js';
 import { POP } from './fx/summon.js';
@@ -202,14 +202,15 @@ function tinted(name, col) {
 /* ---- particles ---- */
 const rnd = (a, b) => a + Math.random() * (b - a);
 function add(p) {
-  if (parts.length >= MAX) return null;
+  if (CAPS.on && parts.length >= MAX) return null;
   const q = pool.pop() || {};
   q.ox = 0; q.oz = 0; q.od = 0; q.vx = 0; q.vz = 0; q.vd = 0; q.g = 0; q.t = 0; q.bounce = 0; q.drag = 0;
   Object.assign(q, p); parts.push(q);
   return q;
 }
+const room = k => !CAPS.on || parts.length < MAX * k;   /* busy (with the caps on): fewer particles */
 /* fewer when sped up or busy, so x3 and big waves stay readable */
-const budget = (n, speed) => Math.max(1, Math.round(n * (speed > 1 ? 0.6 / Math.sqrt(speed) + 0.25 : 1) * (parts.length > MAX * 0.6 ? 0.4 : 1)));
+const budget = (n, speed) => !CAPS.on ? n : Math.max(1, Math.round(n * (speed > 1 ? 0.6 / Math.sqrt(speed) + 0.25 : 1) * (parts.length > MAX * 0.6 ? 0.4 : 1)));
 const shakeBy = (amount, speed) => { st.shake = Math.min(1, st.shake + amount / Math.sqrt(Math.max(1, speed))); };
 const GOLD = '#ffc94a', DUST = '#bfae8c';
 
@@ -223,12 +224,12 @@ const GOLD = '#ffc94a', DUST = '#bfae8c';
 export function onHit(e, type, body, speed = 1, blocked = false, from = null, spray = null) {
   if (type) lastType.set(e, type);
   const left = flashes.get(e);
-  if (left !== undefined && left >= FLASH - AGAIN) return;
+  if (CAPS.on && left !== undefined && left >= FLASH - AGAIN) return;   /* caps off: every hit flashes and sprays */
   flashes.set(e, FLASH);
   let dir = null;
   if (from) { const dx = e.x - from[0], dy = e.y - from[1], l = Math.hypot(dx, dy); if (l > 1) { dir = [dx / l, dy / l]; pushes.set(e, { ux: dir[0], uy: dir[1], t: PUSH, big: !!(e.def && e.def.boss) }); } }
   if (blocked && spray && spray('clink', BLOCKED.c, 2, dir)) return;
-  if (blocked && body && parts.length < MAX * 0.6) {   /* armour or a resistance stopped most of it: a dull grey clink, no spray */
+  if (blocked && body && room(0.6)) {   /* armour or a resistance stopped most of it: a dull grey clink, no spray */
     const b = body();
     add({ kind: 'glint', wx: e.x, wy: e.y, oz: b.lift + b.h * 0.15, ox: rnd(-6, 6), ttl: 2 * STEP, a: 2, shrink: true, c: BLOCKED.c });
     for (let i = 0; i < 2; i++) add({ kind: 'spark', wx: e.x, wy: e.y, oz: b.lift + b.h * 0.15, vx: rnd(-70, 70), vz: rnd(10, 60), drag: 6, ttl: 2 * STEP, c: BLOCKED.c });
@@ -236,7 +237,7 @@ export function onHit(e, type, body, speed = 1, blocked = false, from = null, sp
   }
   const look = TYPE_HIT[type];
   if (look && spray && spray(look.kind, look.c, budget(look.count, speed), dir)) return;
-  if (look && body && parts.length < MAX * 0.6) { const b = body(); burst(look, e.x, e.y, b.lift, b.h, budget(look.count, speed), dir); }
+  if (look && body && room(0.6)) { const b = body(); burst(look, e.x, e.y, b.lift, b.h, budget(look.count, speed), dir); }
 }
 /* The push of a hit (onHit): how far the enemy is drawn from its place now, [x, depth] in world px; null if not pushed. Out
    fast, back slower, over PUSH game seconds; a boss half as far. */
@@ -394,18 +395,18 @@ export function takeCoins() { const n = st.coinsIn; st.coinsIn = 0; return n; }
 
 /* Every frame, over the living enemies: the pieces their ailments give off, and a boss's arrival. body(e) = { lift, h }. */
 export function watch(enemies, dt, speed, body) {
-  const room = parts.length < MAX * 0.5, slow = 1 / Math.sqrt(Math.max(1, speed));
+  const free = room(0.5), slow = 1 / Math.sqrt(Math.max(1, speed));
   for (const e of enemies) {
     if (e.dead) continue;
     if (e.def && e.def.boss && !seen.has(e)) { seen.add(e); onBossArrive(e, body(e).h, speed); }
     if (e.brood) { const now = isShielded(e); if (shielded.get(e) && !now) { const b = body(e); onShieldBreak(e, b.lift, b.h, speed); } shielded.set(e, now); }
     if (!known.has(e)) { known.add(e); if (cursedNow) cursed.add(e); }
-    if (room && cursed.has(e) && Math.random() < 1.5 * dt * slow) { const b = body(e); add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.25, b.h * 0.25), oz: b.lift + rnd(-b.h * 0.2, b.h * 0.3), vz: rnd(15, 30), drag: 1, ttl: rnd(5, 7) * STEP, n: 2, c: REWARD.curse, sway: 3, ph: rnd(0, 6) }); }
+    if (free && cursed.has(e) && Math.random() < 1.5 * dt * slow) { const b = body(e); add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.25, b.h * 0.25), oz: b.lift + rnd(-b.h * 0.2, b.h * 0.3), vz: rnd(15, 30), drag: 1, ttl: rnd(5, 7) * STEP, n: 2, c: REWARD.curse, sway: 3, ph: rnd(0, 6) }); }
     const jump = blinks.get(e);
     if (jump && Math.hypot(e.x - jump[0], e.y - jump[1]) > 8) { blinks.delete(e); onBlinkLand(e, speed, jump); }   /* landed after a blink */
     const ab = e.def && e.def.ability && e.def.ability.id;
-    if (room && ab === 'enrage') { const rage = 1 - Math.max(0, e.hp) / e.max; if (rage > 0.15 && Math.random() < 6 * rage * dt * slow) { const b = body(e); add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.25, b.h * 0.25), oz: b.lift + rnd(0, b.h * 0.4), vz: rnd(25, 45), drag: 1, ttl: rnd(4, 6) * STEP, n: 2, c: BOSS_LOOK.enrage , sway: 3, ph: rnd(0, 6) }); } }
-    if (room && ab === 'regen' && e.hp < e.max && Math.random() < 2.5 * dt * slow) { const b = body(e); add({ kind: 'glint', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.3, b.h * 0.3), oz: b.lift + rnd(-b.h * 0.2, b.h * 0.3), vz: rnd(20, 35), drag: 1, ttl: rnd(5, 7) * STEP, a: 2, c: BOSS_LOOK.heal, sway: 3, ph: rnd(0, 6) }); }
+    if (free && ab === 'enrage') { const rage = 1 - Math.max(0, e.hp) / e.max; if (rage > 0.15 && Math.random() < 6 * rage * dt * slow) { const b = body(e); add({ kind: 'puff', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.25, b.h * 0.25), oz: b.lift + rnd(0, b.h * 0.4), vz: rnd(25, 45), drag: 1, ttl: rnd(4, 6) * STEP, n: 2, c: BOSS_LOOK.enrage , sway: 3, ph: rnd(0, 6) }); } }
+    if (free && ab === 'regen' && e.hp < e.max && Math.random() < 2.5 * dt * slow) { const b = body(e); add({ kind: 'glint', wx: e.x, wy: e.y, ox: rnd(-b.h * 0.3, b.h * 0.3), oz: b.lift + rnd(-b.h * 0.2, b.h * 0.3), vz: rnd(20, 35), drag: 1, ttl: rnd(5, 7) * STEP, a: 2, c: BOSS_LOOK.heal, sway: 3, ph: rnd(0, 6) }); }
     if (frozen.has(e) && !(e.fx && e.fx.freeze)) { frozen.delete(e); playOn('thaw', e.x, e.y, 0, e, { mode: 'thaw', h: Math.round(body(e).h / ART) }); }   /* the ice falls away */
     if (!e.fx) continue;
     if (e.fx.freeze) frozen.add(e);
@@ -529,7 +530,7 @@ export function watchHeroes(heroes, speed) {
    this for every shot it draws; x, y its point on the ground, lift how high it flies). */
 export function trail(p, x, y, lift, type, dt, speed) {
   const t = (trailT.get(p) || 0) + dt;
-  if (t < TRAIL_EVERY * Math.max(1, speed) || parts.length > MAX * 0.7) { trailT.set(p, t); return; }
+  if (t < TRAIL_EVERY * Math.max(1, speed) || !room(0.7)) { trailT.set(p, t); return; }
   trailT.set(p, 0);
   const c = TRAIL[type] || TRAIL.physical;
   add({ kind: 'trail', wx: x, wy: y, oz: lift, ttl: (type === 'physical' ? 3 : 5) * STEP, c: Array.isArray(c) ? c[trailN++ % c.length] : c });

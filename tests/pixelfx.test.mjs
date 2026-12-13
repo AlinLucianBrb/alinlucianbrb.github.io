@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { PAL } from '../js/vendor/pixelfx/core/index.js';
-import { MODS, USES, WEATHER, SIZE, MAX, MAX_MANY, board, playOn, keepOn, clearBoard, tickBoard } from '../js/game/pixelfx.js';
+import { MODS, USES, WEATHER, SIZE, MAX, MAX_MANY, CAPS, board, playOn, keepOn, clearBoard, tickBoard } from '../js/game/pixelfx.js';
+CAPS.on = true;   /* these tests check the caps (off in the game for now, Dec 13) */
 
 const all = [...Object.values(USES), ...Object.values(WEATHER.zone), ...Object.values(WEATHER.map)];
 

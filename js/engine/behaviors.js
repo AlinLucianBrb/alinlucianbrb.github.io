@@ -394,6 +394,7 @@ registerBehavior('moonbeam', {
         if (wax) gaze.set(e, held + t.s.cooldown / rateOf(t));
         g.attack(t, e, MOONBEAM.scale * mult * (wax ? 1 + Math.min(wax.max, held * wax.perSecond) : 1));
         g.fx?.beam(t.x, t.y - 6, e.x, e.y, 0.14, mult > 1 ? '#ffffff' : 'rgba(200,220,255,.75)', mult > 1 ? 3 : 2);
+        g.fx?.moonHit?.(e);   /* the screen: moonlight lands on every enemy the beam touches (no rule) */
       }
       t.gaze = gaze;
     }

@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JUICE, onKill, onUltimate, onExplode, tick, clear, shakeOffset, _juice, ULT_WIND, squashOf, hopOf, GAMBLE_BOX } from '../js/game/juice.js';
-import { board as fxBoard, clearBoard, tickBoard } from '../js/game/pixelfx.js';
+import { board as fxBoard, clearBoard, tickBoard, CAPS } from '../js/game/pixelfx.js';
+CAPS.on = true;   /* these tests check the caps (off in the game for now, Dec 13); one test below turns them off */
 import { STOMP } from '../js/game/fx/boss-arrive.js';
 import { TEAR as SPLIT_TEAR } from '../js/game/fx/split.js';
 
@@ -210,4 +211,13 @@ test('the boss bar follows the boss with the most life, and turns amber at half 
 test("the Mage's fusion bolt leaves fire, cold and lightning pixels in turn", () => {
   assert.deepEqual(TRAIL.fusion, [TRAIL.fire, TRAIL.cold, '#ffe45c']);
   assert.ok(!('arcane' in TRAIL), 'no arcane since Dec 9');
+});
+
+test('Dec 13: with the caps off, every hit on an enemy flashes it, however quick the hits come', () => {
+  CAPS.on = false; clear();
+  const e = { x: 100, y: 100, def: { radius: 10 } }, body = () => ({ lift: 10, h: 30 });
+  let sprays = 0;
+  for (let i = 0; i < 5; i++) onHit(e, 'cold', body, 1, false, [0, 100], () => { sprays++; return true; });
+  assert.equal(sprays, 5, 'five quick hits, five sprays');
+  CAPS.on = true; clear();
 });

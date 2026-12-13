@@ -256,6 +256,19 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## No effect caps for now, the moonbeam on every hit, new ground effects (Dec 13, v0.141.1)
+- The caps on effects are off for now (`CAPS.on` in `js/game/pixelfx.js`): every effect plays, every hit flashes and sprays,
+  nothing is thinned when the board is busy or sped up. The tests still check the caps with the switch on.
+- The Lunar Druid's moonbeam: its moonlight now lands on each enemy the beam touches, straight from the beam itself
+  (before, it waited for the damage, and hits too close together were skipped).
+- The ground under Moonfall, the meteor and Hellfire is redrawn with the pixelfx library's own ground parts (the ones its
+  Ground slam uses): cracks that glow and cool with embers flickering in them, faceted rocks that tumble and bounce, big
+  rolling dust, scorched blotches instead of a flat dark circle, library fires. The moon's cracks are frost-blue and
+  barely glow (they looked like lightning); the thin dust ring at the edge is gone (it read as a ring). While the moon or
+  the meteor falls, its shadow grows and dust lifts off all round the edge of its reach.
+- Fixed: an effect drawn each frame could fill its whole box white when the clock jumped back.
+- No rule change, no SQL change.
+
 ## Weight and reach: Moonfall, the Infernal's meteor, Hellfire, the moonbeam (Dec 13, v0.141.0)
 From his notes: the Lunar Druid's and the Infernalist's effects are "on point", but their ultimates "don't have weight
 on impact and also its not clear how big their range is"; the Lunar Druid's hits did not show on every hit; Hellfire was
