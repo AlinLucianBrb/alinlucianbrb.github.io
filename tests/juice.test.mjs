@@ -1,7 +1,7 @@
 /* js/game/juice.js: the code-drawn game feel (no drawing here, only its bookkeeping). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { JUICE, onKill, onUltimate, onExplode, tick, clear, shakeOffset, _juice, ULT_WIND, squashOf, hopOf, GAMBLE_BOX } from '../js/game/juice.js';
+import { JUICE, onKill, onUltimate, onExplode, tick, clear, shakeOffset, _juice, ULT_WIND, squashOf, hopOf, GAMBLE_BOX, setGoldAt, takeCoins } from '../js/game/juice.js';
 import { board as fxBoard, clearBoard, tickBoard, CAPS } from '../js/game/pixelfx.js';
 CAPS.on = true;   /* these tests check the caps (off in the game for now, Dec 13); one test below turns them off */
 import { STOMP } from '../js/game/fx/boss-arrive.js';
@@ -220,4 +220,18 @@ test('Dec 13: with the caps off, every hit on an enemy flashes it, however quick
   for (let i = 0; i < 5; i++) onHit(e, 'cold', body, 1, false, [0, 100], () => { sprays++; return true; });
   assert.equal(sprays, 5, 'five quick hits, five sprays');
   CAPS.on = true; clear();
+});
+
+/* Dec 13: the lab froze with "Walk" and "Can die" on. A reused piece kept its last life's fields: a coin's flight (fly) made the
+   glint that reused it fly as a coin, which made another glint, and so on forever. */
+test('a reused piece starts clean: a glint made after coins landed is not a coin', () => {
+  clear(); setGoldAt(40, 20);
+  onGamble('jackpot', [100, 100, 20, 10]);
+  for (let i = 0; i < 120; i++) tick(1 / 60, 1 / 60);
+  assert.equal(takeCoins(), 14, 'the 14 coins of a jackpot reached the counter, no more');
+  clear();
+  onGamble('relic', [100, 100, 20, 10]);
+  const { parts } = _juice();
+  assert.ok(parts.length > 0 && parts.every(p => p.kind === 'glint' && p.fly === undefined && !p.steal), 'its glints are only glints');
+  clear();
 });

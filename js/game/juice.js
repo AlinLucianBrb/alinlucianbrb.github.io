@@ -205,6 +205,8 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 function add(p) {
   if (CAPS.on && parts.length >= MAX) return null;
   const q = pool.pop() || {};
+  for (const k in q) q[k] = undefined;   /* nothing left over from its last life: a reused coin kept its flight (fly) and its glint
+     flew as a coin again, which made another glint, and so on: the lab froze when its dummies could die (Dec 13) */
   q.ox = 0; q.oz = 0; q.od = 0; q.vx = 0; q.vz = 0; q.vd = 0; q.g = 0; q.t = 0; q.bounce = 0; q.drag = 0;
   Object.assign(q, p); parts.push(q);
   return q;
