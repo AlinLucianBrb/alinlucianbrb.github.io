@@ -199,6 +199,18 @@ export function tinted(name, col) {
   BAKED.set(key, c);
   return c;
 }
+/* A sheet's shape in one colour moved by every [dx, dy] of offs and merged: a ring round each figure, baked once, so a rim
+   costs one draw a frame (render.js Frenzy's rim; Dec 14: it was 24 draws a frame). */
+export function ringed(name, col, offs) {
+  const key = 'ring' + name + col + offs.join(';');
+  if (BAKED.has(key)) return BAKED.get(key);
+  const src = tinted(name, col);
+  if (!src) return null;
+  const c = canvas(src.width, src.height), x = c.getContext('2d');
+  for (const [dx, dy] of offs) x.drawImage(src, dx, dy);
+  BAKED.set(key, c);
+  return c;
+}
 
 /* ---- particles ---- */
 const rnd = (a, b) => a + Math.random() * (b - a);

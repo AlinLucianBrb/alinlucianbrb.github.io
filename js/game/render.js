@@ -6,7 +6,7 @@ import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
-import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf, tinted } from './juice.js';
+import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf, ringed } from './juice.js';
 import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE } from './pixelfx.js';
 import { slashBox } from './fx/slash.js';
@@ -739,12 +739,14 @@ function buffAuras(ctx, t) {
      0.35 s (the burst: anticipation done by the war cry, then squash back to size);
    - it flickers on and off in the buff's last second, so the end is seen coming;
    - when it ends, a puff of dark red smoke off him (fx/cues.js RAGE_PUFF). */
+const TAU = Math.PI * 2;
 const FRENZY_END = 1.2;   /* game seconds left when it starts to flicker */
-const endFlicker = b => (b.t < FRENZY_END ? (Math.floor(performance.now() / 85) % 2 ? 1 : 0.2) : 1);
+/* in its last seconds it pulses, smoothly (Dec 14: the hard on/off "cuts"), quicker as the end nears */
+const endFlicker = b => (b.t < FRENZY_END ? 0.6 + 0.4 * Math.cos(performance.now() / 1000 * TAU * (3 + 3 * (1 - b.t / FRENZY_END))) : 1);
 const RIM_IN = '#ff3a40', RIM_OUT = '#7a0a12', RIM_HOT = '#ffd8d0';
 const rageOn = new Map();   /* hero id -> when its Frenzy started (real s) */
 const RING = Object.fromEntries([2, 4, 5].map(d => [d, Array.from({ length: 12 }, (_, i) => [Math.round(d * Math.cos(i * Math.PI / 6)), Math.round(d * Math.sin(i * Math.PI / 6))])]));
-let OUTLINE = null;          /* while set, drawAnimFrame draws the figure's shape in this colour, moved by dx, dy art px */
+let OUTLINE = null;          /* while set, drawAnimFrame draws the figure's shape in this colour, as a ring of offsets (art px) */
 function heartbeat(s) { const ph = s % 0.9, bump = (c, w) => Math.exp(-(((ph - c) / w) ** 2)); return Math.min(1, bump(0.05, 0.05) + 0.6 * bump(0.24, 0.05)); }
 /* His outline, from his own picture (Dec 14: "make it fit the berserker"): the first idle frame, row by row up from his feet,
    [left, right] of its opaque pixels in art px from his foot (null where a row is empty). The aura is shaped round it. */
@@ -777,7 +779,7 @@ function rageGlow(ctx, t, anim, figure, v) {
   const since = now - rageOn.get(t.id), burst = Math.max(0, 1 - since / 0.35), k = endFlicker(b) * (0.6 + 0.4 * heartbeat(since));
   const ring = (col, d, alpha) => {   /* the figure's shape moved d art px every way round (a rounded ring of offsets) */
     ctx.save(); ctx.globalAlpha *= alpha;
-    for (const [dx, dy] of RING[d]) { OUTLINE = { col, dx, dy }; figure(); }
+    OUTLINE = { col, offs: RING[d] }; figure();   /* one draw: the ring is baked (juice.js ringed) */
     OUTLINE = null; ctx.restore();
   };
   const sw = v && v.swings && v.swings.get(t.id), flip = !!sw && Math.cos(sw.ang) > 0;   /* he faces right: his picture is mirrored (drawAnimated) */
@@ -1295,13 +1297,13 @@ function drawAnimated(ctx, g, v, t, A) {
   return drawAnimFrame(ctx, A, part, f, t.x, t.y + HERO_FOOT - FOOT_DY, face);
 }
 function drawAnimFrame(ctx, A, part, f, x, y, face) {
-  const img = OUTLINE ? tinted(part.name, OUTLINE.col) : sprite(part.name);   /* OUTLINE: its shape in one colour (rageGlow) */
+  const img = OUTLINE ? ringed(part.name, OUTLINE.col, OUTLINE.offs) : sprite(part.name);   /* OUTLINE: its shape in one colour, ringed (rageGlow) */
   if (!img) return false;
   const k = snapK((T * A.tiles) / A.height);   /* its own pixels at the board's 1:1 (pixels.js), hard edges */
   ctx.save();
   ctx.translate(x, y + FOOT_DY); ctx.scale(face > 0 ? -k : k, k * unsquash());   /* upright on the tilted board */
   const fr = part.frame || A.frame, ft = part.foot || A.foot;   /* an attack can have a bigger frame (room for the swing) */
-  ctx.drawImage(img, f * fr, 0, fr, fr, -ft[0] + (OUTLINE ? OUTLINE.dx : 0), -ft[1] + (OUTLINE ? OUTLINE.dy : 0), fr, fr);
+  ctx.drawImage(img, f * fr, 0, fr, fr, -ft[0], -ft[1], fr, fr);
   ctx.restore();
   return true;
 }

@@ -190,7 +190,7 @@ export const USES = {
   blizzard: { ...C, effect: 'game/snow-gust', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* one gust of Blizzard, several across the map */
   doomWave: { ...C, effect: 'game/doom', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* the Occult's Doom */
   ragePuff: { ...C, effect: 'game/rage-puff', palette: 'own', speed: 1, size: 'medium', layer: 'over' },   /* Frenzy ending: a puff of smoke off him */
-  rageAura: { ...C, effect: 'game/rage-aura', palette: 'own', speed: 1, size: 'small', fps: 30 },   /* Frenzy's aura round the hero, behind him (render.js rageGlow, drawShot) */
+  rageAura: { ...C, effect: 'game/rage-aura', palette: 'own', speed: 1, size: 'small', fps: 30 },   /* Frenzy's aura round the hero, behind him (render.js rageGlow, drawShot) */   /* Frenzy's aura round the hero, behind him (render.js rageGlow, drawShot) */
   buffAura: { ...C, effect: 'game/buff-aura', palette: 'own', speed: 1, size: 'medium', fps: 30 },   /* medium: 2 art px a dot, so it still reads on a big hero */   /* a timed buff, while it lasts (drawShot) */
   slam: { ...C, effect: 'game/slam', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Crusader's spear lands */
   /* boss abilities (Dec 11): the enemy look, things pull in, dark with a bright core */

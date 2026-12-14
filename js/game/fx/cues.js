@@ -323,7 +323,7 @@ function envelope(rows) {
   ENVELOPES.set(rows, e);
   return e;
 }
-export const RAGE_AURA = { meta: { name: 'Rage aura', size: [240, 260], origin: [120, 230], duration: 2, loop: true, fps: 30, options: { seed: 1 } }, create: o => rageAura(o) };
+export const RAGE_AURA = { meta: { name: 'Rage aura', size: [176, 220], origin: [88, 200], duration: 2, loop: true, fps: 30, options: { seed: 1 } }, create: o => rageAura(o) };
 function rageAura(o) {
   const aim = o.aim || {}, C = BLOOD, EDGE = mix(C[4], WHITE, 0.25), HOT = mix(C[5], WHITE, 0.3);
   let t = 0;
@@ -333,14 +333,13 @@ function rageAura(o) {
       const K = aim.k === undefined ? 1 : aim.k, beat = aim.beat || 0;
       if (K <= 0.02) return;
       const E = envelope(aim.shape && aim.shape.length ? aim.shape : PLAIN_SHAPE), sc = aim.sc || 1, fx = aim.flip ? -1 : 1;
-      const grow = 0.15 + 0.85 * ease.outBack(clamp(t / 0.3)), M = AURA_MARGIN * grow * (1 + 0.3 * beat);   /* bursts in; swells on the beat */
-      const H = E.H, P = H * AURA_POINT * grow, [hc, hw] = E.head, rise = t * 2.6, base = H - 18;   /* the point grows out of his head's rows */
+      const grow = 0.15 + 0.85 * ease.outBack(clamp(t / 0.3)), M = AURA_MARGIN * grow * (1 + 0.08 * Math.sin(t * 9));   /* bursts in; breathes smoothly (the heartbeat stays on the rim: its quick thumps made the aura pop) */
+      const H = E.H, P = H * AURA_POINT * grow, [hc, hw] = E.head, rise = t * 6.5, base = H - 18;   /* rise: the flames race up (Dec 14: "faster, more energy") */   /* the point grows out of his head's rows */
       const X0 = Math.min(fx * E.minL, fx * E.maxR) * sc - M - 8, X1 = Math.max(fx * E.minL, fx * E.maxR) * sc + M + 8;
+      const REACH = new Map(), reach = x => { let r = REACH.get(x); if (r === undefined) REACH.set(x, (r = P * (0.8 + 0.4 * (0.5 + 0.5 * noise2(x * 0.1, rise * 0.7, 9))))); return r; };   /* the point's height, once a column */
       p.shade(X0, -(H + P * 1.3) * sc - M, X1, M, (x, y, out) => {
         const ax = fx * x / sc, row = -y / sc, u = row / H;   /* in his picture's px, up from his feet */
         if (row < -M) return;
-        /* the torn edge: noise scrolling upward, stronger toward the top, finer near his feet: it keeps licking up */
-        const n = (noise2(x * 0.07, y * 0.045 + rise, 3) * 0.6 + noise2(x * 0.16, y * 0.1 + rise * 1.8, 7) * 0.4) * (3 + 6 * clamp(u));
         let inside = -Infinity;
         if (row <= H) {   /* round his body, a margin out; rounded under his feet */
           const [L, R] = E.env[Math.max(0, Math.min(H - 1, Math.round(row)))];
@@ -348,10 +347,15 @@ function rageAura(o) {
           if (row < 0) inside = Math.min(inside, (row + M * 0.7 / sc) * sc * 1.5);
         }
         if (row >= base) {   /* the point above his head, its height shifting along it as it climbs */
-          const pts = P * (0.8 + 0.4 * (0.5 + 0.5 * noise2(x * 0.1, rise * 0.7, 9))), v = (row - base) / (H - base + pts);
+          const pts = reach(x), v = (row - base) / (H - base + pts);
           if (v < 1) inside = Math.max(inside, ((hw + M / sc) * (1 - Math.pow(Math.max(0, v), 1.3)) - Math.abs(ax - hc)) * sc);
         }
-        const d = inside + n;   /* px inside its edge */
+        /* the torn edge: noise scrolling upward, stronger toward the top, finer near his feet: it keeps licking up. Only
+           worked out near the edge (Dec 14: it was every pixel, every frame) */
+        const amp = 3 + 6 * clamp(u);
+        if (inside < -amp) return;
+        /* tall narrow tongues (the noise is stretched up and down) sliding up the sides */
+        const d = inside > 11 + amp ? inside : inside + (noise2(x * 0.16, y * 0.035 + rise, 3) * 0.65 + noise2(x * 0.3, y * 0.07 + rise * 1.6, 7) * 0.35) * amp;   /* px inside its edge */
         if (d <= 0) return;
         const a = K * (row < 0 ? 0.8 : 1);
         out.l = C[4];
@@ -362,14 +366,14 @@ function rageAura(o) {
       });
       /* streaks of light rising through it, inside his outline */
       for (let i = 0; i < 8; i++) {
-        const sp = 70 + 50 * rand(i, 0, 22), len = 8 + 10 * rand(i, 0, 23), row = ((t * sp / sc + rand(i, 0, 24) * H) % H), [L, R] = E.env[Math.floor(row)];
+        const sp = 150 + 90 * rand(i, 0, 22), len = 10 + 12 * rand(i, 0, 23), row = ((t * sp / sc + rand(i, 0, 24) * H) % H), [L, R] = E.env[Math.floor(row)], life = Math.sin(Math.PI * row / H);   /* fades in at his feet and out at the top (no jump back) */
         const x = fx * (L - 2 + (R - L + 4) * rand(i, 0, 21)) * sc, y0 = -row * sc;
-        p.line(x, y0, x, y0 - len, w => (w > 0.6 ? WHITE : HOT), w => 0.55 * K * Math.sin(Math.PI * w));
+        p.line(x, y0, x, y0 - len, w => (w > 0.6 ? WHITE : HOT), w => 0.55 * K * life * Math.sin(Math.PI * w));
       }
       /* wisps torn off the point, flying up and thinning */
       for (let i = 0; i < 8; i++) {
-        const life = 0.5 + 0.3 * rand(i, 1, 31), ph = ((t + rand(i, 1, 32) * life) % life) / life, x0 = fx * (hc + (rand(i, 1, 33) * 2 - 1) * hw) * sc;
-        const x = x0 + Math.sin(ph * 3 + i) * 5 * ph, y = -(H + P * (0.5 + 0.4 * rand(i, 1, 34))) * sc - ph * 36, r = 3 * (1 - ph);
+        const life = 0.35 + 0.2 * rand(i, 1, 31), ph = ((t + rand(i, 1, 32) * life) % life) / life, x0 = fx * (hc + (rand(i, 1, 33) * 2 - 1) * hw) * sc;
+        const x = x0 + Math.sin(ph * 3 + i) * 5 * ph, y = -(H + P * (0.5 + 0.4 * rand(i, 1, 34))) * sc - ph * 60, r = 3 * (1 - ph) * Math.min(1, ph / 0.15);   /* grows in, then thins as it flies up */
         if (r < 0.6) continue;
         p.glow(x, y, r * 3, C[4], 0.4 * K * (1 - ph));
         p.disc(x, y, r, ph < 0.4 ? EDGE : C[4], K * (1 - ph * ph));
