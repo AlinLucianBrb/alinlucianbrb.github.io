@@ -386,12 +386,16 @@ test('Dec 12: the Poacher burst, a Blizzard gust and Doom gather first, then sho
   };
   /* Dec 14: "how super sayan works": one aura round his whole body, behind him, rising into points above his head */
   /* then "make it fit the berserker and its also too tall": round his own outline, a point a third of his height */
-  const fig = Array.from({ length: 100 }, (_, r) => (r < 60 ? [-30, 10] : [-10, 10]));   /* a figure with a wide left side (a sword) */
-  const px = frame('game/rage-aura', { aim: { shape: fig } }, 0.9), xs = px.map(q => q[0]), ys = px.map(q => q[1]);
-  assert.ok(Math.max(...ys) > -5 && Math.min(...ys) < -110 && Math.min(...ys) > -200, 'from his feet to a point above his head (its wisps flying off it), not twice his height (' + Math.min(...ys) + ')');
-  assert.ok(Math.min(...xs) < -36 && Math.max(...xs) < 40 && Math.max(...xs) > 14, 'round his outline: wide on his sword side, close on the other');
-  const flipped = frame('game/rage-aura', { aim: { shape: fig, flip: true } }, 0.9).map(q => q[0]);
-  assert.ok(Math.max(...flipped) > 36 && Math.min(...flipped) > -40, 'mirrored when he faces right');
+  /* and "make it a little bigger than the body, not the arm with the sword, not the cape" */
+  const fig = Array.from({ length: 100 }, (_, r) => (r < 60 ? [-45, 10] : r < 86 ? [-10, 30] : [-4, 12]));   /* a sword out left, a cape out right, his head at x 4 */
+  const px = frame('game/rage-aura', { aim: { shape: fig } }, 0.9).filter(q => q[1] > -100), xs = px.map(q => q[0]), ys = px.map(q => q[1]);
+  assert.ok(Math.max(...ys) > -5, 'from his feet');
+  assert.ok(Math.min(...xs) > -35 && Math.max(...xs) < 35, 'round his body, not out to his sword (-45) or cape (30): ' + Math.min(...xs) + '..' + Math.max(...xs));
+  const all = frame('game/rage-aura', { aim: { shape: fig } }, 0.9).map(q => q[1]);
+  assert.ok(Math.min(...all) < -110 && Math.min(...all) > -200, 'to a point above his head (its wisps flying off it), not twice his height (' + Math.min(...all) + ')');
+  const mid = flip => { const q = frame('game/rage-aura', { aim: { shape: fig, flip } }, 0.9).filter(v => v[1] < -10 && v[1] > -95); return q.reduce((a, v) => a + v[0], 0) / q.length; };
+  const [m0, m1] = [mid(false), mid(true)];
+  assert.ok(m0 > 0 && m1 < 0 && Math.abs(m0 + m1) < 5, 'on his head\'s side, mirrored when he faces right (' + m0.toFixed(1) + ', ' + m1.toFixed(1) + ')');
   assert.ok(at('game/rage-aura', { aim: { k: 0.2 } }, 0.9).n <= at('game/rage-aura', { aim: {} }, 0.9).n, 'fainter while it flickers');
   const a1 = frame('game/rage-aura', { aim: {} }, 0.9), a2 = frame('game/rage-aura', { aim: {} }, 1.1);
   assert.notDeepEqual(a1, a2, 'its flames move');

@@ -278,48 +278,29 @@ export const RAGE_PUFF = {
 
 /* ---- Frenzy's aura (Dec 14: "how super sayan works, that way i want the flame to show", then "make it fit the berserker
    and its also too tall"): one flame-shaped aura drawn BEHIND him, so he stands inside it. It follows his own outline
-   (aim.shape: his picture's [left, right] row by row up from his feet, render.js silhouette; aim.flip when he faces right;
-   aim.sc: effect px per art px) a margin out, rounded under his feet, and rises above his head into one flowing point about a
+   (aim.shape: his picture's [left, right] row by row up from his feet, render.js silhouette, gives his height and where his
+   head is; the aura wraps his body there, BODY; aim.flip when he faces right; aim.sc: effect px per art px) a margin out, rounded under his feet, and rises above his head into one flowing point about a
    third of his height. Its edge is torn by noise that scrolls upward, so the outline keeps licking up (arcs: the tongues
    bend as they climb); bands from a bright edge to a see-through heart; streaks of light rise through it; wisps tear off the
    point and fly up, thinning (follow-through). It bursts in big and settles (anticipation, squash & stretch), and swells on
    each beat of the rim's heartbeat (aim.beat, render.js: timing). aim.k: its strength (low while it flickers at the end).
    Drawn at size 'small' (2 px a world px), feet at 0, 0. ---- */
-const AURA_MARGIN = 12, AURA_POINT = 0.34;   /* px outside his outline; the point's height, a share of his */
+const AURA_MARGIN = 5, AURA_POINT = 0.34;   /* px outside his body; the point's height, a share of his */
 const ENVELOPES = new WeakMap();
 const PLAIN_SHAPE = Array.from({ length: 120 }, () => [-20, 20]);   /* when his outline is not known (tests): a plain figure */
-/* his outline smoothed: each row's [left, right] widened to the rows within 8 of it, so the aura flows round his shape
-   rather than every notch; and where his head is (the middle of his top 14 rows, and their half-width) */
+/* His body, not his sword arm or cape (Dec 14: "make it a little bigger than the body, not the arm with the sword, not the
+   cape"): a person's outline, [up from his feet (share of his height), half-width (share of his height)], stood on the
+   middle of his head (his picture's top 14 rows), as tall as his picture. */
+const BODY = [[0, 0.13], [0.1, 0.12], [0.35, 0.11], [0.5, 0.12], [0.62, 0.15], [0.72, 0.17], [0.8, 0.15], [0.88, 0.11], [0.95, 0.095], [1, 0.085]];
+const bodyHalf = u => { for (let i = 1; i < BODY.length; i++) if (u <= BODY[i][0]) { const [u0, w0] = BODY[i - 1], [u1, w1] = BODY[i], k = (u - u0) / (u1 - u0), sm = k * k * (3 - 2 * k); return w0 + (w1 - w0) * sm; } return BODY[BODY.length - 1][1]; };
 function envelope(rows) {
   let e = ENVELOPES.get(rows);
   if (e) return e;
-  const n = rows.length, env = [];
-  for (let r = 0; r < n; r++) {
-    let L = Infinity, R = -Infinity;
-    for (let q = Math.max(0, r - 8); q <= Math.min(n - 1, r + 8); q++) if (rows[q]) { L = Math.min(L, rows[q][0]); R = Math.max(R, rows[q][1]); }
-    env.push(L === Infinity ? null : [L, R]);
-  }
-  for (let r = 1; r < n; r++) if (!env[r]) env[r] = env[r - 1];
-  if (!env[0]) env[0] = env.find(Boolean) || [-20, 20];
-  for (let r = 1; r < n; r++) if (!env[r]) env[r] = env[r - 1];
-  /* then averaged over the rows within 10, twice: curves, not steps where his cape or sword begins */
-  for (let pass = 0; pass < 2; pass++) {
-    const prev = env.map(v => v.slice());
-    for (let r = 0; r < n; r++) {
-      let L = 0, R = 0, c = 0;
-      for (let q = Math.max(0, r - 10); q <= Math.min(n - 1, r + 10); q++) { L += prev[q][0]; R += prev[q][1]; c++; }
-      env[r] = [L / c, R / c];
-    }
-  }
+  const n = rows.length;
   let hl = 0, hr = 0, m = 0;
   for (let r = Math.max(0, n - 14); r < n; r++) if (rows[r]) { hl += rows[r][0]; hr += rows[r][1]; m++; }
-  const head = m ? [(hl + hr) / (2 * m), Math.max(4, (hr - hl) / (2 * m))] : [0, 12];
-  /* the top rounds in: over his top 30 rows the sides curve in to his head, so they flow into the point (no square shoulders) */
-  for (let r = Math.max(0, n - 30); r < n; r++) {
-    const k = (r - (n - 30)) / 30, sm = k * k * (3 - 2 * k);
-    env[r] = [env[r][0] + (head[0] - head[1] - env[r][0]) * sm, env[r][1] + (head[0] + head[1] - env[r][1]) * sm];
-  }
-  e = { env, H: n, head, minL: Math.min(...env.map(v => v[0])), maxR: Math.max(...env.map(v => v[1])) };
+  const hc = m ? (hl + hr) / (2 * m) : 0, env = Array.from({ length: n }, (_, r) => { const w = bodyHalf(r / n) * n; return [hc - w, hc + w]; });
+  e = { env, H: n, head: [hc, bodyHalf(1) * n], minL: Math.min(...env.map(v => v[0])), maxR: Math.max(...env.map(v => v[1])) };
   ENVELOPES.set(rows, e);
   return e;
 }
@@ -334,34 +315,32 @@ function rageAura(o) {
       if (K <= 0.02) return;
       const E = envelope(aim.shape && aim.shape.length ? aim.shape : PLAIN_SHAPE), sc = aim.sc || 1, fx = aim.flip ? -1 : 1;
       const grow = 0.15 + 0.85 * ease.outBack(clamp(t / 0.3)), M = AURA_MARGIN * grow * (1 + 0.08 * Math.sin(t * 9));   /* bursts in; breathes smoothly (the heartbeat stays on the rim: its quick thumps made the aura pop) */
-      const H = E.H, P = H * AURA_POINT * grow, [hc, hw] = E.head, rise = t * 6.5, base = H - 18;   /* rise: the flames race up (Dec 14: "faster, more energy") */   /* the point grows out of his head's rows */
+      const H = E.H, P = H * AURA_POINT * grow, [hc, hw] = E.head, rise = t * 6.5;   /* rise: the flames race up (Dec 14: "faster, more energy") */   /* the point grows out of his head's rows */
       const X0 = Math.min(fx * E.minL, fx * E.maxR) * sc - M - 8, X1 = Math.max(fx * E.minL, fx * E.maxR) * sc + M + 8;
       const REACH = new Map(), reach = x => { let r = REACH.get(x); if (r === undefined) REACH.set(x, (r = P * (0.8 + 0.4 * (0.5 + 0.5 * noise2(x * 0.1, rise * 0.7, 9))))); return r; };   /* the point's height, once a column */
-      p.shade(X0, -(H + P * 1.3) * sc - M, X1, M, (x, y, out) => {
+      p.shade(X0, -(H + P * 1.25) * sc - M, X1, M, (x, y, out) => {
         const ax = fx * x / sc, row = -y / sc, u = row / H;   /* in his picture's px, up from his feet */
         if (row < -M) return;
         let inside = -Infinity;
-        if (row <= H) {   /* round his body, a margin out; rounded under his feet */
-          const [L, R] = E.env[Math.max(0, Math.min(H - 1, Math.round(row)))];
-          inside = Math.min(ax - (L - M / sc), (R + M / sc) - ax) * sc;
-          if (row < 0) inside = Math.min(inside, (row + M * 0.7 / sc) * sc * 1.5);
-        }
-        if (row >= base) {   /* the point above his head, its height shifting along it as it climbs */
-          const pts = reach(x), v = (row - base) / (H - base + pts);
-          if (v < 1) inside = Math.max(inside, ((hw + M / sc) * (1 - Math.pow(Math.max(0, v), 1.3)) - Math.abs(ax - hc)) * sc);
-        }
+        /* one outline, no seams (Dec 14: "a clear cut" round his head where two shapes met): round his body a margin out,
+           rounded under his feet, then on up from his head into the point, its height shifting along it as it climbs */
+        let half;
+        if (row <= H) { const [L, R] = E.env[Math.max(0, Math.min(H - 1, Math.round(row)))]; half = (R - L) / 2 + M / sc; }
+        else { const v = (row - H) / reach(x); if (v >= 1) return; half = (hw + M / sc) * (1 - Math.pow(v, 1.3)); }
+        inside = (half - Math.abs(ax - hc)) * sc;
+        if (row < 0) inside = Math.min(inside, (row + M * 0.7 / sc) * sc * 1.5);
         /* the torn edge: noise scrolling upward, stronger toward the top, finer near his feet: it keeps licking up. Only
            worked out near the edge (Dec 14: it was every pixel, every frame) */
-        const amp = 3 + 6 * clamp(u);
+        const amp = 2 + 4 * clamp(u);
         if (inside < -amp) return;
         /* tall narrow tongues (the noise is stretched up and down) sliding up the sides */
-        const d = inside > 11 + amp ? inside : inside + (noise2(x * 0.16, y * 0.035 + rise, 3) * 0.65 + noise2(x * 0.3, y * 0.07 + rise * 1.6, 7) * 0.35) * amp;   /* px inside its edge */
+        const d = inside > 8 + amp ? inside : inside + (noise2(x * 0.16, y * 0.035 + rise, 3) * 0.65 + noise2(x * 0.3, y * 0.07 + rise * 1.6, 7) * 0.35) * amp;   /* px inside its edge */
         if (d <= 0) return;
         const a = K * (row < 0 ? 0.8 : 1);
         out.l = C[4];
-        if (d < 3.5) { out.k = 0.35 * a; out.a = 0.95 * a; return EDGE; }      /* the bright edge */
-        if (d < 7) { out.k = 0.18 * a; out.a = 0.75 * a; return C[4]; }
-        if (d < 11) { out.a = 0.5 * a; return C[3]; }
+        if (d < 2.5) { out.k = 0.35 * a; out.a = 0.95 * a; return EDGE; }      /* the bright edge, thinner (Dec 14: "too thick") */
+        if (d < 5) { out.k = 0.18 * a; out.a = 0.75 * a; return C[4]; }
+        if (d < 8) { out.a = 0.5 * a; return C[3]; }
         out.a = 0.28 * a; out.k = 0.06 * a; return C[2];                       /* a see-through heart */
       });
       /* streaks of light rising through it, inside his outline */

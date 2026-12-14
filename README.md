@@ -256,6 +256,15 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Frenzy's aura wraps his body, thinner, no cut at his head (Dec 14, v0.148.3)
+- The aura now wraps his body only, a little wider than him: legs, torso, shoulders and head, centred on his head and
+  following his stance. It no longer reaches out to his sword arm or his cape. His height and head come from his
+  picture; the body's shape is a person's outline (`BODY` in `js/game/fx/cues.js`).
+- One outline from his feet up through his head into the point. Before, the body part and the point were two shapes
+  meeting at his head, which left a clear cut there.
+- Thinner: a smaller margin round him, a thinner bright edge and a smaller licking edge.
+- No rule or SQL change.
+
 ## Frenzy is smooth, faster and cheap (Dec 14, v0.148.2)
 - **Performance**: in the lab, Frenzy took a frame from about 16.5 ms to 24 ms. Now it adds about 1 ms.
   - The red rim was 24 to 36 extra draws of his picture every frame; it is now baked once per picture and drawn once.
