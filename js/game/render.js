@@ -6,7 +6,7 @@ import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
-import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf } from './juice.js';
+import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf, tinted } from './juice.js';
 import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE } from './pixelfx.js';
 import { slashBox } from './fx/slash.js';
@@ -730,7 +730,39 @@ export function wingsReady(id) {
    buff's colour for the others (Rally soft blue). Two at most. */
 const buffColor = b => (b.id === 'frenzy' ? 'rgba(229,100,90,.85)' : b.id === 'grasp' ? 'rgba(143,191,90,.8)' : BUFF_COLOR[b.id] || 'rgba(127,179,255,.5)');
 function buffAuras(ctx, t) {
-  t.buffs.slice(0, 2).forEach(b => drawShot(ctx, 'buffAura', 'buff:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id === 'frenzy' || b.id === 'grasp' ? b.id : 'motes', color: buffColor(b) }));
+  t.buffs.slice(0, 2).forEach(b => drawShot(ctx, 'buffAura', 'buff:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id === 'frenzy' || b.id === 'grasp' ? b.id : 'motes', color: buffColor(b), k: b.id === 'frenzy' ? endFlicker(b) : 1 }));
+}
+/* Frenzy (Dec 14: "the ult should be well telegraphed to know when the buf its active, it should be obvious and easy to
+   spot"; he picked a red glow round his body, tall flames, blood red, a flicker near the end, burst in and puff out):
+   - a blood-red outline hugging his figure: the figure's own shape in red, one and two art px out, under the figure, so only
+     its rim shows. It beats like a heart (two thumps, a rest: timing), and starts thick and white-hot, settling to red in
+     0.35 s (the burst: anticipation done by the war cry, then squash back to size);
+   - it flickers on and off in the buff's last second, so the end is seen coming;
+   - when it ends, a puff of dark red smoke off him (fx/cues.js RAGE_PUFF). */
+const FRENZY_END = 1.2;   /* game seconds left when it starts to flicker */
+const endFlicker = b => (b.t < FRENZY_END ? (Math.floor(performance.now() / 85) % 2 ? 1 : 0.2) : 1);
+const RIM_IN = '#ff3a40', RIM_OUT = '#7a0a12', RIM_HOT = '#ffd8d0';
+const rageOn = new Map();   /* hero id -> when its Frenzy started (real s) */
+const RING = Object.fromEntries([2, 4, 5].map(d => [d, Array.from({ length: 12 }, (_, i) => [Math.round(d * Math.cos(i * Math.PI / 6)), Math.round(d * Math.sin(i * Math.PI / 6))])]));
+let OUTLINE = null;          /* while set, drawAnimFrame draws the figure's shape in this colour, moved by dx, dy art px */
+function heartbeat(s) { const ph = s % 0.9, bump = (c, w) => Math.exp(-(((ph - c) / w) ** 2)); return Math.min(1, bump(0.05, 0.05) + 0.6 * bump(0.24, 0.05)); }
+function rageGlow(ctx, t, anim, figure) {
+  const b = t.buffs && t.buffs.find(x => x.id === 'frenzy' && x.t > 0), now = performance.now() / 1000;
+  if (!b) {
+    if (rageOn.has(t.id)) { rageOn.delete(t.id); if (!calm()) pfxOn('ragePuff', t.x, t.y + HERO_FOOT, 0, null, {}); }   /* puff out */
+    return;
+  }
+  if (!rageOn.has(t.id)) rageOn.set(t.id, now);
+  if (!anim || calm()) return;
+  const since = now - rageOn.get(t.id), burst = Math.max(0, 1 - since / 0.35), k = endFlicker(b) * (0.6 + 0.4 * heartbeat(since));
+  const ring = (col, d, alpha) => {   /* the figure's shape moved d art px every way round (a rounded ring of offsets) */
+    ctx.save(); ctx.globalAlpha *= alpha;
+    for (const [dx, dy] of RING[d]) { OUTLINE = { col, dx, dy }; figure(); }
+    OUTLINE = null; ctx.restore();
+  };
+  if (burst > 0) ring(RIM_HOT, 5, burst);       /* the burst: a thick white-hot rim that shrinks back */
+  ring(RIM_OUT, 4, 0.8 * k);                     /* the glow's dark outer edge */
+  ring(burst > 0.5 ? RIM_HOT : RIM_IN, 2, k);    /* the bright rim against his figure, 2 art px wide */
 }
 /* An ultimate's spotlight (Dec 12: "the ultimates dont actually look like ultimates"): the ground darkens everywhere but
    round the hero, fast in (0.12 s), held while the column of light stands, slow out; drawn under the units and effects,
@@ -1192,6 +1224,7 @@ function drawHeroHere(ctx, g, v, t) {
     ctx.restore();
     if ('filter' in ctx) ctx.filter = 'brightness(1.2)';
   }
+  rageGlow(ctx, t, anim, figure);   /* Frenzy: a blood-red rim round him, under the figure */
   figure();
   if ('filter' in ctx) ctx.filter = 'none';
   const flash = heroFlash(t);   /* an ultimate or an evolution: the figure again, added on top, so it lights up white */
@@ -1239,13 +1272,13 @@ function drawAnimated(ctx, g, v, t, A) {
   return drawAnimFrame(ctx, A, part, f, t.x, t.y + HERO_FOOT - FOOT_DY, face);
 }
 function drawAnimFrame(ctx, A, part, f, x, y, face) {
-  const img = sprite(part.name);
+  const img = OUTLINE ? tinted(part.name, OUTLINE.col) : sprite(part.name);   /* OUTLINE: its shape in one colour (rageGlow) */
   if (!img) return false;
   const k = snapK((T * A.tiles) / A.height);   /* its own pixels at the board's 1:1 (pixels.js), hard edges */
   ctx.save();
   ctx.translate(x, y + FOOT_DY); ctx.scale(face > 0 ? -k : k, k * unsquash());   /* upright on the tilted board */
   const fr = part.frame || A.frame, ft = part.foot || A.foot;   /* an attack can have a bigger frame (room for the swing) */
-  ctx.drawImage(img, f * fr, 0, fr, fr, -ft[0], -ft[1], fr, fr);
+  ctx.drawImage(img, f * fr, 0, fr, fr, -ft[0] + (OUTLINE ? OUTLINE.dx : 0), -ft[1] + (OUTLINE ? OUTLINE.dy : 0), fr, fr);
   ctx.restore();
   return true;
 }

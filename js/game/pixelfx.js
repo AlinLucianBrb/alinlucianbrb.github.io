@@ -70,7 +70,7 @@ import { SLASH } from './fx/slash.js';
 import { SWEEP, QUAKE_STAR, SWORD_CUT } from './fx/warrior.js';
 import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
 import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT, SLAM } from './fx/moments.js';
-import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA } from './fx/cues.js';
+import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF } from './fx/cues.js';
 import { afterglow } from './fx/afterglow.js';   /* Dec 12: light, sparks, stars and embers on top of a big moment */
 
 export const MODS = {
@@ -106,7 +106,7 @@ export const MODS = {
   'game/impact-mark': IMPACT_MARK, 'game/crater': CRATER, 'game/hell-ground': HELL_GROUND,
   'game/moon-crater': afterglow(together(MOONBURST, CRATER, { kind: 'moon', part: 'front' }), { at: 0, pal: PAL.ice, up: 4, k: 1.2 }),
   'game/fire-crater': afterglow(together(EXPLOSION, CRATER, { kind: 'fire', part: 'front' }), { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),
-  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA
+  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -189,6 +189,7 @@ export const USES = {
   toxicBurst: { ...C, effect: 'game/toxic-burst', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Poacher's arrow bursting */
   blizzard: { ...C, effect: 'game/snow-gust', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* one gust of Blizzard, several across the map */
   doomWave: { ...C, effect: 'game/doom', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* the Occult's Doom */
+  ragePuff: { ...C, effect: 'game/rage-puff', palette: 'own', speed: 1, size: 'medium', layer: 'over' },   /* Frenzy ending: a puff of smoke off him */
   buffAura: { ...C, effect: 'game/buff-aura', palette: 'own', speed: 1, size: 'medium', fps: 30 },   /* medium: 2 art px a dot, so it still reads on a big hero */   /* a timed buff, while it lasts (drawShot) */
   slam: { ...C, effect: 'game/slam', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Crusader's spear lands */
   /* boss abilities (Dec 11): the enemy look, things pull in, dark with a bright core */

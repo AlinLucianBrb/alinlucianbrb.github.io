@@ -256,6 +256,20 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Frenzy is easy to spot (Dec 14, v0.147.0)
+- While the Berserker's Frenzy is on, a **blood-red rim hugs his whole figure**: his own shape in red, 2 art px wide with a
+  darker edge outside it, drawn under him so only the rim shows. It beats like a heart (two thumps, a rest).
+- **Tall blood-red flames** rise off his sides, leaning out, up past his head. Before, it was a few small flame flecks at his
+  legs in the same red as his cape.
+- **Start**: the rim bursts in thick and white-hot after his war cry and settles to red in a third of a second.
+- **End**: the rim and flames flicker in the buff's last 1.2 seconds, then a puff of dark red smoke with falling embers
+  comes off him.
+- Disney's rules: anticipation (the war cry, then the burst), squash & stretch (the rim shrinks back to size), follow-through
+  (the smoke swells and thins, the embers fall after it), timing (the heartbeat's two quick thumps and a rest; the
+  flicker speeds the eye to the end), arcs (the flames bend outward as they rise, the smoke rises on a curve, the embers
+  fall on one).
+- No rule or SQL change.
+
 ## Swings go from top to bottom (Dec 14, v0.146.3)
 - The swing band always starts at its upper end on the screen and sweeps down, whichever way the hero faces. Before, it
   went bottom to top when facing left. This applies to all eight swing heroes. A quick second swing (Berserker, Rogue)

@@ -16,6 +16,8 @@ import { groundLight, ovalLight } from './moments.js';
 const H = s => s.split(' ').map(hex);
 const SHADOW = H('#0c0614 #24103a #5a2a8a #8a4ac8 #c48af0 #f0dcff');
 const FRENZY = H('#3a0808 #7a1414 #c2361f #ff6a3a #ffb070 #ffe9a0');
+/* Frenzy's blood red (Dec 14: he picked blood red for the buff) */
+export const BLOOD = H('#2a0406 #5c0a10 #9a1420 #e02a36 #ff6a64 #ffd0c8');
 const LEAF = H('#14260c #2e4a1a #4f7a2a #8ab84a #c8e07a');
 const OVAL = 0.5;
 
@@ -193,28 +195,36 @@ export const DOOM = {
    circling up, any other (Rally, Blessing...) as motes of its colour. Things rise and fade, never a hard edge
    (follow-through). ---- */
 export const BUFF_AURA = {
-  meta: { name: 'Buff aura', size: [90, 120], origin: [45, 100], duration: 1.2, loop: true, fps: 30, options: { seed: 1 } },
+  meta: { name: 'Buff aura', size: [110, 170], origin: [55, 150], duration: 1.2, loop: true, fps: 30, options: { seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), aim = o.aim || {}, kind = aim.kind || 'motes', N = kind === 'grasp' ? 12 : 16;
-    const C = kind === 'frenzy' ? FRENZY : kind === 'grasp' ? LEAF : rampOf(aim.color || '#7fb3ff');
-    const bits = Array.from({ length: N }, (_, i) => ({ an: (i / N) * TAU + R.range(-0.2, 0.2), d: R.range(0, 1), sp: R.range(0.8, 1.2), r: R.range(17, 24) }));
+    const R = new Rng(o.seed), aim = o.aim || {}, kind = aim.kind || 'motes', fire = kind === 'frenzy', N = kind === 'grasp' ? 12 : fire ? 16 : 16;
+    const C = fire ? BLOOD : kind === 'grasp' ? LEAF : rampOf(aim.color || '#7fb3ff');
+    /* Frenzy (Dec 14: "well telegraphed... obvious and easy to spot"): tall flames off his whole body, up past his head */
+    const bits = Array.from({ length: N }, (_, i) => fire
+      ? { an: (i % 2 ? Math.PI : 0) + (i % 4 < 2 ? 1 : -1) * R.range(0.1, 0.9), d: R.range(0, 1), sp: R.range(0.8, 1.2), r: R.range(14, 22) }   /* at his sides, not over his chest */
+      : { an: (i / N) * TAU + R.range(-0.2, 0.2), d: R.range(0, 1), sp: R.range(0.8, 1.2), r: R.range(17, 24) });
     let t = 0;
     return {
       update(dt) { t += dt; },
       draw(p) {
         const inK = ease.outBack(clamp(t / 0.2)), pulse = 0.8 + 0.2 * Math.sin(t * 6);   /* the start: drawn in, with a small overshoot */
-        softOval(p, 0, 0, 20 * inK, 20 * OVAL * inK, C[3], 0.2 * pulse);
+        const K = aim.k === undefined ? 1 : aim.k;   /* its strength now (render.js: it flickers in the buff's last second) */
+        softOval(p, 0, 0, 20 * inK, 20 * OVAL * inK, C[3], 0.2 * pulse * K);
         for (const b of bits) {
-          const u = (t * 0.7 * b.sp + b.d) % 1, an = b.an + u * 2.2, r = b.r * (1 - u * 0.45) * inK;
-          const x = Math.round(Math.cos(an) * r), y = Math.round(Math.sin(an) * r * OVAL - u * 48), a = Math.sin(u * Math.PI);
+          const u = (t * (fire ? 0.9 : 0.7) * b.sp + b.d) % 1, an = b.an + u * (fire ? 0.25 : 2.2), r = b.r * (1 - u * 0.45) * inK;
+          const x = Math.round(Math.cos(an) * r), y = Math.round(Math.sin(an) * r * OVAL - u * (fire ? 100 : 48)), a = Math.sin(u * Math.PI) * K;
           const front = Math.sin(an) > 0;   /* behind the hero half the time: dimmer */
-          const k0 = front ? 1 : 0.4;
-          if (kind === 'frenzy') {   /* a lick of flame: 3 px wide at its root, narrowing to a flickering tip */
-            const hh = Math.round(3 + 4 * a + 1.5 * noise(t * 9 + b.d * 7, 3)), sway = Math.round(Math.sin(t * 7 + b.d * 9));
-            p.glow(x, y - hh / 2, 5, C[3], 0.45 * a * k0);
+          const k0 = front ? 1 : 0.55;
+          if (fire) {   /* a tall tongue of flame, solid (no see-through dots, it reads at any zoom): 5 px wide at its root,
+                           narrowing to a flickering tip, bending as it rises (arcs); white-hot at the root, dark red at the tip */
+            if (a < 0.25) continue;
+            const hh = Math.round(8 + 14 * a + 3 * noise(t * 9 + b.d * 7, 3)), sway = 2.5 * Math.sin(t * 7 + b.d * 9);
+            p.glow(x, y - hh / 2, 8, C[3], 0.5 * a * k0);
+            const out = Math.sign(Math.cos(an)) * 4;   /* leaning out, away from him */
             for (let k = 0; k < hh; k++) {
-              const v = k / hh, half = v < 0.35 ? 1 : v < 0.75 ? 0.5 : 0, xx = x + Math.round(sway * v), c = v < 0.2 ? C[5] : v < 0.55 ? C[4] : C[3], al = a * k0 * (1 - v * 0.6);
-              p.dot(xx, y - k, c, al); if (half >= 0.5) p.dot(xx + 1, y - k, c, al); if (half >= 1) p.dot(xx - 1, y - k, C[3], al);
+              const v = k / hh, hw = Math.round(2 * Math.pow(1 - v, 1.3)), xx = x + Math.round((sway + out) * v * v);
+              const c = !front ? (v < 0.5 ? C[3] : C[2]) : v < 0.15 ? C[5] : v < 0.4 ? C[4] : v < 0.75 ? C[3] : C[2];
+              for (let q = -hw; q <= hw; q++) p.dot(xx + q, y - k, q === -hw && hw ? C[2] : c);
             }
           } else if (kind === 'grasp') {   /* a leaf turning as it rises: 4 px, its two sides catching the light in turn */
             const fl = Math.cos(an * 2 + t * 5) > 0, al = a * k0;
@@ -236,3 +246,31 @@ function rampOf(c) {
   const base = v ? rgb(v[0], v[1], v[2]) : hex(c), K = hex('#000000');
   return [mix(K, base, 0.25), mix(K, base, 0.5), mix(K, base, 0.8), base, mix(base, WHITE, 0.45), mix(base, WHITE, 0.8)];
 }
+
+/* ---- Frenzy ends (Dec 14: "burst in, puff out"): a puff of dark red smoke off his body that swells, rises on a curve and
+   thins away (follow-through), embers dropping out of it. 0.8 s. ---- */
+export const RAGE_PUFF = {
+  meta: { name: 'Rage puff', size: [110, 170], origin: [55, 150], duration: 0.8, fps: 30, options: { seed: 1 } },
+  create(o) {
+    const R = new Rng(o.seed), C = BLOOD, SMOKE = [hex('#2a2224'), hex('#4a3a3c'), hex('#6e5a5a')];
+    const puffs = Array.from({ length: 9 }, (_, i) => ({ x: R.range(-14, 14), y: -R.range(20, 110), vx: R.range(-10, 10), r: R.range(6, 11), d: R.range(0, 0.12), c: i % 3 }));
+    const embers = Array.from({ length: 10 }, () => ({ x: R.range(-16, 16), y: -R.range(30, 100), vx: R.range(-25, 25), vy: R.range(-30, 0), d: R.range(0, 0.15) }));
+    let t = 0;
+    return {
+      update(dt) { t += dt; },
+      draw(p) {
+        for (const q of puffs) {
+          const s = clamp((t - q.d) / (0.8 - q.d)); if (s <= 0 || s >= 1) continue;
+          const sw = ease.outCubic(s), r = q.r * (0.5 + 0.9 * sw), x = q.x + q.vx * s + 6 * Math.sin(s * 3 + q.r), y = q.y - 26 * sw;   /* swells and rises on a curve */
+          p.glow(x, y, r * 1.4, C[1], 0.35 * (1 - s));
+          softOval(p, x, y, r, r * 0.8, SMOKE[q.c], 0.75 * (1 - s * s));
+        }
+        for (const e of embers) {
+          const s = clamp((t - e.d) / 0.6); if (s <= 0 || s >= 1) continue;
+          const x = Math.round(e.x + e.vx * s), y = Math.round(e.y + e.vy * s + 60 * s * s);   /* falling on an arc */
+          p.glow(x, y, 3, C[3], 0.6 * (1 - s)); p.dot(x, y, s < 0.4 ? C[5] : C[4], 1 - s);
+        }
+      },
+    };
+  },
+};

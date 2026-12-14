@@ -376,6 +376,18 @@ test('Dec 12: the Poacher burst, a Blizzard gust and Doom gather first, then sho
     assert.ok(!at('game/buff-aura', { aim }, 5).done, kind + ' lasts while the buff does');
   }
   assert.ok(USES.toxicBurst && USES.blizzard && USES.doomWave && USES.buffAura);
+  /* Dec 14: Frenzy is easy to spot: tall flames up past his head, dimmer while it flickers at the end; a puff when it ends */
+  const frame = (key, o, t) => {
+    const m = MODS[key], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120);
+    clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy]);
+    return px;
+  };
+  const top = (aim, t) => Math.min(...[0.7, 0.8, 0.9, 1.0].flatMap(u => frame('game/buff-aura', { aim }, t + u - 0.9).map(q => q[1])));
+  assert.ok(top({ kind: 'frenzy' }, 0.9) < -100 && top({ kind: 'frenzy' }, 0.9) < top({ kind: 'motes' }, 0.9), 'Frenzy\'s flames rise past his head, higher than other buffs');
+  assert.ok(at('game/buff-aura', { aim: { kind: 'frenzy', k: 0.2 } }, 0.9).n < at('game/buff-aura', { aim: { kind: 'frenzy' } }, 0.9).n, 'dimmer while it flickers');
+  assert.ok(USES.ragePuff && at('game/rage-puff', {}, 0.3).n > 0 && at('game/rage-puff', {}, MODS['game/rage-puff'].meta.duration + 0.05).done, 'the end: a puff that clears');
 });
 
 test('Dec 13: with the caps off an ailment still plays at its own pace, back to back, and rides on its enemy', () => {

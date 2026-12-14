@@ -189,7 +189,7 @@ function ring(c, R, broken) {
   });
 }
 /* A copy of an enemy sheet in one colour, for the hit flash (warm white) and the spirit (pale gold). */
-function tinted(name, col) {
+export function tinted(name, col) {
   const key = 'tint' + name + col;
   if (BAKED.has(key)) return BAKED.get(key);
   const img = sprite(name);
