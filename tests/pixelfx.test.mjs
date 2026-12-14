@@ -500,26 +500,28 @@ test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he h
   for (const key of ['groundQuake', 'groundQuakeRift']) assert.equal(frameAt(key, { r: R, aims, part: key === 'groundQuake' ? 'front' : 'back' }, QUAKE_TIME + 0.05, qb).length, 0, key + ' ends');
 });
 
-/* Dec 15: buffs show quietly, each in its own spot (head, body, feet), so up to 3 can be told apart */
-test('Dec 15: buff marks: each buff takes the first free spot it prefers; Rally\'s banner floats over the head or lies at the feet', async () => {
-  const { buffSpots, MARKS, SPOTS } = await import('../js/game/buff-marks.js');
-  assert.deepEqual(SPOTS.slice().sort(), ['body', 'feet', 'head']);
-  assert.deepEqual(buffSpots([{ id: 'rally', t: 3 }]).map(q => q[1]), ['head'], 'Rally over the head');
+/* Dec 15: buffs show quietly on the body, each its own look (no icon), so up to 3 can be told apart */
+test('Dec 15: buff looks: each buff owns a look on the body; Rally is blue light at the feet, motes rising past the legs', async () => {
+  const { buffSpots, MARKS, LOOKS } = await import('../js/game/buff-marks.js');
+  assert.ok(LOOKS.includes('feet') && LOOKS.includes('rim'));
+  assert.deepEqual(buffSpots([{ id: 'rally', t: 3 }]).map(q => q[1]), ['feet'], 'Rally at the feet');
   assert.deepEqual(buffSpots([{ id: 'rally', t: 0 }]), [], 'not once it ended');
-  assert.deepEqual(buffSpots([{ id: 'frenzy', t: 3 }]), [], 'a buff with no mark yet keeps its old look');
-  MARKS.test1 = { spots: ['head', 'body'] }; MARKS.test2 = { spots: ['head', 'body'] }; MARKS.test3 = { spots: ['head', 'body'] };
+  assert.deepEqual(buffSpots([{ id: 'frenzy', t: 3 }]), [], 'a buff with no look yet keeps its old one');
+  MARKS.test1 = { spots: ['feet', 'rim'] }; MARKS.test2 = { spots: ['feet', 'rim'] };
   try {
-    const got = buffSpots([{ id: 'test1', t: 1 }, { id: 'rally', t: 1 }, { id: 'test2', t: 1 }, { id: 'test3', t: 1 }]).map(q => q[0].id + ':' + q[1]);
-    assert.deepEqual(got, ['test1:head', 'rally:feet', 'test2:body'], 'first come, first served; never two in one spot; at most 3');
-  } finally { delete MARKS.test1; delete MARKS.test2; delete MARKS.test3; }
+    const got = buffSpots([{ id: 'test1', t: 1 }, { id: 'rally', t: 1 }, { id: 'test2', t: 1 }]).map(q => q[0].id + ':' + q[1]);
+    assert.deepEqual(got, ['test1:feet', 'rally:rim'], 'first come, first served; never two in one look');
+  } finally { delete MARKS.test1; delete MARKS.test2; }
   const m = MODS[USES.buffMark.effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin;
   const shot = (aim, t) => { const f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, aim }); for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
-    const ys = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) ys.push(Math.floor(i / w) - oy); return ys; };
-  const head = shot({ kind: 'rally', spot: 'head', top: 140 }, 1), feet = shot({ kind: 'rally', spot: 'feet' }, 1);
-  assert.ok(head.length && Math.max(...head) < -125 && Math.min(...head) > -200, 'the banner: just over his head (the pole foot a little into his hair) (' + Math.min(...head) + '..' + Math.max(...head) + ')');
-  assert.ok(feet.length && Math.min(...feet) > -15 && Math.max(...feet) < 15, 'the chevron: at his feet');
-  assert.ok(shot({ kind: 'rally', spot: 'head', top: 140 }, 0.05).length > 0, 'a glint first');
-  assert.ok(shot({ kind: 'rally', spot: 'head', top: 140, k: 0.01 }, 1).length === 0, 'gone when faded');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const px = shot({ pal: 'royal', top: 140 }, 2), ys = px.map(q => q[1]);
+  assert.ok(Math.max(...ys) < 12 && Math.min(...ys) > -100, 'from the ground up past his legs, not over his head (' + Math.min(...ys) + '..' + Math.max(...ys) + ')');
+  assert.ok(px.filter(q => q[1] < -20).length > 0, 'motes rising');
+  let r = 0, b = 0; for (const q of px) { r += q[2] & 255; b += (q[2] >>> 16) & 255; }
+  assert.ok(b > r, 'blue');
+  assert.ok(shot({ pal: 'royal', top: 140, k: 0.01 }, 2).length === 0, 'gone when faded');
+  assert.notDeepEqual(shot({ pal: 'royal', top: 140 }, 2).map(q => q[1]), shot({ pal: 'royal', top: 140 }, 2.4).map(q => q[1]), 'the motes move');
 });
 test('Dec 15: the spectral sword\'s throw flash and its shatter show at once and end', () => {
   for (const key of ['ghostLaunch', 'ghostShatter']) {

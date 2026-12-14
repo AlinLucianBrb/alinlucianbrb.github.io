@@ -256,6 +256,22 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Rally is blue light at the feet, not an icon (Dec 15, v0.150.1)
+- The banner over the head read as an icon. Buffs now show on the body itself, and each buff owns one look in its own
+  colour, so up to 3 can show at once without mixing. The looks:
+  - **feet**: a soft light pooling on the ground under the hero, with motes rising past the legs;
+  - **rim**: a thin outline round the figure;
+  - **sheen** and **weapon glow**: still to come.
+
+  If two buffs on one hero own the same look, the later one takes the next free look it lists (`js/game/buff-marks.js`).
+- **Rally**: a royal-blue pool of light under each buffed hero's feet, with blue motes rising in front of the legs and
+  fading. It pulses smoothly in the last 1.2 seconds.
+  - Disney's rules:
+    - Anticipation, squash & stretch: the pool swells in with an overshoot.
+    - Follow-through, arcs: each mote rises, slowing and swaying side to side.
+    - Timing: slow and steady.
+- No rule or SQL change.
+
 ## Buffs show quietly in their own spot; Rally's banner; a flashier spectral sword (Dec 15, v0.150.0)
 - **Buff marks** (`js/game/buff-marks.js`): a buff from an ultimate is not flashy, but each one shows where it can be
   told apart. A hero has up to 3, and there are three spots that never overlap:

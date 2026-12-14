@@ -797,22 +797,23 @@ function silhouette(A) {
   SILHOUETTES.set(name, rows);
   return rows;
 }
-/* Buffs with a mark of their own (buff-marks.js), each in its spot: over the head and under the feet as effects, round the
-   body as a thin rim of its colour (the figure's shape one art px out, under the figure). Quiet: no burst, no aura; it
-   pulses smoothly in its last seconds (endFlicker). Drawn before the figure. */
-function buffMarks(ctx, t, anim, figure) {
+/* Buffs with a look of their own on the body (buff-marks.js): light at the feet (an effect), or a thin rim of its colour
+   round the figure (the figure's shape two art px out, under the figure). Quiet: no burst, no aura; it pulses smoothly in
+   its last seconds (endFlicker). */
+function buffMarks(ctx, t, anim, figure, over = false) {   /* over: after the figure (the light at the feet, its motes in front of his legs); else the rims, under it */
   if (!t.buffs || !anim || calm()) return;
   const rows = silhouette(anim), artK = snapK((T * anim.tiles) / anim.height);
   const top = ((rows ? rows.length : anim.height) * artK) / SLASH_K;   /* his real height (his picture's top row), in the mark's px */
   for (const [b, spot] of buffSpots(t.buffs)) {
     const k = endFlicker(b);
-    if (spot === 'body') {
+    if ((spot === 'rim') === over) continue;
+    if (spot === 'rim') {
       ctx.save(); ctx.globalAlpha *= 0.75 * k;
-      OUTLINE = { col: MARKS[b.id].rim, offs: RING[2] }; figure(); OUTLINE = null;
+      OUTLINE = { col: MARKS[b.id].colour, offs: RING[2] }; figure(); OUTLINE = null;
       ctx.restore();
       continue;
     }
-    drawShot(ctx, 'buffMark', 'mark:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id, spot, k, top });
+    drawShot(ctx, 'buffMark', 'mark:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id, pal: MARKS[b.id].pal, k, top });   /* feet */
   }
 }
 function rageGlow(ctx, t, anim, figure, v) {
@@ -1299,8 +1300,9 @@ function drawHeroHere(ctx, g, v, t) {
     if ('filter' in ctx) ctx.filter = 'brightness(1.2)';
   }
   rageGlow(ctx, t, anim, figure, v);   /* Frenzy: its aura and a blood-red rim round him, under the figure */
-  buffMarks(ctx, t, anim, figure);    /* the quiet buffs: each its mark in its own spot (buff-marks.js) */
+  buffMarks(ctx, t, anim, figure);    /* the quiet buffs: each its look on the body (buff-marks.js); rims under the figure */
   figure();
+  buffMarks(ctx, t, anim, figure, true);   /* and the light at the feet over it */
   if ('filter' in ctx) ctx.filter = 'none';
   const flash = heroFlash(t);   /* an ultimate or an evolution: the figure again, added on top, so it lights up white */
   if (flash > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = base * Math.min(1, flash * 1.4); figure(); ctx.restore(); }

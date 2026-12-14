@@ -1,16 +1,17 @@
-/* Where each buff shows on a hero (Dec 15: "the ults that buff shouldn't be very flashy, but should make you figure out
-   what buffs there are on the hero, at most you can have 3 different buffs so you should be able to identify them"; he
-   chose "own spot on the body"). Three spots that never overlap:
-   - head: a small mark floating over the head (fx/cues.js BUFF_MARK);
-   - feet: a glyph lying on the ground under the feet (fx/cues.js BUFF_MARK);
-   - body: a thin rim round the figure in the buff's colour (render.js buffMarks).
-   Each buff has its spots in the order it prefers; a buff takes the first one still free, in the order the buffs came.
-   Buffs not listed here keep their old look (render.js buffAuras, rageGlow) until they get a mark. Data only, no drawing. */
-export const SPOTS = ['head', 'body', 'feet'];
+/* How each buff shows on a hero (Dec 15: "the ults that buff shouldn't be very flashy, but should make you figure out
+   what buffs there are on the hero, at most you can have 3 different buffs so you should be able to identify them"; then
+   "the ultimate will have a clear indication of the buff, not an icon"). Each buff owns one look on the body itself, in
+   its own colour, so up to 3 show at once without mixing:
+   - feet: a soft light pooling under the feet, motes rising past the legs (fx/cues.js BUFF_MARK);
+   - rim: a thin outline round the figure (render.js buffMarks);
+   - sheen, weapon: to come (a band of light sweeping up the figure; the weapon and hands glowing).
+   If two buffs on one hero own the same look, the later takes the next one it lists that is free. Buffs not listed keep
+   their old look (render.js buffAuras, rageGlow) until they get one. Data only, no drawing. */
+export const LOOKS = ['feet', 'rim'];
 export const MARKS = {
-  rally: { spots: ['head', 'feet', 'body'], rim: '#5aa8ff' },   /* the Commander's Rally: a royal-blue war banner */
+  rally: { spots: ['feet', 'rim'], colour: '#5aa8ff', pal: 'royal' },   /* the Commander's Rally: royal-blue light at the feet */
 };
-/* buffs: a hero's buffs, oldest first. Returns [[buff, spot], ...] for the marked ones, at most one per spot. */
+/* buffs: a hero's buffs, oldest first. Returns [[buff, look], ...] for the marked ones, at most one per look. */
 export function buffSpots(buffs) {
   const used = new Set(), out = [];
   for (const b of buffs || []) {

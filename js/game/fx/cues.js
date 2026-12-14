@@ -12,7 +12,7 @@ import { softOval } from './elements.js';
 import { TOXIC } from './elements.js';
 import { ICE } from './shots.js';
 import { groundLight, ovalLight } from './moments.js';
-import { noise2, rand, sparkle } from '../../vendor/pixelfx/core/index.js';
+import { noise2, rand } from '../../vendor/pixelfx/core/index.js';
 
 const H = s => s.split(' ').map(hex);
 const SHADOW = H('#0c0614 #24103a #5a2a8a #8a4ac8 #c48af0 #f0dcff');
@@ -366,51 +366,38 @@ function rageAura(o) {
   };
 }
 
-/* ---- A buff's mark (Dec 15, js/game/buff-marks.js): quiet, but each buff its own shape in its own spot. aim.kind: the buff;
-   aim.spot: 'head' (over the head, aim.top px above the feet) or 'feet' (lying on the ground); aim.k: how strong (it pulses
-   smoothly in the buff's last seconds, render.js). Rally: a royal-blue war banner, a gold pole and trim, a pale star.
-   Disney's rules: a glint gathers first, then it pops up with an overshoot and settles (anticipation, squash & stretch);
-   the cloth waves from the pole out to its swallowtail, the free end trailing (follow-through, arcs); it bobs slowly, calm
-   rather than busy (timing). On the ground the banner's chevron lies flat and breathes. */
-const GOLDS = H('#5a3a14 #c9a24a #ffd76a #fff0b0');
-export const BUFF_MARK = { meta: { name: 'Buff mark', size: [72, 240], origin: [36, 222], duration: 2, loop: true, fps: 30, options: { seed: 1 } }, create: o => buffMark(o) };
+/* ---- A buff's look at the feet (Dec 15, js/game/buff-marks.js; "a clear indication of the buff, not an icon"): a soft
+   light pooling on the ground under the hero, and small motes of it rising past the legs, drifting and fading. Quiet: no
+   ring, no burst. aim.top: his height (px); aim.k: how strong (it pulses smoothly in the buff's last seconds, render.js);
+   aim.pal: its colours (Rally royal blue). Disney's rules: the pool swells in with an overshoot (anticipation, squash &
+   stretch); each mote rises slowing, swaying side to side, and fades (follow-through, arcs); slow and steady (timing). */
+export const BUFF_MARK = { meta: { name: 'Buff at the feet', size: [110, 150], origin: [55, 130], duration: 4, loop: true, fps: 30, options: { seed: 1 } }, create: o => buffMark(o) };
+const MOTES = 18;
 function buffMark(o) {
   const aim = o.aim || {};
   let t = 0;
   return {
     update(dt) { t += dt; },
     draw(p) {
-      const K = aim.k === undefined ? 1 : aim.k;
+      const K = aim.k === undefined ? 1 : aim.k, C = PALS[aim.pal] || ROYAL;
       if (K <= 0.02) return;
-      const C = ROYAL;
-      if (t < 0.1) { sparkle(p, 0, aim.spot === 'feet' ? 0 : -(aim.top || 140) - 12, 1 + t * 30, C[5], WHITE, 0.8 * K); return; }   /* the glint first */
-      const pop = ease.outBack(clamp((t - 0.1) / 0.25));   /* up with an overshoot */
-      if (aim.spot === 'feet') {   /* the chevron, lying flat under the feet: two stacked bands, breathing */
-        const br = 0.75 + 0.25 * Math.sin(t * 2.4), w = 11 * pop;
-        for (const [dy, c] of [[0, C[4]], [-4, C[3]]]) for (let x = -w; x <= w; x++) {
-          const y = Math.round(dy + 3 - Math.abs(x) * 0.45);   /* a ^ squashed onto the ground */
-          p.dot(Math.round(x), y, Math.abs(x) < 2 ? C[5] : c, K * br); p.dot(Math.round(x), y + 1, C[2], K * br * 0.8);
-        }
-        p.glow(0, 0, 12 * pop, C[3], 0.25 * K * br);
-        return;
+      const pop = ease.outBack(clamp(t / 0.35)), br = 0.8 + 0.2 * Math.sin(t * 2.2), top = aim.top || 140;
+      /* the pool: a flat soft glow, a brighter heart */
+      p.glow(0, 0, 40 * pop, C[3], 0.45 * K * br);
+      softOval(p, 0, 0, 32 * pop, 9 * pop, C[3], 0.55 * K * br);
+      softOval(p, 0, 0, 18 * pop, 5 * pop, C[4], 0.65 * K * br);
+      softOval(p, 0, 0, 8 * pop, 2 * pop, C[5], 0.6 * K * br);
+      /* the motes rising out of it, each on its own beat */
+      for (let i = 0; i < MOTES; i++) {
+        const life = 1.6 + 0.8 * rand(i, 2, 41), u = ((t + rand(i, 2, 42) * life) % life) / life;
+        if (t < u * life) continue;   /* none before the pool has come */
+        const x0 = (rand(i, 2, 43) * 2 - 1) * 28, h = top * (0.35 + 0.3 * rand(i, 2, 44)), up = ease.outCubic(u);
+        const x = Math.round(x0 + Math.sin(u * 5 + i) * 5 * u), y = Math.round(-h * up + 2);
+        const a = K * Math.sin(Math.PI * Math.min(1, u * 1.2));   /* in, then fading as it slows */
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1], [0, -1], [1, -1]]) p.dot(x + dx, y + dy, dy < 0 || u > 0.5 ? C[4] : C[5], a);   /* 2 by 3 px: one board px */
+        if (u < 0.6) for (let k = 2; k < 6; k++) p.dot(x + (k & 1), y + k, C[3], a * (1 - k / 6));   /* a tail below it */
+        p.glow(x, y, 7, C[4], 0.45 * a);
       }
-      const bob = Math.sin(t * 2.4) * 1.5, top = -(aim.top || 140) + 6 + bob + (1 - pop) * 10, sx = -6;   /* the pole's foot */
-      for (let y = 0; y < 26 * pop; y++) p.dot(sx, Math.round(top - y), y > 23 ? GOLDS[3] : GOLDS[y % 5 === 0 ? 1 : 2], K);   /* the gold pole */
-      p.dot(sx, Math.round(top - 26 * pop), WHITE, K);   /* its finial */
-      const fy = top - 24 * pop;   /* the cloth hangs from the pole's top */
-      for (let x = 0; x <= 15; x++) {
-        const wave = Math.sin(x * 0.45 - t * 5) * 1.3 * (x / 15), tail = x > 11 ? (x - 11) * 1.4 : 0;   /* the wave grows toward the free end */
-        for (let y = 0; y <= 11; y++) {
-          if (tail && Math.abs(y - 5.5) < tail) continue;   /* the swallowtail notch */
-          const X = sx + 1 + x, Y = Math.round(fy + y * pop + wave);
-          const edge = y === 0 || y === 11 || x === 15 || (tail && Math.abs(y - 5.5) < tail + 1);
-          const c = x < 2 ? GOLDS[2] : edge ? C[1] : y < 3 ? C[4] : y > 8 ? C[2] : C[3];
-          p.dot(X, Y, c, K);
-        }
-      }
-      const ex = sx + 8, ey = Math.round(fy + 5.5 * pop + Math.sin(7 * 0.45 - t * 5) * 0.6);   /* the pale star on it */
-      for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) p.dot(ex + dx, ey + dy, dx || dy ? C[5] : WHITE, K);
-      p.glow(ex, ey, 10, C[4], 0.25 * K);
     },
   };
 }
