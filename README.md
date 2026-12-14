@@ -256,6 +256,15 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Frenzy's aura fits the Berserker and is shorter (Dec 14, v0.148.1)
+- The aura now follows his own outline, read row by row from his picture, a few pixels out. It is wider on his sword and
+  cape sides and close where he is slim, with the outline smoothed into curves. It is mirrored when he faces right.
+- Its top curves in round his head into one point about a third of his height. Before, the aura reached about one and a
+  half times his height.
+- The look (bright edge, red bands, see-through heart, licking edge, rising streaks, wisps off the point, the heartbeat,
+  the burst, the end flicker and the smoke puff) is unchanged.
+- No rule or SQL change.
+
 ## Frenzy is an aura round the Berserker (Dec 14, v0.148.0)
 - The separate fires on him are gone. Frenzy is now one flame-shaped aura round his whole body, drawn behind him so he
   stands inside it, in the Super Saiyan manner. It is a soft teardrop, rounded under his feet, widest at his body, and

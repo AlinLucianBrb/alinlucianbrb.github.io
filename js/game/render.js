@@ -746,7 +746,27 @@ const rageOn = new Map();   /* hero id -> when its Frenzy started (real s) */
 const RING = Object.fromEntries([2, 4, 5].map(d => [d, Array.from({ length: 12 }, (_, i) => [Math.round(d * Math.cos(i * Math.PI / 6)), Math.round(d * Math.sin(i * Math.PI / 6))])]));
 let OUTLINE = null;          /* while set, drawAnimFrame draws the figure's shape in this colour, moved by dx, dy art px */
 function heartbeat(s) { const ph = s % 0.9, bump = (c, w) => Math.exp(-(((ph - c) / w) ** 2)); return Math.min(1, bump(0.05, 0.05) + 0.6 * bump(0.24, 0.05)); }
-function rageGlow(ctx, t, anim, figure) {
+/* His outline, from his own picture (Dec 14: "make it fit the berserker"): the first idle frame, row by row up from his feet,
+   [left, right] of its opaque pixels in art px from his foot (null where a row is empty). The aura is shaped round it. */
+const SILHOUETTES = new Map();
+function silhouette(A) {
+  const name = A.idle.name;
+  if (SILHOUETTES.has(name)) return SILHOUETTES.get(name);
+  const img = sprite(name);
+  if (!img || !img.width || typeof document === 'undefined') return null;
+  const fr = A.frame, c = document.createElement('canvas'); c.width = fr; c.height = fr;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0, fr, fr, 0, 0, fr, fr);
+  const d = x.getImageData(0, 0, fr, fr).data, rows = [];
+  for (let y = A.foot[1]; y >= 0; y--) {
+    let l = Infinity, r = -Infinity;
+    for (let i = 0; i < fr; i++) if (d[(y * fr + i) * 4 + 3] > 40) { if (i < l) l = i; r = i; }
+    rows.push(l === Infinity ? null : [l - A.foot[0], r - A.foot[0]]);
+  }
+  while (rows.length && !rows[rows.length - 1]) rows.pop();
+  SILHOUETTES.set(name, rows);
+  return rows;
+}
+function rageGlow(ctx, t, anim, figure, v) {
   const b = t.buffs && t.buffs.find(x => x.id === 'frenzy' && x.t > 0), now = performance.now() / 1000;
   if (!b) {
     if (rageOn.has(t.id)) { rageOn.delete(t.id); if (!calm()) pfxOn('ragePuff', t.x, t.y + HERO_FOOT, 0, null, {}); }   /* puff out */
@@ -760,7 +780,9 @@ function rageGlow(ctx, t, anim, figure) {
     for (const [dx, dy] of RING[d]) { OUTLINE = { col, dx, dy }; figure(); }
     OUTLINE = null; ctx.restore();
   };
-  drawShot(ctx, 'rageAura', 'rageAura:' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { k: endFlicker(b), beat: heartbeat(since) });   /* the aura, behind him */
+  const sw = v && v.swings && v.swings.get(t.id), flip = !!sw && Math.cos(sw.ang) > 0;   /* he faces right: his picture is mirrored (drawAnimated) */
+  const artK = snapK((T * anim.tiles) / anim.height), shape = silhouette(anim);
+  drawShot(ctx, 'rageAura', 'rageAura:' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { k: endFlicker(b), beat: heartbeat(since), shape, flip, sc: artK / snapK(SIZE.small) });   /* the aura, behind him, round his outline */
   if (burst > 0) ring(RIM_HOT, 5, burst);       /* the burst: a thick white-hot rim that shrinks back */
   ring(RIM_OUT, 4, 0.8 * k);                     /* the glow's dark outer edge */
   ring(burst > 0.5 ? RIM_HOT : RIM_IN, 2, k);    /* the bright rim against his figure, 2 art px wide */
@@ -1225,7 +1247,7 @@ function drawHeroHere(ctx, g, v, t) {
     ctx.restore();
     if ('filter' in ctx) ctx.filter = 'brightness(1.2)';
   }
-  rageGlow(ctx, t, anim, figure);   /* Frenzy: a blood-red rim round him, under the figure */
+  rageGlow(ctx, t, anim, figure, v);   /* Frenzy: its aura and a blood-red rim round him, under the figure */
   figure();
   if ('filter' in ctx) ctx.filter = 'none';
   const flash = heroFlash(t);   /* an ultimate or an evolution: the figure again, added on top, so it lights up white */

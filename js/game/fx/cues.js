@@ -276,61 +276,105 @@ export const RAGE_PUFF = {
   },
 };
 
-/* ---- Frenzy's aura (Dec 14: "how super sayan works, that way i want the flame to show"): one flame-shaped aura round his
-   whole body, drawn BEHIND him, so he stands inside it. Rounded at his feet, widest at his body, rising into licking points
-   well above his head into one flowing point (Dec 14: he picked this soft teardrop over a crown of spikes). Its edge is
-   torn by noise that scrolls upward, so the outline keeps licking up (arcs: the tongues bend as they climb); bands from a bright edge to a see-through heart; streaks of light rise through it; wisps tear off the
-   top points and fly up, thinning (follow-through). It bursts in big and settles (anticipation, squash & stretch), and
-   swells on each beat of the rim's heartbeat (aim.beat, render.js: timing). aim.k: its strength (low while it flickers at
-   the end). Drawn at size 'small' (his own pixel size, 2 a world px), feet at 0, 0; he is about 120 of these tall. ---- */
-const AURA_TOP = 180, AURA_W = 50;
-export const RAGE_AURA = { meta: { name: 'Rage aura', size: [220, 300], origin: [110, 280], duration: 2, loop: true, fps: 30, options: { seed: 1 } }, create: o => rageAura(o) };
+/* ---- Frenzy's aura (Dec 14: "how super sayan works, that way i want the flame to show", then "make it fit the berserker
+   and its also too tall"): one flame-shaped aura drawn BEHIND him, so he stands inside it. It follows his own outline
+   (aim.shape: his picture's [left, right] row by row up from his feet, render.js silhouette; aim.flip when he faces right;
+   aim.sc: effect px per art px) a margin out, rounded under his feet, and rises above his head into one flowing point about a
+   third of his height. Its edge is torn by noise that scrolls upward, so the outline keeps licking up (arcs: the tongues
+   bend as they climb); bands from a bright edge to a see-through heart; streaks of light rise through it; wisps tear off the
+   point and fly up, thinning (follow-through). It bursts in big and settles (anticipation, squash & stretch), and swells on
+   each beat of the rim's heartbeat (aim.beat, render.js: timing). aim.k: its strength (low while it flickers at the end).
+   Drawn at size 'small' (2 px a world px), feet at 0, 0. ---- */
+const AURA_MARGIN = 12, AURA_POINT = 0.34;   /* px outside his outline; the point's height, a share of his */
+const ENVELOPES = new WeakMap();
+const PLAIN_SHAPE = Array.from({ length: 120 }, () => [-20, 20]);   /* when his outline is not known (tests): a plain figure */
+/* his outline smoothed: each row's [left, right] widened to the rows within 8 of it, so the aura flows round his shape
+   rather than every notch; and where his head is (the middle of his top 14 rows, and their half-width) */
+function envelope(rows) {
+  let e = ENVELOPES.get(rows);
+  if (e) return e;
+  const n = rows.length, env = [];
+  for (let r = 0; r < n; r++) {
+    let L = Infinity, R = -Infinity;
+    for (let q = Math.max(0, r - 8); q <= Math.min(n - 1, r + 8); q++) if (rows[q]) { L = Math.min(L, rows[q][0]); R = Math.max(R, rows[q][1]); }
+    env.push(L === Infinity ? null : [L, R]);
+  }
+  for (let r = 1; r < n; r++) if (!env[r]) env[r] = env[r - 1];
+  if (!env[0]) env[0] = env.find(Boolean) || [-20, 20];
+  for (let r = 1; r < n; r++) if (!env[r]) env[r] = env[r - 1];
+  /* then averaged over the rows within 10, twice: curves, not steps where his cape or sword begins */
+  for (let pass = 0; pass < 2; pass++) {
+    const prev = env.map(v => v.slice());
+    for (let r = 0; r < n; r++) {
+      let L = 0, R = 0, c = 0;
+      for (let q = Math.max(0, r - 10); q <= Math.min(n - 1, r + 10); q++) { L += prev[q][0]; R += prev[q][1]; c++; }
+      env[r] = [L / c, R / c];
+    }
+  }
+  let hl = 0, hr = 0, m = 0;
+  for (let r = Math.max(0, n - 14); r < n; r++) if (rows[r]) { hl += rows[r][0]; hr += rows[r][1]; m++; }
+  const head = m ? [(hl + hr) / (2 * m), Math.max(4, (hr - hl) / (2 * m))] : [0, 12];
+  /* the top rounds in: over his top 30 rows the sides curve in to his head, so they flow into the point (no square shoulders) */
+  for (let r = Math.max(0, n - 30); r < n; r++) {
+    const k = (r - (n - 30)) / 30, sm = k * k * (3 - 2 * k);
+    env[r] = [env[r][0] + (head[0] - head[1] - env[r][0]) * sm, env[r][1] + (head[0] + head[1] - env[r][1]) * sm];
+  }
+  e = { env, H: n, head, minL: Math.min(...env.map(v => v[0])), maxR: Math.max(...env.map(v => v[1])) };
+  ENVELOPES.set(rows, e);
+  return e;
+}
+export const RAGE_AURA = { meta: { name: 'Rage aura', size: [240, 260], origin: [120, 230], duration: 2, loop: true, fps: 30, options: { seed: 1 } }, create: o => rageAura(o) };
 function rageAura(o) {
   const aim = o.aim || {}, C = BLOOD, EDGE = mix(C[4], WHITE, 0.25), HOT = mix(C[5], WHITE, 0.3);
-  /* the half-width at height u (0 his feet, 1 the top): rounded under his feet, widest at his body, tapering to the top */
-  const half = u => (u < 0 ? AURA_W * 0.7 * Math.sqrt(Math.max(0, 1 + u / 0.06)) : u < 0.5 ? AURA_W * (0.78 + 0.44 * u) : AURA_W * (1 - Math.pow((u - 0.5) / 0.5, 1.6)));
   let t = 0;
   return {
     update(dt) { t += dt; },
     drawBack(p) {
       const K = aim.k === undefined ? 1 : aim.k, beat = aim.beat || 0;
       if (K <= 0.02) return;
-      const grow = 0.15 + 0.85 * ease.outBack(clamp(t / 0.3)), swell = grow * (1 + 0.07 * beat);   /* bursts in; swells on the beat */
-      const top = AURA_TOP * swell, rise = t * 2.6;   /* rise: how far the flames have climbed (the noise scrolls up) */
-      p.shade(-AURA_W * 1.5, -top * 1.42, AURA_W * 1.5, 14, (x, y, out) => {
-        const u = -y / top;
-        if (u > 1.42 || u < -0.07) return;
-        /* the point: above half height the taper is stretched by how far the flame reaches at this x (it shifts as it climbs) */
-        const pts = 1 + 0.42 * (0.5 + 0.5 * noise2(x * 0.1, rise * 0.7, 9)), uu = u > 0.5 ? 0.5 + (u - 0.5) / pts : u;
-        const w = half(uu) * swell;
-        if (w <= 0.5) return;
+      const E = envelope(aim.shape && aim.shape.length ? aim.shape : PLAIN_SHAPE), sc = aim.sc || 1, fx = aim.flip ? -1 : 1;
+      const grow = 0.15 + 0.85 * ease.outBack(clamp(t / 0.3)), M = AURA_MARGIN * grow * (1 + 0.3 * beat);   /* bursts in; swells on the beat */
+      const H = E.H, P = H * AURA_POINT * grow, [hc, hw] = E.head, rise = t * 2.6, base = H - 18;   /* the point grows out of his head's rows */
+      const X0 = Math.min(fx * E.minL, fx * E.maxR) * sc - M - 8, X1 = Math.max(fx * E.minL, fx * E.maxR) * sc + M + 8;
+      p.shade(X0, -(H + P * 1.3) * sc - M, X1, M, (x, y, out) => {
+        const ax = fx * x / sc, row = -y / sc, u = row / H;   /* in his picture's px, up from his feet */
+        if (row < -M) return;
         /* the torn edge: noise scrolling upward, stronger toward the top, finer near his feet: it keeps licking up */
-        const n = noise2(x * 0.07, y * 0.045 + rise, 3) * 0.6 + noise2(x * 0.16, y * 0.1 + rise * 1.8, 7) * 0.4;
-        const d = Math.abs(x) / w - (0.12 + 0.45 * clamp(u)) * n;
-        if (d >= 1) return;
-        const a = K * (u < 0 ? 0.8 : 1);
+        const n = (noise2(x * 0.07, y * 0.045 + rise, 3) * 0.6 + noise2(x * 0.16, y * 0.1 + rise * 1.8, 7) * 0.4) * (3 + 6 * clamp(u));
+        let inside = -Infinity;
+        if (row <= H) {   /* round his body, a margin out; rounded under his feet */
+          const [L, R] = E.env[Math.max(0, Math.min(H - 1, Math.round(row)))];
+          inside = Math.min(ax - (L - M / sc), (R + M / sc) - ax) * sc;
+          if (row < 0) inside = Math.min(inside, (row + M * 0.7 / sc) * sc * 1.5);
+        }
+        if (row >= base) {   /* the point above his head, its height shifting along it as it climbs */
+          const pts = P * (0.8 + 0.4 * (0.5 + 0.5 * noise2(x * 0.1, rise * 0.7, 9))), v = (row - base) / (H - base + pts);
+          if (v < 1) inside = Math.max(inside, ((hw + M / sc) * (1 - Math.pow(Math.max(0, v), 1.3)) - Math.abs(ax - hc)) * sc);
+        }
+        const d = inside + n;   /* px inside its edge */
+        if (d <= 0) return;
+        const a = K * (row < 0 ? 0.8 : 1);
         out.l = C[4];
-        if (d > 0.84) { out.k = 0.35 * a; out.a = 0.95 * a; return EDGE; }      /* the bright edge */
-        if (d > 0.68) { out.k = 0.18 * a; out.a = 0.75 * a; return C[4]; }
-        if (d > 0.5) { out.a = 0.5 * a; return C[3]; }
-        out.a = 0.28 * a; out.k = 0.06 * a; return C[2];                          /* a see-through heart */
+        if (d < 3.5) { out.k = 0.35 * a; out.a = 0.95 * a; return EDGE; }      /* the bright edge */
+        if (d < 7) { out.k = 0.18 * a; out.a = 0.75 * a; return C[4]; }
+        if (d < 11) { out.a = 0.5 * a; return C[3]; }
+        out.a = 0.28 * a; out.k = 0.06 * a; return C[2];                       /* a see-through heart */
       });
-      /* streaks of light rising through it */
-      for (let i = 0; i < 9; i++) {
-        const x = Math.round((rand(i, 0, 21) * 2 - 1) * AURA_W * 0.8), sp = 90 + 70 * rand(i, 0, 22), len = 10 + 14 * rand(i, 0, 23);
-        const y0 = -(((t * sp + rand(i, 0, 24) * top) % top));
-        const wy = Math.abs(x) / (half(-y0 / top) * swell || 1); if (wy > 0.85) continue;
-        p.line(x, y0, x, y0 - len, v => (v > 0.6 ? WHITE : HOT), v => 0.55 * K * Math.sin(Math.PI * v));
+      /* streaks of light rising through it, inside his outline */
+      for (let i = 0; i < 8; i++) {
+        const sp = 70 + 50 * rand(i, 0, 22), len = 8 + 10 * rand(i, 0, 23), row = ((t * sp / sc + rand(i, 0, 24) * H) % H), [L, R] = E.env[Math.floor(row)];
+        const x = fx * (L - 2 + (R - L + 4) * rand(i, 0, 21)) * sc, y0 = -row * sc;
+        p.line(x, y0, x, y0 - len, w => (w > 0.6 ? WHITE : HOT), w => 0.55 * K * Math.sin(Math.PI * w));
       }
-      /* wisps torn off the points, flying up and thinning */
-      for (let i = 0; i < 10; i++) {
-        const life = 0.5 + 0.3 * rand(i, 1, 31), ph = ((t + rand(i, 1, 32) * life) % life) / life, x0 = (rand(i, 1, 33) * 2 - 1) * AURA_W * 0.6;
-        const x = x0 + Math.sin(ph * 3 + i) * 6 * ph, y = -top * (0.85 + 0.1 * rand(i, 1, 34)) - ph * 50, r = 3.5 * (1 - ph);
+      /* wisps torn off the point, flying up and thinning */
+      for (let i = 0; i < 8; i++) {
+        const life = 0.5 + 0.3 * rand(i, 1, 31), ph = ((t + rand(i, 1, 32) * life) % life) / life, x0 = fx * (hc + (rand(i, 1, 33) * 2 - 1) * hw) * sc;
+        const x = x0 + Math.sin(ph * 3 + i) * 5 * ph, y = -(H + P * (0.5 + 0.4 * rand(i, 1, 34))) * sc - ph * 36, r = 3 * (1 - ph);
         if (r < 0.6) continue;
         p.glow(x, y, r * 3, C[4], 0.4 * K * (1 - ph));
         p.disc(x, y, r, ph < 0.4 ? EDGE : C[4], K * (1 - ph * ph));
       }
-      p.glow(0, -top * 0.45, AURA_W * 1.6, C[3], 0.18 * K * (1 + 0.5 * beat));   /* the light it gives off */
+      p.glow(fx * hc * sc, -H * 0.5 * sc, H * 0.75 * sc, C[3], 0.18 * K * (1 + 0.5 * beat));   /* the light it gives off */
     },
     draw() {},
   };
