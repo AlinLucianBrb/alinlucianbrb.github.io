@@ -396,7 +396,7 @@ test('Dec 13: with the caps off an ailment still plays at its own pace, back to 
    answers: a low steel band at the edge of the wedge he hits, sparks on each enemy hit, a crit brighter and bigger; the slam a
    star of steel-lit rifts aimed at the enemies in his reach, out to its edge, in about 1.2 s. */
 test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he hits; his Ground slam tears steel-lit rifts toward the enemies in his reach', async () => {
-  const { sweepBox, bladeRamp, quakeBox, riftAngles, QUAKE_TIME, cutBox, cutAngle } = await import('../js/game/fx/warrior.js');
+  const { sweepBox, bladeRamp, quakeBox, riftAngles, QUAKE_TIME, cutBox, cutAngle, downward } = await import('../js/game/fx/warrior.js');
   const { Rng } = await import('../js/vendor/pixelfx/core/index.js');
   const frameAt = (key, o, t, box) => {
     const m = MODS[USES[key].effect], [w, h, ox, oy] = box, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
@@ -426,6 +426,8 @@ test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he h
   const [bw, bh] = box, [fw, fh] = sweepBox(r);
   assert.ok(bw * bh < fw * fh * 0.7, 'its frame covers only the slice it sweeps (' + bw + 'x' + bh + ' of ' + fw + 'x' + fh + ')');
   assert.equal(USES.sweep.layer, 'over', 'the band is drawn over the enemies');
+  /* Dec 14: a swing goes from top to bottom, whichever way he faces (the start end is the upper one on the screen) */
+  for (const face of [0, Math.PI, 0.7, -2.5]) { const start = downward(face, H) ? face + H : face - H; assert.ok(Math.sin(start) <= Math.sin(downward(face, H) ? face - H : face + H), 'starts at the top facing ' + face); }
   /* a quick second swing comes from the other side: the head starts at the far end of the wedge (Dec 13) */
   const headSide = rev => { const px = frameAt('sweep', { ...o, rev, part: 'back' }, 0.02, box); return px.reduce((a2, [x, y]) => a2 + ang(x, y, a), 0) / px.length; };
   assert.ok(headSide(false) * headSide(true) < 0, 'the second swing starts on the other side (' + headSide(false).toFixed(2) + ' / ' + headSide(true).toFixed(2) + ')');

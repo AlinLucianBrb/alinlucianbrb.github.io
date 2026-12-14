@@ -124,6 +124,9 @@ export const SWEEP = {
     };
   },
 };
+/* A swing goes from top to bottom (Dec 14: "the warrior swing should always be from top to bottom"): the band runs from
+   ang - half to ang + half, reversed (rev) when that start is the lower end on the screen. */
+export const downward = (ang, half) => Math.sin(ang + half) < Math.sin(ang - half);
 /* The box round a slice of a circle (him at 0, 0; reach r; a +/- h): only the slice, not the whole circle, so the frame the
    game blends every frame stays small (Dec 13: performance). [x0, y0, x1, y1] */
 export function sectorBounds(r, a = 0, h = Math.PI) {

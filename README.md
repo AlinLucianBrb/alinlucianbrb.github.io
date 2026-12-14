@@ -256,6 +256,12 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Swings go from top to bottom (Dec 14, v0.146.3)
+- The swing band always starts at its upper end on the screen and sweeps down, whichever way the hero faces. Before, it
+  went bottom to top when facing left. This applies to all eight swing heroes. A quick second swing (Berserker, Rogue)
+  still comes from the other side, bottom to top.
+- No rule or SQL change.
+
 ## Fix: the game froze when coins kept landing (the lab with "Walk" and "Can die") (Dec 13, v0.146.2)
 - Spent screen particles go back to a pool and are reused, but a reused one kept some fields from its last life. A coin's
   flight timer survived, so the glint made when the next coin reached the gold counter could count as an arriving coin.
