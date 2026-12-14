@@ -256,6 +256,18 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Frenzy's flames are the library's Campfire (Dec 14, v0.147.2)
+- Frenzy's flames now follow the library's Campfire recipe instead of Burning's small tongues. There are three fire bodies:
+  one on his hair, and one on each shoulder and arm.
+- Each is a cluster of tongues, the tallest in the middle, that leap and lean outward together. Puffs of flame tear off
+  the tips and burn out, some into smoke. Licks rise off them, embers drift up and cool, and a warm glow breathes with them.
+- The colours are Campfire's, pulled to blood red but keeping its yellow-white core, and the tongues keep its proportions.
+- They still flare on each heartbeat of the red rim and grow in with an overshoot when Frenzy starts.
+- Disney's rules: anticipation and squash & stretch (they grow in with an overshoot after the war cry), follow-through (the
+  puffs burn out into smoke, the embers cool and blink out), timing (they flare on the heartbeat; the tongues leap at
+  their own pace), arcs (the tips sweep outward, the embers wander up on curves).
+- No rule or SQL change.
+
 ## Frenzy's flames come from the pixel effects library (Dec 14, v0.147.1)
 - Frenzy's flames are now the library's own fire, from its Burning effect, in blood red. Each flame is a layered tongue (a
   dark rim, red, bright red, a white-hot heart) whose rows ripple. They stand on hot spots round his outline: a crown on
