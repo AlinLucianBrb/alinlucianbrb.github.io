@@ -256,6 +256,18 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Frenzy's flames come from the pixel effects library (Dec 14, v0.147.1)
+- Frenzy's flames are now the library's own fire, from its Burning effect, in blood red. Each flame is a layered tongue (a
+  dark rim, red, bright red, a white-hot heart) whose rows ripple. They stand on hot spots round his outline: a crown on
+  his head, his shoulders, his sides, his sword arm and his cape.
+- As in Burning, they flare on each beat of the red rim's heartbeat, throw sparks that stream up and cool, and trail thin
+  smoke behind him.
+- They are drawn at his own pixel size, so they are as finely detailed as he is.
+- Disney's rules: timing (they flare on the heartbeat), arcs (their tips sweep outward as they rise, the sparks curve up),
+  follow-through (the sparks cool and blink out, the smoke drifts off), anticipation and squash & stretch (they grow in
+  with a small overshoot when Frenzy starts).
+- No rule or SQL change.
+
 ## Frenzy is easy to spot (Dec 14, v0.147.0)
 - While the Berserker's Frenzy is on, a **blood-red rim hugs his whole figure**: his own shape in red, 2 art px wide with a
   darker edge outside it, drawn under him so only the rim shows. It beats like a heart (two thumps, a rest).

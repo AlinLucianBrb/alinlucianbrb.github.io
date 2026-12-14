@@ -384,9 +384,11 @@ test('Dec 12: the Poacher burst, a Blizzard gust and Doom gather first, then sho
     const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy]);
     return px;
   };
-  const top = (aim, t) => Math.min(...[0.7, 0.8, 0.9, 1.0].flatMap(u => frame('game/buff-aura', { aim }, t + u - 0.9).map(q => q[1])));
-  assert.ok(top({ kind: 'frenzy' }, 0.9) < -100 && top({ kind: 'frenzy' }, 0.9) < top({ kind: 'motes' }, 0.9), 'Frenzy\'s flames rise past his head, higher than other buffs');
-  assert.ok(at('game/buff-aura', { aim: { kind: 'frenzy', k: 0.2 } }, 0.9).n < at('game/buff-aura', { aim: { kind: 'frenzy' } }, 0.9).n, 'dimmer while it flickers');
+  const top = (aim, t) => Math.min(...[0.7, 0.8, 0.9, 1.0].flatMap(u => frame('game/rage-fire', { aim }, t + u - 0.9).map(q => q[1])));
+  assert.ok(top({}, 0.9) < -150, 'Frenzy\'s flames rise past his head (he is about 142 of its px tall)');
+  assert.ok(at('game/rage-fire', { aim: { k: 0.2 } }, 0.9).n < at('game/rage-fire', { aim: {} }, 0.9).n, 'dimmer while it flickers');
+  assert.ok(at('game/rage-fire', { aim: { beat: 1 } }, 0.9).n > at('game/rage-fire', { aim: { beat: 0 } }, 0.9).n, 'flaring on the beat');
+  assert.equal(USES.rageFire.size, 'small', 'at his own pixel size');
   assert.ok(USES.ragePuff && at('game/rage-puff', {}, 0.3).n > 0 && at('game/rage-puff', {}, MODS['game/rage-puff'].meta.duration + 0.05).done, 'the end: a puff that clears');
 });
 

@@ -12,6 +12,8 @@ import { softOval } from './elements.js';
 import { TOXIC } from './elements.js';
 import { ICE } from './shots.js';
 import { groundLight, ovalLight } from './moments.js';
+import { tongue, smoke, ember, tnoise, travel } from '../../vendor/pixelfx/fx/status/_lib.js';
+import { cycle, fit } from '../../vendor/pixelfx/core/index.js';
 
 const H = s => s.split(' ').map(hex);
 const SHADOW = H('#0c0614 #24103a #5a2a8a #8a4ac8 #c48af0 #f0dcff');
@@ -274,3 +276,52 @@ export const RAGE_PUFF = {
     };
   },
 };
+
+/* ---- Frenzy's flames (Dec 14: "improve the flames using effects from pixel effect tool"): the library's Burning effect
+   (status/burning.js) on him, in blood red. Flame tongues from its status/_lib.js (nested layers: a dark rim, red, bright
+   red, a white-hot heart, each row rippling) stand on hot spots round his outline: his head, both shoulders, his sides, his
+   sword arm and his cape. As in Burning they flare on each beat (aim.beat, the rim's heartbeat in render.js: timing),
+   lean out and sweep their tips up on a curve (arcs), throw sparks that stream up and cool (follow-through), and trail thin
+   smoke behind. aim.k: its strength (low while it flickers at the end). Drawn at size 'small' (his own pixel size, 2 a world px), feet at 0, 0; he is about 142 tall. ---- */
+const BLOOD_FIRE = fit(['#ffffff', '#ffe4dc', '#ffb4a6', '#ff6e66', '#e8303a', '#b81a28', '#841020', '#540a14', '#2c050a'], 9);
+const RAGE_SPOTS = [   /* [x, y, side (which way it leans), how tall, how many tongues], in his own pixels (2 a world px) */
+  [-4, -120, -1, 30, 3], [8, -118, 1, 26, 2],     /* the head */
+  [-26, -100, -1, 26, 2], [26, -104, 1, 28, 2],   /* the shoulders */
+  [-30, -72, -1, 22, 2], [36, -68, 1, 22, 2],     /* the sides, the cape */
+  [-36, -40, -1, 18, 2], [40, -36, 1, 18, 2],     /* the sword arm, the cape's tail */
+];
+export const RAGE_FIRE = { meta: { name: 'Rage fire', size: [170, 230], origin: [85, 200], duration: 1.2, loop: true, fps: 30, options: { seed: 1 } }, create: o => rageFire(o) };
+function rageFire(o) {
+  const R = new Rng(o.seed), aim = o.aim || {}, D = 1.2, SMOKE_C = hex('#3a2a2e');
+  const spots = RAGE_SPOTS.map(([x, y, side, h, n], i) => ({ x, y, side, tongues: Array.from({ length: n }, (_, j) => ({ dx: (j - (n - 1) / 2) * 5 + R.range(-1, 1), h: h * R.range(0.8, 1.2), n: i * 17 + j * 5 + 3 })) }));
+  let t = 0;
+  return {
+    update(dt) { t += dt; },
+    drawBack(p) {   /* thin smoke drifting up off the spots, behind the flames */
+      const K = aim.k === undefined ? 1 : aim.k;
+      {
+        cycle(t, D, 10, 7, r => r.range(0.9, 1.3), (age, life, r, i) => {
+          const sp = spots[i % spots.length], x = sp.x + sp.side * travel(16, 8, 0.8, age) + Math.sin(age * 4 + i) * 3, y = sp.y - 12 - travel(60, 20, 1, age);
+          smoke(p, x, y, r.range(4, 7), age / life, SMOKE_C, 0.8 * K);
+        });
+      }
+    },
+    draw(p) {
+      const K = aim.k === undefined ? 1 : aim.k, beat = aim.beat || 0, inK = ease.outBack(clamp(t / 0.25));   /* drawn in, with a small overshoot */
+      for (const sp of spots) {
+        p.glow(sp.x, sp.y - 8, 18 + 12 * beat, BLOOD_FIRE[4], (0.25 + 0.35 * beat) * K);
+        for (const tg of sp.tongues) {
+          const h = tg.h * inK * K * (0.85 + 0.25 * tnoise(t, D, 5, tg.n)) * (1 + 0.7 * beat);   /* flares on the beat */
+          tongue(p, sp.x + tg.dx, sp.y, h, 4.2 + 1.2 * beat, sp.side * h * 0.35 + tnoise(t, D, 3, tg.n + 9) * 1.2, BLOOD_FIRE, t, D, tg.n);
+        }
+      }
+      if (K < 0.5) return;
+      /* sparks streaming up and out, cooling as they go */
+      cycle(t, D, 24, 11, r => r.range(0.5, 0.9), (age, life, r, i) => {
+        const sp = spots[i % spots.length], x = sp.x + r.range(-4, 4) + sp.side * travel(r.range(12, 40), 12, 1.2, age) + Math.sin(age * 9 + i) * 3 * age;
+        const y = sp.y - 6 + travel(-r.range(60, 120), -32, 1.4, age);
+        ember(p, Math.round(x), Math.round(y), age / life, [BLOOD_FIRE[1], BLOOD_FIRE[3], BLOOD_FIRE[5]], age + i);
+      });
+    },
+  };
+}
