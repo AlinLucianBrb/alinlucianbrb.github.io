@@ -12,7 +12,7 @@ import { softOval } from './elements.js';
 import { TOXIC } from './elements.js';
 import { ICE } from './shots.js';
 import { groundLight, ovalLight } from './moments.js';
-import { noise2, rand } from '../../vendor/pixelfx/core/index.js';
+import { noise2, rand, sparkle } from '../../vendor/pixelfx/core/index.js';
 
 const H = s => s.split(' ').map(hex);
 const SHADOW = H('#0c0614 #24103a #5a2a8a #8a4ac8 #c48af0 #f0dcff');
@@ -363,5 +363,54 @@ function rageAura(o) {
       p.glow(fx * hc * sc, -H * 0.5 * sc, H * 0.75 * sc, C[3], 0.18 * K * (1 + 0.5 * beat));   /* the light it gives off */
     },
     draw() {},
+  };
+}
+
+/* ---- A buff's mark (Dec 15, js/game/buff-marks.js): quiet, but each buff its own shape in its own spot. aim.kind: the buff;
+   aim.spot: 'head' (over the head, aim.top px above the feet) or 'feet' (lying on the ground); aim.k: how strong (it pulses
+   smoothly in the buff's last seconds, render.js). Rally: a royal-blue war banner, a gold pole and trim, a pale star.
+   Disney's rules: a glint gathers first, then it pops up with an overshoot and settles (anticipation, squash & stretch);
+   the cloth waves from the pole out to its swallowtail, the free end trailing (follow-through, arcs); it bobs slowly, calm
+   rather than busy (timing). On the ground the banner's chevron lies flat and breathes. */
+const GOLDS = H('#5a3a14 #c9a24a #ffd76a #fff0b0');
+export const BUFF_MARK = { meta: { name: 'Buff mark', size: [72, 240], origin: [36, 222], duration: 2, loop: true, fps: 30, options: { seed: 1 } }, create: o => buffMark(o) };
+function buffMark(o) {
+  const aim = o.aim || {};
+  let t = 0;
+  return {
+    update(dt) { t += dt; },
+    draw(p) {
+      const K = aim.k === undefined ? 1 : aim.k;
+      if (K <= 0.02) return;
+      const C = ROYAL;
+      if (t < 0.1) { sparkle(p, 0, aim.spot === 'feet' ? 0 : -(aim.top || 140) - 12, 1 + t * 30, C[5], WHITE, 0.8 * K); return; }   /* the glint first */
+      const pop = ease.outBack(clamp((t - 0.1) / 0.25));   /* up with an overshoot */
+      if (aim.spot === 'feet') {   /* the chevron, lying flat under the feet: two stacked bands, breathing */
+        const br = 0.75 + 0.25 * Math.sin(t * 2.4), w = 11 * pop;
+        for (const [dy, c] of [[0, C[4]], [-4, C[3]]]) for (let x = -w; x <= w; x++) {
+          const y = Math.round(dy + 3 - Math.abs(x) * 0.45);   /* a ^ squashed onto the ground */
+          p.dot(Math.round(x), y, Math.abs(x) < 2 ? C[5] : c, K * br); p.dot(Math.round(x), y + 1, C[2], K * br * 0.8);
+        }
+        p.glow(0, 0, 12 * pop, C[3], 0.25 * K * br);
+        return;
+      }
+      const bob = Math.sin(t * 2.4) * 1.5, top = -(aim.top || 140) + 6 + bob + (1 - pop) * 10, sx = -6;   /* the pole's foot */
+      for (let y = 0; y < 26 * pop; y++) p.dot(sx, Math.round(top - y), y > 23 ? GOLDS[3] : GOLDS[y % 5 === 0 ? 1 : 2], K);   /* the gold pole */
+      p.dot(sx, Math.round(top - 26 * pop), WHITE, K);   /* its finial */
+      const fy = top - 24 * pop;   /* the cloth hangs from the pole's top */
+      for (let x = 0; x <= 15; x++) {
+        const wave = Math.sin(x * 0.45 - t * 5) * 1.3 * (x / 15), tail = x > 11 ? (x - 11) * 1.4 : 0;   /* the wave grows toward the free end */
+        for (let y = 0; y <= 11; y++) {
+          if (tail && Math.abs(y - 5.5) < tail) continue;   /* the swallowtail notch */
+          const X = sx + 1 + x, Y = Math.round(fy + y * pop + wave);
+          const edge = y === 0 || y === 11 || x === 15 || (tail && Math.abs(y - 5.5) < tail + 1);
+          const c = x < 2 ? GOLDS[2] : edge ? C[1] : y < 3 ? C[4] : y > 8 ? C[2] : C[3];
+          p.dot(X, Y, c, K);
+        }
+      }
+      const ex = sx + 8, ey = Math.round(fy + 5.5 * pop + Math.sin(7 * 0.45 - t * 5) * 0.6);   /* the pale star on it */
+      for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) p.dot(ex + dx, ey + dy, dx || dy ? C[5] : WHITE, K);
+      p.glow(ex, ey, 10, C[4], 0.25 * K);
+    },
   };
 }

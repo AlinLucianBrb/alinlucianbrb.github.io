@@ -64,13 +64,13 @@ import { BURN, SHOCK, CHILL, FREEZE, POISON } from './fx/ailments.js';
 import * as pinata from './fx/pinata.js';
 import { FORGE, SPIRAL, CLINK, CRUMBLE, FILL } from './fx/screen.js';
 import { SHARD, LIGHT, SKULLFLAME, WHIRL, FUSION, SHATTER, STARBURST, DARKBURST, SCATTER, FUSION_BURST } from './fx/shots.js';
-import { ARROW, DART, DAGGER, PIERCE, SWORD, SPEAR, BOOMERANG, PHYS_HIT } from './fx/weapons.js';
+import { ARROW, DART, DAGGER, PIERCE, SWORD, SPEAR, BOOMERANG, PHYS_HIT, GHOST_LAUNCH, GHOST_SHATTER } from './fx/weapons.js';
 import { FIREBALL, ICESHARD, ZAP, FLASK, METEOR, SWARM, FIRE_HIT, ICE_HIT, SPLASH } from './fx/elements.js';
 import { SLASH } from './fx/slash.js';
 import { SWEEP, QUAKE_STAR, SWORD_CUT } from './fx/warrior.js';
 import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
 import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT, SLAM } from './fx/moments.js';
-import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA } from './fx/cues.js';
+import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA, BUFF_MARK } from './fx/cues.js';
 import { afterglow } from './fx/afterglow.js';   /* Dec 12: light, sparks, stars and embers on top of a big moment */
 
 export const MODS = {
@@ -106,7 +106,7 @@ export const MODS = {
   'game/impact-mark': IMPACT_MARK, 'game/crater': CRATER, 'game/hell-ground': HELL_GROUND,
   'game/moon-crater': afterglow(together(MOONBURST, CRATER, { kind: 'moon', part: 'front' }), { at: 0, pal: PAL.ice, up: 4, k: 1.2 }),
   'game/fire-crater': afterglow(together(EXPLOSION, CRATER, { kind: 'fire', part: 'front' }), { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),
-  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF, 'game/rage-aura': RAGE_AURA
+  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF, 'game/rage-aura': RAGE_AURA, 'game/buff-mark': BUFF_MARK, 'game/ghost-launch': GHOST_LAUNCH, 'game/ghost-shatter': GHOST_SHATTER
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -144,6 +144,8 @@ export const USES = {
   daggerShot: { ...C, effect: 'game/dagger', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
   pierceShot: { ...C, effect: 'game/pierce', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Marksman's ultimate */
   swordShot: { ...C, effect: 'game/sword', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Commander */
+  ghostLaunch: { ...C, effect: 'game/ghost-launch', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* his throw's flash */
+  ghostShatter: { ...C, effect: 'game/ghost-shatter', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* the end of its flight */
   spearShot: { ...C, effect: 'game/spear', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Crusader's ultimate */
   boomerangShot: { ...C, effect: 'game/boomerang', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
   physHit: { ...C, effect: 'game/phys-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
@@ -190,6 +192,7 @@ export const USES = {
   blizzard: { ...C, effect: 'game/snow-gust', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* one gust of Blizzard, several across the map */
   doomWave: { ...C, effect: 'game/doom', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* the Occult's Doom */
   ragePuff: { ...C, effect: 'game/rage-puff', palette: 'own', speed: 1, size: 'medium', layer: 'over' },   /* Frenzy ending: a puff of smoke off him */
+  buffMark: { ...C, effect: 'game/buff-mark', palette: 'own', speed: 1, size: 'small', fps: 30 },   /* a buff's mark over the head or under the feet (buff-marks.js) */
   rageAura: { ...C, effect: 'game/rage-aura', palette: 'own', speed: 1, size: 'small', fps: 30 },   /* Frenzy's aura round the hero, behind him (render.js rageGlow, drawShot) */   /* Frenzy's aura round the hero, behind him (render.js rageGlow, drawShot) */
   buffAura: { ...C, effect: 'game/buff-aura', palette: 'own', speed: 1, size: 'medium', fps: 30 },   /* medium: 2 art px a dot, so it still reads on a big hero */   /* a timed buff, while it lasts (drawShot) */
   slam: { ...C, effect: 'game/slam', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Crusader's spear lands */

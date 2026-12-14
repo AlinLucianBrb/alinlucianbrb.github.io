@@ -401,12 +401,12 @@ test('Dec 12: the Poacher burst, a Blizzard gust and Doom gather first, then sho
   assert.notDeepEqual(a1, a2, 'its flames move');
   assert.equal(USES.rageAura.size, 'small', 'at his own pixel size');
   assert.ok(USES.ragePuff && at('game/rage-puff', {}, 0.3).n > 0 && at('game/rage-puff', {}, MODS['game/rage-puff'].meta.duration + 0.05).done, 'the end: a puff that clears');
-  /* Dec 14: Rally wears the same aura in royal blue, on every hero it reaches */
+  /* the aura can be worn in royal blue too (Rally wore it in v0.149.0) */
   const colours = (o, pal) => { const m = MODS['game/rage-aura'], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, aim: { pal } });
     for (let s = 0; s < 0.9; s += 1 / 120) fx.update(1 / 120); clearFrame(f); fx.draw(f, 'back'); let r = 0, b = 0; for (const c of f.color) if (c >>> 24) { r += c & 255; b += (c >>> 16) & 255; } return [r, b]; };
   const [r0, b0] = colours({}, undefined), [r1, b1] = colours({}, 'royal');
-  assert.ok(r0 > b0 && b1 > r1, 'Frenzy red, Rally blue');
-  assert.ok(at('game/rage-puff', { pal: 'royal' }, 0.3).n > 0, 'Rally ends with a blue puff');
+  assert.ok(r0 > b0 && b1 > r1, 'Frenzy red, royal blue on request');
+  assert.ok(at('game/rage-puff', { pal: 'royal' }, 0.3).n > 0, 'a blue puff too');
 });
 /* Dec 14: the Commander's basic attack is a spectral sword: a big blue ghost blade, point first, after-images behind it */
 test('Dec 14: the Commander\'s spectral sword is about twice the old blade, blue, with a trail behind its point', () => {
@@ -498,4 +498,33 @@ test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he h
   assert.ok(bright(frameAt('groundQuake', { r: R, aims, crit: true, part: 'front' }, 0.02, qb)) > bright(frameAt('groundQuake', { r: R, aims, part: 'front' }, 0.02, qb)), 'and a bigger white star');
   assert.ok(QUAKE_TIME <= 1.3, 'snappy: about 1.2 s');
   for (const key of ['groundQuake', 'groundQuakeRift']) assert.equal(frameAt(key, { r: R, aims, part: key === 'groundQuake' ? 'front' : 'back' }, QUAKE_TIME + 0.05, qb).length, 0, key + ' ends');
+});
+
+/* Dec 15: buffs show quietly, each in its own spot (head, body, feet), so up to 3 can be told apart */
+test('Dec 15: buff marks: each buff takes the first free spot it prefers; Rally\'s banner floats over the head or lies at the feet', async () => {
+  const { buffSpots, MARKS, SPOTS } = await import('../js/game/buff-marks.js');
+  assert.deepEqual(SPOTS.slice().sort(), ['body', 'feet', 'head']);
+  assert.deepEqual(buffSpots([{ id: 'rally', t: 3 }]).map(q => q[1]), ['head'], 'Rally over the head');
+  assert.deepEqual(buffSpots([{ id: 'rally', t: 0 }]), [], 'not once it ended');
+  assert.deepEqual(buffSpots([{ id: 'frenzy', t: 3 }]), [], 'a buff with no mark yet keeps its old look');
+  MARKS.test1 = { spots: ['head', 'body'] }; MARKS.test2 = { spots: ['head', 'body'] }; MARKS.test3 = { spots: ['head', 'body'] };
+  try {
+    const got = buffSpots([{ id: 'test1', t: 1 }, { id: 'rally', t: 1 }, { id: 'test2', t: 1 }, { id: 'test3', t: 1 }]).map(q => q[0].id + ':' + q[1]);
+    assert.deepEqual(got, ['test1:head', 'rally:feet', 'test2:body'], 'first come, first served; never two in one spot; at most 3');
+  } finally { delete MARKS.test1; delete MARKS.test2; delete MARKS.test3; }
+  const m = MODS[USES.buffMark.effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin;
+  const shot = (aim, t) => { const f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, aim }); for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const ys = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) ys.push(Math.floor(i / w) - oy); return ys; };
+  const head = shot({ kind: 'rally', spot: 'head', top: 140 }, 1), feet = shot({ kind: 'rally', spot: 'feet' }, 1);
+  assert.ok(head.length && Math.max(...head) < -125 && Math.min(...head) > -200, 'the banner: just over his head (the pole foot a little into his hair) (' + Math.min(...head) + '..' + Math.max(...head) + ')');
+  assert.ok(feet.length && Math.min(...feet) > -15 && Math.max(...feet) < 15, 'the chevron: at his feet');
+  assert.ok(shot({ kind: 'rally', spot: 'head', top: 140 }, 0.05).length > 0, 'a glint first');
+  assert.ok(shot({ kind: 'rally', spot: 'head', top: 140, k: 0.01 }, 1).length === 0, 'gone when faded');
+});
+test('Dec 15: the spectral sword\'s throw flash and its shatter show at once and end', () => {
+  for (const key of ['ghostLaunch', 'ghostShatter']) {
+    const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin;
+    const n = t => { const f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, dir: [1, 0] }); for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); let c = 0; for (const v of f.color) if (v >>> 24) c++; return c; };
+    assert.ok(n(0.02) > 0, key + ' at once'); assert.ok(n(0.2) > 0, key + ' moves on');
+  }
 });

@@ -8,7 +8,7 @@
    and spear heavier with a wider wake (timing), darts, daggers and the boomerang spinning, drips falling, motes drifting
    off on curves (arcs). The hit: a squashed flash, a four-point glint that swells and shrinks, sparks sprayed with the
    blow; an arrow sticks in the target and quivers for two pictures. Local px at the board's pixel. */
-import { Particles, Lights, P, Rng, hex, sparkle, ease, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { Particles, Lights, P, Rng, hex, sparkle, ease, clamp, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { shape, snapAng, stretchOf, along, aimOf, bigOf, dirOf, Wake, SHOT_META, HIT_META, gather, contact, GATHER } from './shots.js';
 
 const H = s => s.split(' ').map(hex);
@@ -178,6 +178,7 @@ export function sword(p, x, y, a, B, al = 1) {
    with a little overshoot (squash & stretch, follow-through); it is heavy and steady, not flickering (timing); the motes
    it sheds drift up and sideways on curves and fade (arcs). Each enemy it passes gets a blue cut (render.js sword). */
 export const GHOST = H('#0a1a4a #1a46b0 #3f86f0 #8cc4ff #d4ecff #ffffff');
+export const GHOST8 = H('#06102e #0a1a4a #1a46b0 #3f86f0 #8cc4ff #d4ecff #f0faff #ffffff');   /* its hits' starburst (render.js swordCuts) */
 export function ghostSword(p, x, y, a, B, al = 1) {   /* (x, y): the point; the blade lies back along a */
   const L = 44 * B, G = 6 * B, mid = (L + G + 8) / 2, [cx, cy] = along(a, -mid, 0);
   shape(p, x + cx, y + cy, a, [-mid, mid, -7 * B, 7 * B], (u, v) => {
@@ -200,18 +201,64 @@ export const SWORD = {
         t += dt; w.step(dt);
         if (t < GATHER) return;
         const a = aimOf(o);
-        for (let i = w.count(dt, 0.1, 6); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(10, 50), R.sign() * R.range(2, 7))); w.ps.spawn(P.STREAK, x, y, Math.cos(a) * 18, Math.sin(a) * 18, R.range(0.12, 0.2), GHOST[4], 1); }
-        for (let i = w.count(dt, 0.05, 3); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(4, 40), R.range(-5, 5))); w.ps.spawn(P.MOTE, x, y, R.range(-10, 10), -R.range(6, 16), R.range(0.3, 0.5), R.pick([GHOST[4], GHOST[5]]), 0.9); }
+        for (let i = w.count(dt, 0.18, 8); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(10, 60), R.sign() * R.range(2, 8))); w.ps.spawn(P.STREAK, x, y, Math.cos(a) * 18, Math.sin(a) * 18, R.range(0.14, 0.24), R.pick([GHOST[4], GHOST[5]]), 1); }
+        for (let i = w.count(dt, 0.1, 4); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(4, 50), R.range(-6, 6))); w.ps.spawn(P.MOTE, x, y, R.range(-12, 12), -R.range(8, 20), R.range(0.35, 0.6), R.pick([GHOST[4], GHOST[5], WHITE]), 0.9); }
+        for (let i = w.count(dt, 0.04, 2); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(0, 30), 0)); w.ps.spawn(P.STAR, x, y, R.range(-6, 6), -R.range(4, 10), R.range(0.25, 0.4), GHOST[5], R.chance(0.4) ? 1.5 : 0.8); }
       },
       draw(p) {
         if (t < GATHER) { gather(p, t, GHOST[4], WHITE, GHOST[3]); return; }
         const a = snapAng(aimOf(o)), st = stretchOf(t), L = 52 * B;
-        p.glowLine(...along(a, -2, 0), ...along(a, -L, 0), 10 * B, GHOST[3], 0.45);   /* the soft light round the blade */
+        for (let i = 0; i < 6; i++) { const u0 = L * 0.6 + i * 9 * st, u1 = u0 + 10 * st; p.glowLine(...along(a, -u0, 0), ...along(a, -u1, 0), (7 - i) * B, i < 2 ? GHOST[4] : GHOST[3], 0.4 * (1 - i / 6)); }   /* a ribbon of light streaming behind it, fading */
+        p.line(...along(a, -L, 0), ...along(a, -L - 40 * st, 0), GHOST[5], 0.5);   /* its bright thread */
+        p.glowLine(...along(a, -2, 0), ...along(a, -L, 0), 10 * B, GHOST[3], 0.5);   /* the soft light round the blade */
         p.glow(...along(a, -L * 0.35, 0), 18 * B, GHOST[2], 0.35);
         for (const [i, al] of [[3, 0.15], [2, 0.28], [1, 0.45]]) ghostSword(p, ...along(a, -i * 13 * st, 0), a, B, al);   /* after-images, strung out while fast */
         w.ps.draw(p, 'front');
         ghostSword(p, 0, 0, a, B, 0.95);
         if (Math.floor(t * 12) % 3 === 0) sparkle(p, ...along(a, -3, 0), 2.5, GHOST[5], GHOST[4], 0.6);   /* a glint at the point */
+      },
+    };
+  },
+};
+
+/* The throw (Dec 15, "a bit more flashy"): a blue flash at his hand, squashed across the throw, a ring of light opening
+   round it and sparks thrown forward. Fast: the ring opens in 0.25 s (timing: light and quick), the sparks fall on arcs. */
+export const GHOST_LAUNCH = {
+  meta: HIT_META('Spectral throw', GHOST, 0.4),
+  create(o) {
+    const R = new Rng(o.seed), d = dirOf(o), ps = new Particles({ rng: R, sparks: [WHITE, GHOST[4], GHOST[3], GHOST[2]] });
+    for (let i = 0; i < 8; i++) { const a = d + R.range(-0.7, 0.7), sp = R.range(70, 150); ps.spawn(P.SPARK, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp - 20, R.range(0.15, 0.3), WHITE, 1, 0.02); }
+    let t = 0;
+    return {
+      update(dt) { t += dt; ps.update(dt); },
+      draw(p, tt) {
+        contact(p, tt, d, GHOST[4]);
+        const u = tt / 0.25;
+        if (u < 1) { const r = 3 + 14 * ease.outCubic(u); p.ring(0, 0, r, Math.max(1, 2.5 * (1 - u)), u < 0.3 ? WHITE : GHOST[4], 1 - u); p.glowRing(0, 0, r, 4, GHOST[3], 0.35 * (1 - u)); }
+        if (tt < 0.15) p.glow(0, 0, 14, GHOST[3], 0.6 * (1 - tt / 0.15));
+        ps.draw(p, 'front');
+      },
+    };
+  },
+};
+/* The end of its flight: the blade breaks into blue shards that spin away on arcs, fall and fade, and a last glow
+   (follow-through: it does not just vanish). o.dir: its flight; the shards keep some of its speed. */
+export const GHOST_SHATTER = {
+  meta: { ...HIT_META('Spectral sword breaks', GHOST, 0.6), size: [160, 112], origin: [80, 56] },
+  create(o) {
+    const R = new Rng(o.seed), d = dirOf(o);
+    const bits = Array.from({ length: 9 }, (_, i) => { const back = -i * 6, a = d + R.range(-1.1, 1.1), sp = R.range(30, 80); const [x, y] = along(d, back, R.range(-2, 2)); return { x, y, vx: Math.cos(d) * 60 + Math.cos(a) * sp, vy: Math.sin(d) * 60 + Math.sin(a) * sp - R.range(30, 60), a: d, spin: R.range(-14, 14), L: R.range(2, 4.5) }; });
+    let t = 0;
+    return {
+      update(dt) { t += dt; for (const b of bits) { b.vy += 240 * dt; b.vx -= b.vx * 2.5 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.spin * dt; } },
+      draw(p, tt) {
+        if (tt < 0.12) p.glowLine(0, 0, ...along(d, -50, 0), 8, GHOST[3], 0.5 * (1 - tt / 0.12));   /* the blade's light going out */
+        const fade = 1 - clamp((tt - 0.3) / 0.3);
+        for (const b of bits) {   /* each shard a short bright sliver, turning */
+          const [ux, uy] = along(b.a, b.L, 0);
+          p.line(Math.round(b.x - ux), Math.round(b.y - uy), Math.round(b.x + ux), Math.round(b.y + uy), tt < 0.15 ? WHITE : GHOST[4], fade);
+          p.dot(Math.round(b.x), Math.round(b.y), GHOST[5], fade);
+        }
       },
     };
   },

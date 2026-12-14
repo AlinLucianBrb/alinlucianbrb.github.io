@@ -256,6 +256,30 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Buffs show quietly in their own spot; Rally's banner; a flashier spectral sword (Dec 15, v0.150.0)
+- **Buff marks** (`js/game/buff-marks.js`): a buff from an ultimate is not flashy, but each one shows where it can be
+  told apart. A hero has up to 3, and there are three spots that never overlap:
+  - over the head: a small floating mark;
+  - round the body: a thin rim in the buff's colour;
+  - at the feet: a glyph lying on the ground.
+
+  Each buff lists the spots it prefers and takes the first free one, in the order the buffs came. It pulses smoothly in
+  its last 1.2 seconds. Buffs without a mark yet keep their old look; only Rally has one so far.
+- **Rally**: a small royal-blue war banner floats over each buffed hero's head. It has a gold pole and a pale star, and
+  its cloth waves out to a swallowtail. If the head spot is taken, a blue chevron lies at the feet instead. The blue
+  aura and rim from v0.149.0 are gone.
+  - Disney's rules:
+    - Anticipation: a glint first.
+    - Squash & stretch: it pops up with an overshoot.
+    - Follow-through, arcs: the wave grows toward the free end.
+    - Timing: a slow bob.
+- **Spectral sword**, flashier:
+  - a blue flash and a ring of light at his hand when he throws it;
+  - a longer, brighter ribbon behind it, with more sparks and stars;
+  - a blue starburst on each enemy it passes, as well as the cut;
+  - at the end of its flight it breaks into blue shards that spin away on arcs, fall and fade.
+- No rule or SQL change.
+
 ## The Commander's spectral sword, and Rally glows blue (Dec 14, v0.149.0)
 - **Basic attack**: the thrown steel sword is now a spectral sword (`SWORD` in `js/game/fx/weapons.js`).
   - It is a big blade of blue light, about twice the old one, flying point first. It has a white core, a soft blue glow

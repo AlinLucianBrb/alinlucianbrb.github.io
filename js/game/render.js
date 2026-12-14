@@ -11,6 +11,8 @@ import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE } from './pixelfx.js';
 import { slashBox } from './fx/slash.js';
 import { sweepBox, cutBox, cutAngle, CROSS_AFTER } from './fx/warrior.js';
+import { GHOST8 } from './fx/weapons.js';
+import { buffSpots, MARKS } from './buff-marks.js';
 const cuts = new WeakMap();   /* enemy -> its last cut (the X) */
 import { beamBox } from './fx/lightning.js';
 import { areaBox } from './fx/impact.js';
@@ -198,7 +200,7 @@ const PROJ_DRAW = {
   line(ctx, p) { PROJ_DRAW.bolt(ctx, p); },   /* the Ranger's arrows: drawn like his homing ones */
   /* Commander's sword: a blade with a crossguard, pointing where it flies. */
   sword(ctx, p) {
-    swordCuts(p);
+    swordCuts(p, (projView(p) || { lift: 0 }).lift);
     if (drawShot(ctx, 'swordShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash)) return;   /* pixelfx (fx/weapons.js): the spectral sword */
     if (drawSprite(ctx, 'proj_sword', p.x - p.dx * 12, p.y - p.dy * 12, 48, Math.atan2(p.dy, p.dx))) return;
     const hx = p.x, hy = p.y, bx = hx - p.dx * 22, by = hy - p.dy * 22;
@@ -297,18 +299,27 @@ export function cssHex(c) {
   return m ? '#' + [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, '0')).join('') : c;
 }
 const spool = [];
-/* The Commander's spectral sword: a blue cut across each enemy it passes, along its flight (the Warrior's cut, tinted). */
-const SWORD_SEEN = new WeakMap(), GHOST_BLUE = '#8cc4ff', GHOST_DEEP = '#3f86f0';
-function swordCuts(p) {
-  if (!p.hit || calm()) return;
+/* The Commander's spectral sword (Dec 15: "a bit more flashy"): a blue flash at his hand when it leaves; a blue cut and a
+   starburst on each enemy it passes, sparks thrown along its flight; and when its flight ends it breaks into blue shards
+   (endSwords, after the projectiles are drawn). */
+const SWORD_SEEN = new WeakMap(), SWORDS = new Map(), GHOST_BLUE = '#8cc4ff', GHOST_DEEP = '#3f86f0';
+function swordCuts(p, lift) {
+  if (!p.hit) return;
   let seen = SWORD_SEEN.get(p);
-  if (!seen) SWORD_SEEN.set(p, (seen = new Set()));
+  const dir = [p.dx, p.dy];
+  if (!seen) { SWORD_SEEN.set(p, (seen = new Set())); if (!calm()) pfxOn('ghostLaunch', p.x, p.y, lift + T * 0.9, null, { dir }); }   /* the throw, at his hand */
+  SWORDS.set(p, { x: p.x, y: p.y, lift, dir });
+  if (calm()) return;
   for (const e of p.hit) {
     if (seen.has(e)) continue;
     seen.add(e);
     const b = bodyOf(e), len = Math.max(18, b.h * 0.55 / SLASH_K);
     pfxOn('swordCut', e.x, e.y, b.lift, null, { a: Math.atan2(p.dy, p.dx), len, tint: GHOST_BLUE, accent: GHOST_DEEP, box: cutBox(len) });
+    pfxOn('lightHit', e.x, e.y, b.lift, null, { dir, palette: GHOST8 });   /* a blue star bursts on it */
   }
+}
+function endSwords(projs) {
+  for (const [p, s] of SWORDS) if (!projs.includes(p)) { SWORDS.delete(p); if (!calm()) pfxOn('ghostShatter', s.x, s.y, s.lift, null, { dir: s.dir }); }
 }
 const SLASH_K = snapK(SIZE.small);   /* world px per effect px */
 function slashFx(s) {
@@ -744,7 +755,7 @@ export function wingsReady(id) {
    buff's colour for the others (Rally soft blue). Two at most. */
 const buffColor = b => (b.id === 'frenzy' ? 'rgba(229,100,90,.85)' : b.id === 'grasp' ? 'rgba(143,191,90,.8)' : BUFF_COLOR[b.id] || 'rgba(127,179,255,.5)');
 function buffAuras(ctx, t) {
-  t.buffs.filter(b => b.id !== 'frenzy' && b.id !== 'rally').slice(0, 2).forEach(b => drawShot(ctx, 'buffAura', 'buff:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id === 'grasp' ? b.id : 'motes', color: buffColor(b) }));   /* Frenzy and Rally: their aura, behind him (rageGlow) */
+  t.buffs.filter(b => b.id !== 'frenzy' && !MARKS[b.id]).slice(0, 2).forEach(b => drawShot(ctx, 'buffAura', 'buff:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id === 'grasp' ? b.id : 'motes', color: buffColor(b) }));   /* Frenzy: its aura, behind him (rageGlow); buffs with a mark: buffMarks */
 }
 /* Frenzy (Dec 14: "the ult should be well telegraphed to know when the buf its active, it should be obvious and easy to
    spot"; he picked a red glow round his body, tall flames, blood red, a flicker near the end, burst in and puff out):
@@ -757,11 +768,10 @@ const TAU = Math.PI * 2;
 const FRENZY_END = 1.2;   /* game seconds left when it starts to flicker */
 /* in its last seconds it pulses, smoothly (Dec 14: the hard on/off "cuts"), quicker as the end nears */
 const endFlicker = b => (b.t < FRENZY_END ? 0.6 + 0.4 * Math.cos(performance.now() / 1000 * TAU * (3 + 3 * (1 - b.t / FRENZY_END))) : 1);
-/* The buffs that wear it, first found wins: Frenzy blood red; Rally royal blue (Dec 14: "the same as berserker, the ultimate
-   should be easy to read that the heroes have the buff"; on every hero it reaches). pal: the aura's colours (fx/cues.js). */
+/* The buffs that wear it, first found wins: Frenzy blood red. (Rally wore it in royal blue for a day, v0.149.0; Dec 15 it
+   moved to a quiet mark of its own, buffMarks.) pal: the aura's colours (fx/cues.js). */
 const GLOWS = [
   { id: 'frenzy', pal: 'blood', rim: ['#ff3a40', '#7a0a12', '#ffd8d0'] },
-  { id: 'rally', pal: 'royal', rim: ['#5aa8ff', '#0c2a6a', '#e0f2ff'] },
 ];
 const rageOn = new Map();   /* hero id -> [when its glow started (real s), which] */
 const RING = Object.fromEntries([2, 4, 5].map(d => [d, Array.from({ length: 12 }, (_, i) => [Math.round(d * Math.cos(i * Math.PI / 6)), Math.round(d * Math.sin(i * Math.PI / 6))])]));
@@ -786,6 +796,24 @@ function silhouette(A) {
   while (rows.length && !rows[rows.length - 1]) rows.pop();
   SILHOUETTES.set(name, rows);
   return rows;
+}
+/* Buffs with a mark of their own (buff-marks.js), each in its spot: over the head and under the feet as effects, round the
+   body as a thin rim of its colour (the figure's shape one art px out, under the figure). Quiet: no burst, no aura; it
+   pulses smoothly in its last seconds (endFlicker). Drawn before the figure. */
+function buffMarks(ctx, t, anim, figure) {
+  if (!t.buffs || !anim || calm()) return;
+  const rows = silhouette(anim), artK = snapK((T * anim.tiles) / anim.height);
+  const top = ((rows ? rows.length : anim.height) * artK) / SLASH_K;   /* his real height (his picture's top row), in the mark's px */
+  for (const [b, spot] of buffSpots(t.buffs)) {
+    const k = endFlicker(b);
+    if (spot === 'body') {
+      ctx.save(); ctx.globalAlpha *= 0.75 * k;
+      OUTLINE = { col: MARKS[b.id].rim, offs: RING[2] }; figure(); OUTLINE = null;
+      ctx.restore();
+      continue;
+    }
+    drawShot(ctx, 'buffMark', 'mark:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id, spot, k, top });
+  }
 }
 function rageGlow(ctx, t, anim, figure, v) {
   let b = null, g = null;
@@ -1111,6 +1139,7 @@ function drawScene(ctx, g, v) {
     if (!pv) { at(ctx, p.x, p.y, () => PROJ_DRAW[p.type](ctx, p)); continue; }
     at(ctx, pv.x, pv.y, () => { ctx.translate(pv.x - p.x, pv.y - p.y - pv.lift * unsquash()); PROJ_DRAW[p.type](ctx, p); });   /* lifted off the ground */
   }
+  endSwords(g.projs);   /* the Commander's sword breaks up where its flight ends */
   for (const t of g.heroes) if (t.def.flying) drawHero(ctx, g, v, t);   /* the Archangel flies over the enemies on the path */
   for (const a of v.vfx.anims || []) at(ctx, a.x, a.y, () => {
     const F = FX[a.name], grow = F && F.grow ? GROW : 0, f = a.t < grow ? 0 : Math.floor((a.t - grow) / (a.dur - grow) * a.frames);   /* the frames play after it has opened */
@@ -1270,6 +1299,7 @@ function drawHeroHere(ctx, g, v, t) {
     if ('filter' in ctx) ctx.filter = 'brightness(1.2)';
   }
   rageGlow(ctx, t, anim, figure, v);   /* Frenzy: its aura and a blood-red rim round him, under the figure */
+  buffMarks(ctx, t, anim, figure);    /* the quiet buffs: each its mark in its own spot (buff-marks.js) */
   figure();
   if ('filter' in ctx) ctx.filter = 'none';
   const flash = heroFlash(t);   /* an ultimate or an evolution: the figure again, added on top, so it lights up white */
