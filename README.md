@@ -256,6 +256,23 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Commander's spectral sword, and Rally glows blue (Dec 14, v0.149.0)
+- **Basic attack**: the thrown steel sword is now a spectral sword (`SWORD` in `js/game/fx/weapons.js`).
+  - It is a big blade of blue light, about twice the old one, flying point first. It has a white core, a soft blue glow
+    and three fading after-images strung out behind it.
+  - Each enemy it passes gets a blue cut along its flight (`swordCuts` in `render.js`).
+  - Disney's rules:
+    - Anticipation: a blue glint gathers at his hand first.
+    - Squash & stretch, follow-through: it leaves long, with its after-images stretched out, and settles with a little
+      overshoot.
+    - Timing: heavy and steady, not flickering.
+    - Arcs: the motes it sheds drift up and sideways on curves.
+- **Rally**: every hero it reaches gets the same look as the Berserker's Frenzy, in royal blue. That is a rim round the
+  figure and a rising aura behind it, a white-hot burst when it starts, a smooth pulse in the last 1.2 seconds and a blue
+  puff when it ends. `GLOWS` in `render.js` lists which buffs wear it and their colours. The old small blue motes for
+  Rally are gone.
+- No rule or SQL change.
+
 ## Frenzy's aura wraps his body, thinner, no cut at his head (Dec 14, v0.148.3)
 - The aura now wraps his body only, a little wider than him: legs, torso, shoulders and head, centred on his head and
   following his stance. It no longer reaches out to his sword arm or his cape. His height and head come from his

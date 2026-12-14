@@ -401,6 +401,24 @@ test('Dec 12: the Poacher burst, a Blizzard gust and Doom gather first, then sho
   assert.notDeepEqual(a1, a2, 'its flames move');
   assert.equal(USES.rageAura.size, 'small', 'at his own pixel size');
   assert.ok(USES.ragePuff && at('game/rage-puff', {}, 0.3).n > 0 && at('game/rage-puff', {}, MODS['game/rage-puff'].meta.duration + 0.05).done, 'the end: a puff that clears');
+  /* Dec 14: Rally wears the same aura in royal blue, on every hero it reaches */
+  const colours = (o, pal) => { const m = MODS['game/rage-aura'], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, aim: { pal } });
+    for (let s = 0; s < 0.9; s += 1 / 120) fx.update(1 / 120); clearFrame(f); fx.draw(f, 'back'); let r = 0, b = 0; for (const c of f.color) if (c >>> 24) { r += c & 255; b += (c >>> 16) & 255; } return [r, b]; };
+  const [r0, b0] = colours({}, undefined), [r1, b1] = colours({}, 'royal');
+  assert.ok(r0 > b0 && b1 > r1, 'Frenzy red, Rally blue');
+  assert.ok(at('game/rage-puff', { pal: 'royal' }, 0.3).n > 0, 'Rally ends with a blue puff');
+});
+/* Dec 14: the Commander's basic attack is a spectral sword: a big blue ghost blade, point first, after-images behind it */
+test('Dec 14: the Commander\'s spectral sword is about twice the old blade, blue, with a trail behind its point', () => {
+  const m = MODS[USES.swordShot.effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h);
+  const aim = { a: 0, vx: 520, vy: 0 }, fx = createFx(m, { x: ox, y: oy, aim });
+  for (let s = 0; s < 0.3; s += 1 / 120) fx.update(1 / 120);
+  clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+  let minX = 0, maxX = -99, r = 0, b = 0;
+  for (let i = 0; i < f.color.length; i++) { const c = f.color[i]; if (!(c >>> 24)) continue; const x = i % w - ox; if (Math.abs(Math.floor(i / w) - oy) < 4) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); } r += c & 255; b += (c >>> 16) & 255; }
+  assert.ok(maxX <= 6, 'its point leads: nothing far ahead of it (' + maxX + ')');
+  assert.ok(minX < -55, 'the blade and its trail reach well back, about twice the old 40 px (' + minX + ')');
+  assert.ok(b > r * 1.3, 'blue light, not steel');
 });
 
 test('Dec 13: with the caps off an ailment still plays at its own pace, back to back, and rides on its enemy', () => {

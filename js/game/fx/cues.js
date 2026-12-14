@@ -19,6 +19,9 @@ const SHADOW = H('#0c0614 #24103a #5a2a8a #8a4ac8 #c48af0 #f0dcff');
 const FRENZY = H('#3a0808 #7a1414 #c2361f #ff6a3a #ffb070 #ffe9a0');
 /* Frenzy's blood red (Dec 14: he picked blood red for the buff) */
 export const BLOOD = H('#2a0406 #5c0a10 #9a1420 #e02a36 #ff6a64 #ffd0c8');
+export const ROYAL = H('#040c26 #0c2460 #1a4ab0 #3a86f0 #8cc4ff #e0f2ff');   /* Rally's aura (render.js GLOWS) */
+const PALS = { blood: BLOOD, royal: ROYAL };
+const SMOKES = { blood: ['#2a2224', '#4a3a3c', '#6e5a5a'], royal: ['#1a2440', '#2e4470', '#4a6aa0'] };
 const LEAF = H('#14260c #2e4a1a #4f7a2a #8ab84a #c8e07a');
 const OVAL = 0.5;
 
@@ -253,7 +256,7 @@ function rampOf(c) {
 export const RAGE_PUFF = {
   meta: { name: 'Rage puff', size: [110, 170], origin: [55, 150], duration: 0.8, fps: 30, options: { seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), C = BLOOD, SMOKE = [hex('#2a2224'), hex('#4a3a3c'), hex('#6e5a5a')];
+    const R = new Rng(o.seed), C = PALS[o.pal] || BLOOD, SMOKE = (SMOKES[o.pal] || SMOKES.blood).map(hex);   /* o.pal: whose (render.js GLOWS) */
     const puffs = Array.from({ length: 9 }, (_, i) => ({ x: R.range(-14, 14), y: -R.range(20, 110), vx: R.range(-10, 10), r: R.range(6, 11), d: R.range(0, 0.12), c: i % 3 }));
     const embers = Array.from({ length: 10 }, () => ({ x: R.range(-16, 16), y: -R.range(30, 100), vx: R.range(-25, 25), vy: R.range(-30, 0), d: R.range(0, 0.15) }));
     let t = 0;
@@ -306,7 +309,7 @@ function envelope(rows) {
 }
 export const RAGE_AURA = { meta: { name: 'Rage aura', size: [176, 220], origin: [88, 200], duration: 2, loop: true, fps: 30, options: { seed: 1 } }, create: o => rageAura(o) };
 function rageAura(o) {
-  const aim = o.aim || {}, C = BLOOD, EDGE = mix(C[4], WHITE, 0.25), HOT = mix(C[5], WHITE, 0.3);
+  const aim = o.aim || {}, C = PALS[aim.pal] || BLOOD, EDGE = mix(C[4], WHITE, 0.25), HOT = mix(C[5], WHITE, 0.3);   /* aim.pal: whose colours (render.js GLOWS) */
   let t = 0;
   return {
     update(dt) { t += dt; },

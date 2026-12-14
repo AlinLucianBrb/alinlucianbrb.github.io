@@ -198,7 +198,8 @@ const PROJ_DRAW = {
   line(ctx, p) { PROJ_DRAW.bolt(ctx, p); },   /* the Ranger's arrows: drawn like his homing ones */
   /* Commander's sword: a blade with a crossguard, pointing where it flies. */
   sword(ctx, p) {
-    if (drawShot(ctx, 'swordShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash)) return;   /* pixelfx (fx/weapons.js) */
+    swordCuts(p);
+    if (drawShot(ctx, 'swordShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash)) return;   /* pixelfx (fx/weapons.js): the spectral sword */
     if (drawSprite(ctx, 'proj_sword', p.x - p.dx * 12, p.y - p.dy * 12, 48, Math.atan2(p.dy, p.dx))) return;
     const hx = p.x, hy = p.y, bx = hx - p.dx * 22, by = hy - p.dy * 22;
     ctx.strokeStyle = p.color; ctx.lineWidth = 4; ctx.lineCap = 'round';
@@ -296,6 +297,19 @@ export function cssHex(c) {
   return m ? '#' + [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, '0')).join('') : c;
 }
 const spool = [];
+/* The Commander's spectral sword: a blue cut across each enemy it passes, along its flight (the Warrior's cut, tinted). */
+const SWORD_SEEN = new WeakMap(), GHOST_BLUE = '#8cc4ff', GHOST_DEEP = '#3f86f0';
+function swordCuts(p) {
+  if (!p.hit || calm()) return;
+  let seen = SWORD_SEEN.get(p);
+  if (!seen) SWORD_SEEN.set(p, (seen = new Set()));
+  for (const e of p.hit) {
+    if (seen.has(e)) continue;
+    seen.add(e);
+    const b = bodyOf(e), len = Math.max(18, b.h * 0.55 / SLASH_K);
+    pfxOn('swordCut', e.x, e.y, b.lift, null, { a: Math.atan2(p.dy, p.dx), len, tint: GHOST_BLUE, accent: GHOST_DEEP, box: cutBox(len) });
+  }
+}
 const SLASH_K = snapK(SIZE.small);   /* world px per effect px */
 function slashFx(s) {
   const r = s.r / SLASH_K;
@@ -730,7 +744,7 @@ export function wingsReady(id) {
    buff's colour for the others (Rally soft blue). Two at most. */
 const buffColor = b => (b.id === 'frenzy' ? 'rgba(229,100,90,.85)' : b.id === 'grasp' ? 'rgba(143,191,90,.8)' : BUFF_COLOR[b.id] || 'rgba(127,179,255,.5)');
 function buffAuras(ctx, t) {
-  t.buffs.filter(b => b.id !== 'frenzy').slice(0, 2).forEach(b => drawShot(ctx, 'buffAura', 'buff:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id === 'grasp' ? b.id : 'motes', color: buffColor(b) }));   /* Frenzy: its aura, behind him (rageGlow) */
+  t.buffs.filter(b => b.id !== 'frenzy' && b.id !== 'rally').slice(0, 2).forEach(b => drawShot(ctx, 'buffAura', 'buff:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id === 'grasp' ? b.id : 'motes', color: buffColor(b) }));   /* Frenzy and Rally: their aura, behind him (rageGlow) */
 }
 /* Frenzy (Dec 14: "the ult should be well telegraphed to know when the buf its active, it should be obvious and easy to
    spot"; he picked a red glow round his body, tall flames, blood red, a flicker near the end, burst in and puff out):
@@ -743,8 +757,13 @@ const TAU = Math.PI * 2;
 const FRENZY_END = 1.2;   /* game seconds left when it starts to flicker */
 /* in its last seconds it pulses, smoothly (Dec 14: the hard on/off "cuts"), quicker as the end nears */
 const endFlicker = b => (b.t < FRENZY_END ? 0.6 + 0.4 * Math.cos(performance.now() / 1000 * TAU * (3 + 3 * (1 - b.t / FRENZY_END))) : 1);
-const RIM_IN = '#ff3a40', RIM_OUT = '#7a0a12', RIM_HOT = '#ffd8d0';
-const rageOn = new Map();   /* hero id -> when its Frenzy started (real s) */
+/* The buffs that wear it, first found wins: Frenzy blood red; Rally royal blue (Dec 14: "the same as berserker, the ultimate
+   should be easy to read that the heroes have the buff"; on every hero it reaches). pal: the aura's colours (fx/cues.js). */
+const GLOWS = [
+  { id: 'frenzy', pal: 'blood', rim: ['#ff3a40', '#7a0a12', '#ffd8d0'] },
+  { id: 'rally', pal: 'royal', rim: ['#5aa8ff', '#0c2a6a', '#e0f2ff'] },
+];
+const rageOn = new Map();   /* hero id -> [when its glow started (real s), which] */
 const RING = Object.fromEntries([2, 4, 5].map(d => [d, Array.from({ length: 12 }, (_, i) => [Math.round(d * Math.cos(i * Math.PI / 6)), Math.round(d * Math.sin(i * Math.PI / 6))])]));
 let OUTLINE = null;          /* while set, drawAnimFrame draws the figure's shape in this colour, as a ring of offsets (art px) */
 function heartbeat(s) { const ph = s % 0.9, bump = (c, w) => Math.exp(-(((ph - c) / w) ** 2)); return Math.min(1, bump(0.05, 0.05) + 0.6 * bump(0.24, 0.05)); }
@@ -769,14 +788,15 @@ function silhouette(A) {
   return rows;
 }
 function rageGlow(ctx, t, anim, figure, v) {
-  const b = t.buffs && t.buffs.find(x => x.id === 'frenzy' && x.t > 0), now = performance.now() / 1000;
-  if (!b) {
-    if (rageOn.has(t.id)) { rageOn.delete(t.id); if (!calm()) pfxOn('ragePuff', t.x, t.y + HERO_FOOT, 0, null, {}); }   /* puff out */
-    return;
-  }
-  if (!rageOn.has(t.id)) rageOn.set(t.id, now);
+  let b = null, g = null;
+  if (t.buffs) for (const G of GLOWS) { b = t.buffs.find(x => x.id === G.id && x.t > 0); if (b) { g = G; break; } }
+  const now = performance.now() / 1000, on = rageOn.get(t.id);
+  if (on && (!g || on[1] !== g)) { rageOn.delete(t.id); if (!calm()) pfxOn('ragePuff', t.x, t.y + HERO_FOOT, 0, null, { pal: on[1].pal }); }   /* puff out */
+  if (!g) return;
+  if (!rageOn.has(t.id)) rageOn.set(t.id, [now, g]);
   if (!anim || calm()) return;
-  const since = now - rageOn.get(t.id), burst = Math.max(0, 1 - since / 0.35), k = endFlicker(b) * (0.6 + 0.4 * heartbeat(since));
+  const [RIM_IN, RIM_OUT, RIM_HOT] = g.rim;
+  const since = now - rageOn.get(t.id)[0], burst = Math.max(0, 1 - since / 0.35), k = endFlicker(b) * (0.6 + 0.4 * heartbeat(since));
   const ring = (col, d, alpha) => {   /* the figure's shape moved d art px every way round (a rounded ring of offsets) */
     ctx.save(); ctx.globalAlpha *= alpha;
     OUTLINE = { col, offs: RING[d] }; figure();   /* one draw: the ring is baked (juice.js ringed) */
@@ -784,7 +804,7 @@ function rageGlow(ctx, t, anim, figure, v) {
   };
   const sw = v && v.swings && v.swings.get(t.id), flip = !!sw && Math.cos(sw.ang) > 0;   /* he faces right: his picture is mirrored (drawAnimated) */
   const artK = snapK((T * anim.tiles) / anim.height), shape = silhouette(anim);
-  drawShot(ctx, 'rageAura', 'rageAura:' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { k: endFlicker(b), beat: heartbeat(since), shape, flip, sc: artK / snapK(SIZE.small) });   /* the aura, behind him, round his outline */
+  drawShot(ctx, 'rageAura', 'rageAura:' + g.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { k: endFlicker(b), beat: heartbeat(since), shape, flip, sc: artK / snapK(SIZE.small), pal: g.pal });   /* the aura, behind him, round his outline */
   if (burst > 0) ring(RIM_HOT, 5, burst);       /* the burst: a thick white-hot rim that shrinks back */
   ring(RIM_OUT, 4, 0.8 * k);                     /* the glow's dark outer edge */
   ring(burst > 0.5 ? RIM_HOT : RIM_IN, 2, k);    /* the bright rim against his figure, 2 art px wide */
