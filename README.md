@@ -256,6 +256,19 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Frenzy is an aura round the Berserker (Dec 14, v0.148.0)
+- The separate fires on him are gone. Frenzy is now one flame-shaped aura round his whole body, drawn behind him so he
+  stands inside it, in the Super Saiyan manner. It is a soft teardrop, rounded under his feet, widest at his body, and
+  rising into one flowing point well above his head.
+- Its edge keeps licking upward, with a bright edge, red bands and a see-through heart. Streaks of light rise through it
+  and wisps tear off the point and fly up.
+- It bursts in big after his war cry and settles, swells on each beat of the red rim's heartbeat, flickers in the last
+  1.2 seconds and ends in the smoke puff.
+- Disney's rules: anticipation and squash & stretch (the war cry, then the aura bursts in with an overshoot and settles),
+  timing (it swells on the heartbeat), arcs (its edge licks up in curves that bend as they climb), follow-through (wisps
+  tear off the point and thin as they rise; the smoke puff when it ends).
+- No rule or SQL change.
+
 ## Frenzy's flames are the library's Campfire (Dec 14, v0.147.2)
 - Frenzy's flames now follow the library's Campfire recipe instead of Burning's small tongues. There are three fire bodies:
   one on his hair, and one on each shoulder and arm.

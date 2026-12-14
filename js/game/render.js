@@ -730,7 +730,7 @@ export function wingsReady(id) {
    buff's colour for the others (Rally soft blue). Two at most. */
 const buffColor = b => (b.id === 'frenzy' ? 'rgba(229,100,90,.85)' : b.id === 'grasp' ? 'rgba(143,191,90,.8)' : BUFF_COLOR[b.id] || 'rgba(127,179,255,.5)');
 function buffAuras(ctx, t) {
-  t.buffs.slice(0, 2).forEach(b => drawShot(ctx, b.id === 'frenzy' ? 'rageFire' : 'buffAura', 'buff:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id === 'frenzy' || b.id === 'grasp' ? b.id : 'motes', color: buffColor(b), k: b.id === 'frenzy' ? endFlicker(b) : 1, beat: b.id === 'frenzy' && rageOn.has(t.id) ? heartbeat(performance.now() / 1000 - rageOn.get(t.id)) : 0 }));
+  t.buffs.filter(b => b.id !== 'frenzy').slice(0, 2).forEach(b => drawShot(ctx, 'buffAura', 'buff:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id === 'grasp' ? b.id : 'motes', color: buffColor(b) }));   /* Frenzy: its aura, behind him (rageGlow) */
 }
 /* Frenzy (Dec 14: "the ult should be well telegraphed to know when the buf its active, it should be obvious and easy to
    spot"; he picked a red glow round his body, tall flames, blood red, a flicker near the end, burst in and puff out):
@@ -760,6 +760,7 @@ function rageGlow(ctx, t, anim, figure) {
     for (const [dx, dy] of RING[d]) { OUTLINE = { col, dx, dy }; figure(); }
     OUTLINE = null; ctx.restore();
   };
+  drawShot(ctx, 'rageAura', 'rageAura:' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { k: endFlicker(b), beat: heartbeat(since) });   /* the aura, behind him */
   if (burst > 0) ring(RIM_HOT, 5, burst);       /* the burst: a thick white-hot rim that shrinks back */
   ring(RIM_OUT, 4, 0.8 * k);                     /* the glow's dark outer edge */
   ring(burst > 0.5 ? RIM_HOT : RIM_IN, 2, k);    /* the bright rim against his figure, 2 art px wide */

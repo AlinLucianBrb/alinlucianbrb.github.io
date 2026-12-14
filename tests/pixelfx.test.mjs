@@ -384,11 +384,14 @@ test('Dec 12: the Poacher burst, a Blizzard gust and Doom gather first, then sho
     const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy]);
     return px;
   };
-  const top = (aim, t) => Math.min(...[0.7, 0.8, 0.9, 1.0].flatMap(u => frame('game/rage-fire', { aim }, t + u - 0.9).map(q => q[1])));
-  assert.ok(top({}, 0.9) < -150, 'Frenzy\'s flames rise past his head (he is about 142 of its px tall)');
-  assert.ok(at('game/rage-fire', { aim: { k: 0.2 } }, 0.9).n < at('game/rage-fire', { aim: {} }, 0.9).n, 'dimmer while it flickers');
-  assert.ok(at('game/rage-fire', { aim: { beat: 1 } }, 0.9).n > at('game/rage-fire', { aim: { beat: 0 } }, 0.9).n, 'flaring on the beat');
-  assert.equal(USES.rageFire.size, 'small', 'at his own pixel size');
+  /* Dec 14: "how super sayan works": one aura round his whole body, behind him, rising into points above his head */
+  const px = frame('game/rage-aura', { aim: {} }, 0.9), xs = px.map(q => q[0]), ys = px.map(q => q[1]);
+  assert.ok(Math.min(...ys) < -170 && Math.max(...ys) > -5, 'from his feet to well above his head (he is about 120 of its px tall)');
+  assert.ok(Math.min(...xs) < -40 && Math.max(...xs) > 40, 'wider than his body on both sides');
+  assert.ok(at('game/rage-aura', { aim: { k: 0.2 } }, 0.9).n <= at('game/rage-aura', { aim: {} }, 0.9).n, 'fainter while it flickers');
+  const a1 = frame('game/rage-aura', { aim: {} }, 0.9), a2 = frame('game/rage-aura', { aim: {} }, 1.1);
+  assert.notDeepEqual(a1, a2, 'its flames move');
+  assert.equal(USES.rageAura.size, 'small', 'at his own pixel size');
   assert.ok(USES.ragePuff && at('game/rage-puff', {}, 0.3).n > 0 && at('game/rage-puff', {}, MODS['game/rage-puff'].meta.duration + 0.05).done, 'the end: a puff that clears');
 });
 

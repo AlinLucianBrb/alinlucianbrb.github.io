@@ -12,8 +12,7 @@ import { softOval } from './elements.js';
 import { TOXIC } from './elements.js';
 import { ICE } from './shots.js';
 import { groundLight, ovalLight } from './moments.js';
-import { noiseFor, looped, hotFirst, flameTongue, firePuff, lick, smokePuff, ember, drift, LAYERS, BIG_LAYERS, BACK_LAYERS } from '../../vendor/pixelfx/fx/fire/_lib.js';
-import { fit } from '../../vendor/pixelfx/core/index.js';
+import { noise2, rand } from '../../vendor/pixelfx/core/index.js';
 
 const H = s => s.split(' ').map(hex);
 const SHADOW = H('#0c0614 #24103a #5a2a8a #8a4ac8 #c48af0 #f0dcff');
@@ -277,90 +276,62 @@ export const RAGE_PUFF = {
   },
 };
 
-/* ---- Frenzy's flames (Dec 14: "you can copy the fire from brazier or campfire... thats how a flame looks like"): the
-   library's Campfire (fire/campfire.js) on him, in blood red with a hot orange heart. Three fire bodies, one up each side of
-   him and one rising off his head and shoulders. Each is Campfire's recipe: a cluster of tongues, the tallest in the middle,
-   that leap and lean together (fire/_lib.js flameTongue: nested layers, rows rippling); puffs of flame torn off the tips that
-   burn out above, some into smoke; licks shed from the tips; embers carried up, wandering and cooling; a warm glow
-   breathing with them. They flare on each beat of the red rim's heartbeat (aim.beat, render.js: timing), lean outward
-   (arcs), shed and smoke (follow-through) and grow in with an overshoot when Frenzy starts. aim.k: its strength (low while
-   it flickers at the end). Drawn at size 'small' (his own pixel size, 2 a world px), feet at 0, 0; he is about 142 tall. ---- */
-const RAGE_PAL = hotFirst(fit(['#3a0a0e', '#7a1018', '#b8161f', '#e8261e', '#ff4a26', '#ff7a36', '#ffb45a', '#ffe8a8', '#ffffff'], 9));   /* Campfire's ramp pulled to blood red, its hot heart kept */
-/* Campfire's tongues: [x, base, height (share of the body's height), half-width, back row?] */
-const CAMP_TONGUES = [[-7.5, -7, 0.42, 1.8, 1], [7.5, -7, 0.46, 1.8, 1], [-3, -9, 0.78, 2.0, 1], [3.2, -9, 0.82, 2.0, 1], [-9.5, -4.5, 0.3, 1.9, 0], [9.5, -4.5, 0.34, 1.9, 0], [-5, -6, 0.6, 2.6, 0], [5.2, -6, 0.66, 2.6, 0], [0, -7, 1, 3.4, 0]];
-/* the fire bodies on him: [x, y, height, width (x share), lean (-1 left, 1 right)] */
-const RAGE_BODIES = [[-30, -58, 34, 1, -1], [32, -62, 36, 1, 1], [2, -118, 32, 1.1, 0]];   /* his sword side, his cape side, over his hair (not his face) */
-export const RAGE_FIRE = { meta: { name: 'Rage fire', size: [180, 240], origin: [90, 205], duration: 3, loop: true, fps: 30, options: { seed: 1 } }, create: o => rageFire(o) };
-function rageFire(o) {
-  const aim = o.aim || {}, D = 3, NL = noiseFor(D), H = RAGE_PAL, SMOKE = mix(hex('#3a2a2e'), H[6], 0.2), EMB = [H[1], H[2], H[4], H[6]];
-  const bodies = RAGE_BODIES.map(([bx, by, HC, sc, side], b) => {   /* Campfire's fire is 22 high: everything scales by HC / 22 (z) */
-    const R = new Rng(17 + b * 31);
-    return { bx, by, HC, sc, side, b, z: HC / 22, T: CAMP_TONGUES.map(([dx, y, h, w, back], i) => ({ dx: dx * sc * HC / 24 + R.range(-0.4, 0.4), y: y * HC / 24, h: 3 + HC * h * R.range(0.92, 1.08), w: w * R.range(0.9, 1.1) * sc * HC / 22, back, env: h, n: (b * 7 + i) * 13 })) };
-  });
+/* ---- Frenzy's aura (Dec 14: "how super sayan works, that way i want the flame to show"): one flame-shaped aura round his
+   whole body, drawn BEHIND him, so he stands inside it. Rounded at his feet, widest at his body, rising into licking points
+   well above his head into one flowing point (Dec 14: he picked this soft teardrop over a crown of spikes). Its edge is
+   torn by noise that scrolls upward, so the outline keeps licking up (arcs: the tongues bend as they climb); bands from a bright edge to a see-through heart; streaks of light rise through it; wisps tear off the
+   top points and fly up, thinning (follow-through). It bursts in big and settles (anticipation, squash & stretch), and
+   swells on each beat of the rim's heartbeat (aim.beat, render.js: timing). aim.k: its strength (low while it flickers at
+   the end). Drawn at size 'small' (his own pixel size, 2 a world px), feet at 0, 0; he is about 120 of these tall. ---- */
+const AURA_TOP = 180, AURA_W = 50;
+export const RAGE_AURA = { meta: { name: 'Rage aura', size: [220, 300], origin: [110, 280], duration: 2, loop: true, fps: 30, options: { seed: 1 } }, create: o => rageAura(o) };
+function rageAura(o) {
+  const aim = o.aim || {}, C = BLOOD, EDGE = mix(C[4], WHITE, 0.25), HOT = mix(C[5], WHITE, 0.3);
+  /* the half-width at height u (0 his feet, 1 the top): rounded under his feet, widest at his body, tapering to the top */
+  const half = u => (u < 0 ? AURA_W * 0.7 * Math.sqrt(Math.max(0, 1 + u / 0.06)) : u < 0.5 ? AURA_W * (0.78 + 0.44 * u) : AURA_W * (1 - Math.pow((u - 0.5) / 0.5, 1.6)));
   let t = 0;
-  /* Campfire's motion for one body at time tt and strength g */
-  const motion = (B, g) => {
-    const fla = tt => 0.74 + 0.16 * NL(tt, 7.3, B.b + 1) + 0.1 * NL(tt, 19, B.b + 2);
-    const lean = tt => NL(tt, 0.67, B.b + 90) * 0.12 + B.side * 0.18;   /* leaning out, away from him */
-    const height = (i, tt) => { const { h, n } = B.T[i], leap = Math.max(0, NL(tt, 2.6, n + 70) - 0.55) * 1.4; return (h + 0.25 * h * NL(tt, 3.3, n) + h * leap) * (0.9 + 0.1 * fla(tt)) * g; };
-    const sweep = (i, tt, h) => NL(tt, 2.2, B.T[i].n + 40) * (1 + h * 0.08) + lean(tt) * h * 0.9 - clamp(B.T[i].dx * 0.3, -2.5, 2.5);
-    const tip = (i, tt) => { const h = height(i, tt); return [B.bx + B.T[i].dx + sweep(i, tt, h) * 0.85, B.by + B.T[i].y - h * 0.88 + 3, h]; };
-    return { fla, height, sweep, tip };
-  };
-  const strength = () => (aim.k === undefined ? 1 : aim.k) * ease.outBack(clamp(t / 0.3)) * (1 + 0.3 * (aim.beat || 0));   /* flares on the beat */
   return {
     update(dt) { t += dt; },
-    drawBack(p) {   /* smoke curling off the tops, behind the flames */
-      const tt = t % D, g = strength();
-      if (g < 0.3) return;
-      for (const B of bodies) {
-        looped(tt, D, 10, 300 + B.b, r => ({ x: r.range(-5, 5) * B.sc, y: -B.HC * 0.8 - r.range(0, 8), vx: r.range(-2, 2) + B.side * 4, vy: -r.range(10, 17), life: r.range(1.4, 2), s: r.range(2.4, 3.8) }), (q, age) => {
-          const [x, y] = drift(q.x, q.y, q.vx, q.vy, age, 4 * (B.side || 1), -20, 1.6, 1);
-          smokePuff(p, B.bx + x + NL(tt - age, 0.8, B.b + 60) * (2 + 3 * age), B.by + y, (1 - age / q.life) * g, q.s, SMOKE);
-        });
+    drawBack(p) {
+      const K = aim.k === undefined ? 1 : aim.k, beat = aim.beat || 0;
+      if (K <= 0.02) return;
+      const grow = 0.15 + 0.85 * ease.outBack(clamp(t / 0.3)), swell = grow * (1 + 0.07 * beat);   /* bursts in; swells on the beat */
+      const top = AURA_TOP * swell, rise = t * 2.6;   /* rise: how far the flames have climbed (the noise scrolls up) */
+      p.shade(-AURA_W * 1.5, -top * 1.42, AURA_W * 1.5, 14, (x, y, out) => {
+        const u = -y / top;
+        if (u > 1.42 || u < -0.07) return;
+        /* the point: above half height the taper is stretched by how far the flame reaches at this x (it shifts as it climbs) */
+        const pts = 1 + 0.42 * (0.5 + 0.5 * noise2(x * 0.1, rise * 0.7, 9)), uu = u > 0.5 ? 0.5 + (u - 0.5) / pts : u;
+        const w = half(uu) * swell;
+        if (w <= 0.5) return;
+        /* the torn edge: noise scrolling upward, stronger toward the top, finer near his feet: it keeps licking up */
+        const n = noise2(x * 0.07, y * 0.045 + rise, 3) * 0.6 + noise2(x * 0.16, y * 0.1 + rise * 1.8, 7) * 0.4;
+        const d = Math.abs(x) / w - (0.12 + 0.45 * clamp(u)) * n;
+        if (d >= 1) return;
+        const a = K * (u < 0 ? 0.8 : 1);
+        out.l = C[4];
+        if (d > 0.84) { out.k = 0.35 * a; out.a = 0.95 * a; return EDGE; }      /* the bright edge */
+        if (d > 0.68) { out.k = 0.18 * a; out.a = 0.75 * a; return C[4]; }
+        if (d > 0.5) { out.a = 0.5 * a; return C[3]; }
+        out.a = 0.28 * a; out.k = 0.06 * a; return C[2];                          /* a see-through heart */
+      });
+      /* streaks of light rising through it */
+      for (let i = 0; i < 9; i++) {
+        const x = Math.round((rand(i, 0, 21) * 2 - 1) * AURA_W * 0.8), sp = 90 + 70 * rand(i, 0, 22), len = 10 + 14 * rand(i, 0, 23);
+        const y0 = -(((t * sp + rand(i, 0, 24) * top) % top));
+        const wy = Math.abs(x) / (half(-y0 / top) * swell || 1); if (wy > 0.85) continue;
+        p.line(x, y0, x, y0 - len, v => (v > 0.6 ? WHITE : HOT), v => 0.55 * K * Math.sin(Math.PI * v));
       }
-    },
-    draw(p) {
-      const tt = t % D, g = strength();
-      if (g <= 0.02) return;
-      const N = (rate, seed = 0, off = 0) => NL(tt, rate, seed, off);
-      for (const B of bodies) {
-        const { fla, sweep, height, tip } = motion(B, g), fl = fla(tt);
-        const tongueAt = i => { const T = B.T[i], h = height(i, tt); flameTongue(p, B.bx + T.dx, B.by + T.y, h, T.w, sweep(i, tt, h), N, T.n, H, T.back ? BACK_LAYERS : T.w > 2.2 ? BIG_LAYERS : LAYERS, 0.5, 1.1 + h * 0.04); };
-        /* flame puffs torn off the tips: they burn out above the fire, some into smoke */
-        const puffs = [];
-        looped(tt, D, B.T.length * 10, 200 + B.b, (r, j) => { const i = j % B.T.length, fire = r.range(0.14, 0.3), smokes = r.chance(0.4); return { i, fire, smokes, sl: r.range(0.6, 1.1), ox: r.range(-1, 1), oy: r.range(0, 4), vx: r.range(-4, 4) + B.side * 6, vy: -r.range(15, 30), s: r.range(0.9, 1.8) * (0.8 + 0.6 * B.T[i].env) * B.z, f: r.next(), life: fire + (smokes ? 1.1 : 0) }; }, (q, age) => {
-          const [tx, ty] = tip(q.i, tt - age);
-          const [x, y, vx, vy] = drift(tx + q.ox, ty + q.oy, q.vx, q.vy, Math.min(age, q.fire), 0, -95, 5, 3.2);
-          if (age < q.fire) return puffs.push([x, y, 1 - age / q.fire, q.s * g, q.f]);
-          if (age - q.fire > q.sl) return;
-          const [sx, sy] = drift(x, y, vx * 0.6, vy * 0.6 - 6, age - q.fire, 2, -16, 1.6, 1.2);
-          smokePuff(p, sx, sy, 1 - (age - q.fire) / q.sl, q.s * 0.7, 0);
-        });
-        for (let i = 0; i < B.T.length; i++) if (B.T[i].back) tongueAt(i);
-        /* flames licking up off the base */
-        looped(tt, D, 30, 210 + B.b, r => ({ x: r.range(-10, 10) * B.sc * B.z, y: -r.range(3, 8), vx: r.range(-5, 5), vy: -r.range(20, 40) * B.z, life: r.range(0.16, 0.3), s: r.range(1, 1.8) * B.z, f: r.next() }), (q, age) => {
-          const [x, y] = drift(q.x, q.y, q.vx, q.vy, age, 0, -95, 5, 3.2);
-          firePuff(p, B.bx + x, B.by + y, 1 - age / q.life, q.s * g, q.f, H);
-        });
-        for (let i = 0; i < B.T.length; i++) if (!B.T[i].back) tongueAt(i);
-        /* licks torn off the tips, rising and shrinking */
-        looped(tt, D, B.T.length * 6, 220 + B.b, (r, j) => ({ i: j % B.T.length, vx: r.range(-3, 3) + B.side * 4, vy: -r.range(12, 22), s: r.range(0.9, 1.6) * (0.8 + 0.5 * B.T[j % B.T.length].env) * B.z, life: 0.26 }), (q, age) => {
-          const [tx, ty] = tip(q.i, tt - age);
-          lick(p, tx + q.vx * age, ty - 2 + q.vy * age, 1 - age / q.life, q.s * g, H);
-        });
-        for (const [x, y, k, s, f] of puffs) firePuff(p, x, y, k, s, f, H);
-        /* embers carried up by the heat, wandering and cooling */
-        looped(tt, D, 12, 500 + B.b, r => ({ x: r.range(-7, 7) * B.sc, y: -r.range(8, 18), vx: r.range(-15, 15) + B.side * 10, vy: -r.range(25, 60), life: r.range(0.9, 1.8), s: r.chance(0.15) ? 2 : r.range(1, 1.6), a: r.range(0, 6.3), b: r.range(0, 6.3) }), (q, age) => {
-          const [x, y] = drift(q.x, q.y, q.vx, q.vy, age, 0, -30, 1.6, 1.6);
-          ember(p, B.bx + x + 7 * (Math.sin(age * 2.3 + q.a) - Math.sin(q.a)), B.by + y + 2 * (Math.sin(age * 3 + q.b) - Math.sin(q.b)), 1 - age / q.life, q.s, EMB, age * 40 + q.a);
-        });
-        /* the light: a warm glow breathing with the flames */
-        const GLOW = mix(mix(H[3], H[4], 0.5), WHITE, 0.25), gk = fl * Math.min(1, g);   /* Campfire's light */
-        p.glow(B.bx, B.by - B.HC * 0.35, B.HC * 2.2, GLOW, 0.22 * gk);
-        p.glow(B.bx, B.by - B.HC * 0.6, B.HC * 1.2, GLOW, 0.25 * gk);
-        p.glow(B.bx, B.by - 4, 14, H[0], 0.2 * gk);
+      /* wisps torn off the points, flying up and thinning */
+      for (let i = 0; i < 10; i++) {
+        const life = 0.5 + 0.3 * rand(i, 1, 31), ph = ((t + rand(i, 1, 32) * life) % life) / life, x0 = (rand(i, 1, 33) * 2 - 1) * AURA_W * 0.6;
+        const x = x0 + Math.sin(ph * 3 + i) * 6 * ph, y = -top * (0.85 + 0.1 * rand(i, 1, 34)) - ph * 50, r = 3.5 * (1 - ph);
+        if (r < 0.6) continue;
+        p.glow(x, y, r * 3, C[4], 0.4 * K * (1 - ph));
+        p.disc(x, y, r, ph < 0.4 ? EDGE : C[4], K * (1 - ph * ph));
       }
+      p.glow(0, -top * 0.45, AURA_W * 1.6, C[3], 0.18 * K * (1 + 0.5 * beat));   /* the light it gives off */
     },
+    draw() {},
   };
 }
