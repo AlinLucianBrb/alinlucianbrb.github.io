@@ -308,6 +308,17 @@ const SWORD_SEEN = new WeakMap(), SWORDS = new Map(), GHOST_BLUE = '#8cc4ff', GH
    rollAttack, p.crit). Then, in the same blue ("swing doesnt change color on crit"): a bigger throw flash, a much bigger
    blade with more sparks (fx/weapons.js), a long cut on each enemy; and as it reaches the first one, a short freeze and a small
    shake (game.js critLands, the swings' own). */
+/* The Sentinel's Barricade (fx/pillar.js): a stone pillar standing on the path while the barrier lasts, drawn after the
+   units so it stands over the enemies it stops; when the barrier ends, it crumbles where it stood. */
+const PILLARS = new Map();
+function drawPillars(ctx, g) {
+  for (const z of g.zones || []) if (z.type === 'barrier') {
+    let drawn = false;
+    if (!calm()) at(ctx, z.x, z.y, () => { drawn = drawShot(ctx, 'stonePillar', z, z.x, z.y, 0, unsquash, false, { left: z.t }); });
+    if (drawn) PILLARS.set(z, [z.x, z.y]);
+  }
+  for (const [z, [x, y]] of PILLARS) if (!(g.zones || []).includes(z)) { PILLARS.delete(z); pfxOn('pillarCrumble', x, y, 0, null, {}); }
+}
 let swordCrit = () => {};
 export function onSwordCrit(fn) { swordCrit = fn; }
 function swordCuts(p, lift) {
@@ -405,7 +416,7 @@ const ZONE_SPRITE = {
     ctx.globalAlpha = 1;
     return true;
   },
-  barrier: (ctx, z) => fade(ctx, Math.min(1, z.t * 4), () => drawSprite(ctx, 'zone_barrier', z.x, z.y, T * 1.15)),
+  barrier: (ctx, z) => PILLARS.has(z) || fade(ctx, Math.min(1, z.t * 4), () => drawSprite(ctx, 'zone_barrier', z.x, z.y, T * 1.15)),   /* the stone pillar stands up with the units (drawPillars); this only if it can't play */
   poisonpool: (ctx, z) => fade(ctx, Math.min(1, z.t), () => drawSprite(ctx, 'zone_poison', z.x, z.y, z.r * 2.4)),
   oil: (ctx, z) => fade(ctx, Math.min(1, z.t * 2), () => drawSprite(ctx, 'zone_oil', z.x, z.y, z.r * 2.4)),
   trap: (ctx, z) => drawSprite(ctx, 'zone_trap', z.x, z.y, 30),
@@ -1138,6 +1149,7 @@ function drawScene(ctx, g, v) {
     at(ctx, pv.x, pv.y, () => { ctx.translate(pv.x - p.x, pv.y - p.y - pv.lift * unsquash()); PROJ_DRAW[p.type](ctx, p); });   /* lifted off the ground */
   }
   endSwords(g.projs);   /* the Commander's sword breaks up where its flight ends */
+  drawPillars(ctx, g);   /* the Sentinel's stone pillars */
   for (const t of g.heroes) if (t.def.flying) drawHero(ctx, g, v, t);   /* the Archangel flies over the enemies on the path */
   for (const a of v.vfx.anims || []) at(ctx, a.x, a.y, () => {
     const F = FX[a.name], grow = F && F.grow ? GROW : 0, f = a.t < grow ? 0 : Math.floor((a.t - grow) / (a.dur - grow) * a.frames);   /* the frames play after it has opened */

@@ -256,6 +256,23 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Sentinel's Barricade is a stone pillar (Dec 15, v0.152.0)
+- The flat wooden wall is gone. Where the barrier holds the enemies, a square stone pillar about one and a quarter tiles
+  tall rises out of the path (`js/game/fx/pillar.js`).
+  - It is drawn after the units, so it stands over the enemies it stops.
+  - Its bricks are lit from above with a darker side, and a rune in the Sentinel's sandy gold glows on its face.
+  - In its last 0.35 seconds it trembles and cracks spread over it.
+  - When the barrier ends it crumbles where it stood: shaded blocks fall, the top ones furthest, and dust rolls out.
+- Disney's rules:
+  - Anticipation: the ground cracks and puffs dust first.
+  - Squash & stretch: it shoots up thin and tall, overshoots, then squashes wide as it settles.
+  - Follow-through: chips of rock flung off the ground fall back on arcs, the dust settles, and it trembles before it
+    breaks.
+  - Arcs: the falling blocks.
+  - Timing: a fast rise (0.2 s), a heavy stand, a slower crumble (0.85 s).
+- The Sentinel's basic attack is his swing, already done.
+- No rule or SQL change.
+
 ## The Commander's critical throw stays blue (Dec 15, v0.151.2)
 - A swing doesn't change colour on a crit, so neither does the throw.
 - The gold is gone: the blade, its trail, the throw's flash, the cuts and the bursts stay blue on a crit.

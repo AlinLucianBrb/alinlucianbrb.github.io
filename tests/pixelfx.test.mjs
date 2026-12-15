@@ -535,3 +535,20 @@ test('Dec 15: the spectral sword\'s throw flash and its shatter show at once and
     assert.ok(n(0.02) > 0, key + ' at once'); assert.ok(n(0.2) > 0, key + ' moves on');
   }
 });
+/* Dec 15: "Sentinel ultimate should invoke a stone pillar that blocks enemies path and crumbles when it ends" */
+test('Dec 15: the Sentinel\'s stone pillar cracks the ground, rises, stands with its rune, trembles at the end; then crumbles', () => {
+  const run = (key, o, t) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy]); return { px, done: fx.done() }; };
+  const top = r => Math.min(...r.px.map(q => q[1]));
+  const first = run('stonePillar', { aim: { left: 1 } }, 0.05);
+  assert.ok(first.px.length > 0 && top(first) > -20, 'first the ground cracks, nothing tall yet');
+  const stood = run('stonePillar', { aim: { left: 0.6 } }, 0.6);
+  assert.ok(top(stood) < -90 && top(stood) > -120, 'then it stands about one and a quarter tiles tall (' + top(stood) + ')');
+  assert.ok(run('stonePillar', { aim: { left: 0.6 } }, 0.15).px.length > 0, 'rising');
+  assert.notDeepEqual(run('stonePillar', { aim: { left: 0.1 } }, 0.6).px, run('stonePillar', { aim: { left: 0.6 } }, 0.6).px, 'cracked and trembling near its end');
+  assert.ok(run('pillarCrumble', {}, 0.1).px.length > 0, 'it crumbles');
+  const late = run('pillarCrumble', {}, 0.6);
+  assert.ok(late.px.length > 0 && top(late) > top(run('pillarCrumble', {}, 0.02)), 'its blocks fall');
+  assert.ok(run('pillarCrumble', {}, 0.9).done, 'and it ends');
+});
