@@ -4,14 +4,13 @@
    Built from the library's Toxic puddle (the black tar lit from inside by chartreuse veins, the glowing rim, the oily
    sheen, the glossy bubbles that dome, stretch and pop in a ripple ring, the vapour ribbons that curl up and fray) and its
    Acid splash (the crown, the spikes shedding beads, the drops, the steam wisps), seen from above for our board.
-   - POISON_POOL: the trap. aim: W, its radius, R, how far its blast reaches (effect px); left: its seconds left. It drops
-     in as a gob that splats into a pool (anticipation, squash), then boils; a faint ring of bubbles marks how far it will
-     reach. It thins away in its last second.
+   - POISON_POOL: the trap: the library's Toxic puddle itself (its lens of tar seen from our low angle; Dec 15: the
+     top-down disc first tried "looked weird"). aim: W, half its width, R, how far its blast reaches (effect px); left.
    - POISON_BLAST: the trap going off. o.R: how far it reaches. The pool heaves up (anticipation), bursts in a crown, a
      ring of poison races out to exactly its reach and holds there a moment (the area it hurt), gas rolls out to it, beads
      fly on arcs and splat, steam curls up after (follow-through).
    - RING: the ring of a burst's reach, also used by the arrow's burst (cues.js TOXIC_BURST). */
-import { Particles, Lights, P, Rng, fit, rand, smooth, ease, clamp, mix, hex, tileNoise, sparkle, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { Particles, Lights, P, Rng, fit, rand, smooth, ease, clamp, mix, hex, tileNoise, cycle, fly, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 
 /* the library Toxic puddle's colours */
 export const TAR = fit(['#06070a', '#0c100c', '#141a10', '#1e2814', '#2e3c18', '#5a7a1c', '#a6d42a', '#ecff86'], 8);
@@ -50,98 +49,115 @@ export function reachRing(p, r, u, k = 1) {
   p.glowRing(0, 0, rr, 4, TAR[6], 0.35 * al * k);
 }
 
-/* the pool seen from above: an oily skin with a violet and teal sheen sliding over it, black depths threaded with veins of
-   light, a chartreuse rim glowing where the tar meets the ground (Toxic puddle's pool) */
-function pool(p, W, t, seed, al) {
-  const ph = t / 4;
-  for (let y = -Math.ceil(W) - 1; y <= Math.ceil(W) + 1; y++) for (let x = -Math.ceil(W) - 1; x <= Math.ceil(W) + 1; x++) {
-    const rag = 0.08 * tileNoise(Math.atan2(y, x) * 1.5, 0, 0, 0, seed), d = Math.hypot(x, y) / W - rag;
-    if (d > 1.02) continue;
-    let c;
-    if (d > 0.9) c = d > 0.97 ? TAR[7] : TAR[6];
-    else {
-      const oil = 0.6 * tileNoise(x * 0.16, y * 0.16 + ph * 4, 0, 4, seed) + 0.6 * tileNoise(x * 0.2 - ph * 4, y * 0.2, 4, 0, seed + 1), hue = tileNoise(x * 0.05, y * 0.05 + ph * 2 + 7, 0, 2, seed + 3);
-      const pulse = 0.5 + 0.5 * Math.sin(TAU * t / 2 + x * 0.05), v = Math.abs(tileNoise(x * 0.09, y * 0.09 + ph * 4, 0, 4, seed + 7) + 0.2 * Math.sin(TAU * t + x * 0.15)), w = 0.6 + 0.6 * pulse;
-      if (v < 0.035 * w) c = TAR[7]; else if (v < 0.08 * w) c = TAR[6];
-      else if (oil > 0.75) c = hue > 0 ? SHEEN[3] : SHEEN[2];
-      else if (oil > 0.45) c = hue > 0 ? SHEEN[1] : TAR[4];
-      else c = d < 0.5 ? TAR[1] : TAR[2];
-      if (v < 0.08 * w) p.light(x, y, TAR[6], (0.25 + 0.3 * pulse) * al);
-    }
-    p.dot(x, y, c, al);
-  }
-  p.glowRing(0, 0, W, 5, TAR[6], 0.4 * al);
-  p.glow(0, 0, W * 1.4, TAR[5], 0.18 * al);
+/* ---- the library's Toxic puddle, as it is (its shape and look: a heavy lens of tar lying on the ground, seen from our
+   low angle). surf, puddle and boil are its surf, pool and bubbles, with the width given (W) and its own looping clock. ---- */
+const PD = 4;   /* its loop, seconds */
+function surf(x, W, t) {
+  const d = Math.min(1, Math.abs(x) / W), ph = TAU * t / PD;
+  const lens = Math.sqrt(1 - d * d) * 6.6 + (d > 0.8 ? 1.6 * smooth(0.8, 0.9, d) : 0), swell = Math.max(0, Math.sin(x * 0.09 - ph)) ** 6 * 1.2 + Math.max(0, Math.sin(x * 0.06 + ph * 2 + 1)) ** 8 * 0.9;
+  return -Math.round(lens + swell * (1 - d));
 }
-
-/* a fat bubble (Toxic puddle): domes up dark and glossy, light glowing up through it, stretches as it swells, pops in a
-   ripple ring and a spatter, and lets a ribbon of vapour go */
-function bubble(p, b, t) {
-  const age = t - b.t0;
-  if (age < 0) return;
-  if (age < b.swell) {
-    const k = age / b.swell, st = smooth(0.65, 1, k), gr = ease.outCubic(Math.min(1, k * 1.3)), rx = b.r * gr * (1 - 0.18 * st), ry = b.r * gr * (1 + 0.25 * st), X = Math.round(b.x), Y = Math.round(b.y), inner = 0.35 + 0.65 * k;
-    for (let j = -Math.ceil(ry) - 1; j <= Math.ceil(ry * 0.4); j++) for (let i = -Math.ceil(rx) - 1; i <= Math.ceil(rx) + 1; i++) {
-      const dd = Math.hypot(i / Math.max(0.6, rx), j / Math.max(0.6, ry));
-      if (dd > 1.1) continue;
-      p.px(X + i, Y + j, dd > 0.9 ? TAR[0] : dd < 0.55 * inner && j > -ry * 0.75 ? (dd < 0.3 * inner ? TAR[6] : TAR[5]) : dd < 0.8 * inner ? TAR[4] : j < -ry * 0.5 ? TAR[2] : TAR[3]);
+function puddle(p, C, Sh, W, t, seed, al) {
+  const ph = t / PD;
+  for (let x = Math.floor(-W - 1); x <= Math.ceil(W + 1); x++) {
+    const d = Math.abs(x + 0.5) / W;
+    if (d > 1.03) continue;
+    const top = surf(x + 0.5, W, t), oil = 0.6 * tileNoise(x * 0.08, ph * 4, 0, 4, seed) + 0.6 * tileNoise(x * 0.11 - ph * 4, 1, 4, 0, seed + 1), hue = tileNoise(x * 0.05, ph * 2 + 7, 0, 2, seed + 3);
+    for (let y = top; y <= 2; y++) {
+      if ((y === 2 && d > 0.75) || (y === 1 && d > 0.9)) continue;
+      let c;
+      if (d > 0.93 && y <= 0) c = y === top ? C[7] : C[6];
+      else if (y === top) {
+        const glint = Math.abs(((x * 0.07 - ph * 3) % 1 + 1) % 1 - 0.5) < 0.012 || rand(x, Math.floor(t * 10)) < 0.015;
+        c = glint ? WHITE : oil > 0.55 ? (hue > 0 ? Sh[3] : Sh[2]) : oil > 0.15 ? (hue > 0 ? Sh[1] : C[5]) : C[5];
+        if (glint) p.light(x, y, C[7], 0.5 * al);
+      } else if (y === top + 1) c = oil > 0.4 ? Sh[0] : C[3];
+      else if (y >= 1) c = C[0];
+      else {
+        const pulse = 0.5 + 0.5 * Math.sin(TAU * t / PD + x * 0.03), v = Math.abs(tileNoise(x * 0.09, y * 0.75 + ph * 4, 0, 4, seed + 7) + 0.2 * Math.sin(TAU * t * 2 / PD + x * 0.15)), w = 0.6 + 0.6 * pulse;
+        c = v < 0.035 * w ? C[7] : v < 0.08 * w ? C[6] : v < 0.14 * w ? C[4] : C[1];
+        if (v < 0.08 * w) p.light(x, y, C[6], (0.25 + 0.3 * pulse) * al);
+      }
+      p.dot(x, y, c, al);
     }
-    if (rx > 1.8) for (let a = 3.5; a < 4.7; a += 0.16) p.px(X + Math.cos(a) * rx * 0.68, Y + Math.sin(a) * ry * 0.68, a < 3.9 ? SHEEN[3] : a < 4.3 ? TAR[7] : SHEEN[1]);
-    if (rx > 1.2) p.px(X - Math.round(rx * 0.35), Y - Math.round(ry * 0.62), WHITE);
-    p.glow(b.x, b.y - ry * 0.5, 7 + rx * 1.4, TAR[6], (0.2 + 0.35 * st) * gr);
-    return;
+    if (d > 0.9 && d <= 1.03) p.dot(x, top - 1, C[1], al);
   }
-  const e = age - b.swell;
-  if (e < 0.3) {
-    const k = e / 0.3, rr = 2 + 9 * ease.outCubic(k);
-    for (let a = 0; a < TAU; a += 0.5 / rr) p.dot(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr * 0.8, k < 0.4 ? WHITE : k < 0.7 ? TAR[7] : TAR[6], (1 - k) * 1.2);
-    if (e < 0.1) p.glow(b.x, b.y - 2, 14, TAR[6], 0.6 * (1 - e / 0.1));
-  }
-  for (let j = 0; j < 5; j++) {   /* spatter flung up and falling back */
-    const vx = (rand(j, b.seed, 1) - 0.5) * 50, vy = -40 - rand(j, b.seed, 2) * 50, x = b.x + vx * e, y = b.y + vy * e + 210 * e * e;
-    if (y < b.y && e < 0.5) { p.px(x, y, TAR[1]); p.px(x, y - 1, j & 1 ? SHEEN[3] : TAR[6]); }
-  }
+  for (const s of [-1, 1]) for (let k = 1; k <= 6; k++) p.dot(s * (W + k), 0, k < 3 ? C[6] : C[5], (1 - k / 7) * al);
 }
+function boil(p, C, Sh, W, t, seed, rate) {
+  cycle(t, PD, Math.round(8 * rate), seed, (g) => g.range(2.4, 3.2) / rate, (age, L, R) => {
+    const swell = R.range(1, 1.6) / rate, x = R.range(-0.7, 0.7) * W, rmax = R.range(4.5, 8) * Math.min(1, W / 42 + 0.25), sy = surf(x, W, t) + 0.5;
+    if (age < swell) {
+      const k = age / swell, st = smooth(0.65, 1, k), gr = ease.outCubic(Math.min(1, k * 1.3)), rx = rmax * gr * (1 - 0.18 * st), ry = rmax * gr * (1 + 0.5 * st);
+      const X = Math.round(x), Y = Math.round(sy), inner = 0.35 + 0.65 * k;
+      for (let j = -Math.ceil(ry) - 1; j <= 0; j++)
+        for (let i = -Math.ceil(rx) - 1; i <= Math.ceil(rx) + 1; i++) {
+          const dd = Math.hypot(i / Math.max(0.6, rx), j / Math.max(0.6, ry));
+          if (dd > 1.1) continue;
+          let c;
+          if (dd > 0.9) c = C[0];
+          else if (dd < 0.55 * inner && j > -ry * 0.75) c = dd < 0.3 * inner ? C[6] : C[5];
+          else if (dd < 0.8 * inner) c = C[4];
+          else c = j < -ry * 0.5 ? C[2] : C[3];
+          p.px(X + i, Y + j, c);
+        }
+      if (rx > 1.8) for (let a = 3.5; a < 4.7; a += 0.16) p.px(X + Math.cos(a) * rx * 0.68, Y + Math.sin(a) * ry * 0.68, a < 3.9 ? Sh[3] : a < 4.3 ? C[7] : Sh[1]);
+      if (rx > 1.2) p.px(X - Math.round(rx * 0.35), Y - Math.round(ry * 0.62), WHITE), p.px(X - Math.round(rx * 0.35) + 1, Y - Math.round(ry * 0.62), C[7]);
+      p.glow(x, sy - ry * 0.5, 7 + rx * 1.4, C[6], (0.2 + 0.35 * st) * gr);
+      return;
+    }
+    const e = age - swell;
+    if (e < 0.3) {
+      const k = e / 0.3, rr = 2 + 14 * ease.outCubic(k);
+      for (let a = 0; a < TAU; a += 0.5 / rr) {
+        const rx2 = x + Math.cos(a) * rr, ry2 = sy + Math.sin(a) * rr * 0.22;
+        if (Math.abs(rx2) < W * 0.95) p.dot(rx2, ry2, k < 0.4 ? WHITE : k < 0.7 ? C[7] : C[6], (1 - k) * 1.4);
+      }
+      p.glowRing(x, sy, rr, 3, C[6], 0.35 * (1 - k));
+      if (e < 0.1) p.glow(x, sy - 2, 18, C[6], 0.7 * (1 - e / 0.1));
+    }
+    for (let j = 0; j < 7; j++) {
+      const vx = (rand(j, seed, Math.round(x * 10)) - 0.5) * 80, vy = -45 - rand(j, seed + 3, Math.round(x * 10)) * 70, [dx, dy] = fly(x, sy - 2, vx, vy, e, 420);
+      if (dy < sy && e < 0.6) { p.px(dx, dy, C[1]); p.px(dx, dy - 1, j & 1 ? Sh[3] : C[6]); }
+    }
+    ribbon(p, x, sy - 2, e, L - swell, libRibbon(R), 0.9);
+  });
+}
+const libRibbon = R => ({ len: R.range(16, 26), rise: R.range(9, 14), amp: R.range(2, 4.5), w: R.range(0.18, 0.3), ph: R.range(0, TAU) });
 
+/* The trap: the library's Toxic puddle, as it is, sized to the trap; boiling harder than the library's (a trap waiting to
+   go off). It drops in as a gob that splats out past its size and settles (anticipation, squash, follow-through); a faint
+   ring of beads round it marks how far it will burst; it thins away in its last second. aim: W (half its width), R (its
+   reach), left. */
 export const POISON_POOL = {
-  meta: { name: 'Poison pool', size: [200, 200], origin: [100, 120], duration: 600, loop: false, fps: 0, options: { aim: null, seed: 1 } },
+  meta: { name: 'Poison pool', size: [200, 200], origin: [100, 120], duration: 600, loop: false, fps: 0, options: { aim: null, seed: 2 } },
   create(o) {
-    const R = new Rng(o.seed || 1), aim = o.aim || {}, bubbles = [], ribbons = [], DROP = 0.18;
-    let t = 0, nextB = 0, nextR = 0;
-    const W = () => aim.W || 24;
+    const aim = o.aim || {}, seed = o.seed || 2, DROP = 0.18;
+    let t = 0;
+    const W = () => aim.W || 28, al = () => clamp((aim.left === undefined ? 9 : aim.left) / 0.8);
+    const size = () => { const u = (t - DROP) / 0.35; return u < 1 ? ease.outBack(clamp(u), 2.2) : 1; };
     return {
-      update(dt) {
-        t += dt;
-        const w = W();
-        if (t > DROP + 0.2 && (nextB -= dt) <= 0) {   /* boiling: a bubble every so often, more as it heats up */
-          nextB = R.range(0.12, 0.3);
-          const a = R.range(0, TAU), d = Math.sqrt(R.next()) * w * 0.65;
-          bubbles.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, t0: t, swell: R.range(0.35, 0.7), r: R.range(2.5, 4.5), seed: R.int(0, 999) });
-        }
-        if (t > DROP && (nextR -= dt) <= 0) { nextR = R.range(0.25, 0.45); ribbons.push(newRibbon(R, R.range(-0.7, 0.7) * w, R.range(-0.5, 0.5) * w, t)); }
-        for (let i = bubbles.length - 1; i >= 0; i--) if (t - bubbles[i].t0 > bubbles[i].swell + 0.5) bubbles.splice(i, 1);
-        for (let i = ribbons.length - 1; i >= 0; i--) if (t - ribbons[i].t0 > ribbons[i].life) ribbons.splice(i, 1);
-      },
+      update(dt) { t += dt; },
       drawBack(p) {
-        const w = W(), al = clamp((aim.left === undefined ? 9 : aim.left) / 0.8);
         if (t < DROP) return;
-        const u = (t - DROP) / 0.3, sz = u < 1 ? ease.outBack(u, 2.2) : 1, sq = u < 0.25 ? 1.25 - u : 1;   /* splats out past its size, settles */
-        pool(p, w * sz * sq, t, o.seed || 1, al);
-        if (aim.R && u > 0.6) {   /* how far it will reach: a faint ring of beads slowly turning */
-          const r = aim.R, n = Math.round(r * 0.7);
-          for (let i = 0; i < n; i++) { const a = i / n * TAU + t * 0.3, k = 0.5 + 0.5 * Math.sin(t * 3 + i * 0.9); if (i % 2) continue; p.dot(Math.cos(a) * r, Math.sin(a) * r, k > 0.7 ? TAR[7] : TAR[6], (0.35 + 0.35 * k) * al * clamp((u - 0.6) / 0.6)); }
+        const w = W() * size(), tt = t % PD, A = al();
+        p.glow(0, -3, w * 1.25, TAR[5], 0.22 * A); p.glow(0, -10, w * 1.1, TAR[6], 0.1 * A);   /* the light from inside it */
+        for (const s of [-1, 1]) p.glow(s * w, -1, 12, TAR[6], 0.35 * A);
+        const u = (t - DROP) / 0.35;
+        if (aim.R && u > 0.8) {   /* how far it will burst: a faint ring of beads, slowly turning */
+          const r = aim.R, n = Math.round(r * 0.7), k0 = clamp((u - 0.8) / 0.8);
+          for (let i = 0; i < n; i += 2) { const a = i / n * TAU + t * 0.3, k = 0.5 + 0.5 * Math.sin(t * 3 + i * 0.9); p.dot(Math.cos(a) * r, Math.sin(a) * r, k > 0.7 ? TAR[7] : TAR[6], (0.35 + 0.35 * k) * A * k0); }
         }
+        puddle(p, TAR, SHEEN, w, tt, seed, A);
       },
       draw(p) {
-        const al = clamp((aim.left === undefined ? 9 : aim.left) / 0.8);
-        if (t < DROP) {   /* the gob falling into place, stretched by its fall (anticipation, stretch) */
+        if (t < DROP) {   /* the gob falling into place, stretched by its fall */
           const k = t / DROP, y = -50 * (1 - k * k);
           p.ellipse(0, y, 3, 4 + 3 * k, TAR[6]); p.dot(-1, y - 2, TAR[7]); p.glow(0, y, 12, TAR[6], 0.5);
           return;
         }
-        if (t < DROP + 0.12) { const k = (t - DROP) / 0.12; p.glow(0, 0, 30, TAR[6], 0.7 * (1 - k)); reachRing(p, W() * 1.6, k * 0.5, 0.6); }   /* the splat */
-        for (const b of bubbles) bubble(p, b, t);
-        for (const r of ribbons) ribbon(p, r.x, r.y, t - r.t0, r.life, r, 0.8 * al);
+        if (t < DROP + 0.12) { const k = (t - DROP) / 0.12; p.glow(0, -3, 30, TAR[7], 0.6 * (1 - k)); }   /* the splat's flash */
+        if (al() > 0.3) boil(p, TAR, SHEEN, W() * size(), t % PD, seed * 7 + 1, 1.6);
       },
     };
   },

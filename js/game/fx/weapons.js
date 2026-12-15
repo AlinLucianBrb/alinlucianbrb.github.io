@@ -62,8 +62,8 @@ export const ARROW = {
         if (kind === 'toxic') {   /* the Poacher's (Dec 15: "a poisonous shot that should leave a trail of poison as it flies"): drops
                                      of poison falling off it and a ribbon of green vapour left hanging along its way, curling up
                                      and fraying (the library Toxic puddle's vapour, fx/venom.js) */
-          for (let i = w.count(dt, 0.1 * more, 6); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(2, 10), 0)); w.bit({ k: 'drip', x, y, vx: R.range(-6, 6), vy: R.range(0, 10), life: R.range(0.3, 0.45), move: (b, d) => { b.vy += 220 * d; } }); }
-          for (let i = w.count(dt, 0.14 * more, 10); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(6, 26) * B, R.range(-2, 2))); w.bit({ k: 'gas', x, y, vx: R.range(-4, 4), vy: -R.range(4, 12), life: R.range(0.6, 1.0), r: R.range(2, 3.5) * (crit ? 1.4 : 1), c: R.pick([TAR[5], TAR[6], TAR[6], TAR[4]]) }); }
+          for (let i = w.count(dt, 0.1 * more * more, 6); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(2, 10), 0)); w.bit({ k: 'drip', big: crit, x, y, vx: R.range(-6, 6), vy: R.range(0, 10), life: R.range(0.3, 0.45), move: (b, d) => { b.vy += 220 * d; } }); }
+          for (let i = w.count(dt, 0.14 * more, 10); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(6, 26) * B, R.range(-2, 2))); w.bit({ k: 'gas', x, y, vx: R.range(-4, 4), vy: -R.range(4, 12), life: R.range(0.6, 1.0), r: R.range(2, 3.5) * (crit ? 2 : 1), c: R.pick([TAR[5], TAR[6], TAR[6], TAR[4]]) }); }
         }
         else {   /* the Hunter's (Dec 15: "quick and swift ... leave a trail behind and it should cut the wind"): streaks of air peeling
                     off its head and feathers and eddies spinning off them, as in the library's Arrow, left hanging where it passed */
@@ -94,7 +94,7 @@ export const ARROW = {
           if (crit) { p.glow(0, 0, 12, TAR[6], 0.45); const g = (t * 3) % 1; sparkle(p, ...along(a, -L * g, 0), 1 + 2 * Math.sin(g * Math.PI), WHITE, TAR[7], 0.5); }
         }
         w.ps.draw(p, 'front');
-        for (const b of w.bits) if (b.k === 'drip') { const u = b.age / b.life; p.px(b.x, b.y, u < 0.5 ? TOXIC[3] : TOXIC[2]); if (u < 0.6) p.px(b.x, b.y - 1, TOXIC[2]); }
+        for (const b of w.bits) if (b.k === 'drip') { const u = b.age / b.life; p.px(b.x, b.y, u < 0.5 ? TOXIC[3] : TOXIC[2]); if (u < 0.6) p.px(b.x, b.y - 1, TOXIC[2]); if (b.big) { p.px(b.x + 1, b.y, TOXIC[3]); p.px(b.x, b.y + 1, TOXIC[2]); } }
         arrow(p, 0, 0, a, L, K);
       },
     };

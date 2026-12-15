@@ -474,7 +474,7 @@ const ZONE_SPRITE = {
   barrier: (ctx, z) => PILLARS.has(z) || fade(ctx, Math.min(1, z.t * 4), () => drawSprite(ctx, 'zone_barrier', z.x, z.y, T * 1.15)),   /* the stone pillar stands up with the units (drawPillars); this only if it can't play */
   poisonpool: (ctx, z) => fade(ctx, Math.min(1, z.t), () => drawSprite(ctx, 'zone_poison', z.x, z.y, z.r * 2.4)),
   oil: (ctx, z) => fade(ctx, Math.min(1, z.t * 2), () => drawSprite(ctx, 'zone_oil', z.x, z.y, z.r * 2.4)),
-  trap: (ctx, z) => drawShot(ctx, 'poisonPool', z, z.x, z.y, 0, null, false, { W: TRAP.trigger / drawScale('poisonPool'), R: z.r / drawScale('poisonPool'), left: z.t }) || drawSprite(ctx, 'zone_trap', z.x, z.y, 30),   /* the Poacher's: a pool of boiling poison (fx/venom.js) */
+  trap: (ctx, z) => drawShot(ctx, 'poisonPool', z, z.x, z.y, 0, null, false, { W: TRAP.trigger * 1.3 / drawScale('poisonPool'), R: z.r / drawScale('poisonPool'), left: z.t }) || drawSprite(ctx, 'zone_trap', z.x, z.y, 30),   /* the Poacher's: a pool of boiling poison (fx/venom.js) */
   /* Naturist Druid: a bramble patch that fades in and out over its 1.5 seconds; when it erupts, spikes burst out of it. */
   thorns: (ctx, z) => {
     if (!sprite('zone_thorns')) return false;

@@ -14,6 +14,7 @@ import { ICE } from './shots.js';
 import { groundLight, ovalLight } from './moments.js';
 import { noise2, rand } from '../../vendor/pixelfx/core/index.js';
 import { reachRing } from './venom.js';
+const sparkleStar = (p, x, y, r) => { for (let i = -r; i <= r; i++) { const a = 1 - Math.abs(i) / r; p.dot(x + i, y, i ? TOXIC[4] : WHITE, a); p.dot(x, y + i * 0.6, i ? TOXIC[4] : WHITE, a); } };   /* a four-point glint */
 
 const H = s => s.split(' ').map(hex);
 const SHADOW = H('#0c0614 #24103a #5a2a8a #8a4ac8 #c48af0 #f0dcff');
@@ -34,10 +35,10 @@ const OVAL = 0.5;
 export const TOXIC_BURST = {
   meta: { name: 'Toxic burst', size: [300, 240], origin: [150, 160], duration: 0.85, loop: false, fps: 30, options: { r: 60, h: 30, ring: 0, big: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), S = clamp((o.r || 60) / 60, 0.7, 1.6) * (o.big ? 1.35 : 1), POP = 0.05, Y = -(o.h ?? 30) * 0.55;   /* the pop at the body's middle, the gas then sinks over the ground */
+    const R = new Rng(o.seed), S = clamp((o.r || 60) / 60, 0.7, 1.6) * (o.big ? 1.7 : 1), N = o.big ? 2.2 : 1, POP = 0.05, Y = -(o.h ?? 30) * 0.55;   /* the pop at the body's middle, the gas then sinks over the ground */
     const ps = new Particles({ rng: R, sparks: [TOXIC[4], TOXIC[3], TOXIC[2], TOXIC[1]] });
     const drops = Array.from({ length: o.big ? 16 : 9 }, () => { const a = R.range(Math.PI * 1.05, Math.PI * 1.95), v = R.range(50, 95) * S; return { x: 0, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: R.range(0.35, 0.5) }; });
-    const bubbles = Array.from({ length: 6 }, () => ({ x: R.range(-1, 1) * 22 * S, y: R.range(-1, 1) * 8 * S, d: R.range(0.2, 0.55), big: R.chance(0.5) }));
+    const bubbles = Array.from({ length: Math.round(6 * N) }, () => ({ x: R.range(-1, 1) * 22 * S, y: R.range(-1, 1) * 8 * S, d: R.range(0.2, 0.55), big: R.chance(0.5) }));
     let t = 0, popped = false;
     return {
       update(dt) {
@@ -45,9 +46,9 @@ export const TOXIC_BURST = {
         for (const d of drops) if (t > POP) { d.vy += 240 * dt; d.x += d.vx * dt; d.y += d.vy * dt; }
         if (!popped && t >= POP) {
           popped = true;
-          for (let i = 0; i < 12; i++) { const a = R.range(0, TAU), v = R.range(35, 70) * S; ps.spawn(P.SMOKE, Math.cos(a) * 4, Y + Math.sin(a) * 4, Math.cos(a) * v, Math.sin(a) * v * 0.7 + 10, R.range(0.5, 0.8), R.pick([TOXIC[2], TOXIC[3]]), R.range(3, 5) * S, R.range(0, 0.08)); }
-          for (let i = 0; i < 4; i++) ps.spawn(P.SMOKE, R.range(-6, 6), R.range(-8, -2), R.range(-6, 6), -R.range(10, 20), R.range(0.6, 0.85), TOXIC[2], R.range(3, 4.5) * S, R.range(0.1, 0.25));   /* rising after */
-          for (let i = 0; i < 6; i++) ps.spawn(P.MOTE, R.range(-10, 10) * S, R.range(-6, 0), R.range(-20, 20), -R.range(10, 30), R.range(0.4, 0.7), TOXIC[4], 1, R.range(0.05, 0.3));
+          for (let i = 0; i < 12 * N; i++) { const a = R.range(0, TAU), v = R.range(35, 70) * S; ps.spawn(P.SMOKE, Math.cos(a) * 4, Y + Math.sin(a) * 4, Math.cos(a) * v, Math.sin(a) * v * 0.7 + 10, R.range(0.5, 0.8), R.pick([TOXIC[2], TOXIC[3]]), R.range(3, 5) * S, R.range(0, 0.08)); }
+          for (let i = 0; i < 4 * N; i++) ps.spawn(P.SMOKE, R.range(-6, 6), R.range(-8, -2), R.range(-6, 6), -R.range(10, 20), R.range(0.6, 0.85), TOXIC[2], R.range(3, 4.5) * S, R.range(0.1, 0.25));   /* rising after */
+          for (let i = 0; i < 6 * N; i++) ps.spawn(P.MOTE, R.range(-10, 10) * S, R.range(-6, 0), R.range(-20, 20), -R.range(10, 30), R.range(0.4, 0.7), TOXIC[4], 1, R.range(0.05, 0.3));
         }
       },
       drawBack(p, tt) { if (o.ring && tt >= POP) reachRing(p, o.ring, clamp((tt - POP) / 0.75), o.big ? 1 : 0.85); ps.draw(p, 'back'); },
@@ -61,6 +62,7 @@ export const TOXIC_BURST = {
         const u = (tt - POP) / 0.4;
         if (u < 1) {
           groundLight(p, (8 + 22 * ease.outCubic(u)) * S, TOXIC[2], 1 - u);   /* the gas's light spreading over the ground */
+          if (o.big && u < 0.2) { p.glow(0, Y, 40 * S, WHITE, 0.5 * (1 - u / 0.2)); sparkleStar(p, 0, Y, 14 * (1 - u / 0.2) + 4); }   /* a critical arrow's: a white flash and a star */
           if (u < 0.35) { p.glow(0, Y, (16 + 14 * u) * S, TOXIC[3], 0.8 * (1 - u / 0.35)); if (u < 0.12) p.ellipse(0, Y, (7 + 10 * u) * S, (6 + 6 * u) * S, u < 0.06 ? TOXIC[4] : TOXIC[3]); }   /* the pop: a ball of gas that bursts open */
         }
         for (const d of drops) if (tt - POP < d.life) { p.dot(d.x, d.y, TOXIC[3]); p.dot(d.x, d.y - 1, TOXIC[4], 0.6); }

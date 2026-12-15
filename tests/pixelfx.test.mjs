@@ -622,10 +622,15 @@ test('Dec 15: the Poacher: a trail of poison, a ring at the burst\'s reach, a bo
   assert.ok(Math.min(...arrow.map(q => q[0])) < -40, 'poison left hanging behind the arrow');
   const burst = run('toxicBurst', () => ({}), 0.45, { r: 90, h: 30, ring: 75 }).px;
   assert.ok(Math.abs(reach(burst.filter(([, y]) => Math.abs(y) < 8)) - 75) < 6, 'a ring out to the burst\'s reach (' + reach(burst) + ')');
-  const pool = run('poisonPool', s => ({ W: 23, R: 57, left: 20 - s }), 1.2).px;
-  assert.ok(pool.filter(([x, y]) => Math.hypot(x, y) < 20).length > 600, 'a pool of poison');
+  const pool = run('poisonPool', s => ({ W: 30, R: 57, left: 20 - s }), 1.2).px;
+  const tar = pool.filter(([x, y, c]) => Math.abs(x) < 30 && y > -14 && y < 4 && (c & 255) < 60 && (c >>> 8 & 255) < 90);   /* dark tar */
+  assert.ok(tar.length > 100 && Math.max(...tar.map(q => q[0])) - Math.min(...tar.map(q => q[0])) > 40, 'a pool of poison lying on the ground, the library Toxic puddle (' + tar.length + ')');
   assert.ok(reach(pool.filter(([, y]) => Math.abs(y) < 4)) > 50, 'with its reach marked round it');
   assert.ok(run('poisonPool', () => ({ W: 23, R: 57 }), 0.05).px.length < 120, 'it drops in first (a gob falling)');
+  const crit = run('toxicBurst', () => ({}), 0.3, { r: 90, h: 30, ring: 75, big: true }).px, plainB = run('toxicBurst', () => ({}), 0.3, { r: 90, h: 30, ring: 75 }).px;
+  assert.ok(crit.length > plainB.length * 1.5, 'a critical arrow\'s burst is much bigger (' + crit.length + ' / ' + plainB.length + ')');
+  const ca = run('arrowShot', () => ({ kind: 'toxic', vx: 900, crit: true }), 0.25).px;
+  assert.ok(ca.length > arrow.length * 1.6, 'and its trail heavier (' + ca.length + ' / ' + arrow.length + ')');
   const blast = run('poisonBlast', () => ({}), 0.4, { R: 57 }).px;
   assert.ok(Math.abs(reach(blast.filter(([, y]) => Math.abs(y) < 6)) - 57) < 6, 'its blast races out to exactly its reach');
   assert.ok(run('poisonBlast', () => ({}), 1.45, { R: 57 }).done, 'and ends');
