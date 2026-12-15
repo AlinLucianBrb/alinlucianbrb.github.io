@@ -589,3 +589,18 @@ test('Dec 15: the Ranger form\'s wind arrows, its spinning wind ring and the pus
   assert.notDeepEqual(run('windRing', s => ({ R: 125, left: 2.5 - s }), 0.8).map(q => q[0]), run('windRing', s => ({ R: 125, left: 2.5 - s }), 0.9).map(q => q[0]), 'spinning');
   assert.ok(blue(run('windPush', () => ({}), 0.06, { dir: [-1, 0] })) > 10, 'a gust where an arrow bounces off it');
 });
+/* Dec 15: the Boomerang form: "a nice boomerang spinning and creating air circles while it spins", "a wind spinning around
+   them for a flash", and the ultimate's "spinning air around the hero and boomerangs guiding them" */
+test('Dec 15: the Boomerang form: air circles off the spinning boomerang, a wind spin on hits, air led round by the blades', () => {
+  const run = (key, aimF, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), aim = { a: 0, vx: 0, vy: 0, ...aimF(0) }, fx = createFx(m, { x: ox, y: oy, aim, ...o });
+    for (let s = 0; s < t; s += 1 / 60) { Object.assign(aim, aimF(s)); fx.update(1 / 60); } clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const blue = px => px.filter(([, , c]) => (c >>> 16 & 255) > (c & 255) + 20).length;
+  const boom = run('boomerangShot', s => ({ a: s * 15, vx: 150 }), 0.4);
+  assert.ok(blue(boom) > 40 && Math.min(...boom.map(q => q[0])) < -25, 'circles of air left behind it as it spins (' + blue(boom) + ')');
+  const spin = run('windSpin', () => ({}), 0.08, { dir: [1, 0] }), late = run('windSpin', () => ({}), 0.3, { dir: [1, 0] });
+  assert.ok(spin.length > 30 && Math.max(...spin.map(q => q[0])) > 25, 'a ring of wind whirls round the enemy');
+  assert.ok(late.length < spin.length * 1.5 && run('windSpin', () => ({}), 0.45, { dir: [1, 0] }).length < 15, 'for a flash');
+  const plain = run('orbitWind', s => ({ R: 125, left: 6 - s, spin: 4 }), 0.6), led = run('orbitWind', s => ({ R: 125, left: 6 - s, spin: 4, leads: [s * 4] }), 0.6);
+  assert.ok(blue(led) > blue(plain) + 40, 'each blade drags air round behind it');
+});

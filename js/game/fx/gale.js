@@ -164,7 +164,10 @@ export const WIND_BURST = {
    wind turning round the ring's edge, like the library Tornado's bands laid round a circle: streaks of wind racing round it
    at a few heights, two ways, dust and motes carried round with them. It whirls up out of a gust (opening past its size,
    then settling), and as it ends it slows, loosens and blows apart outward.
-   aim: R, its radius in effect px; left, life: its seconds left and in all. Drawn with the zone (render.js ZONE_DRAW). */
+   aim: R, its radius in effect px; left, life: its seconds left and in all. Drawn with the zone (render.js ZONE_DRAW).
+   The Boomerang form's Spinning blade uses it round the hero too (Dec 15: "spinning air around the hero and boomerangs
+   guiding them in which direction to spin"): aim.spin (radians a second, the blades' own) turns all of it one way with
+   them, and aim.leads (the blades' angles) puts a bright wake of air dragged round behind each blade. */
 export const WIND_RING = {
   meta: { name: 'Wind ring', size: [560, 560], origin: [280, 280], duration: 60, loop: false, fps: 0, options: { aim: null, seed: 1 } },
   create(o) {
@@ -177,6 +180,7 @@ export const WIND_RING = {
       update(dt) {
         t += dt;
         const r = R(), end = clamp(1 - (aim.left === undefined ? 1 : aim.left) / 0.4);
+        for (const s of streaks) s.ph = (s.ph || 0) + (aim.spin ? aim.spin * Math.abs(s.sp) / 4.75 : s.sp) * (1 - 0.6 * end) * dt;   /* slowing as it ends */
         for (let i = 0; i < (dt * 60 * (1 - end)) | 0 || (R0.chance(dt * 40) ? 1 : 0); i++) {   /* dust and motes carried round */
           const b = R0.range(0, TAU), v = R0.range(150, 260);
           ps.spawn(R0.chance(0.6) ? P.DUST : P.MOTE, Math.cos(b) * r, Math.sin(b) * r - R0.range(0, 14), -Math.sin(b) * v, Math.cos(b) * v, R0.range(0.25, 0.45), R0.pick([WIND[2], WIND[3], WIND[4]]), R0.range(1.5, 3));
@@ -191,13 +195,25 @@ export const WIND_RING = {
         const r = r0 * (0.55 + 0.45 * open) * (1 + 0.35 * ease.inQuad(end)), A = 1 - end;
         if (front) ps.draw(p, 'front');
         for (const s of streaks) {
-          const spin = s.sp * (1 - 0.6 * end);   /* slowing as it ends */
+          const way = aim.spin ? Math.sign(aim.spin) : Math.sign(s.sp);
           let prev = null;
           for (let q = 0; q <= 24; q++) {
-            const f = q / 24, b = s.b + spin * t - Math.sign(spin) * f * s.len, rr = r * (1 + s.dr), x = Math.cos(b) * rr, y = Math.sin(b) * rr - s.h * (1 + end);
+            const f = q / 24, b = s.b + (s.ph || 0) - way * f * s.len, rr = r * (1 + s.dr), x = Math.cos(b) * rr, y = Math.sin(b) * rr - s.h * (1 + end);
             if ((Math.sin(b) > 0) !== front) { prev = null; continue; }   /* the near half over, the far half under */
             const c = f < 0.15 ? WHITE : f < 0.5 ? WIND[4] : WIND[3], al = (1 - f) * A * (front ? 1 : 0.7);
             if (prev) { p.line(prev[0], prev[1], x, y, c, al); p.line(prev[0], prev[1] + 1, x, y + 1, f < 0.3 ? WIND[4] : WIND[3], al * 0.85); if (s.th > 2) p.line(prev[0], prev[1] + 2, x, y + 2, WIND[2], al * 0.6); }
+            prev = [x, y];
+          }
+        }
+        if (aim.leads) for (const L of aim.leads) for (const [h, w2] of [[2, 4], [12, 3], [22, 2]]) {   /* each blade drags a wake of air round behind it */
+          const way = Math.sign(aim.spin || 1);
+          let prev = null;
+          for (let q = 0; q <= 20; q++) {
+            const f = q / 20, b = L - way * (0.15 + f * 1.8), x = Math.cos(b) * r, y = Math.sin(b) * r - h * (1 - 0.5 * f);
+            if ((Math.sin(b) > 0) !== front) { prev = null; continue; }
+            const c = f < 0.3 ? WHITE : f < 0.65 ? WIND[4] : WIND[3], al = Math.min(1, (1 - f) * 1.4) * A;
+            if (front && q === 2 && h === 2) p.glow(x, y - 8, 26, WIND[3], 0.4 * A);   /* the air piling up behind the blade */
+            if (prev) for (let k = 0; k < w2; k++) p.line(prev[0], prev[1] + k, x, y + k, k ? WIND[3] : c, al * (k ? 0.75 : 1));
             prev = [x, y];
           }
         }
@@ -229,3 +245,41 @@ export const WIND_PUSH = {
     };
   },
 };
+
+/* Dec 15: "the enemies hit by it should also have an indicator, a wind spinning around them for a flash": a ring of wind
+   whirls once round the enemy's middle on a tilted plane, behind it and back in front (the library Spin slash), flares,
+   swells, and breaks into dots; a few specks flung off along the spin. dir: the blow, which way round it spins. */
+export const WIND_SPIN = {
+  meta: (() => { const m = HIT_META('Wind spin', WIND, 0.42); return { ...m, size: [112, 80], origin: [56, 40] }; })(),
+  create(o) {
+    const Rg = new Rng(o.seed || 1), d = dirOf(o), way = Math.cos(d) >= 0 ? 1 : -1, ps = new Particles({ rng: Rg }), lights = new Lights();
+    const RX = 40, RY = 13, SW = 0.12, a0 = way > 0 ? Math.PI * 0.6 : Math.PI * 0.4;
+    lights.add(0, 0, 26, WIND[3], 0.55, 0.2);
+    let t = 0, flung = false;
+    const turn = u => 1 - Math.pow(1 - clamp(u / SW), 1.6);
+    const ring = (p, front) => {
+      const U = TAU * turn(t), f = clamp((t - SW) / 0.3), sw = 1 + 0.25 * ease.outCubic(f), al = t < SW ? 1 : 1 - f;
+      for (const [k, h] of [[1, 0], [0.82, -4]]) {
+        let prev = null;
+        for (let q = 0; q <= 40; q++) {
+          const u = q / 40 * U, b = a0 + way * u, x = Math.cos(b) * RX * k * sw, y = Math.sin(b) * RY * k * sw + h;
+          if ((Math.sin(b) > 0) !== front) { prev = null; continue; }
+          const lead = (U - u) / TAU;
+          if (f > 0.3 && ((q * 7) % 5) < (f - 0.3) * 8) { prev = null; continue; }   /* breaking into dots */
+          const c = t < SW + 0.04 ? (lead < 0.15 ? WHITE : WIND[4]) : f < 0.4 ? WIND[4] : WIND[3];
+          if (prev) { p.line(prev[0], prev[1], x, y, c, al * (k < 1 ? 0.7 : 1)); if (k === 1 && f < 0.5) p.line(prev[0], prev[1] + 1, x, y + 1, WIND[3], al * 0.7); }
+          prev = [x, y];
+        }
+      }
+    };
+    return {
+      update(dt) {
+        t += dt; ps.update(dt); lights.update(dt);
+        if (!flung && t >= SW) { flung = true; for (let i = 0; i < 8; i++) { const b = Rg.range(0, TAU), x = Math.cos(b) * RX, y = Math.sin(b) * RY, v = Rg.range(60, 110); ps.spawn(R0chance(Rg) ? P.DUST : P.SPARK, x, y, -Math.sin(b) * v * way, Math.cos(b) * v * way * 0.4, Rg.range(0.15, 0.3), Rg.pick([WHITE, WIND[4], WIND[3]]), Rg.range(1, 2)); } }
+      },
+      drawBack(p) { ring(p, false); },
+      draw(p) { ring(p, true); ps.draw(p, 'front'); lights.draw(p); },
+    };
+  },
+};
+const R0chance = R => R.chance(0.6);

@@ -4,6 +4,13 @@ import { upgradeOf, boltHit } from './upgrades.js';
 import { relicOf } from './legend-perks.js';
 /* Projectile types. A projectile has update(g, p, dt) -> false when finished, and optional onEnd(g, p). How it looks is decided by the renderer. */
 export const BOLT_SPEED = 380;   /* pixels per second */
+/* The boomerang's pace along its way, k: 0 at his hand, 1 at the turn: from BOOM.fast down to BOOM.slow, times the average
+   speed's share (scaled so the whole flight takes as long as at an even 380 px/s: 1 / pace averages 1 over the way). */
+export const BOOM = { fast: 1.8, slow: 0.3 };
+const BOOM_K = Math.log(BOOM.fast / BOOM.slow) / (BOOM.fast - BOOM.slow);
+export const boomPace = k => BOOM_K * (BOOM.slow + (BOOM.fast - BOOM.slow) * (1 - Math.max(0, Math.min(1, k))));
+/* the Boomerang form's spinning blades: radians a second, and how much faster each blade past the first makes them */
+export const ORBIT_SPIN = 4, ORBIT_MORE = 0.3;
 export const PROJECTILES = {
   /* Homing bolt: flies to its target and hits on arrival. If the target dies first, the bolt fizzles. */
   bolt: {
@@ -72,7 +79,7 @@ export const PROJECTILES = {
       const o = p.owner, mine = [];
       for (const q of g.projs) if (q.type === 'orbit' && q.owner === o && q.t > 0) mine.push(q);
       const idx = mine.indexOf(p);
-      if (idx === 0) o.orbitA = (o.orbitA || 0) + 4 * dt;
+      if (idx === 0) o.orbitA = (o.orbitA || 0) + ORBIT_SPIN * (1 + ORBIT_MORE * (mine.length - 1)) * dt;   /* Dec 15: "getting more boomerangs means they spin faster" */
       const a = (o.orbitA || 0) + idx * 2 * Math.PI / mine.length, r = Math.min(90, o.s.range * 0.45);
       p.x = o.x + Math.cos(a) * r; p.y = o.y + Math.sin(a) * r; p.rot += dt * 15;
       for (const [e, left] of p.hitT) { if (left - dt <= 0) p.hitT.delete(e); else p.hitT.set(e, left - dt); }
@@ -86,14 +93,18 @@ export const PROJECTILES = {
   },
   boomerang: {
     update(g, p, dt) {
-      const step = 380 * (p.owner.s.speed || 1) * dt;   /* flies faster with attack speed, so attack-speed bonuses help it */
+      /* flies faster with attack speed, so attack-speed bonuses help it. Dec 15: "faster on its way and slower when it turns
+         around": quickest leaving his hand, slowing to the turn, picking up again on the way back (the same time in all) */
+      const base = 380 * (p.owner.s.speed || 1) * dt;
       if (p.out) {
+        const step = base * boomPace(p.dist / p.max);
         p.x += p.dx * step; p.y += p.dy * step; p.dist += step;
-        if (p.dist >= p.max) { p.out = false; p.hit.clear(); }
+        if (p.dist >= p.max) { p.out = false; p.hit.clear(); p.back = 0; }
       } else {
+        const step = base * boomPace(1 - (p.back || 0) / p.max);
         const vx = p.owner.x - p.x, vy = p.owner.y - p.y, len = Math.hypot(vx, vy);
         if (len <= step) return false;
-        p.x += vx / len * step; p.y += vy / len * step;
+        p.x += vx / len * step; p.y += vy / len * step; p.back = (p.back || 0) + step;
       }
       p.rot += dt * 15;
       for (const e of g.enemies) {

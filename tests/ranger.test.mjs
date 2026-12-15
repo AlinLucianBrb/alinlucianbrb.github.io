@@ -143,3 +143,23 @@ test('a match where the Ranger evolves (each form) replays exactly', tc => {
     assert.equal(hashWorld(replay(exportLog(w))), hashWorld(w), form);
   }
 });
+
+/* Dec 15: "it should be faster on its way and slower when it turns around"; "getting more boomerangs means they spin faster" */
+test('Boomerang: quick from his hand, slow at the turn, quick again back, in the same time; more blades spin faster', async () => {
+  const { boomPace, ORBIT_SPIN, ORBIT_MORE } = await import('../js/engine/projectiles.js');
+  assert.ok(boomPace(0) > 2 && boomPace(1) < 0.4, 'fast at the hand, slow at the turn');
+  let t = 0; for (let i = 0; i < 1000; i++) t += 1 / boomPace((i + 0.5) / 1000) / 1000;
+  assert.ok(Math.abs(t - 1) < 0.01, 'the whole flight takes as long as before (' + t.toFixed(3) + ')');
+  const { w, h } = ranger(); evolveTo(w, h, 'boomeranger');
+  enemyAt(w, h.x + 80, h.y, 1e9);
+  h.cd = 0; tick(w, h);
+  const p = w.projs.find(q => q.type === 'boomerang'), steps = [];
+  let last = [p.x, p.y], wasOut = true;
+  for (let i = 0; i < 600 && w.projs.includes(p); i++) { flush(w, 1); const d = Math.hypot(p.x - last[0], p.y - last[1]); last = [p.x, p.y]; steps.push([p.out, d]); if (wasOut && !p.out) wasOut = false; }
+  const outs = steps.filter(s => s[0]).map(s => s[1]), backs = steps.filter(s => !s[0]).map(s => s[1]);
+  assert.ok(outs[0] > outs[outs.length - 1] * 3, 'slowing on the way out');
+  assert.ok(backs[backs.length - 2] > backs[0] * 3, 'picking up on the way back');
+  const spin = n => { const { w, h } = ranger(); evolveTo(w, h, 'boomeranger'); for (let k = 0; k < n; k++) w.projs.push({ type: 'orbit', owner: h, x: h.x, y: h.y, t: 6, rot: 0, hitT: new Map(), scale: 1 }); h.orbitA = 0; flush(w, 60); return h.orbitA; };
+  assert.ok(Math.abs(spin(1) - ORBIT_SPIN) < 0.01, 'one blade: as before');
+  assert.ok(spin(3) > spin(2) && spin(2) > spin(1) && Math.abs(spin(3) - ORBIT_SPIN * (1 + 2 * ORBIT_MORE)) < 0.01, 'more blades, faster');
+});

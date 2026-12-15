@@ -256,6 +256,20 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Boomerang form's air circles and spinning blades (Dec 15, v0.156.0, engine 66)
+- Rule changes (engine 66; old replays won't play back the same):
+  - The boomerang leaves his hand at about 2x speed, slows to about a third at the turn, then picks up again on the way
+    back (`projectiles.js` boomPace). The whole flight takes the same time as before.
+  - Spinning blade: each blade past the first makes them all spin 30% faster (ORBIT_SPIN, ORBIT_MORE).
+- The thrown boomerang is a bit bigger, and as it spins it throws off rings of air that flare white, swell, cool and break
+  into dots behind it (the library Spin slash's ring). Sparks fly off its tips and speed lines peel off it, longer the
+  faster it flies.
+- Each enemy it hits (out and back), and each hit of a spinning blade, gets a quick ring of wind that whirls once round
+  its middle, behind it and back in front, then breaks up (`fx/gale.js` WIND_SPIN).
+- Spinning blade: a ring of air turns round him with the blades, and each blade drags a bright wake of air behind it,
+  showing which way they spin (WIND_RING with spin and leads). More blades turn it faster.
+- No SQL change.
+
 ## The Ranger form's wind arrows and spinning wind ring (Dec 15, v0.155.0)
 - The Ranger form's arrows cut the wind like the Hunter's, keeping their gold fletching:
   - streaks and eddies of air trail behind them;

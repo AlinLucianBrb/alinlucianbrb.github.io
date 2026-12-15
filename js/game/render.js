@@ -4,6 +4,7 @@ import { tintOf } from '../engine/effects.js';
 import { get as sprite, tiles as tileSheet, drawSprite, heroSprite, frameOf, heroAnim, attackFrame, attackPeriod, strikeDelay, terrain, drawEnemyArt, enemyHeight, ENEMY_ANIM, upright, unsquash, at, setPicture } from './sprites.js';
 import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
+import { ORBIT_SPIN, ORBIT_MORE } from '../engine/projectiles.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
 import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf, ringed } from './juice.js';
@@ -132,6 +133,29 @@ function drawFusion(ctx, p, big) {
   }
   return drawn > 0;
 }
+/* The Boomerang form (Dec 15: "the enemies hit by it should also have an indicator, a wind spinning around them for a
+   flash"): each new hit of a thrown boomerang (out and back) or a spinning blade (each time it hits again) whirls a ring
+   of wind round the enemy (fx/gale.js WIND_SPIN), turning the way the blow went */
+const BOOM_SEEN = new WeakMap();
+function boomSpins(p) {
+  const hits = p.type === 'orbit' ? p.hitT : p.hit; if (!hits) return;
+  const was = BOOM_SEEN.get(p) || new Set(), now = new Set(hits.keys ? hits.keys() : hits);
+  for (const e of now) if (!was.has(e) && !e.dead) { const l = Math.hypot(e.x - p.x, e.y - p.y) || 1; pfxOn('windSpin', e.x, e.y, bodyLift(e), null, { dir: [(e.x - p.x) / l, (e.y - p.y) / l] }); }
+  BOOM_SEEN.set(p, now);
+}
+/* The Boomerang form's Spinning blade (Dec 15: "spinning air around the hero and boomerangs guiding them in which direction
+   to spin, also getting more boomerangs means they spin faster"): one ring of wind round him, turning with his blades,
+   a wake of air dragged round behind each blade (fx/gale.js WIND_RING with spin and leads) */
+const ORBIT_KEY = new WeakMap();
+function drawOrbitWind(ctx, g) {
+  const by = new Map();
+  for (const p of g.projs) if (p.type === 'orbit' && p.t > 0 && p.owner) (by.get(p.owner) || by.set(p.owner, []).get(p.owner)).push(p);
+  for (const [o, list] of by) {
+    const key = ORBIT_KEY.get(o) || (ORBIT_KEY.set(o, {}), ORBIT_KEY.get(o)), r = Math.hypot(list[0].x - o.x, list[0].y - o.y) || 1;
+    const live = { R: r / drawScale('orbitWind'), left: Math.min(...list.map(p => p.t)), spin: ORBIT_SPIN * (1 + ORBIT_MORE * (list.length - 1)), leads: list.map(p => Math.atan2(p.y - o.y, p.x - o.x)) };
+    at(ctx, o.x, o.y, () => drawShot(ctx, 'orbitWind', key, o.x, o.y, 0, null, false, live));
+  }
+}
 /* The Ranger form's arrows (Dec 15: "similar vfxs as ranger ba"): the Hunter's wind hit on each enemy they go through (in
    the Ricochet ring, on each hit again), a critical one freezing and shaking at its first; and a gust shoving them back in
    where they bounce off the ring's wall (fx/gale.js windPush) */
@@ -213,7 +237,7 @@ const PROJ_DRAW = {
     ctx.strokeStyle = 'rgba(255,215,106,.45)'; ctx.lineWidth = 11;
     ctx.beginPath(); ctx.moveTo(p.x - p.dx * 30, p.y - p.dy * 30); ctx.lineTo(p.x, p.y); ctx.stroke();
   },
-  orbit(ctx, p) { PROJ_DRAW.boomerang(ctx, p); },
+  orbit(ctx, p) { PROJ_DRAW.boomerang(ctx, p); },   /* its hits and the air round him: boomSpins, drawOrbitWind */
   /* The Mage's Fusion orb (Empower): a pulsing glow in the three colours, the fusion bolt's three shards twisting inside it, big. */
   orb(ctx, p) {
     if (drawShot(ctx, 'orbShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, ORB_LIVE)) return;   /* pixelfx: the fusion bolt, big (fx/shots.js) */
@@ -236,6 +260,7 @@ const PROJ_DRAW = {
     ctx.beginPath(); ctx.moveTo(bx - p.dy * 7, by + p.dx * 7); ctx.lineTo(bx + p.dy * 7, by - p.dx * 7); ctx.stroke();
   },
   boomerang(ctx, p) {
+    boomSpins(p);
     if (drawShot(ctx, 'boomerangShot', p, p.x, p.y, p.rot || 0, unsquash)) return;   /* pixelfx, spinning (fx/weapons.js) */
     if (drawSprite(ctx, 'proj_boomerang', p.x, p.y, 28, p.rot || 0.001)) return;
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
@@ -1176,6 +1201,7 @@ function drawScene(ctx, g, v) {
     if (!pv) { at(ctx, p.x, p.y, () => PROJ_DRAW[p.type](ctx, p)); continue; }
     at(ctx, pv.x, pv.y, () => { ctx.translate(pv.x - p.x, pv.y - p.y - pv.lift * unsquash()); PROJ_DRAW[p.type](ctx, p); });   /* lifted off the ground */
   }
+  drawOrbitWind(ctx, g);   /* the Boomerang form's Spinning blade: the air turning round him */
   endSwords(g.projs);   /* the Commander's sword breaks up where its flight ends */
   drawPillars(ctx, g);   /* the Sentinel's stone pillars */
   for (const t of g.heroes) if (t.def.flying) drawHero(ctx, g, v, t);   /* the Archangel flies over the enemies on the path */

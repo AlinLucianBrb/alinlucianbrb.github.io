@@ -333,19 +333,46 @@ export function boomerang(p, x, y, a, B, al = 1) {
     return d <= 1.9 * B ? (d < 0.7 ? SAGE[3] : u + Math.abs(v) * 0.2 > -S * 0.5 ? SAGE[2] : SAGE[1]) : 0;
   }, OUT, al);
 }
+/* Dec 15: "a nice boomerang spinning and creating air circles while it spins": every part of a turn it throws off a ring of
+   air where it is, which flares white, swells, cools and breaks into dots as it hangs behind (the library Spin slash's closed
+   ring); sparks flung off its tips along the spin and speed lines peeling off it (the library Energy disc). The faster it
+   flies (it leaves his hand quick and slows to the turn), the more stretched the rings' trail; at the turn they bunch up. */
+const RING_LIFE = 0.45;
+function airRing(p, b) {
+  const f = b.age / b.life, R = b.r * (0.4 + 0.6 * ease.outCubic(Math.min(1, f * 1.8))), n = Math.max(16, Math.round(R * 3));
+  let prev = null;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, a = b.a + u * TAU, x = b.x + Math.cos(a) * R, y = b.y + Math.sin(a) * R * 0.8;
+    if (f > 0.5 && ((i * 7 + b.seed) % 6) < (f - 0.5) * 12) { prev = null; continue; }   /* breaking into dots */
+    const c = f < 0.15 ? WHITE : f < 0.45 ? WIND[4] : WIND[3], al = 1 - f * f;
+    if (prev) { p.line(prev[0], prev[1], x, y, c, al); if (f < 0.5) p.line(prev[0], prev[1] + 1, x, y + 1, WIND[3], al * 0.8); }
+    else p.dot(x, y, c, al);
+    prev = [x, y];
+  }
+  if (f < 0.3) p.glow(b.x, b.y, R + 3, WIND[3], 0.18 * (1 - f / 0.3));
+}
 export const BOOMERANG = {
   meta: SHOT_META('Boomerang', PHYS),
   create(o) {
-    const R = new Rng(o.seed), B = bigOf(o), w = new Wake(o, R, [WHITE, SAGE[3], SAGE[2], SAGE[1]]);
-    let t = 0;
+    const R = new Rng(o.seed), B = bigOf(o) * 1.25, w = new Wake(o, R, [WHITE, SAGE[3], SAGE[2], SAGE[1]]);
+    let t = 0, ring = 0, gone = 0, sd = 1;
     return {
       update(dt) {
         t += dt; w.step(dt);
+        const a = aimOf(o);
+        gone += w.flown;
+        if ((ring -= dt) <= 0 || gone > 20 * B) { ring = 0.075; gone = 0;   /* each part of a turn, or each stretch of its way when it flies fast */ w.bit({ k: 'ring', x: 0, y: 0, a, r: R.range(11, 14) * B, life: RING_LIFE, seed: R.int ? R.int(0, 99) : (R.next() * 99) | 0 }); }
+        for (let i = w.count(dt, 0.05, 14); i > 0; i--) {   /* sparks off its tips, flung along the spin */
+          const tip = a + (sd = -sd) * 0.8, [x, y] = along(tip, -8 * B, 0), v = R.range(70, 130);
+          w.ps.spawn(P.SPARK, x, y, -Math.sin(tip) * v, Math.cos(tip) * v, R.range(0.12, 0.22), R.pick([WHITE, SAGE[3], WIND[4]]), 1, 0.02);
+        }
         for (let i = w.count(dt, 0.12, 10); i > 0; i--) { const [x, y] = w.on(R.range(-4, 4), R.range(-4, 4)); w.ps.spawn(P.MOTE, x, y, R.range(-10, 10), R.range(-10, 10), R.range(0.2, 0.35), R.pick([SAGE[2], SAGE[3]]), 0.7); }
       },
       draw(p) {
-        const a = aimOf(o);
-        p.glow(0, 0, 12 * B, SAGE[2], 0.3);
+        const a = aimOf(o), sp = Math.hypot((o.aim && o.aim.vx) || 0, (o.aim && o.aim.vy) || 0);
+        for (const b of w.bits) if (b.k === 'ring') airRing(p, b);
+        p.glow(0, 0, 13 * B, SAGE[2], 0.3); p.glow(0, 0, 9 * B, WIND[3], 0.2);
+        if (sp > 40) { const d = Math.atan2(o.aim.vy, o.aim.vx), L = Math.min(26, sp / 30); for (const v of [-7 * B, 7 * B]) { const [x0, y0] = along(d, -4, v), [x1, y1] = along(d, -4 - L, v); p.line(x0, y0, x1, y1, WIND[4], 0.55); } }   /* speed lines peeling off it, longer the faster */
         w.ps.draw(p, 'front');
         boomerang(p, 0, 0, snapAng(a - 0.8), B, 0.3);   /* the blur of where it just was in its spin (follow-through) */
         boomerang(p, 0, 0, snapAng(a - 0.4), B, 0.55);
