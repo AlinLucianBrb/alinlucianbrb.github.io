@@ -106,7 +106,7 @@ export function boltImpacts(g, v) {
     const tg = p.target, k = (p.size > 5 ? 0.85 : 0.65);
     if (Math.hypot(tg.x - p.x, tg.y - p.y) >= 30) continue;
     const sp = boltSprite(p), old = IMPACT[sp], hit = HIT_FX[sp] || (old ? null : 'physHit');   /* any other: the physical hit (fx/weapons.js) */
-    if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] ? ARROW_KIND[sp].kind : null, kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', tint: sp === 'proj_spark' ? '#b08af0' : undefined });
+    if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow',   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', tint: sp === 'proj_spark' ? '#b08af0' : undefined });
     else addImpact(v.vfx, old, tg, k);
   }
   v.bolts = now;
@@ -130,6 +130,13 @@ function drawFusion(ctx, p, big) {
     if (drawSprite(ctx, q.name, p.x + ox - p.dx * 4, p.y + oy - p.dy * 4, (14 + 3 * q.depth) * big, ang)) drawn++;
   }
   return drawn > 0;
+}
+/* The Hunter's Piercing shot: a small wind explosion on each enemy it goes through (fx/gale.js) */
+const PIERCED = new WeakMap();
+function windBursts(p) {
+  if (!p.hit) return;
+  let seen = PIERCED.get(p); if (!seen) PIERCED.set(p, seen = new Set());
+  for (const e of p.hit) if (!seen.has(e)) { seen.add(e); pfxOn('windBurst', e.x, e.y, bodyLift(e), null, { dir: [p.dx, p.dy] }); }
 }
 const PROJ_DRAW = {
   bolt(ctx, p) {
@@ -175,7 +182,8 @@ const PROJ_DRAW = {
   /* Charging: a growing glow on the Marksman; flying: a long bright streak. */
   pierce(ctx, p) {
     /* pixelfx (fx/weapons.js): light gathering on the bow while it winds up, then the streak */
-    if (drawShot(ctx, 'pierceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, { charge: Math.max(0, p.charge || 0) })) return;
+    windBursts(p);
+    if (drawShot(ctx, 'pierceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, { charge: Math.max(0, p.charge || 0), fade: Math.max(0, (p.dist / p.max - 0.6) / 0.4) })) return;
     if (p.charge > 0) {
       const k = 1 - p.charge / 0.35;
       ctx.beginPath(); ctx.arc(p.x, p.y, 8 + 14 * k, 0, 7); ctx.fillStyle = 'rgba(255,246,200,' + (0.25 + 0.4 * k) + ')'; ctx.fill();

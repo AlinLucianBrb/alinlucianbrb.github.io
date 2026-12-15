@@ -256,6 +256,29 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Hunter's wind arrows and Piercing shot (Dec 15, v0.153.0)
+- His basic arrow is quick and swift and cuts the wind, built from the effects library's Arrow
+  (`js/game/fx/weapons.js`, the plain arrow).
+  - Streaks of air peel off its head and feathers and stay hanging where it passed, and little eddies spin off it.
+  - A thin wind line runs along its path.
+  - Two fading copies just behind it make it look too fast to follow.
+  - On a hit: a flash and sparks, plus a puff and streaks of wind going on through. No arrow is left stuck in the
+    enemy and no cut.
+- His Piercing shot (`js/game/fx/gale.js`, built from the library's Arrow and Tornado pieces):
+  - The charge: wind spirals in round the bow, an arrow forms in it, and a glint shows at its tip.
+  - The release: a flash, and a cone of air blown back.
+  - The flight: a really big arrow, about as long as he is tall, wrapped in two bands of wind turning round it. It
+    leaves streaks, eddies and puffs of wind hanging behind it, then fades over the last part of its flight.
+  - Each enemy it goes through gets a small wind explosion: a pinch, a flash, streaks of wind curling out, puffs and
+    sparks.
+- Disney's rules:
+  - Anticipation: the wind gathering for the whole charge; the burst's pinch.
+  - Squash & stretch: the arrows leave long and settle; the hit flashes are squashed across the blow.
+  - Follow-through: the streaks and puffs hang and drift off; the burst's streaks curl on.
+  - Arcs: the bands turning round the arrow, the spiralling wind, the curling burst.
+  - Timing: the arrows fast; the charge holds; the release a flash; the fade slow.
+- No rule or SQL change.
+
 ## The Sentinel's pillar matches the other effects (Dec 15, v0.152.2)
 - My hand-drawn rock didn't match the style of the other effects. The pillar is now built from the effects library's
   own Earth spike (patch/pixel-effects, `fx/nature/earth-spike.js`), sized up for our heroes, using the library's

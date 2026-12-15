@@ -552,3 +552,22 @@ test('Dec 15: the Sentinel\'s earth spike (the library\'s look) cracks the groun
   assert.ok(late.px.length > 0 && top(late) > top(run('pillarCrumble', {}, 0.02)), 'its blocks fall');
   assert.ok(run('pillarCrumble', {}, 1.45).done, 'and it ends');
 });
+/* Dec 15: the Hunter. "quick and swift ... leave a trail behind and it should cut the wind", and the ultimate "a channeling
+   effect, wind gathering around the arrow ... a really big arrow, spinning wind, as it gets closer to the end it fades",
+   "a small wind explosion as hit impact" */
+test('Dec 15: the Hunter: a wind-cutting arrow, a wind-wrapped Piercing shot that fades, a wind burst on each hit', () => {
+  const run = (key, aimF, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), aim = { a: 0, vx: 0, vy: 0, ...aimF(0) }, fx = createFx(m, { x: ox, y: oy, aim, ...o });
+    for (let s = 0; s < t; s += 1 / 60) { Object.assign(aim, aimF(s)); fx.update(1 / 60); } clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const blue = px => px.filter(([, , c]) => (c >>> 16 & 255) > (c & 255) + 20).length;   /* the wind's blue */
+  const arrow = run('arrowShot', () => ({ kind: 'plain', vx: 1000 }), 0.15);
+  assert.ok(blue(arrow) > 10 && Math.min(...arrow.map(q => q[0])) < -40, 'the arrow leaves a trail of wind behind it');
+  const ult = s => ({ charge: Math.max(0, 0.35 - s), vx: s > 0.35 ? 1500 : 0 });
+  const gather = run('pierceShot', ult, 0.2), flight = run('pierceShot', ult, 0.6), faded = run('pierceShot', s => ({ ...ult(s), fade: 0.9 }), 0.6);
+  assert.ok(blue(gather) > 20, 'wind gathers round the arrow while it charges');
+  const span = px => Math.max(...px.map(q => q[0])) - Math.min(...px.map(q => q[0]));
+  assert.ok(span(flight) > 150 && blue(flight) > 100, 'then a really big arrow wrapped in wind (' + span(flight) + ' px)');
+  assert.ok(faded.length < flight.length * 0.7, 'fading near its end');
+  const burst = run('windBurst', () => ({}), 0.15, { dir: [1, 0] });
+  assert.ok(blue(burst) > 15, 'a small wind explosion on each enemy it goes through');
+});

@@ -51,6 +51,10 @@ He found plain planks tiring and repetitive styles boring: keep variety between 
 - Evolutions are the SAME person as the base hero (face, hair, height, build) with gear replaced or added on top, and
   they must look grander so the player sees the progress.
 - Attacks: simple, readable at match zoom, 4 frames, and not tiring when sped up x3 or at high attack speed.
+- RULE, effects coherence: every effect must match the same style as the others. Build each new effect from the
+  pixelfx library (clone `git.patch.gg/patch/pixel-effects`): start from its closest effect and keep its shape and look,
+  using its pieces (glow, `Lights`, `Particles`, `Bits`, the `fx/<kind>/_lib.js` helpers). Never draw an effect by hand
+  in a style of its own. (Dec 15: the hand-drawn Sentinel pillar didn't match; the library's Earth spike did.)
 - IMPORTANT, every effect, particle and animation follows Disney's 1930s rules: 1. Anticipation (a short wind-up or
   gather before the burst), 2. Squash & stretch, 3. Follow-through (things settle, overshoot, trail after the main move),
   4. Timing (fast for light/small, slower for big/heavy; holds on the key moment), 5. Arcs (things move on curves, not
