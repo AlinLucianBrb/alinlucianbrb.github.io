@@ -208,3 +208,26 @@ test('Dec 15: the Commander\'s throw is critical or not from the moment he throw
   const crits = throws.filter(([p]) => p.crit).length;
   assert.ok(crits > 0 && crits < throws.length, 'some throws crit, some don\'t (' + crits + '/' + throws.length + ')');
 });
+
+/* Dec 15: "they need crit variants": the Hunter's arrows and his Piercing shot are rolled when he shoots (world.js), so
+   the screen shows them critical from the bow; every enemy they hit agrees. */
+test('Dec 15: the Hunter\'s arrows and Piercing shot are critical or not from the bow, for every enemy they hit', () => {
+  const w = richWorld({ seed: 33 }), [cx, cy] = tilesNearPath(w, 6)[5];
+  for (const m of [NO_ATTRIBUTE, mod('critChance', 0.5)]) w.mods.push(m);
+  recalc(w);
+  const h = place(w, 'ranger', cx, cy);
+  w.phase = 'wave'; w.spawnLeft = 0;
+  const tile = h.x / (cx + 0.5), k = w.path.findIndex(([x, y]) => Math.abs(x - cx) + Math.abs(y - cy) === 1);
+  for (let i = 0; i < 4; i++) { const e = enemyAt(w, 0, 0, 0, 1e9); e.d = (k + (i - 1.5) * 0.12) * tile; }
+  const byShot = new Map();
+  w.ev.on('damage', ({ hero, crit, kind }) => { if (hero !== h || kind === 'ailment') return; const p = w.projs.find(q => q.attackRoll === w.attackRoll); if (p) (byShot.get(p) || byShot.set(p, []).get(p)).push(crit); });
+  for (let i = 0; i < 60 * 30; i++) { if (i % 180 === 0) h.energy = h.s.energyMax; step(w); }   /* its ultimate now and then */
+  const shots = [...byShot.entries()], pierces = shots.filter(([p]) => p.type === 'pierce');
+  assert.ok(shots.length > 20 && pierces.length > 0, 'many arrows and a Piercing shot (' + shots.length + ', ' + pierces.length + ')');
+  for (const [p, l] of shots) {
+    assert.equal(typeof p.crit, 'boolean', 'known when shot');
+    assert.ok(l.every(c => c === p.crit), 'every hit as the shot said ' + p.crit + ' ' + JSON.stringify(l));
+  }
+  const crits = shots.filter(([p]) => p.crit).length;
+  assert.ok(crits > 0 && crits < shots.length, 'some crit, some don\'t (' + crits + '/' + shots.length + ')');
+});

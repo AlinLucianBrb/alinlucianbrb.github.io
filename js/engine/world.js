@@ -7,7 +7,7 @@ import { itemMods, asItem } from '../content/items.js';
 import { createBus } from '../core/bus.js';
 import { talentMods } from '../content/talents.js';
 import { resolve, heroStats, minionStats } from './stats.js';
-import { attack, dotDamage } from './combat.js';
+import { attack, dotDamage, rollAttack } from './combat.js';
 import { BEHAVIORS } from './behaviors.js';
 import { spawnEnemy, updateEnemies, sweep, waveCount, spawnDelay, waveEnemyType, cursesOn, isBossWave } from './enemies.js';
 import { CURSE } from '../content/shop.js';
@@ -38,7 +38,7 @@ import { cleanPaths, pathChoice, pathDef, previewMods, syncPreview, updatePrevie
 
 export const STEP = 1 / 60;          /* seconds of game time per step */
 export const REROLL_GOLD = 0.25;
-export const ENGINE_VERSION = 64;     /* bump when a rule change would make old command logs play out differently */
+export const ENGINE_VERSION = 65;     /* bump when a rule change would make old command logs play out differently */
 
 /* Checks a lineup: up to LINEUP_SIZE different, playable heroes. Returns a clean copy, or the full roster if it is empty. */
 export function cleanLineup(lineup) {
@@ -324,7 +324,13 @@ export function step(w) {
     const shot0 = w.projs.length;
     w.attackRoll = {};
     BEHAVIORS[h.def.kind].update(w, h, STEP);
-    for (let i = shot0; i < w.projs.length; i++) if (!w.projs[i].attackRoll) w.projs[i].attackRoll = w.attackRoll;
+    for (let i = shot0; i < w.projs.length; i++) {
+      const p = w.projs[i];
+      if (!p.attackRoll) p.attackRoll = w.attackRoll;
+      /* arrows and the Piercing shot are critical or not from the moment they leave the bow (Dec 15: "they need crit
+         variants"), so they can look it all the way: the same roll the first hit would make (combat.js rollAttack) */
+      if (p.owner === h && (p.look === 'arrow' || p.type === 'pierce') && p.crit === undefined) { const own = w.attackRoll; w.attackRoll = p.attackRoll; p.crit = rollAttack(w, h); w.attackRoll = own; }
+    }
     w.attackRoll = null;
     if (h.preview) updatePreview(w, h, STEP);
     w.basicNow = null;   /* a basic attack's hits end with its hero's turn (ultimates.js) */

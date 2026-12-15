@@ -256,6 +256,22 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Hunter's critical shots (Dec 15, v0.154.0, engine 65)
+- Rule change: arrows (from the Hunter and his forms) and the Piercing shot are rolled critical or not when he shoots
+  (`world.js`, `combat.js` rollAttack), the same roll their first hit used to make. Every enemy a shot hits agrees with
+  it. Old replays and saved runs won't play back the same, so the engine version is now 65.
+- A critical arrow, in the same colours as a normal one (like a critical swing):
+  - it pops out longer with an overshoot and glows;
+  - it sheds twice the wind and has a glint running along it;
+  - its hit is bigger, with twice the puffs and streaks of wind;
+  - it lands with the same freeze and shake as a critical swing.
+- A critical Piercing shot:
+  - its arrow and wind bands are a size bigger, with twice the wind and a brighter release flash;
+  - a glint runs along it;
+  - its wind bursts are half again as big, with more streaks, puffs and sparks;
+  - it freezes and shakes at its first enemy.
+- No SQL change.
+
 ## The Hunter's wind arrows and Piercing shot (Dec 15, v0.153.0)
 - His basic arrow is quick and swift and cuts the wind, built from the effects library's Arrow
   (`js/game/fx/weapons.js`, the plain arrow).

@@ -106,8 +106,9 @@ export function boltImpacts(g, v) {
     const tg = p.target, k = (p.size > 5 ? 0.85 : 0.65);
     if (Math.hypot(tg.x - p.x, tg.y - p.y) >= 30) continue;
     const sp = boltSprite(p), old = IMPACT[sp], hit = HIT_FX[sp] || (old ? null : 'physHit');   /* any other: the physical hit (fx/weapons.js) */
-    if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow',   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', tint: sp === 'proj_spark' ? '#b08af0' : undefined });
+    if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow', crit: !!p.crit,   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', tint: sp === 'proj_spark' ? '#b08af0' : undefined });
     else addImpact(v.vfx, old, tg, k);
+    if (p.crit && p.look === 'arrow') swordCrit();   /* a critical arrow lands: the freeze and the shake, like a critical swing */
   }
   v.bolts = now;
   /* lobbed things that came down: Hellfire lands in flame and smoke, the poison flask smashes in a green splash */
@@ -136,13 +137,13 @@ const PIERCED = new WeakMap();
 function windBursts(p) {
   if (!p.hit) return;
   let seen = PIERCED.get(p); if (!seen) PIERCED.set(p, seen = new Set());
-  for (const e of p.hit) if (!seen.has(e)) { seen.add(e); pfxOn('windBurst', e.x, e.y, bodyLift(e), null, { dir: [p.dx, p.dy] }); }
+  for (const e of p.hit) if (!seen.has(e)) { seen.add(e); pfxOn('windBurst', e.x, e.y, bodyLift(e), null, { dir: [p.dx, p.dy], big: !!p.crit }); if (p.crit && seen.size === 1) swordCrit(); }   /* a critical shot: bigger bursts, the freeze and the shake at its first enemy */
 }
 const PROJ_DRAW = {
   bolt(ctx, p) {
     const sp = boltSprite(p), big = p.size > 5 ? 1.35 : 1, ang = Math.atan2(p.dy, p.dx);
     if (p.look === 'flask' && drawShot(ctx, 'flaskShot', p, p.x, p.y, ang, unsquash, false, flaskArc(p, SHOT_LIVE[sp].kind))) return;   /* lobbed on an arc */
-    if (SHOT_FX[sp] && drawShot(ctx, SHOT_FX[sp], p, p.x, p.y, ang, unsquash, big > 1, SHOT_LIVE[sp])) return;   /* pixelfx, following the shot */
+    if (SHOT_FX[sp] && drawShot(ctx, SHOT_FX[sp], p, p.x, p.y, ang, unsquash, big > 1, p.crit ? { ...SHOT_LIVE[sp], crit: true } : SHOT_LIVE[sp])) return;   /* p.crit: a critical arrow, known when shot (world.js) */   /* pixelfx, following the shot */
     if (sp === 'proj_fusion' && drawFusion(ctx, p, big)) return;
     if (p.look === 'flask' ? drawSprite(ctx, sp, p.x, p.y, 22) : drawSprite(ctx, sp, p.x - p.dx * 6, p.y - p.dy * 6, 26 * big, Math.atan2(p.dy, p.dx))) return;
     if (p.look === 'arrow') {                 /* a shaft with a head, pointing where it flies */
@@ -183,7 +184,7 @@ const PROJ_DRAW = {
   pierce(ctx, p) {
     /* pixelfx (fx/weapons.js): light gathering on the bow while it winds up, then the streak */
     windBursts(p);
-    if (drawShot(ctx, 'pierceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, { charge: Math.max(0, p.charge || 0), fade: Math.max(0, (p.dist / p.max - 0.6) / 0.4) })) return;
+    if (drawShot(ctx, 'pierceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, { charge: Math.max(0, p.charge || 0), fade: Math.max(0, (p.dist / p.max - 0.6) / 0.4), crit: !!p.crit })) return;
     if (p.charge > 0) {
       const k = 1 - p.charge / 0.35;
       ctx.beginPath(); ctx.arc(p.x, p.y, 8 + 14 * k, 0, 7); ctx.fillStyle = 'rgba(255,246,200,' + (0.25 + 0.4 * k) + ')'; ctx.fill();

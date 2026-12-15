@@ -47,8 +47,11 @@ function streak(p, a, L, c, k = 1) {
 export const ARROW = {
   meta: SHOT_META('Arrow', PHYS),
   create(o) {
-    const R = new Rng(o.seed), B = bigOf(o), K = kindOf(o), kind = (o.aim && o.aim.kind) || 'plain', w = new Wake(o, R, [WHITE, K.glow, K.feather[0], OUT]);
-    let t = 0;
+    const R = new Rng(o.seed), K = kindOf(o), kind = (o.aim && o.aim.kind) || 'plain', w = new Wake(o, R, [WHITE, K.glow, K.feather[0], OUT]);
+    /* a critical arrow (the Hunter's, aim.crit, known when shot): half again as big, popping out with an overshoot, twice
+       the wind, a glint running along it (Dec 15: "they need crit variants"; the same colours, like a critical swing) */
+    const crit = kind === 'plain' && !!(o.aim && o.aim.crit), more = crit ? 2.2 : 1;
+    let t = 0, B = bigOf(o);
     return {
       update(dt) {
         t += dt; w.step(dt);
@@ -58,12 +61,13 @@ export const ARROW = {
         else if (kind === 'toxic') for (let i = w.count(dt, 0.1, 6); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(2, 10), 0)); w.bit({ k: 'drip', x, y, vx: R.range(-6, 6), vy: R.range(0, 10), life: R.range(0.3, 0.45), move: (b, d) => { b.vy += 220 * d; } }); }
         else {   /* the Hunter's (Dec 15: "quick and swift ... leave a trail behind and it should cut the wind"): streaks of air peeling
                     off its head and feathers and eddies spinning off them, as in the library's Arrow, left hanging where it passed */
-          for (let i = w.count(dt, 0.09, 0); i > 0; i--) { const head = R.chance(0.6), sd = R.sign(), [x, y] = w.on(...along(a, head ? -R.range(2, 6) : -R.range(24, 30), sd * R.range(2.5, 4.5))), [vx, vy] = along(a, 0, sd * R.range(6, 16)); w.bit({ k: 'air', x, y, vx, vy, a, len: R.range(8, 16), life: R.range(0.14, 0.24) }); }
-          for (let i = w.count(dt, 0.025, 0); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(28, 32), R.sign() * R.range(2, 4))); w.bit({ k: 'eddy', x, y, spin: R.range(0, TAU), life: R.range(0.15, 0.25) }); }
+          for (let i = w.count(dt, 0.09 * more, 0); i > 0; i--) { const head = R.chance(0.6), sd = R.sign(), [x, y] = w.on(...along(a, head ? -R.range(2, 6) : -R.range(24, 30), sd * R.range(2.5, 4.5))), [vx, vy] = along(a, 0, sd * R.range(6, 16)); w.bit({ k: 'air', x, y, vx, vy, a, len: R.range(8, 16), life: R.range(0.14, 0.24) }); }
+          for (let i = w.count(dt, 0.025 * more, 0); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(28 * B, 32 * B), R.sign() * R.range(2, 4))); w.bit({ k: 'eddy', x, y, spin: R.range(0, TAU), life: R.range(0.15, 0.25) }); }
         }
       },
       draw(p) {
         if (t < GATHER * 0.5) { sparkle(p, 0, 0, 1 + t / GATHER * 3, K.glow, K.feather[0], 0.5); return; }   /* the glint at the bow: arrows are quick */
+        if (crit) B = bigOf(o) * (1 + 0.5 * ease.outBack(clamp((t - GATHER * 0.5) / 0.12)));
         const a = snapAng(aimOf(o)), L = 30 * B;
         if (kind === 'plain') {
           for (const b of w.bits) {
@@ -75,7 +79,8 @@ export const ARROW = {
           const sp = Math.hypot((o.aim && o.aim.vx) || 0, (o.aim && o.aim.vy) || 0), gap = clamp(sp / 60, 0, 14);
           if (gap > 2) { const [x1, y1] = along(a, -gap, 0), [x2, y2] = along(a, -gap * 2, 0); arrow(p, x2, y2, a, L, K, 0.12); arrow(p, x1, y1, a, L, K, 0.3); }
           const [tx, ty] = along(a, -L * 1.8 * stretchOf(t), 0);
-          p.glowLine(0, 0, tx, ty, 3, WIND[3], 0.25); p.line(...along(a, -L * 0.6, 0), tx, ty, WIND[4], 0.4);
+          p.glowLine(0, 0, tx, ty, crit ? 6 : 3, WIND[3], crit ? 0.4 : 0.25); p.line(...along(a, -L * 0.6, 0), tx, ty, WIND[4], 0.4);
+          if (crit) { p.glow(0, 0, 12, WIND[4], 0.45); const g = (t * 3) % 1; sparkle(p, ...along(a, -L * g, 0), 1 + 2 * Math.sin(g * Math.PI), WHITE, WIND[4], 0.5); }
         } else streak(p, a, L * 0.9 * stretchOf(t), K.glow);
         if (kind !== 'plain') p.glow(0, 0, 8 * B, K.glow, 0.35);
         w.ps.draw(p, 'front');
@@ -353,16 +358,16 @@ export const BOOMERANG = {
 /* ---- the physical hit: a squashed flash, a four-point glint that swells and shrinks, sparks sprayed with the blow; an
    arrow (o.stick: its kind) sticks in the target, quivers for two pictures, then fades. ---- */
 export const PHYS_HIT = {
-  meta: { ...HIT_META('Physical hit', PHYS, 0.5), options: { palette: PHYS, dir: null, seed: 1, stick: null, big: false, wind: false } },
+  meta: { ...HIT_META('Physical hit', PHYS, 0.5), options: { palette: PHYS, dir: null, seed: 1, stick: null, big: false, wind: false, crit: false } },
   create(o) {
-    const C = PHYS, R = new Rng(o.seed), d = dirOf(o), S = o.big ? 1.4 : 1, ps = new Particles({ rng: R, sparks: [C[7], C[5], C[4], C[2]] }), lights = new Lights();
+    const C = PHYS, R = new Rng(o.seed), d = dirOf(o), S = o.crit ? 1.9 : o.big ? 1.4 : 1,   /* a critical arrow's: bigger, more wind */ ps = new Particles({ rng: R, sparks: [C[7], C[5], C[4], C[2]] }), lights = new Lights();
     lights.add(0, 0, 22 * S, C[4], 0.5, 0.22);
     for (let i = 0; i < 7; i++) { const a = d + R.range(-0.9, 0.9), sp = R.range(110, 200) * S; ps.spawn(P.SPARK, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp - 30, R.range(0.18, 0.32), WHITE, 1, 0.03); }
     for (let i = 0; i < 4; i++) { const a = d + R.range(-1.4, 1.4), sp = R.range(30, 70); ps.spawn(P.STAR, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.25, 0.4), C[6], R.chance(0.5) ? 1.6 : 0.8, R.range(0.04, 0.1)); }
     const K = o.stick && KINDS[o.stick];
     /* the Hunter's arrow (o.wind): no arrow left in it, a puff of the wind it cut going on through, past the enemy */
-    if (o.wind) for (let i = 0; i < 7; i++) { const a = d + R.range(-0.5, 0.5), sp = R.range(60, 150); ps.spawn(P.DUST, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.2, 0.35), R.pick([WIND[3], WIND[4]]), R.range(1.5, 2.5)); }
-    const gusts = o.wind ? Array.from({ length: 4 }, () => ({ v: R.range(-4, 4), len: R.range(8, 16), sp: R.range(90, 160) })) : [];
+    if (o.wind) for (let i = 0; i < (o.crit ? 16 : 7); i++) { const a = d + R.range(-0.5, 0.5), sp = R.range(60, 150); ps.spawn(P.DUST, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.2, 0.35), R.pick([WIND[3], WIND[4]]), R.range(1.5, 2.5)); }
+    const gusts = o.wind ? Array.from({ length: o.crit ? 8 : 4 }, () => ({ v: R.range(-4, 4) * S, len: R.range(8, 16) * S, sp: R.range(90, 160) * S })) : [];
     let t = 0;
     return {
       update(dt) { t += dt; ps.update(dt); lights.update(dt); },
