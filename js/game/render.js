@@ -140,7 +140,10 @@ const BOOM_SEEN = new WeakMap();
 function boomSpins(p) {
   const hits = p.type === 'orbit' ? p.hitT : p.hit; if (!hits) return;
   const was = BOOM_SEEN.get(p) || new Set(), now = new Set(hits.keys ? hits.keys() : hits);
-  for (const e of now) if (!was.has(e) && !e.dead) { const l = Math.hypot(e.x - p.x, e.y - p.y) || 1; pfxOn('windSpin', e.x, e.y, bodyLift(e), null, { dir: [(e.x - p.x) / l, (e.y - p.y) / l] }); }
+  for (const e of now) if (!was.has(e) && !e.dead) {
+    const l = Math.hypot(e.x - p.x, e.y - p.y) || 1; pfxOn('windSpin', e.x, e.y, bodyLift(e), null, { dir: [(e.x - p.x) / l, (e.y - p.y) / l], big: !!p.crit });
+    if (p.crit && !p.critShown) { p.critShown = true; swordCrit(); }   /* a critical one: bigger spins, the freeze and the shake at its first enemy */
+  }
   BOOM_SEEN.set(p, now);
 }
 /* The Boomerang form's Spinning blade (Dec 15: "spinning air around the hero and boomerangs guiding them in which direction
@@ -152,7 +155,7 @@ function drawOrbitWind(ctx, g) {
   for (const p of g.projs) if (p.type === 'orbit' && p.t > 0 && p.owner) (by.get(p.owner) || by.set(p.owner, []).get(p.owner)).push(p);
   for (const [o, list] of by) {
     const key = ORBIT_KEY.get(o) || (ORBIT_KEY.set(o, {}), ORBIT_KEY.get(o)), r = Math.hypot(list[0].x - o.x, list[0].y - o.y) || 1;
-    const live = { R: r / drawScale('orbitWind'), left: Math.min(...list.map(p => p.t)), spin: ORBIT_SPIN * (1 + ORBIT_MORE * (list.length - 1)), leads: list.map(p => Math.atan2(p.y - o.y, p.x - o.x)) };
+    const live = { R: r / drawScale('orbitWind'), left: Math.min(...list.map(p => p.t)), spin: ORBIT_SPIN * (1 + ORBIT_MORE * (list.length - 1)), leads: list.map(p => Math.atan2(p.y - o.y, p.x - o.x)), crit: list.some(p => p.crit) };
     at(ctx, o.x, o.y, () => drawShot(ctx, 'orbitWind', key, o.x, o.y, 0, null, false, live));
   }
 }
@@ -261,7 +264,7 @@ const PROJ_DRAW = {
   },
   boomerang(ctx, p) {
     boomSpins(p);
-    if (drawShot(ctx, 'boomerangShot', p, p.x, p.y, p.rot || 0, unsquash)) return;   /* pixelfx, spinning (fx/weapons.js) */
+    if (drawShot(ctx, 'boomerangShot', p, p.x, p.y, p.rot || 0, unsquash, false, p.crit ? { crit: true } : null)) return;   /* p.crit: known when thrown (world.js) */   /* pixelfx, spinning (fx/weapons.js) */
     if (drawSprite(ctx, 'proj_boomerang', p.x, p.y, 28, p.rot || 0.001)) return;
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
     ctx.strokeStyle = '#8be28b'; ctx.lineWidth = 5; ctx.lineCap = 'round';

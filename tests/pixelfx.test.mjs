@@ -604,3 +604,10 @@ test('Dec 15: the Boomerang form: air circles off the spinning boomerang, a wind
   const plain = run('orbitWind', s => ({ R: 125, left: 6 - s, spin: 4 }), 0.6), led = run('orbitWind', s => ({ R: 125, left: 6 - s, spin: 4, leads: [s * 4] }), 0.6);
   assert.ok(blue(led) > blue(plain) + 40, 'each blade drags air round behind it');
 });
+test('Dec 15: the Boomerang form\'s critical throw and its critical wind spin are bigger', () => {
+  const run = (key, aimF, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), aim = { a: 0, vx: 0, vy: 0, ...aimF(0) }, fx = createFx(m, { x: ox, y: oy, aim, ...o });
+    for (let s = 0; s < t; s += 1 / 60) { Object.assign(aim, aimF(s)); fx.update(1 / 60); } clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    let n = 0; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) n++; return n; };
+  assert.ok(run('boomerangShot', s => ({ a: s * 15, vx: 150, crit: true }), 0.4) > run('boomerangShot', s => ({ a: s * 15, vx: 150 }), 0.4) * 1.4, 'the critical boomerang');
+  assert.ok(run('windSpin', () => ({}), 0.1, { dir: [1, 0], big: true }) > run('windSpin', () => ({}), 0.1, { dir: [1, 0] }) * 1.4, 'its critical hit');
+});

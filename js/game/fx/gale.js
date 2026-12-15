@@ -212,7 +212,7 @@ export const WIND_RING = {
             const f = q / 20, b = L - way * (0.15 + f * 1.8), x = Math.cos(b) * r, y = Math.sin(b) * r - h * (1 - 0.5 * f);
             if ((Math.sin(b) > 0) !== front) { prev = null; continue; }
             const c = f < 0.3 ? WHITE : f < 0.65 ? WIND[4] : WIND[3], al = Math.min(1, (1 - f) * 1.4) * A;
-            if (front && q === 2 && h === 2) p.glow(x, y - 8, 26, WIND[3], 0.4 * A);   /* the air piling up behind the blade */
+            if (front && q === 2 && h === 2) { p.glow(x, y - 8, 26, WIND[3], 0.4 * A); if (aim.crit) { p.glow(x, y - 8, 38, WHITE, 0.2 * A); sparkle(p, x, y - 8, 3 + 2 * Math.sin(t * 25), WHITE, WIND[4], 0.6 * A); } }   /* a critical blade: a brighter heart */   /* the air piling up behind the blade */
             if (prev) for (let k = 0; k < w2; k++) p.line(prev[0], prev[1] + k, x, y + k, k ? WIND[3] : c, al * (k ? 0.75 : 1));
             prev = [x, y];
           }
@@ -250,16 +250,16 @@ export const WIND_PUSH = {
    whirls once round the enemy's middle on a tilted plane, behind it and back in front (the library Spin slash), flares,
    swells, and breaks into dots; a few specks flung off along the spin. dir: the blow, which way round it spins. */
 export const WIND_SPIN = {
-  meta: (() => { const m = HIT_META('Wind spin', WIND, 0.42); return { ...m, size: [112, 80], origin: [56, 40] }; })(),
+  meta: (() => { const m = HIT_META('Wind spin', WIND, 0.42); return { ...m, size: [168, 104], origin: [84, 52], options: { ...m.options, big: false } }; })(),
   create(o) {
     const Rg = new Rng(o.seed || 1), d = dirOf(o), way = Math.cos(d) >= 0 ? 1 : -1, ps = new Particles({ rng: Rg }), lights = new Lights();
-    const RX = 40, RY = 13, SW = 0.12, a0 = way > 0 ? Math.PI * 0.6 : Math.PI * 0.4;
-    lights.add(0, 0, 26, WIND[3], 0.55, 0.2);
+    const Z = o.big ? 1.4 : 1, RX = 40 * Z, RY = 13 * Z, SW = 0.12,   /* Z: a critical hit's, bigger, with a third ring */ a0 = way > 0 ? Math.PI * 0.6 : Math.PI * 0.4;
+    lights.add(0, 0, 26 * (o.big ? 1.5 : 1), WIND[3], o.big ? 0.8 : 0.55, 0.2);
     let t = 0, flung = false;
     const turn = u => 1 - Math.pow(1 - clamp(u / SW), 1.6);
     const ring = (p, front) => {
       const U = TAU * turn(t), f = clamp((t - SW) / 0.3), sw = 1 + 0.25 * ease.outCubic(f), al = t < SW ? 1 : 1 - f;
-      for (const [k, h] of [[1, 0], [0.82, -4]]) {
+      for (const [k, h] of o.big ? [[1, 0], [0.82, -5], [1.15, 6]] : [[1, 0], [0.82, -4]]) {
         let prev = null;
         for (let q = 0; q <= 40; q++) {
           const u = q / 40 * U, b = a0 + way * u, x = Math.cos(b) * RX * k * sw, y = Math.sin(b) * RY * k * sw + h;
@@ -275,7 +275,7 @@ export const WIND_SPIN = {
     return {
       update(dt) {
         t += dt; ps.update(dt); lights.update(dt);
-        if (!flung && t >= SW) { flung = true; for (let i = 0; i < 8; i++) { const b = Rg.range(0, TAU), x = Math.cos(b) * RX, y = Math.sin(b) * RY, v = Rg.range(60, 110); ps.spawn(R0chance(Rg) ? P.DUST : P.SPARK, x, y, -Math.sin(b) * v * way, Math.cos(b) * v * way * 0.4, Rg.range(0.15, 0.3), Rg.pick([WHITE, WIND[4], WIND[3]]), Rg.range(1, 2)); } }
+        if (!flung && t >= SW) { flung = true; for (let i = 0; i < 8 * Z * Z; i++) { const b = Rg.range(0, TAU), x = Math.cos(b) * RX, y = Math.sin(b) * RY, v = Rg.range(60, 110); ps.spawn(R0chance(Rg) ? P.DUST : P.SPARK, x, y, -Math.sin(b) * v * way, Math.cos(b) * v * way * 0.4, Rg.range(0.15, 0.3), Rg.pick([WHITE, WIND[4], WIND[3]]), Rg.range(1, 2)); } }
       },
       drawBack(p) { ring(p, false); },
       draw(p) { ring(p, true); ps.draw(p, 'front'); lights.draw(p); },

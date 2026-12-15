@@ -354,15 +354,17 @@ function airRing(p, b) {
 export const BOOMERANG = {
   meta: SHOT_META('Boomerang', PHYS),
   create(o) {
-    const R = new Rng(o.seed), B = bigOf(o) * 1.25, w = new Wake(o, R, [WHITE, SAGE[3], SAGE[2], SAGE[1]]);
+    /* a critical one (aim.crit, known when thrown): bigger, twice the rings and sparks, a glint at its heart (same colours) */
+    const crit = !!(o.aim && o.aim.crit), more = crit ? 2 : 1;
+    const R = new Rng(o.seed), B = bigOf(o) * 1.25 * (crit ? 1.4 : 1), w = new Wake(o, R, [WHITE, SAGE[3], SAGE[2], SAGE[1]]);
     let t = 0, ring = 0, gone = 0, sd = 1;
     return {
       update(dt) {
         t += dt; w.step(dt);
         const a = aimOf(o);
         gone += w.flown;
-        if ((ring -= dt) <= 0 || gone > 20 * B) { ring = 0.075; gone = 0;   /* each part of a turn, or each stretch of its way when it flies fast */ w.bit({ k: 'ring', x: 0, y: 0, a, r: R.range(11, 14) * B, life: RING_LIFE, seed: R.int ? R.int(0, 99) : (R.next() * 99) | 0 }); }
-        for (let i = w.count(dt, 0.05, 14); i > 0; i--) {   /* sparks off its tips, flung along the spin */
+        if ((ring -= dt) <= 0 || gone > 20 * B / more) { ring = 0.075 / more; gone = 0;   /* each part of a turn, or each stretch of its way when it flies fast */ w.bit({ k: 'ring', x: 0, y: 0, a, r: R.range(11, 14) * B, life: RING_LIFE, seed: R.int ? R.int(0, 99) : (R.next() * 99) | 0 }); }
+        for (let i = w.count(dt, 0.05 * more, 14 * more); i > 0; i--) {   /* sparks off its tips, flung along the spin */
           const tip = a + (sd = -sd) * 0.8, [x, y] = along(tip, -8 * B, 0), v = R.range(70, 130);
           w.ps.spawn(P.SPARK, x, y, -Math.sin(tip) * v, Math.cos(tip) * v, R.range(0.12, 0.22), R.pick([WHITE, SAGE[3], WIND[4]]), 1, 0.02);
         }
@@ -377,6 +379,7 @@ export const BOOMERANG = {
         boomerang(p, 0, 0, snapAng(a - 0.8), B, 0.3);   /* the blur of where it just was in its spin (follow-through) */
         boomerang(p, 0, 0, snapAng(a - 0.4), B, 0.55);
         boomerang(p, 0, 0, snapAng(a), B);
+        if (crit) { p.glow(0, 0, 18 * B, WIND[3], 0.3); sparkle(p, 0, 0, 2 + 1.5 * Math.sin(t * 30), WHITE, WIND[4], 0.6); }
       },
     };
   },
