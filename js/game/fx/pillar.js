@@ -1,113 +1,163 @@
-/* The Sentinel's Barricade (Dec 15: "should invoke a stone pillar that blocks enemies path and crumbles when it ends"): a
-   square stone pillar standing on the path where the barrier holds the enemies, a rune of his sandy gold glowing on its
-   face; when the barrier ends it breaks into blocks that fall and a cloud of dust.
+/* The Sentinel's Barricade (Dec 15: "should invoke a stone pillar that blocks enemies path and crumbles when it ends", then
+   "should be a dirt pillar like a rock or stone, and it should have more effects"): a spire of raw earth and rock torn up
+   out of the path where the barrier holds the enemies: wide at its foot, rough and jagged at its top, in layers of packed
+   dirt with stones set in it, lit from the left, a mound of loose dirt round its foot. When the barrier ends it breaks
+   apart into falling rocks, clods and a cloud of dust.
    - STONE_PILLAR follows the barrier while it lasts (render.js drawPillars, drawShot): aim.left, the seconds it has left.
    - PILLAR_CRUMBLE plays once where it stood when the barrier ends.
+   Effects: the ground splits in cracks and puffs dust first; as it bursts up, rocks, clods of dirt and pebbles are thrown
+   out, a ring of dust rolls out low over the ground and a cloud of dirt hangs round its foot; while it stands, dirt and
+   pebbles trickle down its sides and wisps of dust drift off its foot; near its end it trembles, cracks spread up it and
+   bits break off; then it breaks.
    Disney's rules:
-   - anticipation: the ground cracks and puffs dust for a moment before the pillar comes;
+   - anticipation: the cracks and the dust before it comes; the tremble and the cracks before it breaks;
    - squash & stretch: it shoots up thin and tall, overshoots, then squashes wide as it settles;
-   - follow-through: chips of rock flung off the ground fall back on arcs, the dust rolls out and settles; at the end it
-     trembles and cracks spread before it breaks, and its blocks fall on arcs, the top ones furthest;
-   - timing: the rise is fast (0.2 s), it stands still and heavy, the crumble slower (0.8 s).
+   - follow-through: everything it throws off falls back on arcs and bounces once, the dust rolls out and settles;
+   - arcs: rocks, clods and pebbles on curves, the trickle bouncing off its ledges;
+   - timing: the rise fast (0.2 s), it stands still and heavy, the crumble slower (0.9 s).
    Local px at the hero's pixel size ('small'); (0, 0) is the middle of the path tile, on the ground. */
 import { Rng, hex, clamp, ease, noise2, rand } from '../../vendor/pixelfx/core/index.js';
 import { softOval } from './elements.js';
 
 const H = s => s.split(' ').map(hex);
-export const STONE = H('#1e1a18 #3a3430 #5a524a #7e756a #a69c8e #cfc6b6');
-export const RUNE = H('#5a3a14 #c9a24a #ffd76a #fff0b0');   /* the Sentinel's sandy gold */
-const DUST = H('#4a4038 #7a6e60 #a69a88');
-export const PILLAR = { w: 20, side: 7, h: 96, cap: 6 };   /* half its front's width, its side's depth, its height, its top's depth */
-const RISE = 0.2, SETTLE = 0.18, TREMBLE = 0.35;
+export const EARTH = H('#140c06 #2c1d12 #4a3220 #6a4a30 #8a6644 #a8865c');   /* dark to light: packed dirt */
+export const ROCK = H('#1e1914 #3a3028 #5c4e40 #7e6c5a #a08c76 #bea88e');   /* earthy brown-grey stone */           /* the stones in it */
+const DUST = H('#4a3c2e #7a6a54 #a6957a');
+export const PILLAR = { base: 28, top: 20, h: 100 };   /* half its width at its foot and near its top, its height */
+const RISE = 0.2, SETTLE = 0.2, TREMBLE = 0.4;
 
-/* the stone at a point of the pillar: (x, y) from its foot's middle; top: how far its top is cut down (it rises out of the
-   ground showing its top first); cracks: 0..1, how far the cracks have spread */
-function stoneAt(x, y, cracks) {
-  const { w, side, h } = PILLAR, front = x <= w - side;
-  const row = Math.floor((y + h) / 12), off = row % 2 ? 7 : 0, seamY = (y + h) % 12 === 0, seamX = Math.round(x + w + off) % 14 === 0;
-  const col = Math.floor((x + w + off) / 14), tone = rand(row, col, 61) * 0.5 - 0.25;   /* each block a little lighter or darker */
-  const n = noise2(x * 0.16, y * 0.16, 5) * 0.6 + tone;
-  if (cracks > 0 && noise2(x * 0.12, y * 0.05, 11) > 1 - cracks * 0.55 && Math.abs(noise2(x * 0.4, y * 0.4, 13)) < 0.12) return STONE[0];   /* a crack */
-  if (seamY || seamX) return STONE[1];
-  if (!front) return n > 0.3 ? STONE[2] : STONE[1];   /* the side, in shadow */
-  return n > 0.4 ? STONE[5] : n > -0.25 ? STONE[4] : STONE[3];
+/* its outline: half its width at each height (u: 0 at its foot, 1 at its top), a little rough, and a broken top made of
+   straight slopes between a few points (angular, like split rock) */
+const halfAt = u => PILLAR.base + (PILLAR.top - PILLAR.base) * u;
+const ragged = (y, side) => Math.round(1.5 * noise2(y * 0.09, side * 7.3, 3) + (rand(Math.floor(y / 11), side, 4) > 0.7 ? 1 : 0));
+const TOPS = [[-1.1, 14], [-0.6, 4], [-0.15, 9], [0.25, 0], [0.6, 7], [1.1, 16]];   /* (x in half-widths, px down from the top) */
+function topAt(x) {
+  const u = x / PILLAR.top;
+  for (let i = 0; i < TOPS.length - 1; i++) { const [a, ha] = TOPS[i], [b, hb] = TOPS[i + 1]; if (u <= b || i === TOPS.length - 2) return Math.round(ha + (hb - ha) * clamp((u - a) / (b - a))); }
+  return 0;
 }
-/* the pillar's picture: hh its height now, sx its width scale (squash & stretch), dx a tremble, cracks spreading */
-function pillar(p, hh, sx, dx, cracks, glow) {
+/* the rock at (x, y) (y from its foot, 0 up to -h): three flat faces (lit left, the front, the shaded right) split by
+   slanted edges, a few cracks across, stones and dirt caked on its lower part; cracks: 0..1 as it nears its end */
+function earthAt(x, y, cracks) {
+  const u = -y / PILLAR.h, half = halfAt(u);
+  const e1 = -half * 0.45 + y * 0.08 + 2 * noise2(y * 0.1, 0, 31), e2 = half * 0.4 - y * 0.05 + 2 * noise2(y * 0.1, 1, 31);
+  const face = x < e1 ? 0 : x < e2 ? 1 : 2;   /* 0 lit, 1 front, 2 shade */
+  if (cracks > 0 && u < cracks * 1.1 && Math.abs(noise2(x * 0.22, y * 0.05, 21)) < 0.06) return EARTH[0];   /* cracks near the end */
+  /* dirt caked on its foot, its top edge wavy */
+  const dirt = u < 0.3 + 0.08 * noise2(x * 0.15, 0, 33);
+  if (dirt) {
+    const st = noise2(x * 0.16, y * 0.16, 17);
+    if (st > 0.5) return noise2((x - 1) * 0.16, (y - 1) * 0.16, 17) <= 0.5 ? ROCK[4] : noise2((x + 1) * 0.16, (y + 1) * 0.16, 17) <= 0.5 ? ROCK[1] : ROCK[3];   /* pebbles in it */
+    const n = noise2(x * 0.18, y * 0.25, 35), grit = rand(Math.round(x * 3), Math.round(y), 36) > 0.9;
+    return grit ? EARTH[face === 2 ? 1 : 2] : [[EARTH[5], EARTH[4]], [EARTH[4], EARTH[3]], [EARTH[2], EARTH[1]]][face][n > -0.1 ? 0 : 1];
+  }
+  /* split lines across the rock, short and slanted */
+  const ly = y + x * 0.25, band = Math.floor(ly / 19);
+  if (((ly % 19) + 19) % 19 < 1 && noise2(x * 0.15, band, 20) > -0.1) return ROCK[0];
+  if (((ly % 19) + 19) % 19 < 2 && noise2(x * 0.15, band, 20) > -0.1) return face === 2 ? ROCK[1] : ROCK[5];   /* the lit lip under each split */
+  /* each face: one tone, lighter toward its top, with a few broad patches and a sprinkle of grit */
+  const n = noise2(x * 0.12, y * 0.08, 23) + 0.35 * u + (rand(band, face, 71) - 0.5) * 0.3, grit = rand(Math.round(x * 3), Math.round(y), 25) > 0.93;
+  const tone = [[ROCK[5], ROCK[4]], [ROCK[4], ROCK[3]], [ROCK[2], ROCK[1]]][face][n > -0.05 ? 0 : 1];
+  return grit ? (face === 2 ? ROCK[2] : ROCK[3]) : tone;
+}
+function pillar(p, hh, sx, dx, cracks) {
   hh = Math.round(hh);
-  const { w, side, cap } = PILLAR, W = Math.round(w * sx), cut = PILLAR.h - hh;   /* whole px, so the seams line up */
-  for (let y = -Math.round(hh); y <= 0; y++) for (let x = -W; x <= W; x++) {
-    const ux = x / sx, edge = x === -W || x === W || y === -Math.round(hh);
-    p.dot(x + dx, y, edge ? STONE[0] : stoneAt(ux, y - cut, cracks));
-  }
-  /* its top: a lighter lid seen from a little above */
-  const top = -Math.round(hh);
-  for (let k = 1; k <= cap; k++) for (let x = -W + k; x <= W + k - 1; x++) p.dot(x + dx, top - k, k === cap || x === -W + k || x === W + k - 1 ? STONE[1] : STONE[5]);
-  /* the rune on its face, his sandy gold, glowing */
-  if (hh > PILLAR.h * 0.6) {
-    const cy = Math.round(top + PILLAR.h * 0.42), cx = dx - Math.round(side * sx / 2);
-    for (const [a, b] of [[0, -9], [0, -8], [0, -7], [0, -6], [0, -5], [0, -4], [0, -3], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [0, 7], [0, 8], [0, 9], [-5, -4], [5, -4], [-4, -3], [4, -3], [-3, -2], [3, -2], [-2, -1], [2, -1], [-4, 4], [4, 4], [-3, 5], [3, 5], [-5, 3], [5, 3]]) p.dot(cx + a, cy + b, Math.abs(b) > 7 ? RUNE[1] : RUNE[2], glow);
-    p.glow(cx, cy, 14, RUNE[2], 0.3 * glow);
+  const lift = PILLAR.h - hh;   /* rising out of the ground: its top shows first, the rest still below */
+  for (let y = -hh; y <= 0; y++) {
+    const yy = y - lift, u = clamp(-yy / PILLAR.h), half = halfAt(u) * sx;
+    const L = Math.round(-half + ragged(yy, 1)), R = Math.round(half + ragged(yy, 2));
+    for (let x = L; x <= R; x++) {
+      const tp = -PILLAR.h + topAt(x / sx);
+      if (yy < tp) continue;   /* above its broken top */
+      if (yy < tp + 3) { p.dot(x + dx, y, yy < tp + 1 ? EARTH[0] : ROCK[5]); continue; }   /* its top edge: a dark line, a lit rim */
+      p.dot(x + dx, y, x === L || x === R ? EARTH[0] : earthAt(x / sx, yy, cracks));
+    }
   }
 }
-const ROCKS = 10;
+/* a mound of loose dirt round its foot, in front of it */
+function mound(p, k) {
+  const w = Math.round(38 * k);
+  for (let x = -w; x <= w; x++) {
+    const h = Math.round((1 - (x / w) ** 2) * 7 * k + noise2(x * 0.4, 0, 31) * 1.5);
+    for (let y = 0; y < h; y++) p.dot(x, 2 - y, y === h - 1 ? EARTH[4] : x > w * 0.4 ? EARTH[2] : EARTH[3]);
+  }
+}
+/* a lump: a rock or a clod of dirt, s px across, lit on its top-left */
+function lump(p, x, y, s, rock, a = 1) {
+  const C = rock ? ROCK : EARTH, r = Math.max(1, Math.round(s / 2));
+  for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + 1) p.dot(Math.round(x) + i, Math.round(y) + j, i + j < -r * 0.6 ? C[4] : i + j > r * 0.6 ? C[1] : C[3], a);
+}
+/* something thrown off on an arc that falls, bounces once and settles: its place at time u */
+function arc(q, u) {
+  let x = q.x + q.vx * u, y = q.y + q.vy * u + 380 * u * u;
+  const tl = (-q.vy + Math.sqrt(q.vy * q.vy - 4 * 380 * q.y)) / (2 * 380);   /* when it lands */
+  if (u > tl) { const b = u - tl, vb = -(q.vy + 760 * tl) * 0.35; x = q.x + q.vx * tl + q.vx * 0.5 * b; y = Math.min(0, vb * b + 380 * b * b); }
+  return [x, y];
+}
 export const STONE_PILLAR = {
-  meta: { name: 'Stone pillar', size: [130, 200], origin: [65, 172], duration: 60, loop: false, fps: 0, options: { aim: null, seed: 1 } },
+  meta: { name: 'Earth pillar', size: [150, 210], origin: [75, 180], duration: 60, loop: false, fps: 0, options: { aim: null, seed: 1 } },
   create(o) {
     const R = new Rng(o.seed || 1), aim = o.aim || {};
-    const rocks = Array.from({ length: ROCKS }, () => ({ x: R.range(-18, 18), vx: R.range(-70, 70), vy: -R.range(90, 160), s: R.range(1.5, 3) }));
+    const thrown = Array.from({ length: 22 }, (_, i) => ({ x: R.range(-24, 24), y: -R.range(0, 30), vx: R.range(-110, 110), vy: -R.range(110, 220), s: R.range(2, 6), rock: i % 3 === 0, d: R.range(0, 0.06) }));
+    const pebbles = Array.from({ length: 16 }, () => ({ x: R.range(-20, 20), y: -R.range(0, 10), vx: R.range(-140, 140), vy: -R.range(60, 200), d: R.range(0, 0.1) }));
+    const trickle = Array.from({ length: 6 }, (_, i) => ({ side: i % 2 ? 1 : -1, ph: R.next(), y0: -R.range(40, 95) }));
     let t = 0;
     return {
       update(dt) { t += dt; },
       draw(p) {
-        const left = aim.left === undefined ? 1 : aim.left, g = t - 0.08;   /* g: from when it starts to rise */
-        /* the ground cracking and puffing dust first */
-        const dust = clamp(1 - (t - 0.1) / 0.6);
-        if (dust > 0) { const r = 18 + 26 * ease.outCubic(clamp(t / 0.5)); softOval(p, 0, 2, r, r * 0.3, DUST[1], 0.45 * dust); softOval(p, 0, 2, r * 0.6, r * 0.2, DUST[2], 0.35 * dust); }
-        if (t < 0.1) for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.4, L = 6 + 18 * t / 0.1; for (let k = 0; k < L; k++) p.dot(Math.round(Math.cos(a) * k), Math.round(Math.sin(a) * k * 0.3) + 2, STONE[0]); }
+        const left = aim.left === undefined ? 1 : aim.left, g = t - 0.1;   /* g: from when it bursts up */
+        /* first the ground splits and puffs dust */
+        if (t < 0.25) for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, L = Math.min(1, t / 0.1) * (14 + 14 * rand(i, 0, 81)); for (let k = 0; k < L; k++) p.dot(Math.round(Math.cos(a) * k + Math.sin(k * 0.7 + i) * 1.2), Math.round(Math.sin(a) * k * 0.3) + 2, EARTH[0], 1 - clamp((t - 0.15) / 0.1)); }
+        const dust = clamp(1 - (t - 0.15) / 0.9);
+        if (dust > 0) {   /* a ring of dust rolling out low over the ground, and a cloud of dirt at its foot */
+          const r = 16 + 46 * ease.outCubic(clamp(t / 0.6));
+          for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, x = Math.cos(a) * r, y = Math.sin(a) * r * 0.28 - 3 - 8 * clamp(t / 0.8); softOval(p, Math.round(x), Math.round(y), 10 * (0.6 + 0.6 * clamp(t / 0.5)), 6 * (0.6 + 0.6 * clamp(t / 0.5)), DUST[i % 2 ? 1 : 2], 0.4 * dust); }
+          softOval(p, 0, -4, 30, 8, DUST[1], 0.25 * dust);
+        }
         if (g <= 0) return;
         /* up thin and tall with an overshoot, then a squash as it settles */
-        const s = clamp(g / RISE), up = ease.outBack(s), settle = g > RISE ? Math.sin(clamp((g - RISE) / SETTLE) * Math.PI) * (1 - clamp((g - RISE) / SETTLE)) : 0;
-        const hh = PILLAR.h * Math.min(1.08, up) * (1 - 0.06 * settle), sx = (s < 1 ? 0.82 + 0.18 * s : 1) * (1 + 0.08 * settle);
-        const tremble = left < TREMBLE ? Math.round(Math.sin(t * 90) * 1.2) : 0, cracks = left < TREMBLE ? 1 - left / TREMBLE : 0;
-        softOval(p, 4, 1, PILLAR.w + 8, 5, 0xff0a0a0a, 0.35);   /* its shadow */
-        pillar(p, Math.max(2, hh), sx, tremble, cracks, 0.7 + 0.3 * Math.sin(t * 4));
-        /* chips of rock thrown off the ground as it breaks through, falling back on arcs */
-        for (const q of rocks) {
-          const u = g; if (u > 0.7) continue;
-          const x = Math.round(q.x + q.vx * u), y = Math.round(q.vy * u + 300 * u * u);
-          if (y > 2) continue;
-          p.rect(x, y, Math.ceil(q.s), Math.ceil(q.s), STONE[3]);
+        const s = clamp(g / RISE), up = ease.outBack(s), sp = clamp((g - RISE) / SETTLE), settle = g > RISE ? Math.sin(sp * Math.PI) * (1 - sp) : 0;
+        const hh = PILLAR.h * Math.min(1.1, up) * (1 - 0.07 * settle), sx = (s < 1 ? 0.75 + 0.25 * s : 1) * (1 + 0.1 * settle);
+        const shake = left < TREMBLE ? Math.round(Math.sin(t * 95) * (1 + (1 - left / TREMBLE))) : 0, cracks = left < TREMBLE ? 1 - left / TREMBLE : 0;
+        softOval(p, 6, 1, PILLAR.base + 12, 6, 0xff0a0a0a, 0.35);   /* its shadow */
+        pillar(p, Math.max(2, hh), sx, shake, cracks);
+        mound(p, clamp(g / 0.15));
+        /* rocks, clods and pebbles thrown out as it bursts up, falling back and bouncing */
+        for (const q of thrown) { const u = g - q.d; if (u <= 0 || u > 1.1) continue; const [x, y] = arc(q, u); lump(p, x, y, q.s, q.rock, 1 - clamp((u - 0.8) / 0.3)); }
+        for (const q of pebbles) { const u = g - q.d; if (u <= 0 || u > 0.9) continue; const [x, y] = arc(q, u); p.dot(Math.round(x), Math.round(y), EARTH[4], 1 - clamp((u - 0.6) / 0.3)); }
+        /* while it stands: dirt trickling down its sides, bouncing off its ledges, and wisps of dust off its foot */
+        if (g > RISE + 0.1) for (const q of trickle) {
+          const u = ((t * 0.9 + q.ph) % 1), y = q.y0 + (-q.y0) * u * u, half = halfAt(clamp(-y / PILLAR.h));
+          const x = q.side * (half + 2 + 3 * Math.abs(Math.sin(u * 9))) + shake;
+          p.dot(Math.round(x), Math.round(y), EARTH[3]); p.dot(Math.round(x), Math.round(y) - 1, EARTH[4], 0.7);
         }
+        for (let i = 0; i < 3; i++) { const u = ((t * 0.5 + i / 3) % 1); softOval(p, Math.round((i - 1) * 24 + u * 8), Math.round(-2 - u * 14), 5 + 4 * u, 3 + 2 * u, DUST[2], 0.25 * (1 - u)); }
+        /* near its end bits break off and fall */
+        if (cracks > 0) for (let i = 0; i < 6; i++) { const u = ((t * 2 + i / 6) % 1), side = i % 2 ? 1 : -1, y0 = -PILLAR.h * (0.3 + 0.1 * i); lump(p, side * (halfAt(-y0 / PILLAR.h) + 2 + 10 * u) + shake, y0 + 120 * u * u, 2.5, i % 3 === 0, cracks * (1 - u)); }
       },
     };
   },
 };
-/* where it stood, as the barrier ends: blocks falling on arcs, the top ones furthest, and dust rolling out */
+/* where it stood, as the barrier ends: rocks and clods falling on arcs, the top ones furthest, bouncing; dust rolling out
+   and rising */
 export const PILLAR_CRUMBLE = {
-  meta: { name: 'Pillar crumbles', size: [180, 200], origin: [90, 172], duration: 0.85, loop: false, fps: 30, options: { seed: 1 } },
+  meta: { name: 'Earth pillar crumbles', size: [220, 210], origin: [110, 180], duration: 0.9, loop: false, fps: 30, options: { seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed || 1), blocks = [];
-    for (let y = -PILLAR.h; y < 0; y += 12) for (let x = -PILLAR.w; x < PILLAR.w; x += 10) {
-      const hgt = -y / PILLAR.h;
-      blocks.push({ x0: x, y0: y, vx: (x + 5) * R.range(1.5, 3) * (0.5 + hgt), vy: -R.range(10, 50) * hgt, d: (1 - hgt) * 0.12 + R.range(0, 0.05), c: R.pick([STONE[3], STONE[4], STONE[4]]), w: Math.round(R.range(6, 10)), h: Math.round(R.range(6, 10)) });
+    const R = new Rng(o.seed || 1), lumps = [];
+    for (let y = -PILLAR.h + 6; y < -2; y += 9) {
+      const half = halfAt(-y / PILLAR.h), hgt = -y / PILLAR.h;
+      for (let x = -half; x < half; x += 9) lumps.push({ x: x + R.range(0, 5), y, vx: (x + R.range(-6, 6)) * R.range(1.2, 2.6) * (0.4 + hgt), vy: -R.range(0, 60) * hgt, d: (1 - hgt) * 0.12 + R.range(0, 0.05), s: R.range(4, 9), rock: R.chance(0.35) });
     }
+    const puffs = Array.from({ length: 12 }, (_, i) => ({ a: i / 12 * Math.PI * 2 + R.range(-0.2, 0.2), r: R.range(0.7, 1.2), up: R.range(10, 40) }));
     let t = 0;
     return {
       update(dt) { t += dt; },
       draw(p) {
-        const dust = clamp(t / 0.25), fade = 1 - clamp((t - 0.45) / 0.4);
-        softOval(p, 0, 0, 30 + 26 * ease.outCubic(dust), 8 + 6 * dust, DUST[1], 0.5 * fade);
-        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, r = 12 + 24 * ease.outCubic(dust); softOval(p, Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r * 0.3 - 10 * dust - 4), 9 * (0.6 + dust), 6 * (0.6 + dust), DUST[2], 0.35 * fade); }
-        for (const b of blocks) {
-          const u = Math.max(0, t - b.d);
-          let x = b.x0 + b.vx * u, y = b.y0 + b.vy * u + 420 * u * u;
-          if (y > -2) y = -2;   /* it lands */
-          const a = (1 - clamp((t - 0.5) / 0.35)) * (u === 0 ? 1 : 1);
-          const X = Math.round(x), Y = Math.round(y);   /* a block of stone: lit on top, dark below and on its right */
-          p.rect(X, Y, b.w, b.h, b.c, a);
-          p.rect(X, Y, b.w, 1, STONE[5], a); p.rect(X, Y + b.h - 1, b.w, 1, STONE[1], a); p.rect(X + b.w - 1, Y, 1, b.h, STONE[2], a);
-        }
+        const k = ease.outCubic(clamp(t / 0.4)), fade = 1 - clamp((t - 0.45) / 0.45);
+        for (const q of puffs) softOval(p, Math.round(Math.cos(q.a) * 50 * k * q.r), Math.round(Math.sin(q.a) * 14 * k * q.r - q.up * k - 6), 10 + 8 * k, 7 + 5 * k, DUST[q.a > 3 ? 1 : 2], 0.45 * fade);
+        softOval(p, 0, -20, 34 * (0.6 + 0.4 * k), 30 * (0.6 + 0.4 * k), DUST[1], 0.3 * fade);
+        for (const q of lumps) { const u = Math.max(0, t - q.d), [x, y] = arc(q, u); lump(p, x, y, q.s, q.rock, 1 - clamp((t - 0.55) / 0.35)); }
+        mound(p, 1 - clamp(t / 0.9) * 0.5);
       },
     };
   },

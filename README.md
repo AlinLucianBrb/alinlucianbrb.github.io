@@ -256,6 +256,25 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Sentinel's pillar is earth and rock, with more effects (Dec 15, v0.152.1)
+- The neat brick pillar is gone. A spire of brown-grey rock bursts out of the path instead (`js/game/fx/pillar.js`).
+  - It has three flat faces (lit left, front, shaded right), split lines across it and a broken, angular top.
+  - Dirt with pebbles is caked on its lower part, and a mound of loose dirt sits round its foot.
+- More effects:
+  - Before it comes: the ground splits in cracks and puffs dust.
+  - As it bursts up: rocks, clods and pebbles are thrown out and bounce once where they land, and a ring of dust rolls
+    out low over the ground.
+  - While it stands: dirt trickles down its sides and wisps of dust drift off its foot.
+  - Near its end: it trembles, cracks spread up it and bits break off.
+  - When it ends: it breaks into rocks and clods that fall on arcs and bounce, under a rising cloud of dust.
+- Disney's rules:
+  - Anticipation: the cracks and dust first; the tremble before it breaks.
+  - Squash & stretch: up thin and tall with an overshoot, then a squash as it settles.
+  - Follow-through: everything thrown off falls back and bounces, and the dust settles.
+  - Arcs: the rocks, clods and pebbles.
+  - Timing: a fast rise (0.2 s), a heavy stand, a slower break (0.9 s).
+- No rule or SQL change.
+
 ## The Sentinel's Barricade is a stone pillar (Dec 15, v0.152.0)
 - The flat wooden wall is gone. Where the barrier holds the enemies, a square stone pillar about one and a quarter tiles
   tall rises out of the path (`js/game/fx/pillar.js`).

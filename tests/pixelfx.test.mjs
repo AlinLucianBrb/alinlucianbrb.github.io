@@ -536,7 +536,7 @@ test('Dec 15: the spectral sword\'s throw flash and its shatter show at once and
   }
 });
 /* Dec 15: "Sentinel ultimate should invoke a stone pillar that blocks enemies path and crumbles when it ends" */
-test('Dec 15: the Sentinel\'s stone pillar cracks the ground, rises, stands with its rune, trembles at the end; then crumbles', () => {
+test('Dec 15: the Sentinel\'s earth pillar cracks the ground, rises, stands, trembles at the end; then crumbles', () => {
   const run = (key, o, t) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
     for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
     const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy]); return { px, done: fx.done() }; };
