@@ -256,6 +256,30 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Sentinel's pillar matches the other effects (Dec 15, v0.152.2)
+- My hand-drawn rock didn't match the style of the other effects. The pillar is now built from the effects library's
+  own Earth spike (patch/pixel-effects, `fx/nature/earth-spike.js`), sized up for our heroes, using the library's
+  stone spike, tumbling rocks, grit, dust, sparks and lights (`js/game/fx/pillar.js`).
+- The look:
+  - a faceted stone spike with a lit and a shaded side and rock layers, plus two smaller shards leaning out;
+  - slabs of ground shoved up round its foot;
+  - light glints up its ridge.
+  - Its cracks glow in the Sentinel's sandy gold instead of the library's orange.
+- While it's up:
+  - Coming up: the ground cracks with glowing seams and heaves into a trembling mound. The spike rams up white for an
+    instant, with a flare at its tip, in a burst of rocks, grit, sparks, dust and light. Rubble rains back down.
+  - Standing: pebbles trickle off it.
+  - Near its end: cracks run up it with light inside and grit dribbles out.
+- When it ends: it flashes, splits along its ridges, the halves part and tip outward and crumble from the top into
+  tumbling rocks, and the stumps sink.
+- Disney's rules:
+  - Anticipation: the glowing cracks and the heaving mound; the glowing cracks before it splits.
+  - Squash & stretch: it and the slabs pop up with an overshoot.
+  - Follow-through: rocks, grit and dust fly, bounce and settle; the stumps sink last.
+  - Arcs: everything falls on curves.
+  - Timing: it breaks through in 0.09 s and holds; the split and crumble take about a second.
+- No rule or SQL change.
+
 ## The Sentinel's pillar is earth and rock, with more effects (Dec 15, v0.152.1)
 - The neat brick pillar is gone. A spire of brown-grey rock bursts out of the path instead (`js/game/fx/pillar.js`).
   - It has three flat faces (lit left, front, shaded right), split lines across it and a broken, angular top.

@@ -193,7 +193,7 @@ export const USES = {
   blizzard: { ...C, effect: 'game/snow-gust', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* one gust of Blizzard, several across the map */
   doomWave: { ...C, effect: 'game/doom', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* the Occult's Doom */
   ragePuff: { ...C, effect: 'game/rage-puff', palette: 'own', speed: 1, size: 'medium', layer: 'over' },   /* Frenzy ending: a puff of smoke off him */
-  stonePillar: { ...C, effect: 'game/stone-pillar', palette: 'own', speed: 1, size: 'small', fps: 0 },   /* the Sentinel's Barricade, standing (render.js drawPillars) */
+  stonePillar: { ...C, effect: 'game/stone-pillar', palette: 'own', speed: 1, size: 'small', fps: 0 },   /* the Sentinel's Barricade (the library's Earth spike), standing (render.js drawPillars) */
   pillarCrumble: { ...C, effect: 'game/pillar-crumble', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* and as it ends */
   buffMark: { ...C, effect: 'game/buff-mark', palette: 'own', speed: 1, size: 'small', fps: 30 },   /* a buff's mark over the head or under the feet (buff-marks.js) */
   rageAura: { ...C, effect: 'game/rage-aura', palette: 'own', speed: 1, size: 'small', fps: 30 },   /* Frenzy's aura round the hero, behind him (render.js rageGlow, drawShot) */   /* Frenzy's aura round the hero, behind him (render.js rageGlow, drawShot) */
