@@ -256,6 +256,22 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Poacher's poison trail, burst ring and boiling traps (Dec 15, v0.158.0)
+- New `js/game/fx/venom.js`, built from the library's Toxic puddle (tar lit by veins, glowing rim, oily sheen, bubbles
+  that dome and pop, vapour ribbons) and Acid splash (crown, beads, steam).
+- Poison arrows leave a trail: drops falling off them and puffs of green vapour hanging along their way, rising and
+  fading. Critical ones are bigger, with twice the trail and a glint.
+- Their burst now shows its reach: a ripple of poison races flat over the ground out to exactly the splash radius and
+  holds there a moment before breaking into beads. A critical arrow's burst is bigger.
+- Toxic traps are pools of boiling poison:
+  - each drops in as a gob that splats into a pool;
+  - then it boils, with bubbles doming and popping and vapour curling up;
+  - a faint turning ring of beads marks how far its blast will reach;
+  - it fades out in its last second.
+- When stepped on, the pool heaves up, bursts into a crown, the poison races out to exactly its reach and holds there,
+  gas rolls out, and beads fly and splat.
+- No rule change (the burst event also says whether the arrow was critical, for the picture) and no SQL change.
+
 ## The Boomerang form's critical throws and blades (Dec 15, v0.157.0, engine 67)
 - Rule change (engine 67; old replays won't play back the same): the Boomerang form's boomerang and the ultimate's
   spinning blades are rolled critical or not when he throws them (`world.js`, like the Hunter's arrows). Every hit

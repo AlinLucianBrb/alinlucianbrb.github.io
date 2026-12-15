@@ -9,6 +9,7 @@
    off on curves (arcs). The hit: a squashed flash, a four-point glint that swells and shrinks, sparks sprayed with the
    blow; an arrow sticks in the target and quivers for two pictures. Local px at the board's pixel. */
 import { Particles, Lights, P, Rng, hex, sparkle, ease, clamp, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { TAR } from './venom.js';
 import { shape, snapAng, stretchOf, along, aimOf, bigOf, dirOf, Wake, SHOT_META, HIT_META, gather, contact, GATHER } from './shots.js';
 
 const H = s => s.split(' ').map(hex);
@@ -51,14 +52,19 @@ export const ARROW = {
     /* a critical arrow (the Hunter's, aim.crit, known when shot): half again as big, popping out with an overshoot, twice
        the wind, a glint running along it (Dec 15: "they need crit variants"; the same colours, like a critical swing) */
     /* the wind look: the Hunter's plain arrows and (Dec 15) his Ranger form's gold ones, which keep their gold fletching */
-    const windy = kind === 'plain' || kind === 'gold', crit = windy && !!(o.aim && o.aim.crit), more = crit ? 2.2 : 1;
+    const windy = kind === 'plain' || kind === 'gold', crit = (windy || kind === 'toxic') && !!(o.aim && o.aim.crit), more = crit ? 2.2 : 1;
     let t = 0, B = bigOf(o);
     return {
       update(dt) {
         t += dt; w.step(dt);
         if (t < GATHER * 0.5) return;
         const a = aimOf(o);
-        if (kind === 'toxic') for (let i = w.count(dt, 0.1, 6); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(2, 10), 0)); w.bit({ k: 'drip', x, y, vx: R.range(-6, 6), vy: R.range(0, 10), life: R.range(0.3, 0.45), move: (b, d) => { b.vy += 220 * d; } }); }
+        if (kind === 'toxic') {   /* the Poacher's (Dec 15: "a poisonous shot that should leave a trail of poison as it flies"): drops
+                                     of poison falling off it and a ribbon of green vapour left hanging along its way, curling up
+                                     and fraying (the library Toxic puddle's vapour, fx/venom.js) */
+          for (let i = w.count(dt, 0.1 * more, 6); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(2, 10), 0)); w.bit({ k: 'drip', x, y, vx: R.range(-6, 6), vy: R.range(0, 10), life: R.range(0.3, 0.45), move: (b, d) => { b.vy += 220 * d; } }); }
+          for (let i = w.count(dt, 0.14 * more, 10); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(6, 26) * B, R.range(-2, 2))); w.bit({ k: 'gas', x, y, vx: R.range(-4, 4), vy: -R.range(4, 12), life: R.range(0.6, 1.0), r: R.range(2, 3.5) * (crit ? 1.4 : 1), c: R.pick([TAR[5], TAR[6], TAR[6], TAR[4]]) }); }
+        }
         else {   /* the Hunter's (Dec 15: "quick and swift ... leave a trail behind and it should cut the wind"): streaks of air peeling
                     off its head and feathers and eddies spinning off them, as in the library's Arrow, left hanging where it passed */
           for (let i = w.count(dt, 0.09 * more, 0); i > 0; i--) { const head = R.chance(0.6), sd = R.sign(), [x, y] = w.on(...along(a, head ? -R.range(2, 6) : -R.range(24, 30), sd * R.range(2.5, 4.5))), [vx, vy] = along(a, 0, sd * R.range(6, 16)); w.bit({ k: 'air', x, y, vx, vy, a, len: R.range(8, 16), life: R.range(0.14, 0.24) }); }
@@ -82,7 +88,11 @@ export const ARROW = {
           p.glowLine(0, 0, tx, ty, crit ? 6 : 3, WIND[3], crit ? 0.4 : 0.25); p.line(...along(a, -L * 0.6, 0), tx, ty, WIND[4], 0.4);
           if (crit) { p.glow(0, 0, 12, WIND[4], 0.45); const g = (t * 3) % 1; sparkle(p, ...along(a, -L * g, 0), 1 + 2 * Math.sin(g * Math.PI), WHITE, WIND[4], 0.5); }
         } else streak(p, a, L * 0.9 * stretchOf(t), K.glow);
-        if (kind === 'toxic') p.glow(0, 0, 8 * B, K.glow, 0.35);
+        if (kind === 'toxic') {
+          p.glow(0, 0, 8 * B, K.glow, 0.35); p.glowLine(0, 0, ...along(a, -L * 1.6, 0), crit ? 7 : 4, TAR[5], crit ? 0.4 : 0.28);
+          for (const b of w.bits) if (b.k === 'gas') { const u = b.age / b.life, r = b.r * (1 + 1.5 * u), al = Math.sin(Math.PI * Math.min(1, u * 1.4 + 0.1)) * 0.8; p.glow(b.x, b.y, r * 2.5, b.c, al * 0.6); if (u < 0.5) p.dot(b.x - 1, b.y - 1, TAR[7], al); p.circle(Math.round(b.x), Math.round(b.y), Math.round(r), u < 0.3 ? TAR[6] : b.c, al); }
+          if (crit) { p.glow(0, 0, 12, TAR[6], 0.45); const g = (t * 3) % 1; sparkle(p, ...along(a, -L * g, 0), 1 + 2 * Math.sin(g * Math.PI), WHITE, TAR[7], 0.5); }
+        }
         w.ps.draw(p, 'front');
         for (const b of w.bits) if (b.k === 'drip') { const u = b.age / b.life; p.px(b.x, b.y, u < 0.5 ? TOXIC[3] : TOXIC[2]); if (u < 0.6) p.px(b.x, b.y - 1, TOXIC[2]); }
         arrow(p, 0, 0, a, L, K);

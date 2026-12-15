@@ -611,3 +611,22 @@ test('Dec 15: the Boomerang form\'s critical throw and its critical wind spin ar
   assert.ok(run('boomerangShot', s => ({ a: s * 15, vx: 150, crit: true }), 0.4) > run('boomerangShot', s => ({ a: s * 15, vx: 150 }), 0.4) * 1.4, 'the critical boomerang');
   assert.ok(run('windSpin', () => ({}), 0.1, { dir: [1, 0], big: true }) > run('windSpin', () => ({}), 0.1, { dir: [1, 0] }) * 1.4, 'its critical hit');
 });
+/* Dec 15: the Poacher: "a poisonous shot that should leave a trail of poison", "a visual clue regarding the aoe damage
+   from the burst", and traps "a pool of boiling poison that when stepping on it explodes" */
+test('Dec 15: the Poacher: a trail of poison, a ring at the burst\'s reach, a boiling pool that bursts out to its reach', () => {
+  const run = (key, aimF, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), aim = { a: 0, vx: 0, vy: 0, ...aimF(0) }, fx = createFx(m, { x: ox, y: oy, aim, ...o });
+    for (let s = 0; s < t; s += 1 / 60) { Object.assign(aim, aimF(s)); fx.update(1 / 60); } clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return { px, done: fx.done() }; };
+  const reach = px => Math.max(...px.map(([x, y]) => Math.hypot(x, y)));
+  const arrow = run('arrowShot', () => ({ kind: 'toxic', vx: 900 }), 0.25).px;
+  assert.ok(Math.min(...arrow.map(q => q[0])) < -40, 'poison left hanging behind the arrow');
+  const burst = run('toxicBurst', () => ({}), 0.45, { r: 90, h: 30, ring: 75 }).px;
+  assert.ok(Math.abs(reach(burst.filter(([, y]) => Math.abs(y) < 8)) - 75) < 6, 'a ring out to the burst\'s reach (' + reach(burst) + ')');
+  const pool = run('poisonPool', s => ({ W: 23, R: 57, left: 20 - s }), 1.2).px;
+  assert.ok(pool.filter(([x, y]) => Math.hypot(x, y) < 20).length > 600, 'a pool of poison');
+  assert.ok(reach(pool.filter(([, y]) => Math.abs(y) < 4)) > 50, 'with its reach marked round it');
+  assert.ok(run('poisonPool', () => ({ W: 23, R: 57 }), 0.05).px.length < 120, 'it drops in first (a gob falling)');
+  const blast = run('poisonBlast', () => ({}), 0.4, { R: 57 }).px;
+  assert.ok(Math.abs(reach(blast.filter(([, y]) => Math.abs(y) < 6)) - 57) < 6, 'its blast races out to exactly its reach');
+  assert.ok(run('poisonBlast', () => ({}), 1.45, { R: 57 }).done, 'and ends');
+});

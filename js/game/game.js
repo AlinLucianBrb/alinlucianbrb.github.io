@@ -220,7 +220,7 @@ function newRun(resumeLog = null) {
     if (juice.onGroundSlam(hero, r, v.speed, aims, crit) && !hooks.coop) v.hitStop = HIT_STOP * (crit ? 1.3 : 0.6) / Math.sqrt(Math.max(1, v.speed));   /* a short freeze as it lands, longer on a crit */
   }, SLAM_LANDS * 1000 / (v.speed || 1)); });   /* Empower: the Warrior's slam, when his blade comes down */
   w.ev.on('orbBurst', ({ x, y, r }) => { if (w.fx) { if (calm()) addAnim(v.vfx, 'fx_explosion', x, y, r * 2, 0.45, 5); else juice.onOrb(x, y, r, v.speed); } });   /* Empower: the Mage's orb, a pixel burst (pixelfx.js; rings and an explosion before it) */
-  w.ev.on('trap', ({ zone }) => { if (fxOn()) juice.onTrap(zone.x, zone.y, v.speed); });
+  w.ev.on('trap', ({ zone }) => { if (fxOn() && !pfx.playOn('poisonBlast', zone.x, zone.y, 0, null, { R: zone.r / pfx.drawScale('poisonBlast') })) juice.onTrap(zone.x, zone.y, v.speed); });   /* the Poacher's boiling pool bursts out to its reach (fx/venom.js) */
   /* summoned bosses' abilities, relics and the wave's pay */
   const mine = () => (coopInfo ? coopInfo.me : 0);
   w.ev.on('split', ({ enemy, twin }) => { if (fxOn()) { const b = bodyOf(enemy); juice.onSplit(enemy, twin, b.lift, v.speed, b.h); } });
@@ -238,7 +238,7 @@ function newRun(resumeLog = null) {
   w.ev.on('wavePay', ({ player, gold }) => { if (w.fx && player === mine() && gold > 0) goldPop(gold); });
   w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = hero.def.color || '#ffd84a'; juice.onUltimate(hero, col, v.speed, !!pfx.playOn('ultimate', hero.x, hero.y + HERO_FEET, 0, null, { color: col, face: heroFace(v, hero), open: wingsReady(hero.id) })); juice.flashHero(hero, 0.2, juice.ULT_WIND * 0.6 / Math.max(1, v.speed)); } });   /* its wings (fx/ult-wings.js) and a flash on the hero */
   w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = hero.def.color || '#ffd84a', look = lookOf(hero.def.ultimate); pfx.playOn('ultCastBack', hero.x, hero.y + HERO_FEET, 0, null, { color: col, part: 'back', look }); pfx.playOn('ultCast', hero.x, hero.y + HERO_FEET, 0, null, { color: col, part: 'front', look }); spotOn(hero.x, hero.y + HERO_FEET, v.speed); ultCue(hero); } });   /* the ultimate's own moment (fx/ult-cast.js), then its picture */
-  w.ev.on('burst', ({ x, y, r, look, enemy }) => { if (w.fx && look === 'toxic') pfx.playOn('toxicBurst', x, y, 0, null, { r: r * 2, h: enemy ? Math.round(bodyOf(enemy).lift * 2) + 10 : 30 }); });   /* the Poacher's arrows */
+  w.ev.on('burst', ({ x, y, r, look, enemy, crit }) => { if (w.fx && look === 'toxic') pfx.playOn('toxicBurst', x, y, 0, null, { r: r * 2, h: enemy ? Math.round(bodyOf(enemy).lift * 2) + 10 : 30, ring: r / pfx.drawScale('toxicBurst'), big: !!crit }); });   /* the Poacher's arrows */
   /* the map's life (pixelfx.js): the zone's weather. The portal where the enemies come in and the torches where they head are
      off for now (Dec 12: "they dont fit the style"); PIXEL-ART-TODO.md keeps the painted options to come back to. */
   pfx.clearBoard();

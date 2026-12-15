@@ -13,6 +13,7 @@ import { TOXIC } from './elements.js';
 import { ICE } from './shots.js';
 import { groundLight, ovalLight } from './moments.js';
 import { noise2, rand } from '../../vendor/pixelfx/core/index.js';
+import { reachRing } from './venom.js';
 
 const H = s => s.split(' ').map(hex);
 const SHADOW = H('#0c0614 #24103a #5a2a8a #8a4ac8 #c48af0 #f0dcff');
@@ -27,13 +28,15 @@ const OVAL = 0.5;
 
 /* ---- the Poacher's arrow bursts: a green bead squashes flat where it lands (anticipation, squash), pops into a puff of
    gas that rolls out over the ground, drops fly out and fall on arcs, the gas lingers and rises slowly while bubbles pop
-   (follow-through). Quick: a light thing. ---- */
+   (follow-through). Quick: a light thing. Dec 15 ("a visual clue regarding the aoe damage"): o.ring, the burst's reach in
+   effect px: a ripple of poison races flat over the ground out to it and holds there a moment (fx/venom.js reachRing).
+   o.big: a critical arrow's, bigger with more drops. ---- */
 export const TOXIC_BURST = {
-  meta: { name: 'Toxic burst', size: [220, 200], origin: [110, 150], duration: 0.85, loop: false, fps: 30, options: { r: 60, h: 30, seed: 1 } },
+  meta: { name: 'Toxic burst', size: [300, 240], origin: [150, 160], duration: 0.85, loop: false, fps: 30, options: { r: 60, h: 30, ring: 0, big: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), S = clamp((o.r || 60) / 60, 0.7, 1.6), POP = 0.05, Y = -(o.h ?? 30) * 0.55;   /* the pop at the body's middle, the gas then sinks over the ground */
+    const R = new Rng(o.seed), S = clamp((o.r || 60) / 60, 0.7, 1.6) * (o.big ? 1.35 : 1), POP = 0.05, Y = -(o.h ?? 30) * 0.55;   /* the pop at the body's middle, the gas then sinks over the ground */
     const ps = new Particles({ rng: R, sparks: [TOXIC[4], TOXIC[3], TOXIC[2], TOXIC[1]] });
-    const drops = Array.from({ length: 9 }, () => { const a = R.range(Math.PI * 1.05, Math.PI * 1.95), v = R.range(50, 95) * S; return { x: 0, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: R.range(0.35, 0.5) }; });
+    const drops = Array.from({ length: o.big ? 16 : 9 }, () => { const a = R.range(Math.PI * 1.05, Math.PI * 1.95), v = R.range(50, 95) * S; return { x: 0, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: R.range(0.35, 0.5) }; });
     const bubbles = Array.from({ length: 6 }, () => ({ x: R.range(-1, 1) * 22 * S, y: R.range(-1, 1) * 8 * S, d: R.range(0.2, 0.55), big: R.chance(0.5) }));
     let t = 0, popped = false;
     return {
@@ -47,7 +50,7 @@ export const TOXIC_BURST = {
           for (let i = 0; i < 6; i++) ps.spawn(P.MOTE, R.range(-10, 10) * S, R.range(-6, 0), R.range(-20, 20), -R.range(10, 30), R.range(0.4, 0.7), TOXIC[4], 1, R.range(0.05, 0.3));
         }
       },
-      drawBack(p) { ps.draw(p, 'back'); },
+      drawBack(p, tt) { if (o.ring && tt >= POP) reachRing(p, o.ring, clamp((tt - POP) / 0.75), o.big ? 1 : 0.85); ps.draw(p, 'back'); },
       draw(p, tt) {
         if (tt < POP) {   /* anticipation: a bright bead squashed flat on the target */
           const u = tt / POP;
