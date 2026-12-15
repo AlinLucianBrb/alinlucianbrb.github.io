@@ -74,6 +74,7 @@ import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA, BUFF_MAR
 import { STONE_PILLAR, PILLAR_CRUMBLE } from './fx/pillar.js';
 import { GALE_ARROW, WIND_BURST, WIND_RING, WIND_PUSH, WIND_SPIN } from './fx/gale.js';
 import { POISON_POOL, POISON_BLAST } from './fx/venom.js';
+import { FUSION_MARK, FUSION_BLAST } from './fx/fusion.js';
 import { afterglow } from './fx/afterglow.js';   /* Dec 12: light, sparks, stars and embers on top of a big moment */
 
 export const MODS = {
@@ -109,7 +110,7 @@ export const MODS = {
   'game/impact-mark': IMPACT_MARK, 'game/crater': CRATER, 'game/hell-ground': HELL_GROUND,
   'game/moon-crater': afterglow(together(MOONBURST, CRATER, { kind: 'moon', part: 'front' }), { at: 0, pal: PAL.ice, up: 4, k: 1.2 }),
   'game/fire-crater': afterglow(together(EXPLOSION, CRATER, { kind: 'fire', part: 'front' }), { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),
-  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF, 'game/rage-aura': RAGE_AURA, 'game/buff-mark': BUFF_MARK, 'game/stone-pillar': STONE_PILLAR, 'game/gale-arrow': GALE_ARROW, 'game/wind-burst': WIND_BURST, 'game/wind-ring': WIND_RING, 'game/wind-push': WIND_PUSH, 'game/wind-spin': WIND_SPIN, 'game/poison-pool': POISON_POOL, 'game/poison-blast': POISON_BLAST, 'game/pillar-crumble': PILLAR_CRUMBLE, 'game/ghost-launch': GHOST_LAUNCH, 'game/ghost-shatter': GHOST_SHATTER
+  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF, 'game/rage-aura': RAGE_AURA, 'game/buff-mark': BUFF_MARK, 'game/stone-pillar': STONE_PILLAR, 'game/gale-arrow': GALE_ARROW, 'game/wind-burst': WIND_BURST, 'game/wind-ring': WIND_RING, 'game/wind-push': WIND_PUSH, 'game/wind-spin': WIND_SPIN, 'game/poison-pool': POISON_POOL, 'game/poison-blast': POISON_BLAST, 'game/fusion-mark': FUSION_MARK, 'game/fusion-blast': FUSION_BLAST, 'game/pillar-crumble': PILLAR_CRUMBLE, 'game/ghost-launch': GHOST_LAUNCH, 'game/ghost-shatter': GHOST_SHATTER
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -152,6 +153,8 @@ export const USES = {
   windSpin: { ...C, effect: 'game/wind-spin', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* on each enemy a boomerang hits */
   poisonPool: { ...C, effect: 'game/poison-pool', palette: 'own', speed: 1, size: 'small', fps: 0 },   /* the Poacher's trap: a pool of boiling poison (render.js) */
   poisonBlast: { ...C, effect: 'game/poison-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the trap going off (game.js) */
+  fusionMark: { ...C, effect: 'game/fusion-mark', palette: 'own', speed: 1, size: 'small', fps: 0 },   /* where the Mage's bomb will land (render.js) */
+  fusionBlast: { ...C, effect: 'game/fusion-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the bomb going off (game.js) */
   windBurst: { ...C, effect: 'game/wind-burst', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* on each enemy it goes through */   /* the Marksman's ultimate */
   swordShot: { ...C, effect: 'game/sword', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Commander */
   ghostLaunch: { ...C, effect: 'game/ghost-launch', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* his throw's flash */

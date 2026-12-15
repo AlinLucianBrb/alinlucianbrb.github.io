@@ -635,3 +635,24 @@ test('Dec 15: the Poacher: a trail of poison, a ring at the burst\'s reach, a bo
   assert.ok(Math.abs(reach(blast.filter(([, y]) => Math.abs(y) < 6)) - 57) < 6, 'its blast races out to exactly its reach');
   assert.ok(run('poisonBlast', () => ({}), 1.45, { R: 57 }).done, 'and ends');
 });
+
+test('Dec 15: the Mage: a bigger braided bolt, a hit of all three, a crit bigger; the bomb marks its reach and bursts out to it', () => {
+  const run = (mod, o, t, aimF) => {
+    const [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin, f = createFrame(w, h), aim = { a: 0, vx: 0, vy: 0, ...(aimF ? aimF(0) : {}) }, fx = createFx(mod, { x: ox, y: oy, aim, ...o });
+    for (let s = 0; s < t; s += 1 / 60) { if (aimF) Object.assign(aim, aimF(s)); fx.update(1 / 60); }
+    clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    let n = 0, minx = 0, far = 0; for (let i = 0; i < f.color.length; i++) if (f.color[i]) { n++; const x = i % w - ox, y = Math.floor(i / w) - oy; minx = Math.min(minx, x); far = Math.max(far, Math.hypot(x, y)); }
+    return { n, minx, far };
+  };
+  const bolt = run(MODS['game/fusion'], {}, 0.3, () => ({ vx: 600 })), critBolt = run(MODS['game/fusion'], {}, 0.3, () => ({ vx: 600, crit: true }));
+  assert.ok(bolt.minx < -60, 'the three leave a braided trail behind: ' + bolt.minx);
+  assert.ok(critBolt.n > bolt.n * 1.2, 'a critical bolt is bigger: ' + critBolt.n + ' vs ' + bolt.n);
+  const hit = run(MODS['game/fusion-burst'], { dir: [1, 0] }, 0.12), critHit = run(MODS['game/fusion-burst'], { dir: [1, 0], crit: true }, 0.12);
+  assert.ok(critHit.n > hit.n * 1.5, 'a critical hit is much bigger: ' + critHit.n + ' vs ' + hit.n);
+  assert.equal(run(MODS['game/fusion-burst'], { dir: [1, 0], crit: true }, 1).n, 0, 'the hit ends');
+  const mark = run(MODS['game/fusion-mark'], {}, 0.5, () => ({ R: 90, k: 0.5 }));
+  assert.ok(mark.far > 84 && mark.far < 106, 'the mark is at the bomb\'s reach (its glow a little past): ' + mark.far);
+  const blast = run(MODS['game/fusion-blast'], { R: 90 }, 0.4);
+  assert.ok(blast.far > 84 && blast.far < 110, 'the blast reaches its reach: ' + blast.far);
+  assert.equal(run(MODS['game/fusion-blast'], { R: 90 }, 1.4).n, 0, 'the blast ends');
+});

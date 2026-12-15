@@ -48,7 +48,7 @@ export function orbBurst(w, p) {
     applyEffect(e, 'chill', { t: ELEMENT_CHANCE.chill }, h);
     if (!e.dead) inflict(w, h, e, 'shock', dealt / 3);
   }
-  w.ev.emit('orbBurst', { hero: h, x: p.x, y: p.y, r });
+  w.ev.emit('orbBurst', { hero: h, x: p.x, y: p.y, r, crit: !!p.crit });   /* crit: for the picture */
 }
 
 /* Fire Mage: sets every enemy on the map on fire, as if each had been hit by the Mage. */

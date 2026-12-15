@@ -256,6 +256,23 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Mage's braided fusion bolt, a hit of all three elements and the Fusion bomb (Dec 15, v0.159.0)
+- The fusion bolt is half again as big, with twice the embers, frost flakes and sparks. The fireball, ice shard and spark
+  spin round each other faster, and each leaves a ribbon of its colour behind, braided where they crossed
+  (`js/game/fx/shots.js` FUSION).
+- Its hit shows all three: a ball of flame swelling out with smoke after, a ring of frost spikes on the ground and shards
+  flung out, and lightning arcs with a white flash (FUSION_BURST).
+- Critical fusion bolts and Fusion orbs are rolled when cast, like arrows. A critical bolt is a third bigger with more of
+  everything and a white glint. Its hit is 1.7 times bigger with a four-point star, and it lands with the freeze and the
+  shake of a critical swing.
+- Ultimate: the Fusion orb is now a big bomb lobbed on an arc (drawn only). While it flies, a ring on the ground marks
+  exactly where it will hurt: the three colours chase round it, an inner ring closes in as it comes, and bits of all three
+  are drawn in. On impact it pinches to a white point, then the fire, a frost ring and lightning burst out to that ring.
+  Flames, frost spikes and sparks stand along the edge, then settle into smoke (`js/game/fx/fusion.js`). A critical bomb is
+  bigger and freezes and shakes.
+- Rules: only when a crit is rolled changed (ENGINE_VERSION 68). The bolt and the orb roll at cast instead of at the hit;
+  the chance and damage are the same. No SQL change.
+
 ## The Poacher's traps are the library's Toxic puddle; bigger critical shots (Dec 15, v0.158.1)
 - The traps' pools looked weird as a flat disc seen from above. They are now the library's Toxic puddle drawn as it is,
   boiling harder:

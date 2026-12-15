@@ -5,7 +5,7 @@ import { get as sprite, tiles as tileSheet, drawSprite, heroSprite, frameOf, her
 import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { ORBIT_SPIN, ORBIT_MORE } from '../engine/projectiles.js';
-import { TRAP } from '../engine/ultimates.js';
+import { TRAP, EMPOWER } from '../engine/ultimates.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
 import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf, ringed } from './juice.js';
@@ -90,7 +90,7 @@ export function flaskArc(p, kind) {
   a.live.hw = Math.sin(Math.min(1, k) * Math.PI) * top; a.live.hmaxw = top;
   return a.live;
 }
-const ORB_LIVE = { scale: 1.8 }, LANCE = { charge: 0, len: 56 }, LANCE_BIG = { charge: 0, len: 72, scale: 1.3 };
+const ORB_LIVE = { scale: 1.8 }, ORB_CRIT = { scale: 1.8, crit: true }, ORB_FROM = new WeakMap(), clamp01 = x => Math.max(0, Math.min(1, x)), LANCE = { charge: 0, len: 56 }, LANCE_BIG = { charge: 0, len: 72, scale: 1.3 };
 const SHOT_LIVE = { ...ARROW_KIND, proj_flask_fire: { kind: 'fire' }, proj_flask_toxic: { kind: 'toxic' } };
 export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'lightHit', proj_shadow: 'skullHit', proj_seed: 'leafHit',
   proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_flask_fire: 'splashHit', proj_flask_toxic: 'splashHit', proj_spark: 'crackle' };
@@ -110,7 +110,7 @@ export function boltImpacts(g, v) {
     const sp = boltSprite(p), old = IMPACT[sp], hit = HIT_FX[sp] || (old ? null : 'physHit');   /* any other: the physical hit (fx/weapons.js) */
     if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow', crit: !!p.crit,   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', tint: sp === 'proj_spark' ? '#b08af0' : undefined });
     else addImpact(v.vfx, old, tg, k);
-    if (p.crit && p.look === 'arrow') swordCrit();   /* a critical arrow lands: the freeze and the shake, like a critical swing */
+    if (p.crit && (p.look === 'arrow' || p.look === 'fusion')) swordCrit();   /* a critical arrow or fusion bolt lands: the freeze and the shake, like a critical swing */
   }
   v.bolts = now;
   /* lobbed things that came down: Hellfire lands in flame and smoke, the poison flask smashes in a green splash */
@@ -134,6 +134,15 @@ function drawFusion(ctx, p, big) {
   }
   return drawn > 0;
 }
+/* Where the Mage's bomb will land (Dec 15: "an aoe well telegraphed"): its reach marked on the ground under where it is
+   going, the three colours chasing round it, closing in as it comes (fx/fusion.js FUSION_MARK) */
+function drawOrbMarks(ctx, g) {
+  for (const p of g.projs) if (p.type === 'orb') {
+    const m = ORB_FROM.get(p), k = m ? clamp01(1 - Math.hypot(p.tx - p.x, p.ty - p.y) / m.d0) : 0, key = ORB_MARK.get(p) || (ORB_MARK.set(p, {}), ORB_MARK.get(p));
+    at(ctx, p.tx, p.ty, () => drawShot(ctx, 'fusionMark', key, p.tx, p.ty, 0, null, false, { R: EMPOWER.orb.radius / drawScale('fusionMark'), k }));
+  }
+}
+const ORB_MARK = new WeakMap();
 /* The Boomerang form (Dec 15: "the enemies hit by it should also have an indicator, a wind spinning around them for a
    flash"): each new hit of a thrown boomerang (out and back) or a spinning blade (each time it hits again) whirls a ring
    of wind round the enemy (fx/gale.js WIND_SPIN), turning the way the blow went */
@@ -243,8 +252,13 @@ const PROJ_DRAW = {
   },
   orbit(ctx, p) { PROJ_DRAW.boomerang(ctx, p); },   /* its hits and the air round him: boomSpins, drawOrbitWind */
   /* The Mage's Fusion orb (Empower): a pulsing glow in the three colours, the fusion bolt's three shards twisting inside it, big. */
-  orb(ctx, p) {
-    if (drawShot(ctx, 'orbShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, ORB_LIVE)) return;   /* pixelfx: the fusion bolt, big (fx/shots.js) */
+  orb(ctx, p) {   /* Dec 15: a big bomb lobbed on an arc (drawn only: it flies straight in the rules) */
+    let m = ORB_FROM.get(p); if (!m) ORB_FROM.set(p, m = { d0: Math.max(1, Math.hypot(p.tx - p.x, p.ty - p.y)) });
+    const went = clamp01(1 - Math.hypot(p.tx - p.x, p.ty - p.y) / m.d0), lift = Math.sin(went * Math.PI) * Math.min(60, m.d0 * 0.3);
+    ctx.save(); ctx.translate(0, -lift * (unsquash ? unsquash() : 1));
+    const ok = drawShot(ctx, 'orbShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.crit ? ORB_CRIT : ORB_LIVE);
+    ctx.restore();
+    if (ok) return;   /* pixelfx: the fusion bolt, big (fx/shots.js) */
     const k = 1 + 0.12 * Math.sin(performance.now() / 70), c = FUSION_GLOW[((performance.now() / 120) | 0) % 3];
     ctx.globalAlpha = 0.35; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p.x, p.y, 15 * k, 0, 7); ctx.fill();
     ctx.globalAlpha = 0.6; ctx.fillStyle = '#fff4d0'; ctx.beginPath(); ctx.arc(p.x, p.y, 6 * k, 0, 7); ctx.fill();
@@ -1206,6 +1220,7 @@ function drawScene(ctx, g, v) {
     at(ctx, pv.x, pv.y, () => { ctx.translate(pv.x - p.x, pv.y - p.y - pv.lift * unsquash()); PROJ_DRAW[p.type](ctx, p); });   /* lifted off the ground */
   }
   drawOrbitWind(ctx, g);   /* the Boomerang form's Spinning blade: the air turning round him */
+  drawOrbMarks(ctx, g);   /* where the Mage's bomb will land */
   endSwords(g.projs);   /* the Commander's sword breaks up where its flight ends */
   drawPillars(ctx, g);   /* the Sentinel's stone pillars */
   for (const t of g.heroes) if (t.def.flying) drawHero(ctx, g, v, t);   /* the Archangel flies over the enemies on the path */

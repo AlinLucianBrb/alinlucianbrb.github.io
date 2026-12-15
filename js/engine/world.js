@@ -38,7 +38,7 @@ import { cleanPaths, pathChoice, pathDef, previewMods, syncPreview, updatePrevie
 
 export const STEP = 1 / 60;          /* seconds of game time per step */
 export const REROLL_GOLD = 0.25;
-export const ENGINE_VERSION = 67;     /* bump when a rule change would make old command logs play out differently */
+export const ENGINE_VERSION = 68;     /* bump when a rule change would make old command logs play out differently */
 
 /* Checks a lineup: up to LINEUP_SIZE different, playable heroes. Returns a clean copy, or the full roster if it is empty. */
 export function cleanLineup(lineup) {
@@ -327,10 +327,10 @@ export function step(w) {
     for (let i = shot0; i < w.projs.length; i++) {
       const p = w.projs[i];
       if (!p.attackRoll) p.attackRoll = w.attackRoll;
-      /* arrows, the Piercing shot, the Boomerang form's boomerangs and spinning blades are critical or not from the moment
+      /* arrows, the Piercing shot, the Boomerang form's boomerangs and spinning blades, the Mage's fusion bolt and orb are critical or not from the moment
          they leave his hand (Dec 15: "they need crit variants", "now for crit"), so they can look it all the way: the same
          roll the first hit would make (combat.js rollAttack). A spinning blade keeps its roll for all its hits, as before. */
-      if (p.owner === h && (p.look === 'arrow' || p.type === 'pierce' || p.type === 'boomerang' || p.type === 'orbit') && p.crit === undefined) { const own = w.attackRoll; w.attackRoll = p.attackRoll; p.crit = rollAttack(w, h); w.attackRoll = own; }
+      if (p.owner === h && (p.look === 'arrow' || p.look === 'fusion' || p.type === 'pierce' || p.type === 'boomerang' || p.type === 'orbit' || p.type === 'orb') && p.crit === undefined) { const own = w.attackRoll; w.attackRoll = p.attackRoll; p.crit = rollAttack(w, h); w.attackRoll = own; }
     }
     w.attackRoll = null;
     if (h.preview) updatePreview(w, h, STEP);
