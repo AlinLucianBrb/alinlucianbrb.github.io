@@ -500,28 +500,33 @@ test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he h
   for (const key of ['groundQuake', 'groundQuakeRift']) assert.equal(frameAt(key, { r: R, aims, part: key === 'groundQuake' ? 'front' : 'back' }, QUAKE_TIME + 0.05, qb).length, 0, key + ' ends');
 });
 
-/* Dec 15: buffs show quietly on the body, each its own look (no icon), so up to 3 can be told apart */
-test('Dec 15: buff looks: each buff owns a look on the body; Rally is blue light at the feet, motes rising past the legs', async () => {
-  const { buffSpots, MARKS, LOOKS } = await import('../js/game/buff-marks.js');
-  assert.ok(LOOKS.includes('feet') && LOOKS.includes('rim'));
-  assert.deepEqual(buffSpots([{ id: 'rally', t: 3 }]).map(q => q[1]), ['feet'], 'Rally at the feet');
-  assert.deepEqual(buffSpots([{ id: 'rally', t: 0 }]), [], 'not once it ended');
-  assert.deepEqual(buffSpots([{ id: 'frenzy', t: 3 }]), [], 'a buff with no look yet keeps its old one');
-  MARKS.test1 = { spots: ['feet', 'rim'] }; MARKS.test2 = { spots: ['feet', 'rim'] };
-  try {
-    const got = buffSpots([{ id: 'test1', t: 1 }, { id: 'rally', t: 1 }, { id: 'test2', t: 1 }]).map(q => q[0].id + ':' + q[1]);
-    assert.deepEqual(got, ['test1:feet', 'rally:rim'], 'first come, first served; never two in one look');
-  } finally { delete MARKS.test1; delete MARKS.test2; }
+/* Dec 15: a buff from an ultimate shows as its own particles ("distinct particles that scream commander"), up to 3 */
+test('Dec 15: buff particles: Rally\'s blue and gold rank chevrons rise round the hero; up to 3 buffs show', async () => {
+  const { markedBuffs, MARKS, MAX_MARKS } = await import('../js/game/buff-marks.js');
+  assert.equal(MAX_MARKS, 3);
+  assert.deepEqual(markedBuffs([{ id: 'rally', t: 3 }]).map(b => b.id), ['rally']);
+  assert.deepEqual(markedBuffs([{ id: 'rally', t: 0 }]), [], 'not once it ended');
+  assert.deepEqual(markedBuffs([{ id: 'frenzy', t: 3 }]), [], 'a buff with no particles yet keeps its old look');
+  for (const k of ['a', 'b', 'c', 'd']) MARKS['test' + k] = {};
+  try { assert.equal(markedBuffs(['a', 'b', 'c', 'd'].map(k => ({ id: 'test' + k, t: 1 }))).length, 3, 'at most 3'); } finally { for (const k of ['a', 'b', 'c', 'd']) delete MARKS['test' + k]; }
   const m = MODS[USES.buffMark.effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin;
   const shot = (aim, t) => { const f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, aim }); for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
     const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
-  const px = shot({ pal: 'royal', top: 140 }, 2), ys = px.map(q => q[1]);
-  assert.ok(Math.max(...ys) < 12 && Math.min(...ys) > -100, 'from the ground up past his legs, not over his head (' + Math.min(...ys) + '..' + Math.max(...ys) + ')');
-  assert.ok(px.filter(q => q[1] < -20).length > 0, 'motes rising');
-  let r = 0, b = 0; for (const q of px) { r += q[2] & 255; b += (q[2] >>> 16) & 255; }
-  assert.ok(b > r, 'blue');
-  assert.ok(shot({ pal: 'royal', top: 140, k: 0.01 }, 2).length === 0, 'gone when faded');
-  assert.notDeepEqual(shot({ pal: 'royal', top: 140 }, 2).map(q => q[1]), shot({ pal: 'royal', top: 140 }, 2.4).map(q => q[1]), 'the motes move');
+  const px = shot({ kind: 'rally', pal: 'royal', top: 140 }, 3), ys = px.map(q => q[1]);
+  assert.ok(px.length > 0 && Math.max(...ys) < -10 && Math.min(...ys) > -150, 'round his body, from his knees past his shoulders (' + Math.min(...ys) + '..' + Math.max(...ys) + ')');
+  let gold = 0, blue = 0; for (const q of px) { const r = q[2] & 255, g = (q[2] >>> 8) & 255, b = (q[2] >>> 16) & 255; if (r > 180 && g > 140 && b < 140) gold++; if (b > r + 40) blue++; }
+  assert.ok(gold > 0 && blue > 0, 'blue with gold edges: the Commander\'s colours');
+  assert.ok(shot({ kind: 'rally', pal: 'royal', top: 140, k: 0.01 }, 3).length === 0, 'gone when faded');
+  assert.notDeepEqual(shot({ kind: 'rally', pal: 'royal', top: 140 }, 3).map(q => q[1]), shot({ kind: 'rally', pal: 'royal', top: 140 }, 3.3).map(q => q[1]), 'they rise');
+});
+/* Dec 15: "ba also needs a crit", then "remove the gold, swing doesnt change color on crit": the same blue, bigger */
+test('Dec 15: a critical spectral sword stays blue and grows', () => {
+  const m = MODS[USES.swordShot.effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin;
+  const look = crit => { const f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, aim: { a: 0, vx: 520, vy: 0, crit } }); for (let s = 0; s < 0.4; s += 1 / 120) { fx.update(1 / 120); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); }   /* drawn every step: it turns when it is drawn */
+    let r = 0, b = 0, n = 0; for (const c of f.color) if (c >>> 24) { n++; r += c & 255; b += (c >>> 16) & 255; } return { r, b, n }; };
+  const plain = look(false), crit = look(true);
+  assert.ok(plain.b > plain.r && crit.b > crit.r, 'blue, and still blue on a crit');
+  assert.ok(crit.n > plain.n, 'bigger on a crit');
 });
 test('Dec 15: the spectral sword\'s throw flash and its shatter show at once and end', () => {
   for (const key of ['ghostLaunch', 'ghostShatter']) {

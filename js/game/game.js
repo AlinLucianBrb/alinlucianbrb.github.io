@@ -19,7 +19,7 @@ import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
 import { LEGENDARY_RELIC } from '../content/match-relics.js';
 import { burst as uiBurst, pulse as uiPulse } from './ui-fx.js';
-import { draw, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn } from './render.js';
+import { draw, onSwordCrit, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
@@ -92,6 +92,7 @@ const swingLead = t => { const A = t && !t.echoOf && t.def ? heroAnim(t.def) : n
 const swingHits = new Map();
 /* a critical swing lands: a short freeze and a small shake as its blade comes down (crits only, Dec 13) */
 const critLands = () => { if (calm()) return; if (!hooks.coop) v.hitStop = Math.max(v.hitStop || 0, HIT_STOP * 0.7 / Math.sqrt(Math.max(1, v.speed))); juice.shake(0.12, v.speed); };
+onSwordCrit(critLands);   /* the Commander's critical throw too, as it reaches its first enemy (Dec 15: "the same rules as a swing") */
 /* the heroes who attack with a blade (Dec 13: "All swing attacks in the game should work, behave and feel the same"): each swing
    is a band over what it hits, a cut on each enemy hit, a crit bigger with a freeze and a shake, in the hero's own colour
    (the Warrior steel) */

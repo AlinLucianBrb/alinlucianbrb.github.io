@@ -1,25 +1,14 @@
 /* How each buff shows on a hero (Dec 15: "the ults that buff shouldn't be very flashy, but should make you figure out
-   what buffs there are on the hero, at most you can have 3 different buffs so you should be able to identify them"; then
-   "the ultimate will have a clear indication of the buff, not an icon"). Each buff owns one look on the body itself, in
-   its own colour, so up to 3 show at once without mixing:
-   - feet: a soft light pooling under the feet, motes rising past the legs (fx/cues.js BUFF_MARK);
-   - rim: a thin outline round the figure (render.js buffMarks);
-   - sheen, weapon: to come (a band of light sweeping up the figure; the weapon and hands glowing).
-   If two buffs on one hero own the same look, the later takes the next one it lists that is free. Buffs not listed keep
-   their old look (render.js buffAuras, rageGlow) until they get one. Data only, no drawing. */
-export const LOOKS = ['feet', 'rim'];
+   what buffs there are on the hero, at most you can have 3 different buffs so you should be able to identify them";
+   "not an icon"; then "the ultimate buff should just be distinct particles that scream commander, while others will
+   have their own"). Each buff has its own particles, its own shape and colours, rising round the hero while it lasts
+   (fx/cues.js BUFF_MARK, by kind), so up to 3 can be told apart at once. Buffs not listed keep their old look
+   (render.js buffAuras, rageGlow) until they get theirs. Data only, no drawing. */
+export const MAX_MARKS = 3;
 export const MARKS = {
-  rally: { spots: ['feet', 'rim'], colour: '#5aa8ff', pal: 'royal' },   /* the Commander's Rally: royal-blue light at the feet */
+  rally: { pal: 'royal' },   /* the Commander's Rally: blue and gold rank chevrons */
 };
-/* buffs: a hero's buffs, oldest first. Returns [[buff, look], ...] for the marked ones, at most one per look. */
-export function buffSpots(buffs) {
-  const used = new Set(), out = [];
-  for (const b of buffs || []) {
-    const m = MARKS[b.id];
-    if (!m || !(b.t > 0)) continue;
-    const s = m.spots.find(x => !used.has(x));
-    if (!s) continue;
-    used.add(s); out.push([b, s]);
-  }
-  return out;
+/* buffs: a hero's buffs, oldest first. Returns the marked ones still running, at most MAX_MARKS. */
+export function markedBuffs(buffs) {
+  return (buffs || []).filter(b => MARKS[b.id] && b.t > 0).slice(0, MAX_MARKS);
 }

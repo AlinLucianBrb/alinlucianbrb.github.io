@@ -183,3 +183,28 @@ test('Dec 13: an attack is critical or not as a whole: every enemy one swing hit
     assert.ok(crits > 0 && crits < attacks.length, id + ': some attacks crit, some don\'t (' + crits + '/' + attacks.length + ')');
   }
 });
+
+/* Dec 15: "commander should crit just like the swings, its either a crit for all or not": the Commander's sword is rolled
+   when he throws it (combat.js rollAttack), so the screen can show it critical from his hand; every enemy it hits agrees. */
+test('Dec 15: the Commander\'s throw is critical or not from the moment he throws it, for every enemy it hits', async () => {
+  const { evolvedDef } = await import('../js/content/data.js');
+  const w = richWorld({ seed: 31 }), [cx, cy] = tilesNearPath(w, 6)[5];
+  for (const m of [NO_ATTRIBUTE, mod('critChance', 0.5)]) w.mods.push(m);
+  recalc(w);
+  const h = place(w, 'warrior', cx, cy);
+  h.def = evolvedDef(h.def, h.base.evolutions[0].choices.find(c => c.id === 'commander')); h.tier = 1; recalc(w);
+  w.phase = 'wave'; w.spawnLeft = 0;
+  const tile = h.x / (cx + 0.5), k = w.path.findIndex(([x, y]) => Math.abs(x - cx) + Math.abs(y - cy) === 1);
+  for (let i = 0; i < 4; i++) { const e = enemyAt(w, 0, 0, 0, 1e9); e.d = (k + (i - 1.5) * 0.12) * tile; }
+  const byThrow = new Map();
+  w.ev.on('damage', ({ hero, crit, kind }) => { if (hero !== h || kind === 'ailment') return; const p = w.projs.find(q => q.attackRoll === w.attackRoll); if (p) (byThrow.get(p) || byThrow.set(p, []).get(p)).push(crit); });
+  for (let i = 0; i < 60 * 20; i++) step(w);
+  const throws = [...byThrow.entries()];
+  assert.ok(throws.length > 8, 'many throws (' + throws.length + ')');
+  for (const [p, l] of throws) {
+    assert.equal(typeof p.crit, 'boolean', 'known when thrown');
+    assert.ok(l.every(c => c === p.crit), 'every hit as the throw said ' + p.crit + ' ' + JSON.stringify(l));
+  }
+  const crits = throws.filter(([p]) => p.crit).length;
+  assert.ok(crits > 0 && crits < throws.length, 'some throws crit, some don\'t (' + crits + '/' + throws.length + ')');
+});

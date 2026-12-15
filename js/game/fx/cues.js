@@ -366,37 +366,42 @@ function rageAura(o) {
   };
 }
 
-/* ---- A buff's look at the feet (Dec 15, js/game/buff-marks.js; "a clear indication of the buff, not an icon"): a soft
-   light pooling on the ground under the hero, and small motes of it rising past the legs, drifting and fading. Quiet: no
-   ring, no burst. aim.top: his height (px); aim.k: how strong (it pulses smoothly in the buff's last seconds, render.js);
-   aim.pal: its colours (Rally royal blue). Disney's rules: the pool swells in with an overshoot (anticipation, squash &
-   stretch); each mote rises slowing, swaying side to side, and fades (follow-through, arcs); slow and steady (timing). */
-export const BUFF_MARK = { meta: { name: 'Buff at the feet', size: [110, 150], origin: [55, 130], duration: 4, loop: true, fps: 30, options: { seed: 1 } }, create: o => buffMark(o) };
-const MOTES = 18;
+/* ---- A buff's particles (Dec 15, js/game/buff-marks.js: "distinct particles that scream commander, while others will
+   have their own"): quiet, no glow pool or aura, but a shape only that buff has, rising round the hero while it lasts.
+   aim.kind: the buff; aim.top: his height (px); aim.k: how strong (it pulses smoothly in its last seconds, render.js).
+   Rally (the Commander): rank chevrons, royal blue with a gold top edge, like a soldier's stripes, some double, rising
+   from his knees past his shoulders. Disney's rules: each pops in small and grows with an overshoot (anticipation,
+   squash & stretch); it rises slowing, swaying side to side, and fades at the top (follow-through, arcs); a few at a time,
+   slow and steady (timing). */
+const GOLDS = H('#5a3a14 #c9a24a #ffd76a #fff0b0');
+export const BUFF_MARK = { meta: { name: 'Buff particles', size: [110, 230], origin: [55, 214], duration: 6, loop: true, fps: 30, options: { seed: 1 } }, create: o => buffMark(o) };
+const CHEVRONS = 7;
+function chevron(p, x, y, s, C, a, two) {   /* a ^ of two bands, s: its size (0..1+); two: a second one under it */
+  const w = Math.round(5 * s);
+  if (w < 1) { p.dot(x, y, C[5], a); return; }
+  for (const dy of two ? [0, 4] : [0]) for (let i = -w; i <= w; i++) {
+    const yy = y + dy + Math.round(Math.abs(i) * 0.7);
+    p.dot(x + i, yy, GOLDS[i === 0 ? 3 : 2], a);   /* the gold top edge */
+    p.dot(x + i, yy + 1, C[4], a);
+    p.dot(x + i, yy + 2, C[3], a);
+  }
+}
 function buffMark(o) {
   const aim = o.aim || {};
   let t = 0;
   return {
     update(dt) { t += dt; },
     draw(p) {
-      const K = aim.k === undefined ? 1 : aim.k, C = PALS[aim.pal] || ROYAL;
+      const K = aim.k === undefined ? 1 : aim.k, C = PALS[aim.pal] || ROYAL, top = aim.top || 140;
       if (K <= 0.02) return;
-      const pop = ease.outBack(clamp(t / 0.35)), br = 0.8 + 0.2 * Math.sin(t * 2.2), top = aim.top || 140;
-      /* the pool: a flat soft glow, a brighter heart */
-      p.glow(0, 0, 40 * pop, C[3], 0.45 * K * br);
-      softOval(p, 0, 0, 32 * pop, 9 * pop, C[3], 0.55 * K * br);
-      softOval(p, 0, 0, 18 * pop, 5 * pop, C[4], 0.65 * K * br);
-      softOval(p, 0, 0, 8 * pop, 2 * pop, C[5], 0.6 * K * br);
-      /* the motes rising out of it, each on its own beat */
-      for (let i = 0; i < MOTES; i++) {
-        const life = 1.6 + 0.8 * rand(i, 2, 41), u = ((t + rand(i, 2, 42) * life) % life) / life;
-        if (t < u * life) continue;   /* none before the pool has come */
-        const x0 = (rand(i, 2, 43) * 2 - 1) * 28, h = top * (0.35 + 0.3 * rand(i, 2, 44)), up = ease.outCubic(u);
-        const x = Math.round(x0 + Math.sin(u * 5 + i) * 5 * u), y = Math.round(-h * up + 2);
-        const a = K * Math.sin(Math.PI * Math.min(1, u * 1.2));   /* in, then fading as it slows */
-        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1], [0, -1], [1, -1]]) p.dot(x + dx, y + dy, dy < 0 || u > 0.5 ? C[4] : C[5], a);   /* 2 by 3 px: one board px */
-        if (u < 0.6) for (let k = 2; k < 6; k++) p.dot(x + (k & 1), y + k, C[3], a * (1 - k / 6));   /* a tail below it */
-        p.glow(x, y, 7, C[4], 0.45 * a);
+      for (let i = 0; i < CHEVRONS; i++) {
+        const life = 1.8 + 0.6 * rand(i, 3, 51), u = ((t + rand(i, 3, 52) * life) % life) / life;
+        if (t < u * life) continue;   /* none before the buff began */
+        const x0 = (rand(i, 3, 53) * 2 - 1) * 26, y0 = -top * (0.2 + 0.15 * rand(i, 3, 54)), up = ease.outCubic(u) * top * 0.6;
+        const x = Math.round(x0 + Math.sin(u * 4 + i * 2) * 4 * u), y = Math.round(y0 - up);
+        const size = ease.outBack(clamp(u / 0.15)), a = K * (u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3);
+        p.glow(x, y + 2, 7, C[3], 0.3 * a);
+        chevron(p, x, y, size, C, a, rand(i, 3, 55) < 0.4);
       }
     },
   };

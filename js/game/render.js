@@ -12,7 +12,7 @@ import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE 
 import { slashBox } from './fx/slash.js';
 import { sweepBox, cutBox, cutAngle, CROSS_AFTER } from './fx/warrior.js';
 import { GHOST8 } from './fx/weapons.js';
-import { buffSpots, MARKS } from './buff-marks.js';
+import { markedBuffs, MARKS } from './buff-marks.js';
 const cuts = new WeakMap();   /* enemy -> its last cut (the X) */
 import { beamBox } from './fx/lightning.js';
 import { areaBox } from './fx/impact.js';
@@ -201,7 +201,7 @@ const PROJ_DRAW = {
   /* Commander's sword: a blade with a crossguard, pointing where it flies. */
   sword(ctx, p) {
     swordCuts(p, (projView(p) || { lift: 0 }).lift);
-    if (drawShot(ctx, 'swordShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash)) return;   /* pixelfx (fx/weapons.js): the spectral sword */
+    if (drawShot(ctx, 'swordShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, { crit: !!p.crit })) return;   /* pixelfx (fx/weapons.js): the spectral sword */
     if (drawSprite(ctx, 'proj_sword', p.x - p.dx * 12, p.y - p.dy * 12, 48, Math.atan2(p.dy, p.dx))) return;
     const hx = p.x, hy = p.y, bx = hx - p.dx * 22, by = hy - p.dy * 22;
     ctx.strokeStyle = p.color; ctx.lineWidth = 4; ctx.lineCap = 'round';
@@ -303,18 +303,26 @@ const spool = [];
    starburst on each enemy it passes, sparks thrown along its flight; and when its flight ends it breaks into blue shards
    (endSwords, after the projectiles are drawn). */
 const SWORD_SEEN = new WeakMap(), SWORDS = new Map(), GHOST_BLUE = '#8cc4ff', GHOST_DEEP = '#3f86f0';
+/* A critical throw (Dec 15: "ba also needs a crit", "its either a crit for all or not", then "the same rules as a
+   swing, bigger blade, more effects, freeze and shake"): one roll for the whole throw, made when he throws (combat.js
+   rollAttack, p.crit). Then, in the same blue ("swing doesnt change color on crit"): a bigger throw flash, a much bigger
+   blade with more sparks (fx/weapons.js), a long cut on each enemy; and as it reaches the first one, a short freeze and a small
+   shake (game.js critLands, the swings' own). */
+let swordCrit = () => {};
+export function onSwordCrit(fn) { swordCrit = fn; }
 function swordCuts(p, lift) {
   if (!p.hit) return;
   let seen = SWORD_SEEN.get(p);
   const dir = [p.dx, p.dy];
-  if (!seen) { SWORD_SEEN.set(p, (seen = new Set())); if (!calm()) pfxOn('ghostLaunch', p.x, p.y, lift + T * 0.9, null, { dir }); }   /* the throw, at his hand */
+  if (!seen) { SWORD_SEEN.set(p, (seen = new Set())); if (!calm()) pfxOn('ghostLaunch', p.x, p.y, lift + T * 0.9, null, { dir, crit: !!p.crit }); }   /* the throw, at his hand: gold on a crit */
   SWORDS.set(p, { x: p.x, y: p.y, lift, dir });
   if (calm()) return;
   for (const e of p.hit) {
     if (seen.has(e)) continue;
     seen.add(e);
-    const b = bodyOf(e), len = Math.max(18, b.h * 0.55 / SLASH_K);
-    pfxOn('swordCut', e.x, e.y, b.lift, null, { a: Math.atan2(p.dy, p.dx), len, tint: GHOST_BLUE, accent: GHOST_DEEP, box: cutBox(len) });
+    const b = bodyOf(e), len = Math.max(18, b.h * 0.55 / SLASH_K), crit = !!p.crit;
+    if (crit && seen.size === 1) swordCrit();   /* its first enemy: the freeze and the shake */
+    pfxOn('swordCut', e.x, e.y, b.lift, null, { a: Math.atan2(p.dy, p.dx), len, crit, tint: GHOST_BLUE, accent: GHOST_BLUE, box: cutBox(len) });   /* accent: a crit cut's colour */
     pfxOn('lightHit', e.x, e.y, b.lift, null, { dir, palette: GHOST8 });   /* a blue star bursts on it */
   }
 }
@@ -755,7 +763,7 @@ export function wingsReady(id) {
    buff's colour for the others (Rally soft blue). Two at most. */
 const buffColor = b => (b.id === 'frenzy' ? 'rgba(229,100,90,.85)' : b.id === 'grasp' ? 'rgba(143,191,90,.8)' : BUFF_COLOR[b.id] || 'rgba(127,179,255,.5)');
 function buffAuras(ctx, t) {
-  t.buffs.filter(b => b.id !== 'frenzy' && !MARKS[b.id]).slice(0, 2).forEach(b => drawShot(ctx, 'buffAura', 'buff:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id === 'grasp' ? b.id : 'motes', color: buffColor(b) }));   /* Frenzy: its aura, behind him (rageGlow); buffs with a mark: buffMarks */
+  t.buffs.filter(b => b.id !== 'frenzy' && !MARKS[b.id]).slice(0, 2).forEach(b => drawShot(ctx, 'buffAura', 'buff:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id === 'grasp' ? b.id : 'motes', color: buffColor(b) }));   /* Frenzy: its aura, behind him (rageGlow); buffs with their own particles: buffMarks */
 }
 /* Frenzy (Dec 14: "the ult should be well telegraphed to know when the buf its active, it should be obvious and easy to
    spot"; he picked a red glow round his body, tall flames, blood red, a flicker near the end, burst in and puff out):
@@ -797,24 +805,13 @@ function silhouette(A) {
   SILHOUETTES.set(name, rows);
   return rows;
 }
-/* Buffs with a look of their own on the body (buff-marks.js): light at the feet (an effect), or a thin rim of its colour
-   round the figure (the figure's shape two art px out, under the figure). Quiet: no burst, no aura; it pulses smoothly in
-   its last seconds (endFlicker). */
-function buffMarks(ctx, t, anim, figure, over = false) {   /* over: after the figure (the light at the feet, its motes in front of his legs); else the rims, under it */
+/* Buffs with particles of their own (buff-marks.js): each its own shape and colours rising round the hero, over the
+   figure; quiet: no aura, no burst; they pulse smoothly in the buff's last seconds (endFlicker). Up to 3 at once. */
+function buffMarks(ctx, t, anim) {
   if (!t.buffs || !anim || calm()) return;
   const rows = silhouette(anim), artK = snapK((T * anim.tiles) / anim.height);
-  const top = ((rows ? rows.length : anim.height) * artK) / SLASH_K;   /* his real height (his picture's top row), in the mark's px */
-  for (const [b, spot] of buffSpots(t.buffs)) {
-    const k = endFlicker(b);
-    if ((spot === 'rim') === over) continue;
-    if (spot === 'rim') {
-      ctx.save(); ctx.globalAlpha *= 0.75 * k;
-      OUTLINE = { col: MARKS[b.id].colour, offs: RING[2] }; figure(); OUTLINE = null;
-      ctx.restore();
-      continue;
-    }
-    drawShot(ctx, 'buffMark', 'mark:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id, pal: MARKS[b.id].pal, k, top });   /* feet */
-  }
+  const top = ((rows ? rows.length : anim.height) * artK) / SLASH_K;   /* his real height (his picture's top row), in their px */
+  for (const b of markedBuffs(t.buffs)) drawShot(ctx, 'buffMark', 'mark:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id, pal: MARKS[b.id].pal, k: endFlicker(b), top });
 }
 function rageGlow(ctx, t, anim, figure, v) {
   let b = null, g = null;
@@ -1300,9 +1297,8 @@ function drawHeroHere(ctx, g, v, t) {
     if ('filter' in ctx) ctx.filter = 'brightness(1.2)';
   }
   rageGlow(ctx, t, anim, figure, v);   /* Frenzy: its aura and a blood-red rim round him, under the figure */
-  buffMarks(ctx, t, anim, figure);    /* the quiet buffs: each its look on the body (buff-marks.js); rims under the figure */
   figure();
-  buffMarks(ctx, t, anim, figure, true);   /* and the light at the feet over it */
+  buffMarks(ctx, t, anim);   /* the quiet buffs: each its own particles round him (buff-marks.js) */
   if ('filter' in ctx) ctx.filter = 'none';
   const flash = heroFlash(t);   /* an ultimate or an evolution: the figure again, added on top, so it lights up white */
   if (flash > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = base * Math.min(1, flash * 1.4); figure(); ctx.restore(); }

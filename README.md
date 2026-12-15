@@ -256,6 +256,44 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Commander's critical throw stays blue (Dec 15, v0.151.2)
+- A swing doesn't change colour on a crit, so neither does the throw.
+- The gold is gone: the blade, its trail, the throw's flash, the cuts and the bursts stay blue on a crit.
+- The orange sparks I had added on each crit hit are gone too.
+- A crit throw is still bigger and sheds more sparks, with a bigger flash, a longer cut, and the freeze and shake.
+- The small gold star on a crit hit stays; it is the crit star every attack uses, swings included.
+- No rule or SQL change.
+
+## The Commander's critical throw follows the swing's rules (Dec 15, v0.151.1)
+- A critical throw now feels like a critical swing:
+  - a much bigger blade, half again its size (the swing's band gets 1.7 times thicker);
+  - more effects: about twice the sparks, motes and stars along its trail, a bigger throw flash with more sparks, and
+    extra sparks sprayed along the blow on each enemy as well as the gold cut and burst;
+  - a short freeze and a small shake as it reaches its first enemy. This is the swing's own `critLands` in `game.js`,
+    called through `onSwordCrit` in `render.js`.
+- The Rogue's Mark exception is gone (the Mark is being removed); a throw's look follows only its one roll.
+- No rule or SQL change.
+
+## The Commander's critical throw; Rally's own particles (Dec 15, v0.151.0, engine 64)
+- **Critical throw**: the Commander's throw is critical or not as a whole, like a swing, and it is now known the moment
+  he throws.
+  - The roll is made at the throw (`rollAttack` in `js/engine/combat.js`) instead of at the first hit. The odds are the
+    same, and every enemy the sword hits shares that one roll.
+  - Because the random numbers are drawn in a different order, `ENGINE_VERSION` goes from 63 to 64. Replays and saved
+    runs from before do not play back.
+  - On a crit the throw flash, the blade, its trail and sparks, the cuts and the bursts are all gold-white instead of
+    blue, and the blade is a size bigger.
+  - A Rogue's Mark can still make one enemy critical on a plain throw; that hit bursts gold.
+- **Rally**: no pool of light any more. Each buff from an ultimate now has its own particles, so up to 3 buffs can be
+  told apart, and the other buffs will get their own later (`js/game/buff-marks.js`). Rally's particles are rank
+  chevrons, royal blue with a gold top edge (a soldier's stripes, some double), rising round the hero from the knees
+  past the shoulders.
+  - Disney's rules:
+    - Anticipation, squash & stretch: each chevron pops in small and grows with an overshoot.
+    - Follow-through, arcs: it rises slowing, swaying side to side, and fades at the top.
+    - Timing: a few at a time, slow.
+- Rules changed (the crit roll's timing); no SQL change.
+
 ## Rally is blue light at the feet, not an icon (Dec 15, v0.150.1)
 - The banner over the head read as an icon. Buffs now show on the body itself, and each buff owns one look in its own
   colour, so up to 3 can show at once without mixing. The looks:

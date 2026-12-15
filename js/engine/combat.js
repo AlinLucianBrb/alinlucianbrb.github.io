@@ -43,6 +43,16 @@ const ELEMENT_OF = Object.fromEntries(Object.entries(ELEMENT_AILMENTS).map(([t, 
    turn roll per hit.
    rate < 1 (a beam's sliver per frame) scales the chance, like ailments. Returns the multiplier for this hit (1 or the crit's).
    Precision (s.overload): each 1% of crit chance above 100% adds overload% crit damage. */
+/* The attack's critical roll made now, before anything is hit (Dec 15: "commander should crit just like the swings, its
+   either a crit for all or not"): the Commander's sword is thrown already critical or not, so it can look it all the way.
+   The same roll critMult would make at the first hit, the same odds; true when it is critical for the hero's chance. Only
+   when the hero can crit. */
+export function rollAttack(w, hero) {
+  const st = w.attackRoll, s = hero.s;
+  if (!st || !((s.critChance || 0) > 0)) return false;
+  if (st.roll === undefined) st.roll = Math.min(w.rng.combat.next(), s.lucky > 0 ? w.rng.combat.next() : 1);
+  return st.roll < Math.min(1, s.critChance);
+}
 export function critMult(w, hero, e, rate = 1, stats = null) {
   const s = stats || hero.s, mark = e.fx && e.fx.mark, chance = (s.critChance || 0) + (mark ? mark.chance : 0);
   if (!(chance > 0)) return 1;

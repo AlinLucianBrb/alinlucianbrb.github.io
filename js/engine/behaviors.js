@@ -8,6 +8,7 @@ import { upgradeOf } from './upgrades.js';
 import { relicOf } from './legend-perks.js';
 import { lasting } from './effects.js';
 import { T } from '../content/data.js';
+import { rollAttack } from './combat.js';
 
 export const BEHAVIORS = {};
 export const registerBehavior = (kind, impl) => { BEHAVIORS[kind] = impl; };
@@ -112,9 +113,9 @@ registerBehavior('launch', {
     if (!tg) return;
     const mult = strike(g, t, tg);
     if (mult === 0) { rearm(t); charge(g, t); return; }
-    const a = Math.atan2(tg.y - t.y, tg.x - t.x);
+    const a = Math.atan2(tg.y - t.y, tg.x - t.x), crit = rollAttack(g, t);   /* critical or not for the whole throw, known now (shown on screen) */
     g.projs.push({ type: 'sword', owner: t, x: t.x, y: t.y, dx: Math.cos(a), dy: Math.sin(a), dist: 0, max: t.s.range + 20,
-      hit: new Set(), scale: mult, color: look(t, mult) });
+      hit: new Set(), scale: mult, color: look(t, mult), crit });
     rearm(t); charge(g, t);
   }
 });
