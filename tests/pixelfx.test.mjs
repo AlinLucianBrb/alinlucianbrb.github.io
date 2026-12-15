@@ -571,3 +571,21 @@ test('Dec 15: the Hunter: a wind-cutting arrow, a wind-wrapped Piercing shot tha
   const burst = run('windBurst', () => ({}), 0.15, { dir: [1, 0] });
   assert.ok(blue(burst) > 15, 'a small wind explosion on each enemy it goes through');
 });
+/* Dec 15: the Ranger form: "similar vfxs as ranger ba", and its Ricochet ring "a ring of spinning wind that shows that the
+   arrows can't escape", "when arrows bounce out they should be pushed by an effect"; and the Hunter's crit variants */
+test('Dec 15: the Ranger form\'s wind arrows, its spinning wind ring and the push where arrows bounce; critical arrows', () => {
+  const run = (key, aimF, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), aim = { a: 0, vx: 0, vy: 0, ...aimF(0) }, fx = createFx(m, { x: ox, y: oy, aim, ...o });
+    for (let s = 0; s < t; s += 1 / 60) { Object.assign(aim, aimF(s)); fx.update(1 / 60); } clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const blue = px => px.filter(([, , c]) => (c >>> 16 & 255) > (c & 255) + 20).length;
+  const gold = run('arrowShot', () => ({ kind: 'gold', vx: 1000 }), 0.15);
+  assert.ok(blue(gold) > 10 && Math.min(...gold.map(q => q[0])) < -40, 'the Ranger form\'s arrows cut the wind too');
+  const crit = run('arrowShot', () => ({ kind: 'plain', vx: 1000, crit: true }), 0.15), plain = run('arrowShot', () => ({ kind: 'plain', vx: 1000 }), 0.15);
+  assert.ok(crit.length > plain.length * 1.3, 'a critical arrow is bigger, with more wind (' + crit.length + ' / ' + plain.length + ')');
+  const ring = run('windRing', s => ({ R: 125, left: 2.5 - s, life: 2.5 }), 0.8);
+  const quarter = [0, 0, 0, 0]; for (const [x, y] of ring) quarter[(x > 0 ? 1 : 0) + (y > 0 ? 2 : 0)]++;
+  assert.ok(blue(ring) > 150 && quarter.every(n => n > 40), 'a ring of wind all the way round (' + quarter + ')');
+  assert.ok(ring.every(([x, y]) => Math.hypot(x, y) > 90), 'a wall round its edge, its middle clear');
+  assert.notDeepEqual(run('windRing', s => ({ R: 125, left: 2.5 - s }), 0.8).map(q => q[0]), run('windRing', s => ({ R: 125, left: 2.5 - s }), 0.9).map(q => q[0]), 'spinning');
+  assert.ok(blue(run('windPush', () => ({}), 0.06, { dir: [-1, 0] })) > 10, 'a gust where an arrow bounces off it');
+});

@@ -50,15 +50,15 @@ export const ARROW = {
     const R = new Rng(o.seed), K = kindOf(o), kind = (o.aim && o.aim.kind) || 'plain', w = new Wake(o, R, [WHITE, K.glow, K.feather[0], OUT]);
     /* a critical arrow (the Hunter's, aim.crit, known when shot): half again as big, popping out with an overshoot, twice
        the wind, a glint running along it (Dec 15: "they need crit variants"; the same colours, like a critical swing) */
-    const crit = kind === 'plain' && !!(o.aim && o.aim.crit), more = crit ? 2.2 : 1;
+    /* the wind look: the Hunter's plain arrows and (Dec 15) his Ranger form's gold ones, which keep their gold fletching */
+    const windy = kind === 'plain' || kind === 'gold', crit = windy && !!(o.aim && o.aim.crit), more = crit ? 2.2 : 1;
     let t = 0, B = bigOf(o);
     return {
       update(dt) {
         t += dt; w.step(dt);
         if (t < GATHER * 0.5) return;
         const a = aimOf(o);
-        if (kind === 'gold') for (let i = w.count(dt, 0.12, 6); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(4, 20), 0)); w.ps.spawn(P.STAR, x, y, R.range(-5, 5), R.range(-8, 0), R.range(0.25, 0.45), R.pick([BRASS[2], BRASS[3]]), R.chance(0.3) ? 1.5 : 0.7); }
-        else if (kind === 'toxic') for (let i = w.count(dt, 0.1, 6); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(2, 10), 0)); w.bit({ k: 'drip', x, y, vx: R.range(-6, 6), vy: R.range(0, 10), life: R.range(0.3, 0.45), move: (b, d) => { b.vy += 220 * d; } }); }
+        if (kind === 'toxic') for (let i = w.count(dt, 0.1, 6); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(2, 10), 0)); w.bit({ k: 'drip', x, y, vx: R.range(-6, 6), vy: R.range(0, 10), life: R.range(0.3, 0.45), move: (b, d) => { b.vy += 220 * d; } }); }
         else {   /* the Hunter's (Dec 15: "quick and swift ... leave a trail behind and it should cut the wind"): streaks of air peeling
                     off its head and feathers and eddies spinning off them, as in the library's Arrow, left hanging where it passed */
           for (let i = w.count(dt, 0.09 * more, 0); i > 0; i--) { const head = R.chance(0.6), sd = R.sign(), [x, y] = w.on(...along(a, head ? -R.range(2, 6) : -R.range(24, 30), sd * R.range(2.5, 4.5))), [vx, vy] = along(a, 0, sd * R.range(6, 16)); w.bit({ k: 'air', x, y, vx, vy, a, len: R.range(8, 16), life: R.range(0.14, 0.24) }); }
@@ -69,7 +69,7 @@ export const ARROW = {
         if (t < GATHER * 0.5) { sparkle(p, 0, 0, 1 + t / GATHER * 3, K.glow, K.feather[0], 0.5); return; }   /* the glint at the bow: arrows are quick */
         if (crit) B = bigOf(o) * (1 + 0.5 * ease.outBack(clamp((t - GATHER * 0.5) / 0.12)));
         const a = snapAng(aimOf(o)), L = 30 * B;
-        if (kind === 'plain') {
+        if (windy) {
           for (const b of w.bits) {
             const u = b.age / b.life;
             if (b.k === 'air') { const len = b.len * (0.5 + u), [ex, ey] = [b.x - Math.cos(b.a) * len, b.y - Math.sin(b.a) * len]; p.line(b.x, b.y, ex, ey, u < 0.35 ? WIND[4] : WIND[3], 0.9 * (1 - u)); }
@@ -82,7 +82,7 @@ export const ARROW = {
           p.glowLine(0, 0, tx, ty, crit ? 6 : 3, WIND[3], crit ? 0.4 : 0.25); p.line(...along(a, -L * 0.6, 0), tx, ty, WIND[4], 0.4);
           if (crit) { p.glow(0, 0, 12, WIND[4], 0.45); const g = (t * 3) % 1; sparkle(p, ...along(a, -L * g, 0), 1 + 2 * Math.sin(g * Math.PI), WHITE, WIND[4], 0.5); }
         } else streak(p, a, L * 0.9 * stretchOf(t), K.glow);
-        if (kind !== 'plain') p.glow(0, 0, 8 * B, K.glow, 0.35);
+        if (kind === 'toxic') p.glow(0, 0, 8 * B, K.glow, 0.35);
         w.ps.draw(p, 'front');
         for (const b of w.bits) if (b.k === 'drip') { const u = b.age / b.life; p.px(b.x, b.y, u < 0.5 ? TOXIC[3] : TOXIC[2]); if (u < 0.6) p.px(b.x, b.y - 1, TOXIC[2]); }
         arrow(p, 0, 0, a, L, K);

@@ -159,3 +159,73 @@ export const WIND_BURST = {
     };
   },
 };
+
+/* The Ranger form's Ricochet ring (Dec 15: "a ring of spinning wind that shows that the arrows can't escape"): a low wall of
+   wind turning round the ring's edge, like the library Tornado's bands laid round a circle: streaks of wind racing round it
+   at a few heights, two ways, dust and motes carried round with them. It whirls up out of a gust (opening past its size,
+   then settling), and as it ends it slows, loosens and blows apart outward.
+   aim: R, its radius in effect px; left, life: its seconds left and in all. Drawn with the zone (render.js ZONE_DRAW). */
+export const WIND_RING = {
+  meta: { name: 'Wind ring', size: [560, 560], origin: [280, 280], duration: 60, loop: false, fps: 0, options: { aim: null, seed: 1 } },
+  create(o) {
+    const R0 = new Rng(o.seed || 1), aim = o.aim || {}, ps = new Particles({ rng: R0 });
+    /* the streaks: each a stretch of the circle at its own height, speed and way round */
+    const streaks = Array.from({ length: 26 }, (_, i) => ({ b: R0.range(0, TAU), len: R0.range(0.6, 1.3), h: R0.range(0, 30), sp: (i % 4 === 3 ? -1 : 1) * R0.range(3.5, 6), dr: R0.range(-0.06, 0.06), th: R0.chance(0.5) ? 3 : 2 }));
+    let t = 0;
+    const R = () => aim.R || 120;
+    return {
+      update(dt) {
+        t += dt;
+        const r = R(), end = clamp(1 - (aim.left === undefined ? 1 : aim.left) / 0.4);
+        for (let i = 0; i < (dt * 60 * (1 - end)) | 0 || (R0.chance(dt * 40) ? 1 : 0); i++) {   /* dust and motes carried round */
+          const b = R0.range(0, TAU), v = R0.range(150, 260);
+          ps.spawn(R0.chance(0.6) ? P.DUST : P.MOTE, Math.cos(b) * r, Math.sin(b) * r - R0.range(0, 14), -Math.sin(b) * v, Math.cos(b) * v, R0.range(0.25, 0.45), R0.pick([WIND[2], WIND[3], WIND[4]]), R0.range(1.5, 3));
+        }
+        ps.update(dt);
+      },
+      drawBack(p) { wall(p, false); },
+      draw(p) { wall(p, true); },
+    };
+    function wall(p, front) {   /* the near half over the enemies, the far half under them */
+        const r0 = R(), left = aim.left === undefined ? 1 : aim.left, open = ease.outBack(clamp(t / 0.3), 1.6), end = clamp(1 - left / 0.4);
+        const r = r0 * (0.55 + 0.45 * open) * (1 + 0.35 * ease.inQuad(end)), A = 1 - end;
+        if (front) ps.draw(p, 'front');
+        for (const s of streaks) {
+          const spin = s.sp * (1 - 0.6 * end);   /* slowing as it ends */
+          let prev = null;
+          for (let q = 0; q <= 24; q++) {
+            const f = q / 24, b = s.b + spin * t - Math.sign(spin) * f * s.len, rr = r * (1 + s.dr), x = Math.cos(b) * rr, y = Math.sin(b) * rr - s.h * (1 + end);
+            if ((Math.sin(b) > 0) !== front) { prev = null; continue; }   /* the near half over, the far half under */
+            const c = f < 0.15 ? WHITE : f < 0.5 ? WIND[4] : WIND[3], al = (1 - f) * A * (front ? 1 : 0.7);
+            if (prev) { p.line(prev[0], prev[1], x, y, c, al); p.line(prev[0], prev[1] + 1, x, y + 1, f < 0.3 ? WIND[4] : WIND[3], al * 0.85); if (s.th > 2) p.line(prev[0], prev[1] + 2, x, y + 2, WIND[2], al * 0.6); }
+            prev = [x, y];
+          }
+        }
+        if (!front) { for (let i = 0; i < 32; i++) { const b = i / 32 * TAU, x = Math.cos(b) * r, y = Math.sin(b) * r; p.glow(x, y - 10, 20, WIND[3], 0.2 * A); }   /* the wall's soft light */
+          for (let q = 0; q < 96; q++) { const b = q / 96 * TAU, b2 = (q + 1) / 96 * TAU; p.line(Math.cos(b) * r, Math.sin(b) * r, Math.cos(b2) * r, Math.sin(b2) * r, WIND[2], 0.5 * A); } }   /* its foot on the ground */   /* the wall's soft light */
+    }
+  },
+};
+
+/* Where an arrow bounces off the ring's wall (Dec 15: "when arrows bounce out they should be pushed by an effect"): the wall
+   bulges, a gust shoves the arrow back in: streaks of wind along the new way, a puff, a flash on the wall.
+   dir: the arrow's new way (into the ring). */
+export const WIND_PUSH = {
+  meta: (() => { const m = HIT_META('Wind push', WIND, 0.4); return { ...m, size: [128, 128], origin: [64, 64] }; })(),
+  create(o) {
+    const R = new Rng(o.seed || 1), d = dirOf(o), ps = new Particles({ rng: R }), lights = new Lights();
+    lights.add(0, 0, 34, WIND[3], 0.8, 0.18); lights.add(0, 0, 12, WHITE, 0.6, 0.08);
+    for (let i = 0; i < 12; i++) { const b = d + R.range(-0.7, 0.7), sp = R.range(70, 170); ps.spawn(P.DUST, 0, 0, Math.cos(b) * sp, Math.sin(b) * sp, R.range(0.2, 0.35), R.pick([WIND[3], WIND[4]]), R.range(1.5, 2.8)); }
+    const gusts = Array.from({ length: 8 }, () => ({ v: R.range(-10, 10), len: R.range(16, 30), sp: R.range(160, 280), d: R.range(0, 0.05) }));
+    let t = 0;
+    return {
+      update(dt) { t += dt; ps.update(dt); lights.update(dt); },
+      draw(p) {
+        /* the wall bulging out where it was struck, then springing back: an arc across the blow */
+        if (t < 0.16) { const k = Math.sin(t / 0.16 * Math.PI), n = Math.cos(d), m = Math.sin(d); for (let q = -16; q <= 16; q++) for (let th = 0; th < 2; th++) { const off = -(9 * k) * (1 - (q / 16) ** 2) - 3 - th; p.dot(-n * off - m * q, -m * off + n * q, th ? WIND[3] : Math.abs(q) < 6 ? WHITE : WIND[4], 1 - t / 0.16); } }
+        for (const g of gusts) { const u = clamp((t - g.d) / 0.25); if (u <= 0 || u >= 1) continue; const [x0, y0] = along(d, g.sp * (t - g.d), g.v), [x1, y1] = along(d, g.sp * (t - g.d) - g.len, g.v); p.line(x0, y0, x1, y1, u < 0.4 ? WHITE : WIND[4], 1 - u); p.line(x0, y0 + 1, x1, y1 + 1, WIND[3], (1 - u) * 0.7); }
+        ps.draw(p, 'front'); lights.draw(p);
+      },
+    };
+  },
+};

@@ -256,6 +256,18 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Ranger form's wind arrows and spinning wind ring (Dec 15, v0.155.0)
+- The Ranger form's arrows cut the wind like the Hunter's, keeping their gold fletching:
+  - streaks and eddies of air trail behind them;
+  - each enemy they go through gets the wind hit;
+  - critical ones are bigger and freeze and shake at their first enemy.
+- Ricochet ring: a ring of spinning wind (`fx/gale.js` WIND_RING) instead of the flat gold circle.
+  - Streaks of wind race round its edge at several heights, mostly one way, with dust and motes carried round.
+  - Its near half is drawn over the enemies and its far half under them.
+  - It whirls open past its size and settles; as it ends it slows, loosens and blows apart.
+- Where an arrow bounces off the ring's wall, the wall bulges and a gust shoves the arrow back in (WIND_PUSH).
+- No rule change and no SQL change.
+
 ## The Hunter's critical shots (Dec 15, v0.154.0, engine 65)
 - Rule change: arrows (from the Hunter and his forms) and the Piercing shot are rolled critical or not when he shoots
   (`world.js`, `combat.js` rollAttack), the same roll their first hit used to make. Every enemy a shot hits agrees with

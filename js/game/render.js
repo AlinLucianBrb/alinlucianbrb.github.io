@@ -8,7 +8,7 @@ import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
 import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf, ringed } from './juice.js';
 import { swayAt, tickWind, drawWind } from './wind.js';
-import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE } from './pixelfx.js';
+import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE, drawScale } from './pixelfx.js';
 import { slashBox } from './fx/slash.js';
 import { sweepBox, cutBox, cutAngle, CROSS_AFTER } from './fx/warrior.js';
 import { GHOST8 } from './fx/weapons.js';
@@ -132,6 +132,23 @@ function drawFusion(ctx, p, big) {
   }
   return drawn > 0;
 }
+/* The Ranger form's arrows (Dec 15: "similar vfxs as ranger ba"): the Hunter's wind hit on each enemy they go through (in
+   the Ricochet ring, on each hit again), a critical one freezing and shaking at its first; and a gust shoving them back in
+   where they bounce off the ring's wall (fx/gale.js windPush) */
+const LINE_SEEN = new WeakMap();
+function lineHits(p) {
+  let m = LINE_SEEN.get(p); if (!m) LINE_SEEN.set(p, m = { hits: new Map(), n: 0, dx: p.dx, dy: p.dy });
+  const hits = p.ring ? p.hitT : p.hit;
+  if (hits) for (const e of hits instanceof Map ? hits.keys() : hits) {
+    const at = hits instanceof Map ? hits.get(e) : 1;
+    if (m.hits.get(e) === at) continue;
+    m.hits.set(e, at); m.n++;
+    pfxOn('physHit', e.x, e.y, bodyLift(e), null, { dir: [p.dx, p.dy], wind: true, crit: !!p.crit, big: !!p.crit });
+    if (p.crit && m.n === 1) swordCrit();
+  }
+  if (p.ring && m.dx * p.dx + m.dy * p.dy < 0.95) pfxOn('windPush', p.x, p.y, 0, null, { dir: [p.dx, p.dy] });   /* it bounced */
+  m.dx = p.dx; m.dy = p.dy;
+}
 /* The Hunter's Piercing shot: a small wind explosion on each enemy it goes through (fx/gale.js) */
 const PIERCED = new WeakMap();
 function windBursts(p) {
@@ -206,7 +223,7 @@ const PROJ_DRAW = {
     ctx.globalAlpha = 1;
     drawFusion(ctx, p, 2);
   },
-  line(ctx, p) { PROJ_DRAW.bolt(ctx, p); },   /* the Ranger's arrows: drawn like his homing ones */
+  line(ctx, p) { lineHits(p); PROJ_DRAW.bolt(ctx, p); },   /* the Ranger's arrows: drawn like his homing ones */
   /* Commander's sword: a blade with a crossguard, pointing where it flies. */
   sword(ctx, p) {
     swordCuts(p, (projView(p) || { lift: 0 }).lift);
@@ -501,6 +518,8 @@ const ZONE_DRAW = {
 };
 
 Object.assign(ZONE_DRAW, KIT_ZONE);
+/* the Ranger form's Ricochet ring: a ring of spinning wind (fx/gale.js); the flat gold ring only if it can't play */
+ZONE_DRAW.ricochet = (ctx, z) => { if (!drawShot(ctx, 'windRing', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('windRing'), left: z.t, life: z.life })) KIT_ZONE.ricochet(ctx, z); };
 
 function poly(ctx, x, y, r, n, rot) {
   ctx.beginPath();
