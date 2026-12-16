@@ -9,7 +9,7 @@ import { updateZones } from '../js/engine/zones.js';
 import { tickEffects } from '../js/engine/effects.js';
 import { critMult } from '../js/engine/combat.js';
 import { levelMods } from '../js/engine/levels.js';
-import { MARK, POISON_POOL, OIL, TRAP, ORBIT_SCALE, groundSpots } from '../js/engine/ultimates.js';
+import { MARK, FAN, ULTIMATES, POISON_POOL, OIL, TRAP, ORBIT_SCALE, groundSpots } from '../js/engine/ultimates.js';
 import { HEROES, RELICS, T, FORM_TUNING } from '../js/content/data.js';
 import { heroStats } from '../js/engine/stats.js';
 import { exportLog, replay } from '../js/engine/replay.js';
@@ -31,7 +31,7 @@ const noCrit = h => { h.mods.push({ stat: 'critChance', type: 'flat', value: -1,
 test('the Rogue: a fourth playable hero, melee and dexterity, with 10% crit chance; it evolves into an Assassin, Toxicologist or Alchemist', () => {
   const r = HEROES.find(h => h.id === 'rogue');
   assert.ok(r); assert.equal(r.archetype, 'melee'); assert.equal(r.attribute, 'dexterity'); assert.equal(r.kind, 'doubleswing');
-  assert.equal(r.stats.critChance, 0.1); assert.equal(r.ultimate, 'mark');
+  assert.equal(r.stats.critChance, 0.1); assert.equal(r.ultimate, 'fan');
   assert.deepEqual(r.evolutions[0].choices.map(c => c.id), FORMS);
   for (const h of HEROES.filter(x => x.id !== 'rogue')) assert.equal(h.stats.critChance, 0, h.id + ' starts with no crits');
 });
@@ -62,10 +62,24 @@ test('critical hits: chance from critChance, x critDamage; heroes with no chance
   w2.attack(war, e2); assert.equal(w2.rng.combat.state, before, 'no crit chance: no roll');
 });
 
-test("the Rogue's Mark: every enemy on the map, 6 seconds, +25% crit chance and +50% crit damage against them, for every hero", () => {
+test("Dec 15: the Rogue's Fan of knives: a fan of 5 knives every 0.3 s for 1.5 s at the leading enemy; each cuts every enemy in its way once", () => {
+  const { w, h } = hero();
+  const a = enemyAt(w, h.x + 40, h.y, 10, 1e6), b = enemyAt(w, h.x + 90, h.y, 10, 1e6), far = enemyAt(w, 9999, 9999, 0, 1e6);
+  h.energy = h.s.energyMax; h.cd = 0; tick(w, h);
+  assert.equal(w.zones.filter(z => z.type === 'fan').length, 1, 'the fan starts');
+  let thrown = 0; const seen = new Set();
+  for (let i = 0; i < 100; i++) { for (const p of w.projs) if (p.type === 'knife' && !seen.has(p)) { seen.add(p); thrown++; assert.ok(typeof p.crit === 'boolean' && p.attackRoll, 'its crit known from the throw'); } updateProjectiles(w, 1 / 60); updateZones(w, 1 / 60); }
+  assert.equal(thrown, FAN.knives * Math.round(FAN.seconds / FAN.every), '5 waves of 5');
+  assert.ok(a.hp < a.max && b.hp < b.max, 'knives cut through the near one and the one behind');
+  assert.equal(far.hp, far.max, 'out of reach');
+  for (let i = 0; i < 100; i++) { updateProjectiles(w, 1 / 60); updateZones(w, 1 / 60); }
+  assert.equal(w.projs.filter(p => p.type === 'knife').length, 0, 'they end at their reach'); assert.equal(w.zones.filter(z => z.type === 'fan').length, 0);
+});
+
+test("the Mark (kept for the Assassin and the archive): every enemy on the map, 6 seconds, +25% crit chance and +50% crit damage against them, for every hero", () => {
   const { w, h } = hero();
   const a = enemyAt(w, h.x + 30, h.y, 10, 1e6), far = enemyAt(w, 9999, 9999, 0, 1e6);
-  h.energy = h.s.energyMax; h.cd = 0; tick(w, h);
+  ULTIMATES.mark.onFire(w, h);
   for (const e of [a, far]) { assert.ok(e.fx.mark); assert.equal(e.fx.mark.chance, MARK.chance); assert.equal(e.fx.mark.dmg, MARK.dmg); }
   const { h: war } = hero('warrior');
   /* A Warrior has no crit chance of its own: against a marked enemy it crits about 25% of the time, for 2x. */
@@ -77,12 +91,12 @@ test("the Rogue's Mark: every enemy on the map, 6 seconds, +25% crit chance and 
   assert.equal(far.fx.mark, undefined, 'gone after 6 seconds');
 });
 
-test('Assassin: teleports behind the enemy furthest along the path in range (not the toughest, since Dec 3) and strikes it once, for double damage', () => {
+test('Assassin: teleports behind the enemy furthest along the path in range (not the toughest, since Dec 3) and strikes it twice (Dec 15), each for double damage', () => {
   const { w, h } = hero(); evolveTo(w, h, 'assassin'); noCrit(h); w.statsFor(h);
   const lead = enemyAt(w, h.x + 40, h.y, 50, 1000), tough = enemyAt(w, h.x - 90, h.y, 10, 5000), out = enemyAt(w, h.x + 400, h.y, 90, 99999);
   assert.equal(pickStrongest(w, h, h.s.range), tough, 'the toughest is still known (ultimates use it)');
   h.cd = 0; tick(w, h);
-  assert.ok(Math.abs(dealt(lead) - h.s.damage) < 1e-6); assert.equal(dealt(tough), 0); assert.equal(dealt(out), 0);
+  assert.ok(Math.abs(dealt(lead) - 2 * h.s.damage) < 1e-6, 'two strikes'); assert.equal(dealt(tough), 0); assert.equal(dealt(out), 0);
   assert.ok(h.blink, 'drawn behind its target for a moment');
   assert.ok(Math.abs(h.s.damage - 17 * (1 + h.s.dexterity * 0.01) * 1.25 * 2 * Math.sqrt(FORM_TUNING.assassin || 1)) < 1e-6, '+25% and x2 damage, after its dexterity (and its FORM_TUNING)');
   assert.ok(h.s.range > 130 * 1.25);
@@ -94,6 +108,7 @@ test('Assassin ultimate: clones strike every enemy on the map twice, instead of 
   h.energy = h.s.energyMax; h.cd = 0; tick(w, h);
   for (const e of list) assert.ok(Math.abs(dealt(e) - 2 * h.s.damage) < 1e-6, 'two strikes each');
   assert.equal(h.energy, 0);
+  for (const e of list) assert.ok(e.fx && e.fx.mark && e.fx.mark.chance === 0 && e.fx.mark.dmg === 0.1 && Math.abs(e.fx.mark.t - 2.5) < 0.6, 'Dec 15: marked, +10% crit damage for 2.5 s');
 });
 
 test('Toxicologist: two toxic daggers at the enemy furthest along the path in range; each one poisons', () => {

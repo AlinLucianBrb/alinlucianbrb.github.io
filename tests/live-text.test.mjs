@@ -7,6 +7,7 @@ import { HEROES, evolvedDef } from '../js/content/data.js';
 import { heroStats } from '../js/engine/stats.js';
 import { createWorld, recalc } from '../js/engine/world.js';
 import { inflict } from '../js/engine/combat.js';
+import { updateZones } from '../js/engine/zones.js';
 import { enemyAt, place as put, tilesNearPath } from './helpers.mjs';
 
 const hero = id => HEROES.find(h => h.id === id), base = id => heroStats(hero(id), []);
@@ -36,7 +37,9 @@ test('the seconds a text names are the seconds the game uses: the duration stat 
   const secs = (u, h) => +liveText(u.desc, h.s).match(/([\d.]+) seconds?/)[1];
   ULTIMATES.frenzy.onFire(w, war); assert.equal(war.buffs.find(b => b.id === 'frenzy').t, secs(ULTIMATES.frenzy, war));
   const e = enemyAt(w, 100, 100); ULTIMATES.mark.onFire(w, rogue); assert.equal(e.fx.mark.t, secs(ULTIMATES.mark, rogue));
-  delete e.fx.mark; ULTIMATES.blizzard.onFire(w, mage); assert.equal(e.fx.freeze.t, secs(ULTIMATES.blizzard, mage));
+  delete e.fx.mark; ULTIMATES.blizzard.onFire(w, mage);
+  for (let i = 0; i < 90 && !e.fx.freeze; i++) updateZones(w, 1 / 30);   /* the wave reaches it (zones.js nova) */
+  assert.equal(e.fx.freeze.t, secs(ULTIMATES.blizzard, mage));
   assert.equal(ultDesc(ULTIMATES.frenzy, war.s), '+50% damage and attack speed for 7.5 seconds.');
 });
 

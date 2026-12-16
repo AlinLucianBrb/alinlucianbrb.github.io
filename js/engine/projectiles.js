@@ -1,4 +1,4 @@
-import { POISON_POOL, EMPOWER, orbBurst } from './ultimates.js';
+import { POISON_POOL, EMPOWER, orbBurst, FAN } from './ultimates.js';
 import { lasting } from './effects.js';
 import { upgradeOf, boltHit } from './upgrades.js';
 import { relicOf } from './legend-perks.js';
@@ -17,6 +17,7 @@ export const PROJECTILES = {
     update(g, p, dt) {
       const e = p.target;
       if (!e || e.dead) return false;
+      if (p.wait > 0) { p.wait -= dt; p.x = p.owner.x; p.y = p.owner.y; return true; }   /* the second of a pair, still in the hand (behaviors.js PAIR_GAP) */
       const dx = e.x - p.x, dy = e.y - p.y, len = Math.hypot(dx, dy), step = (p.speed || BOLT_SPEED) * dt;
       if (len) { p.dx = dx / len; p.dy = dy / len; }
       if (len <= step + 6) {
@@ -55,6 +56,19 @@ export const PROJECTILES = {
       if (p.back || !upgradeOf(p.owner, 'commander_attack')) return false;
       p.back = true; p.dist = 0; p.dx = -p.dx; p.dy = -p.dy; p.hit.clear();   /* Recall: back the way it came */
       return true;
+    }
+  },
+  /* The Rogue's Fan of knives: flies straight out to its reach, cutting every enemy it passes once (zones.js fan). */
+  knife: {
+    update(g, p, dt) {
+      const step = FAN.speed * dt;
+      p.x += p.dx * step; p.y += p.dy * step; p.dist += step;
+      for (const e of g.enemies) {
+        if (e.dead || p.hit.has(e)) continue;
+        const ex = e.x - p.x, ey = e.y - p.y;
+        if (ex * ex + ey * ey <= (e.def.radius + 8) ** 2) { p.hit.add(e); g.attackRoll = p.attackRoll; g.attack(p.owner, e, p.scale); g.attackRoll = null; }
+      }
+      return p.dist < p.max;
     }
   },
   /* Marksman's piercing shot: charges at the Ranger, then flies straight on, hitting every enemy it passes once. */

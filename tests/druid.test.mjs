@@ -9,7 +9,7 @@ import { updateZones } from '../js/engine/zones.js';
 import { tickEffects } from '../js/engine/effects.js';
 import { inflict } from '../js/engine/combat.js';
 import { levelMods } from '../js/engine/levels.js';
-import { GRASP, ENRAGE, SPIKES, MOON } from '../js/engine/ultimates.js';
+import { GRASP, ROOTS, ENRAGE, SPIKES, MOON, ULTIMATES } from '../js/engine/ultimates.js';
 import { HEROES, T } from '../js/content/data.js';
 import { AILMENTS, DAMAGE_TYPES } from '../js/content/combat.js';
 import { exportLog, replay } from '../js/engine/replay.js';
@@ -31,7 +31,7 @@ const noRoot = h => { h.mods.push({ stat: 'rootChance', type: 'flat', value: -1,
 test('the Druid: a fifth playable hero, a spell caster with intellect whose bolts can root; it evolves into an Animalic, Naturist or Lunar Druid', () => {
   const d = HEROES.find(h => h.id === 'druid');
   assert.equal(d.archetype, 'spell'); assert.equal(d.attribute, 'intellect'); assert.equal(d.kind, 'bolt'); assert.equal(d.rate, 'castSpeed');
-  assert.equal(d.stats.rootChance, 0.15); assert.equal(d.ultimate, 'grasp');
+  assert.equal(d.stats.rootChance, 0.15); assert.equal(d.ultimate, 'roots');
   assert.deepEqual(d.evolutions[0].choices.map(c => c.id), FORMS);
   assert.deepEqual(d.evolutions[0].choices.map(c => c.kind), ['wolf', 'thorns', 'moonbeam'], 'each evolution replaces the bolt');
 });
@@ -66,13 +66,23 @@ test("Nature's grasp: heroes near the Druid (and the Druid) gain +10% root chanc
   const near = spots.find(([x, y]) => Math.hypot(x - d.cx, y - d.cy) * T < 120 && (x !== d.cx || y !== d.cy));
   const far = spots.find(([x, y]) => Math.hypot(x - d.cx, y - d.cy) * T > 260);
   const a = place(w, 'warrior', ...near), b = place(w, 'ranger', ...far);
-  d.energy = d.s.energyMax;
-  assert.equal(w.attackMult(d, null), 1, 'the ultimate does not replace the bolt');
+  ULTIMATES.grasp.onFire(w, d);   /* kept, no longer the Druid's (Dec 15: Grasping roots) */
   assert.ok(Math.abs(d.s.rootChance - 0.25) < 1e-9, 'the Druid: 15% + 10%');
   assert.ok(Math.abs(a.s.rootChance - GRASP.mods[0].value) < 1e-9, 'a hero nearby');
   assert.equal(b.s.rootChance, 0, 'not a hero far away');
   for (let i = 0; i < GRASP.seconds * 60 + 2; i++) step(w);
   assert.equal(a.s.rootChance, 0, 'gone after 6 seconds');
+});
+
+test("Dec 15: the Druid's Grasping roots: every enemy in range takes 2x a hit and is rooted for 0.5 s; out of range is untouched", () => {
+  const w = richWorld({ seed: 3, lineup: ['druid'] });
+  const spots = []; for (let cx = 2; cx < 11; cx++) for (let cy = 1; cy < 6; cy++) if (!w.pathSet.has(cx + ',' + cy)) spots.push([cx, cy]);
+  const d = place(w, 'druid', ...spots[20]);
+  const near = enemyAt(w, d.x + 40, d.y, 10, 1e6), far = enemyAt(w, d.x + d.s.range + 60, d.y, 5, 1e6);
+  ULTIMATES.roots.onFire(w, d);
+  assert.ok(dealt(near) >= ROOTS.scale * d.s.damage * 0.99, 'hit for 2x');
+  assert.ok(near.fx && near.fx.root && Math.abs(near.fx.root.t - ROOTS.seconds) < 0.2, 'held for 0.5 s');
+  assert.equal(dealt(far), 0); assert.ok(!(far.fx && far.fx.root), 'out of range: untouched');
 });
 
 test('Animalic Druid: the wolf runs to the enemy furthest along, bites in a cone and makes it bleed; enraged it has twice the reach and damage', () => {

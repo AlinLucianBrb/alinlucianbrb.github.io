@@ -18,7 +18,7 @@ BOLT_HOOKS.hunter_attack = (g, p, e, u) => {
   }
 };
 /* Fire Mage, Alchemist: explosions around the target. */
-BOLT_HOOKS.firemage_attack = (g, p, e, u) => { splash(g, p, e, u); g.ev?.emit('explode', { zone: { x: e.x, y: e.y } }); };
+BOLT_HOOKS.firemage_attack = (g, p, e, u) => { splash(g, p, e, u); g.ev?.emit('explode', { zone: { x: e.x, y: e.y, r: u.radius }, crit: !!p.crit }); };   /* r, crit: for the picture */
 BOLT_HOOKS.alchemist_attack = (g, p, e, u) => { splash(g, p, e, u); g.fx?.slash(e.x, e.y, 0, Math.PI, u.radius, 0.2, p.as === 'toxic' ? 'rgba(122,208,75,.5)' : 'rgba(255,138,61,.5)'); };
 /* Cold Mage: p.slowed is whether the enemy was slowed before this bolt (which slows it too). */
 BOLT_HOOKS.coldmage_attack = (g, p, e, u) => {
@@ -52,7 +52,8 @@ BOLT_HOOKS.lightningmage_attack = (g, p, e, u) => {
     const o = nearest(g, from.x, from.y, u.reach, seen);
     if (!o) return;
     seen.add(o);
-    g.fx?.beam(from.x, from.y, o.x, o.y, 0.12, '#ffe45c', 3, from, o);
+    g.fx?.beam(from.x, from.y, o.x, o.y, 0.18, '#ffe45c', p.crit ? 7 : 5, from, o);   /* Dec 15: a big jump (thicker on a crit) */
+    g.ev?.emit('chainHit', { enemy: o, crit: !!p.crit, dx: o.x - from.x, dy: o.y - from.y });   /* for the picture: the crackle where it lands */
     g.attack(p.owner, o, p.scale * u.scale);
     from = o;
   }

@@ -145,7 +145,7 @@ test('support forms: Spirit totems bless the heroes near them', () => {
 test('control forms: Bulwark, Long winter, Snare traps, Impale and Quake hold enemies longer', () => {
   const s = setup('sentinel'), e = s.at(20), z = { type: 'barrier', owner: s.h, x: e.x, y: e.y, t: 0.01, stun: LEGENDARIES.sentinel.stun, held: [e] };
   ZONES.barrier.update(s.w, z, 0.1); assert.ok(e.fx && e.fx.stun && near(e.fx.stun.t, 1.5));
-  const cold = id => ult('coldmage', id).e.fx;
+  const cold = id => { const s = ult('coldmage', id); for (let i = 0; i < 200 && s.w.zones.some(z => z.type === 'nova'); i++) ZONES.nova.update(s.w, s.w.zones.find(z => z.type === 'nova'), 1 / 60) || s.w.zones.splice(s.w.zones.findIndex(z => z.type === 'nova'), 1); return s.e.fx; };   /* the wave reaches it (zones.js nova) */
   assert.ok(near(cold('coldmage').freeze.t, 2.5)); assert.ok(near(cold('coldmage').chill.t, 5.5)); assert.ok(near(cold(null).freeze.t, 1)); assert.ok(!cold(null).chill);
   const traps = id => ult('hunter', id).w.zones.filter(z => z.type === 'trap');
   assert.ok(traps('hunter').every(z => z.root === 3)); assert.ok(traps(null).every(z => !z.root)); assert.equal(traps('hunter')[0].scale, traps(null)[0].scale);

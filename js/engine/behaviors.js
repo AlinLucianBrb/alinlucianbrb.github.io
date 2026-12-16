@@ -242,10 +242,17 @@ registerBehavior('assassin', {
     const mult = strike(g, t, tg);
     if (mult === 0) { rearm(t); charge(g, t); return; }
     const len = Math.hypot(tg.x - t.x, tg.y - t.y) || 1, bx = tg.x + (tg.x - t.x) / len * 16, by = tg.y + (tg.y - t.y) / len * 16;
-    t.blink = { x: bx, y: by, t: 0.22 };
+    t.blink = { x: bx, y: by, t: 0.4 };   /* Dec 15: a shadowy figure there, long enough to be seen */
     g.fx?.beam(t.x, t.y, bx, by, 0.12, 'rgba(155,107,214,.55)', 2);
+    const a = Math.atan2(tg.y - by, tg.x - bx);
     g.attack(t, tg, mult * bane(t, tg));
-    g.fx?.slash(bx, by, Math.atan2(tg.y - by, tg.x - bx), Math.PI / 3, 26, 0.18, look(t, mult), t);   /* after its hit: the screen shows them together */
+    g.fx?.slash(bx, by, a - 0.5, Math.PI / 3, 26, 0.18, look(t, mult), t);   /* after its hit: the screen shows them together */
+    if (!tg.dead) {   /* Dec 15: "The clone also attack twice": a second strike, crossing the first, with its own roll */
+      const own = g.attackRoll; g.attackRoll = {};
+      g.attack(t, tg, mult * bane(t, tg));
+      g.fx?.slash(bx, by, a + 0.5, Math.PI / 3, 26, 0.18, look(t, mult), t);
+      g.attackRoll = own;
+    }
     const spree = upgradeOf(t, 'assassin_attack');   /* a kill strikes the next one at once */
     for (let k = 0, last = tg; spree && last.dead && k < spree.chain; k++) {
       const next = pickTarget(g, t, t.s.range);
@@ -257,12 +264,14 @@ registerBehavior('assassin', {
   }
 });
 
-/* Toxicologist and Alchemist: two thrown projectiles at the enemy furthest along the path in range, side by side.
-   The Alchemist's are one fire and one toxic concoction (`as`); the Toxicologist's are two toxic daggers. */
+/* Toxicologist and Alchemist: two thrown projectiles at the enemy furthest along the path in range, one after the other
+   (Dec 15: "thrown in succession": the second waits PAIR_GAP s in her hand). The Alchemist's are one fire and one toxic
+   concoction (`as`); the Toxicologist's are two toxic daggers. */
+export const PAIR_GAP = 0.15;
 function throwPair(g, t, mult, lookName, speed, types) {
   const tg = t._tg, len = Math.hypot(tg.x - t.x, tg.y - t.y) || 1, nx = -(tg.y - t.y) / len * 6, ny = (tg.x - t.x) / len * 6;
   types.forEach((as, k) => g.projs.push({ type: 'bolt', owner: t, target: tg, x: t.x + (k ? -nx : nx), y: t.y + (k ? -ny : ny), scale: mult,
-    color: look(t, mult), size: mult > 1 ? 7 : 5, look: lookName, speed, dx: 1, dy: 0, as }));
+    color: look(t, mult), size: mult > 1 ? 7 : 5, look: lookName, speed, dx: 1, dy: 0, as, ...(k ? { wait: PAIR_GAP } : {}) }));
 }
 function thrower(lookName, speed, types) {
   return {
@@ -279,7 +288,7 @@ function thrower(lookName, speed, types) {
     }
   };
 }
-registerBehavior('daggers', thrower('dagger', 560, [null, null]));
+registerBehavior('daggers', thrower('dagger', 620, [null, null]));   /* Dec 15: as fast as arrows (was 560) */
 registerBehavior('concoctions', thrower('flask', 420, ['fire', 'toxic']));
 
 /* ---- Druid forms ---- */
@@ -394,7 +403,8 @@ registerBehavior('moonbeam', {
         const held = wax ? ((t.gaze && t.gaze.get(e)) || 0) : 0;   /* seconds this enemy has been in the light */
         if (wax) gaze.set(e, held + t.s.cooldown / rateOf(t));
         g.attack(t, e, MOONBEAM.scale * mult * (wax ? 1 + Math.min(wax.max, held * wax.perSecond) : 1));
-        g.fx?.beam(t.x, t.y - 6, e.x, e.y, 0.14, mult > 1 ? '#ffffff' : 'rgba(200,220,255,.75)', mult > 1 ? 3 : 2);
+        if (g.ev) g.ev.emit('moonbeam', { hero: t, enemy: e, crit: mult > 1 });   /* Dec 15: a beam of moonlight from the sky (game.js, fx/moonbeam.js) */
+        else g.fx?.beam(t.x, t.y - 6, e.x, e.y, 0.14, mult > 1 ? '#ffffff' : 'rgba(200,220,255,.75)', mult > 1 ? 3 : 2);
       }
       t.gaze = gaze;
     }

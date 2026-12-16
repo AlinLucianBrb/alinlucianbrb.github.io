@@ -262,10 +262,13 @@ function leafBits(p, bits, C) {
     leafShape(p, b.x, b.y, snapAng(spin), b.len, C, 0.35 + 0.65 * Math.abs(Math.cos(spin * 1.5)));
   }
 }
+/* Dec 15: as fast as an arrow, with a trail of wind (pale streaks of air curling off it) and green motes; a critical leaf
+   is bigger, brighter and trails twice the wind. */
 export const WHIRL = {
   meta: SHOT_META('Whirling leaf', LEAF),
   create(o) {
-    const C = fit(o.palette, 8), R = new Rng(o.seed), B = bigOf(o), w = new Wake(o, R, [C[7], C[6], C[5], C[3]]);
+    const C = fit(o.palette, 8), R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), B = bigOf(o) * 1.25 * (crit ? 1.35 : 1), w = new Wake(o, R, [C[7], C[6], C[5], C[3]]), N = crit ? 2 : 1;
+    const air = [];   /* wind: short curls of air left where it passed, drifting back and fading */
     let t = 0;
     return {
       update(dt) {
@@ -273,12 +276,20 @@ export const WHIRL = {
         if (t < GATHER) return;
         for (let i = w.count(dt, 0.2, 12); i > 0; i--) { const [x, y] = w.on(R.range(-2, 2), R.range(-3, 3)); w.ps.spawn(P.FLAKE, x, y, R.range(-12, 12), R.range(-12, 6), R.range(0.35, 0.6), R.pick([C[5], C[6], C[7]]), R.range(0.8, 1.6)); }
         for (let i = w.count(dt, 0.08, 6); i > 0; i--) { const [x, y] = w.on(0, 0); w.ps.spawn(P.STAR, x, y, R.range(-5, 5), R.range(-8, 0), R.range(0.3, 0.5), C[7], 0.7); }
+        for (let i = w.count(dt, 0.04, 14 * N); i > 0; i--) { const [x, y] = w.on(R.range(-6, 0), R.range(-4, 4)); w.ps.spawn(P.MOTE, x, y, R.range(-8, 8), R.range(-8, 8), R.range(0.25, 0.45), R.pick([C[5], C[6]]), 0.8); }
+        for (let i = w.count(dt, 0.06, 7 * N); i > 0; i--) air.push({ off: R.range(-5, 5) * B, back: 0, t: 0, life: R.range(0.18, 0.3), len: R.range(6, 11) * B, curl: R.sign() * R.range(0.5, 1.2) });
+        for (let i = air.length - 1; i >= 0; i--) { const q = air[i]; q.t += dt; q.back += 160 * dt; if (q.t > q.life) air.splice(i, 1); }
         for (let i = w.count(dt, 0.02, 1.5); i > 0; i--) { const [x, y] = w.on(0, 0); w.bit({ k: 'leaf', x, y, vx: R.range(-20, 20), vy: R.range(-20, 0), life: R.range(0.35, 0.55), len: 2, ph: R.range(0, TAU), move: flutter }); }
       },
       draw(p) {
         if (t < GATHER) { gather(p, t, C[7], C[5], C[5]); return; }
         const a = aimOf(o), off = Math.sin(t * 9) * 3, [ox, oy] = along(a, 0, off);   /* the wavy path */
-        p.glow(ox, oy, 10 * B, C[4], 0.4);
+        for (const q of air) {   /* the wind: a curl of air bending away as it is left behind (arcs) */
+          const u = q.t / q.life, ca = Math.cos(a), sa = Math.sin(a), k = 1 - u;
+          for (let s = 0; s < q.len; s += 1) { const b = q.back + s, side = q.off + q.curl * (s * s) / q.len; p.dot(-ca * b - sa * side, -sa * b + ca * side, s < q.len * 0.3 ? C[7] : C[6], k * (1 - s / q.len) * 0.8); }
+        }
+        p.glow(ox, oy, 10 * B, C[4], crit ? 0.6 : 0.4);
+        if (crit) sparkle(p, ox, oy, 8 * B + Math.sin(t * 30) * 2, C[7], C[5], 0.7);
         w.ps.draw(p, 'front'); leafBits(p, w.bits, C);
         const spin = t * TAU * 1.6, thin = 0.35 + 0.65 * Math.abs(Math.cos(spin * 2));   /* turning edge-on: thin */
         leafShape(p, ox, oy, snapAng(a + spin), 7 * B, C, thin);
@@ -449,10 +460,21 @@ export const DARKBURST = {
 };
 
 /* The leaf scatters: a green-gold flash, a ring of wind, then small leaves flying out, slowing and fluttering down. */
+/* Dec 15: the leaf cuts on impact: a bright slash across the blow, a thin line of light drawn through the enemy and
+   fading from its ends (follow-through); a crit's cut is longer and crossed by a second one, with a star. */
+function leafCut(p, tt, d, C, Z, crit) {
+  const cuts = crit ? [d - 0.5, d + 0.7] : [d - 0.5];
+  cuts.forEach((c, i) => {
+    const u = (tt - i * 0.04) / 0.2;
+    if (u < 0 || u >= 1) return;
+    const L = 16 * Z * ease.outCubic(Math.min(1, u * 3)), cut = 1 - ease.inCubic(u), ca = Math.cos(c), sa = Math.sin(c);
+    for (let s = -L; s <= L; s += 0.5) { const e = 1 - Math.abs(s) / L; if (e < u * 0.8) continue; p.dot(ca * s, sa * s, e > 0.6 ? C[7] : C[6], cut); if (e > 0.5) p.dot(ca * s - sa, sa * s + ca, C[5], cut * 0.7); }
+  });
+}
 export const SCATTER = {
   meta: HIT_META('Leaf scatters', LEAF, 0.85),
   create(o) {
-    const C = fit(o.palette, 8), R = new Rng(o.seed), d = dirOf(o), ps = new Particles({ rng: R, sparks: [C[7], C[6], C[5], C[3]] }), lights = new Lights();
+    const C = fit(o.palette, 8), R = new Rng(o.seed), d = dirOf(o), crit = !!o.crit, Z = crit ? 1.5 : 1, ps = new Particles({ rng: R, sparks: [C[7], C[6], C[5], C[3]] }), lights = new Lights();
     lights.add(0, 0, 26, C[5], 0.45, 0.3);
     for (let i = 0; i < 12; i++) { const a = R.range(0, TAU), sp = R.range(40, 100); ps.spawn(P.FLAKE, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.4, 0.7), R.pick([C[5], C[6], C[7]]), R.range(1, 2), 0.03); }
     for (let i = 0; i < 5; i++) { const a = R.range(0, TAU), sp = R.range(15, 35); ps.spawn(P.STAR, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp - 10, R.range(0.35, 0.55), C[7], R.chance(0.4) ? 1.8 : 0.8, 0.05); }
@@ -465,7 +487,9 @@ export const SCATTER = {
       },
       draw(p, tt) {
         contact(p, tt, d, C[5]);
-        if (tt < 0.14) sparkle(p, 0, 0, 3 + tt * 20, C[7], C[5], 0.6);
+        leafCut(p, tt, d, C, Z, crit);
+        if (tt < 0.14) sparkle(p, 0, 0, (3 + tt * 20) * Z, C[7], C[5], 0.6);
+        if (crit && tt < 0.25) { const s = 1 - tt / 0.25; sparkle(p, 0, 0, 18 * s + 4, WHITE, C[7], s); }
         const u = (tt - 0.02) / 0.3;
         if (u > 0 && u < 1) p.ring(0, 0, 3 + 14 * ease.outCubic(u), 1, C[6], 1 - u);
         ps.draw(p, 'front'); leafBits(p, bits.filter(b => b.age >= 0 && b.age < b.life), C); lights.draw(p);

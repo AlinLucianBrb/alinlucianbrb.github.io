@@ -256,6 +256,80 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Mage's, Rogue's and Druid's attacks, hits, crits and ultimates, and a new wolf (Dec 16, v0.160.0)
+- **Every shot now decides its crit when it is made.** That covers every caster's bolt, the bottles, the Piercing shot,
+  the boomerangs, the spinning blades and the Fusion orb (`world.js` CRIT_AT_CAST). A critical shot looks bigger in flight
+  and freezes and shakes on its hit, like a critical swing.
+- **Fire Mage**
+  - The fireball is half again as big, with a tongue of flame streaming behind it (the library's fire tongue) and flames
+    left burning in the air.
+  - Its explosion is sized to its burst radius. A critical one is half again as big, with twice the flames and a star.
+  - Inferno: the board turns red for a moment, and every enemy is wrapped in a ring of leaping flames that burn down into
+    smoke (`fx/pyre.js`, render.js `tintScreen`).
+- **Cold Mage**
+  - The shot is the library's Ice lance, turned to where it flies: a faceted spear with a pulse of light, rings of cold air
+    sliding off it, and frost and crystals left behind.
+  - It shatters on hit into a flash, flung shards and a ring of frost. A crit makes this bigger, with a star.
+  - Blizzard is now a nova. A snowflake spins up at her feet, then a white wave rolls out over the whole map, ice crystals
+    standing up where it passes (`fx/frost.js`). **Rule:** each enemy is frozen when the wave reaches it (700 px/s, after
+    0.2 s), not all at once (`zones.js` nova). The wave still reaches every enemy.
+- **Lightning Mage**
+  - The spark is bigger, with forks and a buzzing trail.
+  - Its jump to a second enemy is a thick bolt with a big crackle where it lands. Crits are bigger.
+  - Storm: rain falls inside its circle, gusts of wind curl round it and spray marks its edge (`fx/tempest.js`). The bolts
+    from the sky are unchanged.
+- **Rogue**
+  - **Rule:** the new ultimate is Fan of knives, replacing Mark. It throws a fan of 5 knives every 0.3 s for 1.5 s at the
+    leading enemy. Each knife flies 2.6x his range and cuts every enemy in its way once for half a hit, like the
+    Commander's blade (`zones.js` fan, `projectiles.js` knife).
+  - The knives are steel with a brass guard and fade at the end of their flight (`fx/knives.js`). Each hit leaves a steel
+    cut.
+  - The ultimate icon borrows the crossed daggers for now.
+- **Assassin**
+  - **Rule:** the clone strikes twice.
+  - The clone is a dark shadow figure with a rim in the form's colour (`sprites.js` drawShadow), stepping out of smoke.
+  - **Rule:** Shadow clones mark every enemy struck: +10% critical damage against it for 2.5 s. Each clone is drawn the same
+    shadow way.
+- **Toxicologist**
+  - **Rule:** its two knives are thrown one after the other (the second 0.15 s later) and fly as fast as arrows (620).
+    The Alchemist's two flasks are thrown the same way.
+  - The knives are poisoned steel with a poison trail. Each lands with a green splat: drops thrown out with the blow,
+    vapour, and bubbles that pop (`fx/knives.js` POISON_HIT).
+  - Poison flask: its pool is now a cloud of violet poison gas lit green from inside, the library's Poison cloud, with a
+    glowing edge showing its reach (`fx/miasma.js`). The Poacher's tar puddles look different.
+- **Alchemist**
+  - Oil catching fire has its own explosion, the library's Barrel explosion without the barrel (`fx/oilblast.js`).
+    Flames run along the slick, then a white flash, a fireball and a column of fire. Burning fuel lands and keeps
+    burning, and black smoke rolls up.
+- **Druid**
+  - **Rule:** the leaf flies as fast as an arrow (620, was 460).
+  - The leaf leaves a trail of wind and green motes, and cuts on impact with a bright slash. A crit makes the leaf bigger,
+    and its hit gets a second slash and a star.
+  - **Rule:** the new ultimate is Grasping roots, replacing Nature's grasp. Roots burst up under every enemy in the
+    Druid's range: 2x a hit to each, and each is held for 0.5 s. The roots are the library's Root snare round each
+    enemy's legs (`fx/roots.js`). The ultimate icon borrows Nature's grasp's.
+- **Animalic Druid: a new wolf** (Pixel Lab, `art/pixellab/build_wolf.py`; sources in `art/pixellab/wolf/`)
+  - A big grey-brown wolf with amber highlights, leaves, bone and skull charms, made in the Animalic Druid's own style.
+    It has idle (4 frames), run (8) and bite (6) animations at the heroes' pixel size; the old 64 px wolf is gone.
+  - The bite is hand-timed by the swing rules: a quick crouch back, the lunge with the jaws open, a hold on the snap,
+    then it settles. The lunge moves it forward a few whole pixels.
+  - Enrage: the wolf is drawn twice as big. Each bite flings drops of the form's amber from its jaws (the library's blood
+    drops), and amber motes rise off its fur (`fx/rage.js`).
+  - The rules didn't change: Enrage still doubles the wolf's reach and damage and makes it run 25% faster.
+- **Naturist Druid** (`fx/bramble.js`, all from the library's Thorns)
+  - Each thorn patch is a split ring glowing green on the floor. Small hooked thorns punch up round it one after another,
+    with a collar of leaves, and sink when the patch ends.
+  - An enemy in a patch is stabbed by a thorn coming up under it (at most every 0.5 s each).
+  - Bramble spikes: a ring of big thorns erupts on every patch, each bigger than the last, ending with the biggest in the
+    middle, in bursts of dirt, chips and green light. Each enemy hit gets a tall thorn of its own.
+- **Lunar Druid**
+  - Its beams now fall from the sky instead of looking like lightning: one shaft of the library's Holy pillar in moonlight
+    (`fx/moonbeam.js`). A pale halo opens above the enemy, the light pours down, lands in a flash and burns two silver rings
+    round its feet. A crit is wider and whiter, with more sparks and a star.
+- The Rogue's Fan of knives numbers (5 knives, half a hit, 2.6x his range) and the Druid's roots (2x a hit) are first
+  guesses, not balanced.
+- ENGINE_VERSION 69 (the rule changes above). No SQL change.
+
 ## The Mage's braided fusion bolt, a hit of all three elements and the Fusion bomb (Dec 15, v0.159.0)
 - The fusion bolt is half again as big, with twice the embers, frost flakes and sparks. The fireball, ice shard and spark
   spin round each other faster, and each leaves a ribbon of its colour behind, braided where they crossed

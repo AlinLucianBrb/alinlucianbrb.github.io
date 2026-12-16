@@ -65,15 +65,19 @@ registerUltimate('inferno', { name: 'Inferno', desc: 'Sets every enemy on the ma
 
 /* Cold Mage: freezes every enemy on the map for 1 second. (At 2 seconds it fired about every 4 seconds and kept enemies
    frozen half the time: level 5 took the balance bot over two hours.) */
-export const BLIZZARD_FREEZE = 1;
-registerUltimate('blizzard', { time: true, name: 'Blizzard', desc: 'Freezes every enemy on the map for {t:' + BLIZZARD_FREEZE + '}.', damageMult: 1,
+/* Dec 15: "a white nova from its feet that sends out a wave and freezes everyone touched by the wave": the freeze now
+   rolls out from the Mage at NOVA_SPEED px/s over the whole map (zones.js nova), each enemy frozen as it reaches it. */
+export const BLIZZARD_FREEZE = 1, NOVA_SPEED = 700, NOVA_WAIT = 0.2;   /* NOVA_WAIT: the snowflake at her feet before the wave leaves */
+export function blizzardTouch(w, h, e) {
+  const u = upgradeOf(h, 'coldmage_ult'), long = relicOf(h, 'coldmage');   /* Long winter: longer, and slowed after */
+  applyEffect(e, 'freeze', { t: long ? long.freeze : BLIZZARD_FREEZE }, h);
+  if (long) applyEffect(e, 'chill', { t: long.freeze + long.slow }, h);
+  if (u) applyEffect(e, 'frostbite', { t: u.seconds }, h);
+}
+registerUltimate('blizzard', { time: true, name: 'Blizzard', desc: 'A wave of frost rolls out over the map, freezing every enemy it reaches for {t:' + BLIZZARD_FREEZE + '}.', damageMult: 1,
   onFire(w, h) {
-    const u = upgradeOf(h, 'coldmage_ult'), long = relicOf(h, 'coldmage');   /* Long winter: longer, and slowed after */
-    for (const e of w.enemies) if (!e.dead) {
-      applyEffect(e, 'freeze', { t: long ? long.freeze : BLIZZARD_FREEZE }, h);
-      if (long) applyEffect(e, 'chill', { t: long.freeze + long.slow }, h);
-      if (u) applyEffect(e, 'frostbite', { t: u.seconds }, h);
-    }
+    const far = Math.max(...[[0, 0], [COLS * T, 0], [0, ROWS * T], [COLS * T, ROWS * T]].map(([x, y]) => Math.hypot(x - h.x, y - h.y)));
+    w.zones.push({ type: 'nova', owner: h, x: h.x, y: h.y, r: -NOVA_WAIT * NOVA_SPEED, far, t: NOVA_WAIT + far / NOVA_SPEED + 0.05, done: [] });
   } });
 
 /* Lightning Mage: a storm over the Mage for 3 seconds, striking everything inside every half second for half a hit
@@ -221,17 +225,32 @@ registerUltimate('barricade', { name: 'Barricade', desc: 'Blocks the path in fro
 /* ---- Rogue ---- */
 /* Rogue: marks every enemy on the map for 6 seconds. Hits against a marked enemy have +25% crit chance and +50% crit damage. */
 export const MARK = { seconds: 6, chance: 0.25, dmg: 0.5 };
+/* Rogue (Dec 15): "The ultimate is changed to a fan of knives. The rogue throws relentlessly waves of knives in a cone for
+   1.5 sec every 0.3. fan works as the blade of commander": a wave of FAN.knives knives every FAN.every s for FAN.seconds,
+   spread over FAN.cone at the leading enemy within reach (zones.js fan); each flies straight out to FAN.reach x his range
+   and cuts every enemy in its way once for FAN.scale of his hit (projectiles.js knife), each knife critical or not from
+   the throw. The old Mark is kept for the Assassin's clones' mark (and the archived ultimates). */
+export const FAN = { seconds: 1.5, every: 0.3, knives: 5, cone: Math.PI / 3, reach: 2.6, scale: 0.5, speed: 520 };
+registerUltimate('fan', { name: 'Fan of knives', desc: 'Throws a fan of ' + FAN.knives + ' knives every ' + FAN.every + ' seconds for {t:' + FAN.seconds + '}; each knife cuts every enemy in its way for {' + FAN.scale + '}.', damageMult: 1,
+  onFire(w, h, target) {
+    w.zones.push({ type: 'fan', owner: h, x: h.x, y: h.y, r: h.s.range * FAN.reach, t: lasting(h, FAN.seconds), waves: Math.round(lasting(h, FAN.seconds) / FAN.every), next: 0, a: target ? Math.atan2(target.y - h.y, target.x - h.x) : 0 });
+  } });
 registerUltimate('mark', { name: 'Mark', desc: 'Marks every enemy on the map for {t:6}: +25% crit chance and +50% crit damage against them.', damageMult: 1,
   onFire(w, h) { for (const e of w.enemies) if (!e.dead) applyEffect(e, 'mark', { t: MARK.seconds, chance: MARK.chance, dmg: MARK.dmg }, h); } });
 
-/* Assassin: clones appear behind every enemy on the map and strike each one twice. It replaces the normal strike. */
-registerUltimate('clones', { name: 'Shadow clones', desc: 'Clones appear behind every enemy on the map and strike each one twice.', replaces: true,
+/* Assassin: clones appear behind every enemy on the map and strike each one twice. It replaces the normal strike.
+   Dec 15: each clone is the basic attack's shadow (its 'shade' event: the picture), and every enemy struck is marked for
+   SHADE_MARK.seconds: critical hits on it deal SHADE_MARK.dmg more damage (the Mark effect with no extra chance). */
+export const SHADE_MARK = { seconds: 2.5, dmg: 0.1 };
+registerUltimate('clones', { name: 'Shadow clones', desc: 'Clones appear behind every enemy on the map and strike each one twice; each is marked: +10% critical damage against it for {t:' + SHADE_MARK.seconds + '}.', replaces: true,
   onFire(w, h) {
     const strikes = (relicOf(h, 'assassin') || { strikes: 2 }).strikes;   /* Thousand cuts: more strikes each */
     for (const e of [...w.enemies]) {
       if (e.dead) continue;
-      w.fx?.slash(e.x, e.y, Math.atan2(e.y - h.y, e.x - h.x) + Math.PI, Math.PI / 3, 24, 0.3, '#c9a6ff');
-      for (let k = 0; k < strikes && !e.dead; k++) w.attack(h, e, 1);
+      const len = Math.hypot(e.x - h.x, e.y - h.y) || 1, bx = e.x + (e.x - h.x) / len * 16, by = e.y + (e.y - h.y) / len * 16, a = Math.atan2(e.y - by, e.x - bx);
+      w.ev?.emit('shade', { hero: h, x: bx, y: by, enemy: e });
+      for (let k = 0; k < strikes && !e.dead; k++) { const own = w.attackRoll; w.attackRoll = {}; w.attack(h, e, 1); w.attackRoll = own; w.fx?.slash(bx, by, a + (k % 2 ? 0.5 : -0.5), Math.PI / 3, 26, 0.18, '#c9a6ff', h); }
+      if (!e.dead) applyEffect(e, 'mark', { t: lasting(h, SHADE_MARK.seconds), chance: 0, dmg: SHADE_MARK.dmg }, h);
       const u = upgradeOf(h, 'assassin_ult'); if (u) execute(w, h, e, u.execute);
     }
   } });
@@ -256,6 +275,20 @@ registerUltimate('oil', { name: 'Flammable puddles', desc: 'Flammable puddles sl
   } });
 
 /* ---- Druid ---- */
+/* Druid (Dec 15): Grasping roots, roots burst up under every enemy in the Druid's range: ROOTS.scale x a hit to each,
+   and each is held (rooted) for ROOTS.seconds. Nature's grasp below is kept for tools and old saves. */
+export const ROOTS = { seconds: 0.5, scale: 2 };
+registerUltimate('roots', { name: 'Grasping roots', desc: 'Roots burst up under every enemy in range: {2} to each, and hold it for {t:0.5}.', damageMult: 1,
+  onFire(w, h) {
+    const r2 = h.s.range * h.s.range;
+    for (const e of [...w.enemies]) {
+      if (e.dead || (e.x - h.x) ** 2 + (e.y - h.y) ** 2 > r2) continue;
+      w.ev?.emit('rootsUp', { enemy: e, hero: h });
+      const own = w.attackRoll; w.attackRoll = {}; w.attack(h, e, ROOTS.scale); w.attackRoll = own;
+      if (!e.dead) applyEffect(e, 'root', { t: lasting(h, ROOTS.seconds) }, h);
+    }
+  } });
+
 /* Druid: Nature's grasp, for 6 seconds every hero within 180 px (the Druid too) has +10% chance to root the enemies it hits. */
 export const GRASP = { seconds: 6, radius: 180, mods: [{ stat: 'rootChance', type: 'flat', value: 0.1 }] };
 registerUltimate('grasp', { buff: 'grasp', name: "Nature's grasp", desc: 'For {t:6}, heroes near the Druid (the Druid too) have +10% chance to root the enemies they hit.', damageMult: 1,
@@ -280,7 +313,7 @@ export function erupt(w, h) {
     if (z.type !== 'thorns' || z.owner !== h) continue;
     z.spikeT = SPIKES.show;
     const r2 = (z.r * SPIKES.reach) ** 2;
-    for (const e of w.enemies) if (!e.dead && !hit.has(e) && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) { hit.add(e); w.attack(h, e, SPIKES.scale); if (root && !e.dead) { applyEffect(e, 'root', { t: root.seconds }, h); } }
+    for (const e of w.enemies) if (!e.dead && !hit.has(e) && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) { hit.add(e); w.ev?.emit('thornHit', { enemy: e, big: true }); w.attack(h, e, SPIKES.scale); if (root && !e.dead) { applyEffect(e, 'root', { t: root.seconds }, h); } }
   }
 }
 

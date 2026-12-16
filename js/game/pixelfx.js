@@ -75,6 +75,16 @@ import { STONE_PILLAR, PILLAR_CRUMBLE } from './fx/pillar.js';
 import { GALE_ARROW, WIND_BURST, WIND_RING, WIND_PUSH, WIND_SPIN } from './fx/gale.js';
 import { POISON_POOL, POISON_BLAST } from './fx/venom.js';
 import { FUSION_MARK, FUSION_BLAST } from './fx/fusion.js';
+import { INFERNO_WRAP } from './fx/pyre.js';
+import { FROST_NOVA } from './fx/frost.js';
+import { STORM_ZONE } from './fx/tempest.js';
+import { KNIFE, POISON_HIT } from './fx/knives.js';
+import { TOXIC_CLOUD } from './fx/miasma.js';
+import { OIL_BLAST } from './fx/oilblast.js';
+import * as rootSnare from './fx/roots.js';
+import { RAGE_SPATTER, RAGE_MOTE } from './fx/rage.js';
+import { BRAMBLE_PATCH, THORN_STAB, THORN_ERUPT } from './fx/bramble.js';
+import { MOONBEAM_FX } from './fx/moonbeam.js';
 import { afterglow } from './fx/afterglow.js';   /* Dec 12: light, sparks, stars and embers on top of a big moment */
 
 export const MODS = {
@@ -110,7 +120,7 @@ export const MODS = {
   'game/impact-mark': IMPACT_MARK, 'game/crater': CRATER, 'game/hell-ground': HELL_GROUND,
   'game/moon-crater': afterglow(together(MOONBURST, CRATER, { kind: 'moon', part: 'front' }), { at: 0, pal: PAL.ice, up: 4, k: 1.2 }),
   'game/fire-crater': afterglow(together(EXPLOSION, CRATER, { kind: 'fire', part: 'front' }), { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),
-  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF, 'game/rage-aura': RAGE_AURA, 'game/buff-mark': BUFF_MARK, 'game/stone-pillar': STONE_PILLAR, 'game/gale-arrow': GALE_ARROW, 'game/wind-burst': WIND_BURST, 'game/wind-ring': WIND_RING, 'game/wind-push': WIND_PUSH, 'game/wind-spin': WIND_SPIN, 'game/poison-pool': POISON_POOL, 'game/poison-blast': POISON_BLAST, 'game/fusion-mark': FUSION_MARK, 'game/fusion-blast': FUSION_BLAST, 'game/pillar-crumble': PILLAR_CRUMBLE, 'game/ghost-launch': GHOST_LAUNCH, 'game/ghost-shatter': GHOST_SHATTER
+  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF, 'game/rage-aura': RAGE_AURA, 'game/buff-mark': BUFF_MARK, 'game/stone-pillar': STONE_PILLAR, 'game/gale-arrow': GALE_ARROW, 'game/wind-burst': WIND_BURST, 'game/wind-ring': WIND_RING, 'game/wind-push': WIND_PUSH, 'game/wind-spin': WIND_SPIN, 'game/poison-pool': POISON_POOL, 'game/poison-blast': POISON_BLAST, 'game/fusion-mark': FUSION_MARK, 'game/fusion-blast': FUSION_BLAST, 'game/inferno-wrap': INFERNO_WRAP, 'game/frost-nova': FROST_NOVA, 'game/storm-zone': STORM_ZONE, 'game/knife': KNIFE, 'game/poison-hit': POISON_HIT, 'game/toxic-cloud': TOXIC_CLOUD, 'game/oil-blast': OIL_BLAST, 'game/root-snare': rootSnare, 'game/rage-spatter': RAGE_SPATTER, 'game/rage-mote': RAGE_MOTE, 'game/bramble-patch': BRAMBLE_PATCH, 'game/thorn-stab': THORN_STAB, 'game/thorn-erupt': THORN_ERUPT, 'game/moonbeam': MOONBEAM_FX, 'game/pillar-crumble': PILLAR_CRUMBLE, 'game/ghost-launch': GHOST_LAUNCH, 'game/ghost-shatter': GHOST_SHATTER
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -153,6 +163,21 @@ export const USES = {
   windSpin: { ...C, effect: 'game/wind-spin', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* on each enemy a boomerang hits */
   poisonPool: { ...C, effect: 'game/poison-pool', palette: 'own', speed: 1, size: 'small', fps: 0 },   /* the Poacher's trap: a pool of boiling poison (render.js) */
   poisonBlast: { ...C, effect: 'game/poison-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the trap going off (game.js) */
+  poisonHit: { ...C, effect: 'game/poison-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* the Toxicologist's knife lands */
+  knifeShot: { ...C, effect: 'game/knife', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Rogue's Fan of knives (render.js knife) */
+  moonBeam: { ...C, effect: 'game/moonbeam', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },   /* the Lunar Druid's beams from the sky */
+  bramblePatch: { ...C, effect: 'game/bramble-patch', palette: 'own', speed: 1, size: 'large', layer: 'under', many: true, fps: 0 },   /* the Naturist's thorn patch (fx/bramble.js) */
+  thornStab: { ...C, effect: 'game/thorn-stab', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30, every: 0.5 },   /* a patch's hit on an enemy, at most every 0.5 s each */
+  thornStabBig: { ...C, effect: 'game/thorn-stab', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },
+  thornErupt: { ...C, effect: 'game/thorn-erupt', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },   /* Bramble spikes on each patch */
+  rageSpatter: { ...C, effect: 'game/rage-spatter', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },   /* the enraged wolf's bite (fx/rage.js) */
+  rageMote: { ...C, effect: 'game/rage-mote', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },
+  rootSnare: { ...C, effect: 'game/root-snare', palette: 'own', speed: 2.3, size: 'large', layer: 'over', many: true, fps: 30 },   /* the Druid's Grasping roots, round each enemy's legs */
+  oilBlast: { ...C, effect: 'game/oil-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Alchemist's oil catching fire (game.js explode) */
+  toxicCloud: { ...C, effect: 'game/toxic-cloud', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 0 },   /* the Toxicologist's Poison flask: a cloud of gas over its pool (render.js) */
+  stormZone: { ...C, effect: 'game/storm-zone', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 0 },   /* the Storm: rain and wind in its circle (render.js) */
+  frostNova: { ...C, effect: 'game/frost-nova', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },   /* the Blizzard: a wave of frost over the whole map (game.js) */
+  infernoWrap: { ...C, effect: 'game/inferno-wrap', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, rides: true, fps: 30 },   /* the Inferno: flames wrapping each enemy, riding it (game.js) */
   fusionMark: { ...C, effect: 'game/fusion-mark', palette: 'own', speed: 1, size: 'small', fps: 0 },   /* where the Mage's bomb will land (render.js) */
   fusionBlast: { ...C, effect: 'game/fusion-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the bomb going off (game.js) */
   windBurst: { ...C, effect: 'game/wind-burst', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* on each enemy it goes through */   /* the Marksman's ultimate */
@@ -343,7 +368,7 @@ export function playOn(key, x, y, body = 0, who = null, opts = {}) {
     if (now - (seen[key] ?? -1e9) < use.every || (CAPS.on && now - (seen.any ?? -1e9) < ONE_AT_A_TIME)) return null;
     seen[key] = seen.any = now; lastOn.set(who, seen);
   }
-  return use && !calm() ? add(board, make(use, x, y, { lift: use.lift === 'body' ? body : use.lift || 0, k: SIZE[use.size] || 1, rides: use.every && who && who.x !== undefined ? who : null }, opts)) : null;
+  return use && !calm() ? add(board, make(use, x, y, { lift: use.lift === 'body' ? body : use.lift || 0, k: SIZE[use.size] || 1, rides: (use.every || use.rides) && who && who.x !== undefined ? who : null }, opts)) : null;
 }
 /* A looping effect that stays (the portal, the torches) until clearBoard. */
 /* ---- shots: an effect that follows something moving (a projectile), drawn where it is each frame ---- */

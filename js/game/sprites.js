@@ -31,7 +31,9 @@ export const ATTACK_ICON = {
   shaman: 'atk_lightning', witchdoctor: 'atk_dart', totemist: 'atk_totem', earthcaller: 'atk_fissure'
 };
 export const attackIcon = def => 'ability_' + (ATTACK_ICON[def.form || def.id] || 'atk_sword');
-export const ultimateIcon = def => 'ability_ult_' + def.ultimate;
+/* an ultimate without a picture of its own yet borrows one (Dec 15: the Rogue's Fan of knives shows the crossed daggers) */
+const ULT_ICON = { fan: 'atk_daggers', roots: 'ult_grasp' };
+export const ultimateIcon = def => 'ability_' + (ULT_ICON[def.ultimate] || 'ult_' + def.ultimate);
 /* An ultimate relic's icon (js/content/legendaries.js): the picture of its form's basic attack or ultimate, the one it powers
    up, alone like every relic icon (relicu_: no slot, no rim; build_icons.py). */
 export function ultRelicIcon(l) {
@@ -223,10 +225,10 @@ export const SPRITES = [...new Set([
   'fx_judgement', ...RELICS.map(r => relicIcon(r.name)), ...MATCH_RELICS.map(r => r.icon), ...Object.values(LEGENDARIES).map(ultRelicIcon),
   'fx_swing', 'fx_slash2', 'fx_crit',   /* the casters' shots and their impacts are pixelfx now (fx/shots.js) */
   'fx_impact_lightning',
-  'fx_hit', 'fx_slash', 'fx_explosion', 'fx_strike', 'fx_spikes', 'fx_moon', 'fx_moonburst', 'minion_wolf', 'minion_wolf_2',
+  'fx_hit', 'fx_slash', 'fx_explosion', 'fx_strike', 'fx_spikes', 'fx_moon', 'fx_moonburst', 'minion_wolf', 'anim_wolf_idle', 'anim_wolf_run', 'anim_wolf_bite',
   ...['bleed', 'burn', 'poison', 'slow', 'freeze', 'shock', 'root', 'corruption', 'hex', 'doom', 'verdict', 'purge', 'link', 'stun'].map(n => 'ail_' + n),
   ...['poison', 'oil', 'storm_cloud', 'barrier', 'trap', 'thorns'].map(n => 'zone_' + n),
-  ...Object.values(ATTACK_ICON).map(n => 'ability_' + n), ...Object.keys(ULTIMATES).map(n => 'ability_ult_' + n),
+  ...Object.values(ATTACK_ICON).map(n => 'ability_' + n), ...Object.keys(ULTIMATES).map(n => 'ability_' + (ULT_ICON[n] || 'ult_' + n)),
   ...['tree', 'tree_2', 'bush', 'rock', 'flowers', 'mushrooms'].map(n => 'deco_' + n),
   ...['tree_oak', 'tree_pine', 'bush', 'rock', 'flowers', 'mushrooms'].map(n => 'deco2_' + n),
   'tiles', 'terrain'
@@ -313,6 +315,38 @@ export function drawSprite(ctx, name, x, y, s, a = 0, frame = -1, frames = 1) {
     ctx.save(); ctx.translate(x, y); if (u !== 1) ctx.scale(1, u); if (a) ctx.rotate(a);
     ctx.drawImage(img, sx, 0, fw, fh, -w / 2, -h / 2, w, h); ctx.restore();
   } else ctx.drawImage(img, sx, 0, fw, fh, x - w / 2, y - h / 2, w, h);
+  return true;
+}
+
+/* A sprite as a shadow (Dec 15, the Assassin's clone: "replaced with a shadowy figure that you can see"): its shape
+   filled with one dark colour, a one-pixel rim of another round it, the inside lit a little from above so it still
+   reads as a figure. Made once per sprite and colours, then drawn like drawSprite (same size and place). */
+const shadows = new Map();
+function shadowOf(name, fill, rim) {
+  const key = name + fill + rim;
+  if (shadows.has(key)) return shadows.get(key);
+  const img = get(name);
+  if (!img || !img.naturalWidth || typeof document === 'undefined') return null;
+  const W = img.naturalWidth + 2, H = img.naturalHeight + 2, cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = cv.getContext('2d');
+  c.drawImage(img, 1, 1);
+  const d = c.getImageData(0, 0, W, H), a = d.data, out = c.createImageData(W, H), o = out.data, hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
+  const F = hex(fill), Rm = hex(rim), op = (x, y) => x >= 0 && y >= 0 && x < W && y < H && a[(y * W + x) * 4 + 3] > 40;
+  let top = H; for (let y = 0; y < H && top === H; y++) for (let x = 0; x < W; x++) if (op(x, y)) { top = y; break; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    if (op(x, y)) { const lit = Math.max(0, 1 - (y - top) / (H * 0.5)) * 0.35, lum = (a[i] + a[i + 1] + a[i + 2]) / 765 * 0.25; for (let k = 0; k < 3; k++) o[i + k] = Math.round(F[k] + (Rm[k] - F[k]) * (lit * 0.5 + lum)); o[i + 3] = 255; }
+    else if (op(x - 1, y) || op(x + 1, y) || op(x, y - 1) || op(x, y + 1)) { for (let k = 0; k < 3; k++) o[i + k] = Rm[k]; o[i + 3] = 255; }
+  }
+  c.putImageData(out, 0, 0);
+  const s = { cv, w: img.naturalWidth, h: img.naturalHeight };
+  shadows.set(key, s); return s;
+}
+export function drawShadow(ctx, name, x, y, size, fill = '#140a24', rim = '#9b6bd6') {
+  const s = shadowOf(name, fill, rim);
+  if (!s) return false;
+  const k = snapK(size / Math.max(s.w, s.h)), u = unsquash();
+  ctx.save(); ctx.translate(x, y); if (u !== 1) ctx.scale(1, u);
+  ctx.drawImage(s.cv, 0, 0, s.w + 2, s.h + 2, -(s.w / 2 + 1) * k, -(s.h / 2 + 1) * k, (s.w + 2) * k, (s.h + 2) * k); ctx.restore();
   return true;
 }
 

@@ -512,8 +512,7 @@ def main():
     made['fx_spikes'] = spikes_frames()
     made['fx_moon'] = moon()
     made['fx_moonburst'] = moonburst_frames()
-    made['minion_wolf'] = wolf()
-    made['minion_wolf_2'] = wolf(2)
+    # minion_wolf: made by art/pixellab/build_wolf.py since Dec 16 (the Pixel Lab wolf)
     made['zone_thorns'] = thorns()
     for k, (rows, pal) in AILMENTS.items():
         made['ail_' + k] = render(rows, pal, 8, outline=True)

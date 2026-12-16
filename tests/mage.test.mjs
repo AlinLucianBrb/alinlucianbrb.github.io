@@ -68,11 +68,15 @@ test('Fire Mage ultimate (Inferno): sets every enemy on the map on fire', () => 
   assert.equal(dealt(far), 0, 'the burn hurts over time, not at once');
 });
 
-test('Cold Mage ultimate (Blizzard): freezes every enemy on the map for 1 s', () => {
+test('Cold Mage ultimate (Blizzard): a wave of frost rolls out over the map, freezing each enemy for 1 s as it reaches it', () => {
   const { w, h } = mage(); evolveTo(w, h, 'coldmage');
   const es = [enemyAt(w, h.x + 60, h.y, 50), enemyAt(w, h.x + 2000, h.y, 1)];
   h.energy = h.s.energyMax; shoot(w, h);
-  assert.ok(es.every(e => e.fx.freeze && Math.abs(e.fx.freeze.t - 1) < 1e-9));
+  assert.ok(!es[0].fx?.freeze, 'not at once: the wave leaves after the snowflake');
+  let near = -1, far = -1; for (let i = 0; i < 120 && w.zones.length; i++) { updateZones(w, 1 / 60); if (near < 0 && es[0].fx?.freeze) near = i; if (far < 0 && es[1].fx?.freeze) far = i; }
+  assert.ok(far >= near, 'the far one no sooner');
+  assert.ok(near >= 0, 'the near one is reached');
+  assert.ok(es.every(e => e.fx.freeze && Math.abs(e.fx.freeze.t - 1) < 1e-9), 'every enemy frozen once, for 1 s');
 });
 
 test('Lightning Mage ultimate (Storm): strikes and shocks everything around the Mage for 3 s', () => {

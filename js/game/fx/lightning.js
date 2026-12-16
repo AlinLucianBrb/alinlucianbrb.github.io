@@ -7,7 +7,7 @@
    - CRACKLE: where a chain bolt lands: a pop of light and short forks crackling round it, sparks thrown out.
    - BEAM: every beam between two points (chain lightning, the other kits' drawn lines): a crackling bolt re-forked every
      couple of pictures, thick, then thinning and flickering out (follow-through); a hero's colour, or a critical's. */
-import { Particles, P, Rng, rng, hex, mix, clamp, ease, bolt, forks, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { Particles, P, Rng, rng, hex, mix, clamp, ease, bolt, forks, sparkle, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { SPARK } from './shots.js';
 
 /* a bolt's look from one colour: glow, body, core */
@@ -68,22 +68,26 @@ export const STRIKE = {
 };
 
 export const CRACKLE = {
-  meta: { name: 'Crackle', size: [64, 64], origin: [32, 32], duration: 0.35, loop: false, fps: 30, options: { tint: '#ffe45c', seed: 1 } },
+  /* Dec 15 (the Lightning Mage: "a big visual effect with impact hit"): o.big a bigger crackle with more forks and a ring
+     of light; o.crit bigger again with a star (its freeze and shake: render.js). */
+  meta: { name: 'Crackle', size: [160, 160], origin: [80, 80], duration: 0.4, loop: false, fps: 30, options: { tint: '#ffe45c', big: false, crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), C = o.tint ? ramp(o.tint) : YELLOW;
+    const R = new Rng(o.seed), C = o.tint ? ramp(o.tint) : YELLOW, Z = o.crit ? 2.2 : o.big ? 1.6 : 1, N = o.crit ? 2 : o.big ? 1.5 : 1;
     const ps = new Particles({ rng: R, sparks: [WHITE, C[2], C[1]] });
-    for (let i = 0; i < 9; i++) { const b = R.range(0, TAU), v = R.range(40, 100); ps.spawn(P.SPARK, 0, 0, Math.cos(b) * v, Math.sin(b) * v - 20, R.range(0.12, 0.28), R.pick([WHITE, C[2]]), 1); }
+    for (let i = 0; i < 9 * N; i++) { const b = R.range(0, TAU), v = R.range(40, 100) * Z; ps.spawn(P.SPARK, 0, 0, Math.cos(b) * v, Math.sin(b) * v - 20, R.range(0.12, 0.28), R.pick([WHITE, C[2]]), 1); }
     let t = 0;
     return {
       update(dt) { t += dt; ps.update(dt); },
       draw(p, tt) {
         const u = tt / 0.35, f = Math.floor(tt * 30);
-        if (tt < 0.05) { p.glow(0, 0, 14, WHITE, 0.8); p.ellipse(0, 0, 5, 3, WHITE); }   /* the pop */
+        if (tt < 0.05) { p.glow(0, 0, 14 * Z, WHITE, 0.8); p.ellipse(0, 0, 5 * Z, 3 * Z, WHITE); }   /* the pop */
         if (u < 0.7 && f % 3 !== 2) {   /* short forks crackling round it, re-struck */
-          const r = rng(o.seed, 3, f), n = 3;
-          for (let i = 0; i < n; i++) { const a = (i / n) * TAU + r.next() * 2, L = 8 + 8 * r.next(); drawBolt(p, bolt(r, 0, 0, Math.cos(a) * L, Math.sin(a) * L, { jag: 0.4, depth: 2 }), C, 1, 1 - u, i === 0); }
+          const r = rng(o.seed, 3, f), n = Math.round(3 * N);
+          for (let i = 0; i < n; i++) { const a = (i / n) * TAU + r.next() * 2, L = (8 + 8 * r.next()) * Z; drawBolt(p, bolt(r, 0, 0, Math.cos(a) * L, Math.sin(a) * L, { jag: 0.4, depth: Z > 1 ? 3 : 2 }), C, Z > 1 ? 1.5 : 1, 1 - u, i === 0); }
         }
-        p.glow(0, 0, 10, C[1], 0.45 * (1 - u));
+        if (Z > 1 && u < 0.6) p.ring(0, 0, (4 + 14 * ease.outCubic(u / 0.6)) * Z / 1.3, Math.max(1, 2 * (1 - u / 0.6)), u < 0.2 ? WHITE : C[2], 1 - u / 0.6);   /* a ring of light rolling out */
+        if (o.crit && tt < 0.18) { const k = 1 - tt / 0.18; sparkle(p, 0, 0, 18 * k + 5, WHITE, C[2], k); }
+        p.glow(0, 0, 10 * Z, C[1], 0.45 * (1 - u));
         ps.draw(p, 'front');
       },
     };

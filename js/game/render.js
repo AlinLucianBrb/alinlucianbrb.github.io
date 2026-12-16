@@ -1,7 +1,7 @@
 /* Canvas drawing. The world is drawn through the camera; the board is cheap enough to draw every frame, which keeps it sharp at any zoom. */
 import { COLS, ROWS, T, HEROES } from '../content/data.js';
 import { tintOf } from '../engine/effects.js';
-import { get as sprite, tiles as tileSheet, drawSprite, heroSprite, frameOf, heroAnim, attackFrame, attackPeriod, strikeDelay, terrain, drawEnemyArt, enemyHeight, ENEMY_ANIM, upright, unsquash, at, setPicture } from './sprites.js';
+import { get as sprite, tiles as tileSheet, drawSprite, heroSprite, frameOf, heroAnim, attackFrame, attackPeriod, strikeDelay, terrain, drawEnemyArt, enemyHeight, ENEMY_ANIM, upright, unsquash, at, setPicture, drawShadow } from './sprites.js';
 import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { ORBIT_SPIN, ORBIT_MORE } from '../engine/projectiles.js';
@@ -74,7 +74,7 @@ function drawFx(ctx, name, f, x, y, k, a = 0, open = 1) {
    Mage's fusion bolt, the Priest's bolt of light, the Warlock's skull flame, the Druid's whirling leaf, the crystal shard
    for any other spell bolt without a look of its own, and where each lands. */
 export const SHOT_FX = { proj_fusion: 'fusionShot', proj_bolt_arcane: 'shardShot', proj_holy: 'lightShot', proj_shadow: 'skullShot', proj_seed: 'leafShot',
-  proj_arrow: 'arrowShot', proj_arrow_gold: 'arrowShot', proj_arrow_toxic: 'arrowShot', proj_dart: 'dartShot', proj_dagger_toxic: 'daggerShot',
+  proj_arrow: 'arrowShot', proj_arrow_gold: 'arrowShot', proj_arrow_toxic: 'arrowShot', proj_dart: 'dartShot', proj_dagger_toxic: 'knifeShot',
   proj_fireball: 'fireShot', proj_ice_shard: 'iceShot', proj_spark: 'zapShot', proj_flask_fire: 'flaskShot', proj_flask_toxic: 'flaskShot' };
 /* each arrow's kind (fletching and light), passed to its shot and to the hit, where it sticks; each bottle's */
 const ARROW_KIND = { proj_arrow: { kind: 'plain' }, proj_arrow_gold: { kind: 'gold' }, proj_arrow_toxic: { kind: 'toxic' } };
@@ -91,9 +91,9 @@ export function flaskArc(p, kind) {
   return a.live;
 }
 const ORB_LIVE = { scale: 1.8 }, ORB_CRIT = { scale: 1.8, crit: true }, ORB_FROM = new WeakMap(), clamp01 = x => Math.max(0, Math.min(1, x)), LANCE = { charge: 0, len: 56 }, LANCE_BIG = { charge: 0, len: 72, scale: 1.3 };
-const SHOT_LIVE = { ...ARROW_KIND, proj_flask_fire: { kind: 'fire' }, proj_flask_toxic: { kind: 'toxic' } };
+const SHOT_LIVE = { ...ARROW_KIND, proj_flask_fire: { kind: 'fire' }, proj_flask_toxic: { kind: 'toxic' }, proj_dagger_toxic: { toxic: true } };   /* the Toxicologist's: a poisoned knife (fx/knives.js) */
 export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'lightHit', proj_shadow: 'skullHit', proj_seed: 'leafHit',
-  proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_flask_fire: 'splashHit', proj_flask_toxic: 'splashHit', proj_spark: 'crackle' };
+  proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_dagger_toxic: 'poisonHit', proj_flask_fire: 'splashHit', proj_flask_toxic: 'splashHit', proj_spark: 'crackle' };
 /* Which impact plays where a bolt lands. */
 const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_spark: 'fx_impact_lightning' };   /* only if the pixel effects can't play */
 /* Old sheets that show their whole shape on frame 1: a faint flicker first, for this many seconds. */
@@ -110,7 +110,7 @@ export function boltImpacts(g, v) {
     const sp = boltSprite(p), old = IMPACT[sp], hit = HIT_FX[sp] || (old ? null : 'physHit');   /* any other: the physical hit (fx/weapons.js) */
     if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow', crit: !!p.crit,   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', tint: sp === 'proj_spark' ? '#b08af0' : undefined });
     else addImpact(v.vfx, old, tg, k);
-    if (p.crit && (p.look === 'arrow' || p.look === 'fusion')) swordCrit();   /* a critical arrow or fusion bolt lands: the freeze and the shake, like a critical swing */
+    if (p.crit) swordCrit();   /* any critical shot lands (rolled when made, world.js): the freeze and the shake, like a critical swing */
   }
   v.bolts = now;
   /* lobbed things that came down: Hellfire lands in flame and smoke, the poison flask smashes in a green splash */
@@ -195,6 +195,7 @@ function windBursts(p) {
 }
 const PROJ_DRAW = {
   bolt(ctx, p) {
+    if (p.wait > 0) return;   /* still in the hand */
     const sp = boltSprite(p), big = p.size > 5 ? 1.35 : 1, ang = Math.atan2(p.dy, p.dx);
     if (p.look === 'flask' && drawShot(ctx, 'flaskShot', p, p.x, p.y, ang, unsquash, false, flaskArc(p, SHOT_LIVE[sp].kind))) return;   /* lobbed on an arc */
     if (SHOT_FX[sp] && drawShot(ctx, SHOT_FX[sp], p, p.x, p.y, ang, unsquash, big > 1, p.crit ? { ...SHOT_LIVE[sp], crit: true } : SHOT_LIVE[sp])) return;   /* p.crit: a critical arrow, known when shot (world.js) */   /* pixelfx, following the shot */
@@ -276,6 +277,10 @@ const PROJ_DRAW = {
     ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(hx, hy); ctx.stroke();
     ctx.strokeStyle = '#8a6b3a'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(bx - p.dy * 7, by + p.dx * 7); ctx.lineTo(bx + p.dy * 7, by - p.dx * 7); ctx.stroke();
+  },
+  knife(ctx, p) {   /* Dec 15: the Rogue's Fan of knives: steel, point first, fading at the end of its flight (fx/knives.js) */
+    knifeCuts(p);
+    drawShot(ctx, 'knifeShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, { crit: !!p.crit, fade: p.dist / p.max });
   },
   boomerang(ctx, p) {
     boomSpins(p);
@@ -406,6 +411,32 @@ function swordCuts(p, lift) {
     pfxOn('lightHit', e.x, e.y, b.lift, null, { dir, palette: GHOST8 });   /* a blue star bursts on it */
   }
 }
+/* each enemy a knife passes: a steel cut on it, sparks; a critical knife's first, the freeze and the shake */
+const BLINKS_SEEN = new WeakSet();
+/* The Assassin's Shadow clones (Dec 15: "treated exactly as the ba"): its shadow behind each enemy struck, for a moment
+   (game.js 'shade' event), with the same smoke. */
+const shades = [];
+export function addShade(hero, x, y) { shades.push({ d: hero.def, x, y, t: 0.45 }); if (!calm()) pfxOn('blink', x, y, 0, null, { mode: 'in', color: hero.def.color || '#9b6bd6', h: 40, from: [0, 0] }); }
+let shadeClock = 0;
+function drawShades(ctx) {
+  const now = performance.now() / 1000, dt = shadeClock ? Math.min(0.1, now - shadeClock) : 0; shadeClock = now;
+  for (let i = shades.length - 1; i >= 0; i--) {
+    const s = shades[i]; s.t -= dt; if (s.t <= 0) { shades.splice(i, 1); continue; }
+    at(ctx, s.x, s.y, () => { ctx.globalAlpha = Math.min(1, s.t * 6); drawShadow(ctx, heroSprite(s.d), s.x, s.y + HERO_DY, HERO_S, '#140a24', s.d.color || '#9b6bd6'); ctx.globalAlpha = 1; });
+  }
+}
+const KNIFE_SEEN = new WeakMap(), STEEL_CUT = '#dfe6ee';
+function knifeCuts(p) {
+  if (!p.hit || calm()) return;
+  let seen = KNIFE_SEEN.get(p); if (!seen) KNIFE_SEEN.set(p, (seen = new Set()));
+  for (const e of p.hit) {
+    if (seen.has(e)) continue;
+    seen.add(e);
+    const b = bodyOf(e), len = Math.max(14, b.h * 0.4 / SLASH_K) * (p.crit ? 1.5 : 1);
+    if (p.crit && seen.size === 1) swordCrit();
+    pfxOn('swordCut', e.x, e.y, b.lift, null, { a: Math.atan2(p.dy, p.dx), len, crit: !!p.crit, tint: STEEL_CUT, accent: '#ffffff', box: cutBox(len) });
+  }
+}
 function endSwords(projs) {
   for (const [p, s] of SWORDS) if (!projs.includes(p)) { SWORDS.delete(p); if (!calm()) pfxOn('ghostShatter', s.x, s.y, s.lift, null, { dir: s.dir }); }
 }
@@ -474,8 +505,10 @@ const ZONE_SPRITE = {
     if (!cloud) return false;
     const a = Math.max(0, Math.min(1, z.t));
     ctx.globalAlpha = a;
-    ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 7); ctx.fillStyle = 'rgba(40,36,70,.22)'; ctx.fill();
-    ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(196,139,255,.45)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 7); ctx.fillStyle = 'rgba(30,34,62,.3)'; ctx.fill();
+    const rain = drawShot(ctx, 'stormZone', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('stormZone'), left: z.t });   /* Dec 15: rain, wind and its edge (fx/tempest.js) */
+    ctx.globalAlpha = a;
+    if (!rain) { ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(196,139,255,.45)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); }
     const n = Math.max(6, Math.round(2 * Math.PI * z.r / 46)), spin = z.t * 0.25;
     for (let i = 0; i < n; i++) {
       const ang = spin + i * 2 * Math.PI / n, bob = Math.sin(z.t * 3 + i) * 1.5;
@@ -486,14 +519,15 @@ const ZONE_SPRITE = {
     return true;
   },
   barrier: (ctx, z) => PILLARS.has(z) || fade(ctx, Math.min(1, z.t * 4), () => drawSprite(ctx, 'zone_barrier', z.x, z.y, T * 1.15)),   /* the stone pillar stands up with the units (drawPillars); this only if it can't play */
-  poisonpool: (ctx, z) => fade(ctx, Math.min(1, z.t), () => drawSprite(ctx, 'zone_poison', z.x, z.y, z.r * 2.4)),
+  poisonpool: (ctx, z) => drawShot(ctx, 'toxicCloud', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('toxicCloud'), left: z.t }) || fade(ctx, Math.min(1, z.t), () => drawSprite(ctx, 'zone_poison', z.x, z.y, z.r * 2.4)),   /* Dec 15: a cloud of poison gas (fx/miasma.js) */
   oil: (ctx, z) => fade(ctx, Math.min(1, z.t * 2), () => drawSprite(ctx, 'zone_oil', z.x, z.y, z.r * 2.4)),
   trap: (ctx, z) => drawShot(ctx, 'poisonPool', z, z.x, z.y, 0, null, false, { W: TRAP.trigger * 1.3 / drawScale('poisonPool'), R: z.r / drawScale('poisonPool'), left: z.t }) || drawSprite(ctx, 'zone_trap', z.x, z.y, 30),   /* the Poacher's: a pool of boiling poison (fx/venom.js) */
   /* Naturist Druid: a bramble patch that fades in and out over its 1.5 seconds; when it erupts, spikes burst out of it. */
   thorns: (ctx, z) => {
-    if (!sprite('zone_thorns')) return false;
-    if (z.t > 0) fade(ctx, Math.min(1, (z.life - z.t) * 8, z.t * 4), () => drawSprite(ctx, 'zone_thorns', z.x, z.y, z.r * 2.4));
-    if (z.spikeT > 0 && !sprung.has(z)) { sprung.add(z); if (pfxOn('spikes', z.x, z.y, 0, null, { r: z.r * 2.2, box: groundBox(z.r * 2.2, 60) })) pixelSpikes.add(z); }   /* pixelfx (fx/moments.js) */
+    const patch = z.t > -0.5 && drawShot(ctx, 'bramblePatch', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('bramblePatch'), left: z.t, life: z.life });   /* Dec 15: the library's thorns (fx/bramble.js) */
+    if (!patch && !sprite('zone_thorns')) return false;
+    if (!patch && z.t > 0) fade(ctx, Math.min(1, (z.life - z.t) * 8, z.t * 4), () => drawSprite(ctx, 'zone_thorns', z.x, z.y, z.r * 2.4));
+    if (z.spikeT > 0 && !sprung.has(z)) { sprung.add(z); if (pfxOn('thornErupt', z.x, z.y, 0, null, { r: z.r / drawScale('thornErupt') }) || pfxOn('spikes', z.x, z.y, 0, null, { r: z.r * 2.2, box: groundBox(z.r * 2.2, 60) })) pixelSpikes.add(z); }   /* pixelfx (fx/moments.js) */
     if (z.spikeT > 0 && !pixelSpikes.has(z)) drawSprite(ctx, 'fx_spikes', z.x, z.y - 10, 52, 0, Math.min(2, Math.floor((1 - z.spikeT / 0.45) * 3)), 3);
     return true;
   },
@@ -518,6 +552,8 @@ const SKY = {
 const sprung = new WeakSet(), pixelSpikes = new WeakSet(), marked = new WeakSet();   /* marked: falling things whose reach has been lit */   /* thorn patches whose spikes have been played */
 function fade(ctx, a, fn) { ctx.globalAlpha = Math.max(0, Math.min(1, a)); const ok = fn(); ctx.globalAlpha = 1; return ok; }
 const ZONE_DRAW = {
+  nova() {},
+  fan() {},   /* the Rogue's Fan of knives: only its knives show */   /* the Blizzard's wave: drawn by its pixel effect (game.js, fx/frost.js) */
   /* The Lightning Mage's storm: a flickering circle that fades as it ends. */
   storm(ctx, z) {
     const a = Math.min(1, z.t) * (0.75 + 0.25 * Math.sin(z.t * 40));
@@ -1105,6 +1141,7 @@ export function draw(ctx, g, v) {
   ctx.restore();
 }
 function drawScene(ctx, g, v) {
+  viewNow = v.paused ? 0 : (v.speed || 1);   /* the wolf's frames follow the game's speed */
   const { dpr, cam } = v, m = [dpr * cam.z, 0, 0, dpr * cam.z, dpr * cam.x, dpr * cam.y];
   frameDt = v.frameDt || 0;
   setView(cam.ox, cam.oy);                     /* where the camera is over the board (camera.js) */
@@ -1235,9 +1272,26 @@ function drawScene(ctx, g, v) {
       drawSprite(ctx, a.name, a.x, a.y, a.s, 0, f, a.frames); ctx.globalAlpha = 1; }
   });
   for (const z of g.zones || []) if (SKY[z.type]) at(ctx, z.x, z.y, () => SKY[z.type](ctx, z));   /* what falls from the sky, over the units */
+  drawShades(ctx);   /* the Assassin's clones */
   drawPixelFx(ctx, 'over', at, unsquash);   /* pixel effects over the units (pixelfx.js) */
   drawJuice(ctx, m);   /* chunks, glints, puffs and rings (juice.js) */
+  drawTints(ctx);   /* a colour over the whole board for a moment (the Inferno's red) */
   sky(ctx, v);
+}
+
+/* A colour over the whole board for a moment (Dec 15: the Inferno "turns the screen reddish"): it rises quickly, holds,
+   then fades (secs, real time). Multiplied in, so the board takes on its colour, with a little of its light added. */
+const tints = [];
+export function tintScreen(color, secs) { tints.push({ color, secs, t0: performance.now() }); }
+function drawTints(ctx) {
+  for (let i = tints.length - 1; i >= 0; i--) {
+    const q = tints[i], u = (performance.now() - q.t0) / 1000 / q.secs;
+    if (u >= 1) { tints.splice(i, 1); continue; }
+    const a = u < 0.12 ? u / 0.12 : u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4;
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.55 * a; ctx.fillStyle = q.color;
+    quad(ctx, -MAP_W, -MAP_H, 2 * MAP_W, 2 * MAP_H); ctx.fill();
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08 * a; ctx.fill(); ctx.restore();
+  }
 }
 
 /* The map's effect on the ground: brambles on the tiles that cannot be used, the Ley tiles' glow, the mud on the road, fog. */
@@ -1349,9 +1403,10 @@ function drawHeroHere(ctx, g, v, t) {
   else if (!wingsUp(ctx, t, v)) {          /* ultimate ready: wings of light behind him (fx/ult-wings.js READY), or a soft gold glow */
     ctx.beginPath(); ctx.arc(t.x, t.y, 21, 0, 7); ctx.fillStyle = 'rgba(255,216,74,.28)'; ctx.fill();
   }
-  if (t.blink) at(ctx, t.blink.x, t.blink.y, () => {   /* Assassin: a faded copy behind the enemy it just struck */
-    ctx.globalAlpha = 0.85 * Math.min(1, t.blink.t * 5);
-    if (!drawSprite(ctx, heroSprite(d), t.blink.x, t.blink.y + HERO_DY, HERO_S)) {
+  if (t.blink && !BLINKS_SEEN.has(t.blink)) { BLINKS_SEEN.add(t.blink); if (!calm()) pfxOn('blink', t.blink.x, t.blink.y, 0, null, { mode: 'in', color: d.color || '#9b6bd6', h: 40, from: [Math.round((t.x - t.blink.x) / 2), Math.round((t.y - t.blink.y) / 2)] }); }   /* shadow smoke where it steps out */
+  if (t.blink) at(ctx, t.blink.x, t.blink.y, () => {   /* Assassin: its shadow behind the enemy it just struck (Dec 15: a dark figure with a purple rim, not a faded copy) */
+    ctx.globalAlpha = Math.min(1, t.blink.t * 6);
+    if (!drawShadow(ctx, heroSprite(d), t.blink.x, t.blink.y + HERO_DY, HERO_S, '#140a24', d.color || '#9b6bd6') && !drawSprite(ctx, heroSprite(d), t.blink.x, t.blink.y + HERO_DY, HERO_S)) {
       if (n) poly(ctx, t.blink.x, t.blink.y, 13, n, rot); else { ctx.beginPath(); ctx.arc(t.blink.x, t.blink.y, 11, 0, 7); }
       ctx.fillStyle = d.color; ctx.fill();
     }
@@ -1460,19 +1515,50 @@ function drawEcho(ctx, g, e) {
   });
 }
 
-/* The Animalic Druid's wolf: facing where it runs, bigger with a red glow while enraged, a little hop when it bites.
-   size: 0.7 for a path preview's pup. */
+/* The Animalic Druid's wolf (Dec 16: Pixel Lab art, art/pixellab/build_wolf.py): 160x160 frames, feet at y WOLF_FOOT,
+   drawn at the heroes' pixel size (1:1 on the board) and twice that while enraged (Dec 15: "double the wolf's size").
+   It idles (4 frames), runs (8, by the distance it covers) and bites (6, hand-timed by the swing rules: a quick crouch
+   back as the wind-up, the lunge with the jaws open, held on the snap, then settling). The lunge moves it forward a few
+   whole art pixels (never stretched: no scaling by numbers that are not whole). While enraged, each bite flings drops of
+   the form's colour (fx/rage.js), and amber motes rise off it. size: 0.7 for a path preview's pup.
+   Disney's rules: the crouch before the lunge (anticipation); the lunge forward and the settle back (follow-through);
+   the bite fast, the hold on the snap, the slower recovery (timing). */
+const WOLF_FOOT = 148, WOLF_CX = 72, WOLF_HEAD = [128, 78];   /* in the 160 frame: its feet, its middle, its jaws */
+const WOLF_BITE = { ms: [60, 50, 70, 90, 90, 110], push: [-2, -4, 8, 10, 5, 1], strike: 2 };   /* frame 2: the jaws meet */
+let wolfClock = 0, wolfDt = 0, viewNow = 1;
+const viewSpeed = () => viewNow;
+function wolfTick() { const now = performance.now() / 1000; wolfDt = wolfClock ? Math.min(0.1, now - wolfClock) : 0; wolfClock = now; }
 function drawWolf(ctx, t, size = 1) {
-  const w = t.wolf, big = t.rage > 0, s = (big ? 1.45 : 1) * 46 * size;
-  /* running: legs alternate with the distance covered */
-  w.steps = (w.steps || 0) + Math.hypot(w.x - (w.px ?? w.x), w.y - (w.py ?? w.y)); w.px = w.x; w.py = w.y;
-  const img = sprite(frameOf('minion_wolf', (w.steps / 8 | 0) % 2 === 1));
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse?.(w.x, w.y + 7, s * 0.3, s * 0.08, 0, 0, 7); ctx.fill();
-  if (big) { ctx.beginPath(); ctx.arc(w.x, w.y, s * 0.36, 0, 7); ctx.fillStyle = 'rgba(229,70,60,.22)'; ctx.fill(); }
-  const cy = w.y + 7 - 0.16 * s - (w.bite > 0 ? 2 : 0);
+  const w = t.wolf, big = t.rage > 0, sp = viewSpeed();
+  if (size === 1 && t.def) wolfTick();
+  /* running: the legs go round with the distance covered */
+  const moved = Math.hypot(w.x - (w.px ?? w.x), w.y - (w.py ?? w.y)); w.steps = (w.steps || 0) + moved; w.px = w.x; w.py = w.y;
+  if ((w.bite || 0) > (w.lastBite || 0) + 0.05) { w.biteT = 0; w.spat = big && t.def ? 1 : 0; }   /* a new bite */
+  w.lastBite = w.bite || 0;
+  let name = 'anim_wolf_idle', frames = 4, frame, push = 0;
+  if (w.biteT !== undefined) {
+    w.biteT += wolfDt * 1000 * sp;
+    let acc = 0, i = 0; for (; i < 6 && w.biteT >= acc + WOLF_BITE.ms[i]; i++) acc += WOLF_BITE.ms[i];
+    if (i >= 6) w.biteT = undefined;
+    else {
+      name = 'anim_wolf_bite'; frames = 6; frame = i; push = WOLF_BITE.push[i];
+      if (w.spat && i >= WOLF_BITE.strike && !calm()) { const k = snapK(0.5 * (big ? 2 : 1) * size); w.spat = 0; pfxOn('rageSpatter', w.x + (w.face || 1) * (WOLF_HEAD[0] - WOLF_CX + push) * k, w.y + 7 - (WOLF_FOOT - WOLF_HEAD[1]) * k, 0, null, { dir: [w.face || 1, 0] }); }   /* at its jaws */
+    }
+  }
+  if (frame === undefined) {
+    w.idleT = (w.idleT || 0) + wolfDt * sp;
+    if (moved > 0.05) { name = 'anim_wolf_run'; frames = 8; frame = (w.steps / 5 | 0) % 8; }
+    else frame = (w.idleT / 0.2 | 0) % 4;
+  }
+  const img = sprite(name) || sprite('minion_wolf');
+  const k = snapK(0.5 * (big ? 2 : 1) * size), face = w.face || 1;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse?.(w.x, w.y + 7, 30 * k, 7 * k, 0, 0, 7); ctx.fill();
   if (!img) { ctx.beginPath(); ctx.arc(w.x, w.y, big ? 9 : 6, 0, 7); ctx.fillStyle = '#8f99a4'; ctx.fill(); return; }
-  const S = fitSize(s, img.width);
-  ctx.save(); ctx.translate(w.x, cy); ctx.scale(w.face || 1, 1); ctx.drawImage(img, -S / 2, -S / 2, S, S); ctx.restore();
+  if (big && size === 1 && !calm() && Math.random() < wolfDt * 14) pfxOn('rageMote', w.x + (Math.random() - 0.5) * 50 * k, w.y - Math.random() * 60 * k, 0, null, {});
+  const fw = img === sprite(name) ? img.naturalWidth / frames : img.naturalWidth, sx = img === sprite(name) ? frame * fw : 0;
+  ctx.save(); ctx.translate(w.x, w.y + 7); ctx.scale(face, 1);
+  ctx.drawImage(img, sx, 0, fw, 160, (-WOLF_CX + push) * k, -WOLF_FOOT * k, fw * k, 160 * k);
+  ctx.restore();
 }
 
 /* Small icons over an enemy for each ailment it has (bleeding, burning, poisoned, slowed, frozen, shocked, rooted); two slows show one icon. */

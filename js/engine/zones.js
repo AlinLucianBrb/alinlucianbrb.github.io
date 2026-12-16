@@ -3,7 +3,8 @@
    To add one: add a type here and push a zone from an ultimate (ultimates.js) or a behavior. */
 import { inflict } from './combat.js';
 import { applyEffect, lasting } from './effects.js';
-import { OIL } from './ultimates.js';
+import { OIL, NOVA_SPEED, blizzardTouch, FAN } from './ultimates.js';
+import { rollAttack } from './combat.js';
 import { upgradeOf, around } from './upgrades.js';
 import { relicOf } from './legend-perks.js';
 export const ZONES = {
@@ -29,6 +30,37 @@ export const ZONES = {
       }
       return z.t > 0;
     }
+  }
+};
+
+/* The Rogue's Fan of knives (Dec 15): a wave of knives every FAN.every s, fanned over FAN.cone at the leading enemy within
+   reach (the last way it threw if none), each knife critical or not from the throw (combat.js rollAttack). */
+ZONES.fan = {
+  update(g, z, dt) {
+    const h = z.owner; z.t -= dt; z.next -= dt;
+    if (z.next <= 0 && z.waves > 0) {
+      z.next += FAN.every; z.waves--;   /* a wave every FAN.every s: 5 in 1.5 s */
+      let lead = null;
+      for (const e of g.enemies) if (!e.dead && (e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= z.r * z.r && (!lead || e.d > lead.d)) lead = e;
+      if (lead) z.a = Math.atan2(lead.y - h.y, lead.x - h.x);
+      for (let i = 0; i < FAN.knives; i++) {
+        const a = z.a + (i / (FAN.knives - 1) - 0.5) * FAN.cone, roll = {}, own = g.attackRoll;
+        g.attackRoll = roll; const crit = rollAttack(g, h); g.attackRoll = own;
+        g.projs.push({ type: 'knife', owner: h, x: h.x, y: h.y, dx: Math.cos(a), dy: Math.sin(a), dist: 0, max: z.r, hit: new Set(), scale: FAN.scale, crit, attackRoll: roll });
+      }
+    }
+    return z.t > 0;
+  }
+};
+
+/* The Cold Mage's Blizzard (Dec 15): a wave of frost rolling out from her at NOVA_SPEED; each enemy it reaches is frozen
+   once (blizzardTouch). Over when it has crossed the whole map. */
+ZONES.nova = {
+  update(g, z, dt) {
+    z.r += NOVA_SPEED * dt; z.t -= dt;
+    const over = z.r >= z.far || z.t <= 0;   /* once it has crossed the map, it has reached every enemy (even one standing off it) */
+    for (const e of g.enemies) if (!e.dead && !z.done.includes(e) && (over || (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= z.r * z.r)) { z.done.push(e); blizzardTouch(g, z.owner, e); }
+    return !over;
   }
 };
 
@@ -119,7 +151,7 @@ ZONES.thorns = {
       const r2 = z.r * z.r;
       const snare = upgradeOf(z.owner, 'naturist_attack'), bramble = !z.rooted && relicOf(z.owner, 'naturist');
       if (bramble) { const e = around(g, z.x, z.y, z.r)[0]; if (e) { z.rooted = true; applyEffect(e, 'root', { t: bramble.root }, z.owner); } }   /* Brambles: the first one in is rooted */
-      for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) { g.attack(z.owner, e, z.scale); if (snare) applyEffect(e, 'snared', { t: snare.seconds }, z.owner); }
+      for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) { g.ev?.emit('thornHit', { enemy: e }); g.attack(z.owner, e, z.scale); if (snare) applyEffect(e, 'snared', { t: snare.seconds }, z.owner); }
     }
     return z.t > 0 || z.spikeT > 0;
   }

@@ -40,7 +40,7 @@ test('every form has a preview with a description, and paths are cleaned: only f
 
 test('a hero with a path keeps its own attack and ultimate, carries the form\'s tags from level 1, and evolves only into it', () => {
   const { w, h } = withPath('druid', 'animalic');
-  assert.equal(h.def.kind, 'bolt'); assert.equal(h.def.ultimate, 'grasp');
+  assert.equal(h.def.kind, 'bolt'); assert.equal(h.def.ultimate, 'roots');
   assert.ok(h.def.tags.includes('minion') && h.def.tags.includes('melee'), 'the form\'s tags');
   h.level = 15;
   assert.equal(apply(w, { type: 'evolve', id: h.id, choice: 1 }).reason, 'path', 'not another form');

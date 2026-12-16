@@ -35,7 +35,7 @@ function pushOut(ps, R, n, r, cols, kind = P.DUST, life = [0.3, 0.45], size = [1
 export const EXPLOSION = {
   meta: { name: 'Explosion', size: [224, 208], origin: [112, 144], duration: 0.9, loop: false, fps: 30, options: { r: 40, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), S = clamp((o.r || 40) / 30, 0.8, 2.4);
+    const R = new Rng(o.seed), S = clamp((o.r || 40) / 30, 0.8, 2.4), N = o.crit ? 2 : 1;   /* o.crit: a critical Fire Mage shot's, twice the flames and a star */
     const ps = new Particles({ rng: R, sparks: [WHITE, FIRE[6], FIRE[5], FIRE[4]] });
     const SQUASH = 0.06;
     let t = 0, boom = false;
@@ -44,8 +44,8 @@ export const EXPLOSION = {
         t += dt; ps.update(dt);
         if (!boom && t >= SQUASH) {
           boom = true;
-          flames(ps, R, -Math.PI / 2, 14, 110 * S, 1.3 * S, 0);   /* the burst: flames and embers thrown up and out */
-          for (let i = 0; i < 10; i++) { const a = R.range(0, TAU), v = R.range(60, 150) * S; ps.spawn(P.FIRE, Math.cos(a) * 3, Math.sin(a) * 2 - 6, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 30, R.range(0.2, 0.4), 0, R.range(2.4, 3.6) * S); }
+          flames(ps, R, -Math.PI / 2, 14 * N, 110 * S, 1.3 * S, 0);   /* the burst: flames and embers thrown up and out */
+          for (let i = 0; i < 10 * N; i++) { const a = R.range(0, TAU), v = R.range(60, 150) * S; ps.spawn(P.FIRE, Math.cos(a) * 3, Math.sin(a) * 2 - 6, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 30, R.range(0.2, 0.4), 0, R.range(2.4, 3.6) * S); }
           for (let i = 0; i < 7; i++) ps.spawn(P.SMOKE, R.range(-8, 8) * S, R.range(-14, -4) * S, R.range(-12, 12), R.range(-55, -30), R.range(0.5, 0.75), 0, R.range(2.2, 3.4) * S, R.range(0.05, 0.2));   /* smoke rolling up after */
           pushOut(ps, R, 10, 40 * S, [EARTH[2], EARTH[3]]);
           for (let i = 0; i < 8; i++) { const a = R.range(Math.PI * 1.1, Math.PI * 1.9), v = R.range(70, 150); ps.spawn(P.SPARK, 0, -4, Math.cos(a) * v, Math.sin(a) * v, R.range(0.2, 0.4), R.pick([WHITE, FIRE[6]]), 1); }
@@ -69,7 +69,8 @@ export const EXPLOSION = {
           });
           p.glow(0, -8, (24 + 20 * b) * S, FIRE[5], 0.7 * (1 - u * 3));
         }
-        if (u < 0.45) groundLight(p, (10 + 34 * ease.outCubic(clamp(u * 2.2))) * S, FIRE[5], 1 - u / 0.45);   /* the blast's light pushed out over the ground */
+        if (u < 0.45) groundLight(p, (10 + 34 * ease.outCubic(clamp(u * 2.2))) * S, FIRE[5], 1 - u / 0.45);
+        if (o.crit && u < 0.25) { const k = 1 - u / 0.25; sparkle(p, 0, -10, (20 * k + 6) * S, WHITE, FIRE[6], k); }   /* the blast's light pushed out over the ground */
         ps.draw(p, 'front');
       },
     };
