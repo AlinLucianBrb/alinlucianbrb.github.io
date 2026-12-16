@@ -93,7 +93,7 @@ export function flaskArc(p, kind) {
 const ORB_LIVE = { scale: 1.8 }, ORB_CRIT = { scale: 1.8, crit: true }, ORB_FROM = new WeakMap(), clamp01 = x => Math.max(0, Math.min(1, x)), LANCE = { charge: 0, len: 56 }, LANCE_BIG = { charge: 0, len: 72, scale: 1.3 };
 const SHOT_LIVE = { ...ARROW_KIND, proj_flask_fire: { kind: 'fire' }, proj_flask_toxic: { kind: 'toxic' }, proj_dagger_toxic: { toxic: true } };   /* the Toxicologist's: a poisoned knife (fx/knives.js) */
 export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'lightHit', proj_shadow: 'skullHit', proj_seed: 'leafHit',
-  proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_dagger_toxic: 'poisonHit', proj_flask_fire: 'splashHit', proj_flask_toxic: 'splashHit', proj_spark: 'crackle' };
+  proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_dagger_toxic: 'poisonHit', proj_flask_fire: 'flaskHit', proj_flask_toxic: 'flaskHit', proj_spark: 'crackle' };
 /* Which impact plays where a bolt lands. */
 const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_spark: 'fx_impact_lightning' };   /* only if the pixel effects can't play */
 /* Old sheets that show their whole shape on frame 1: a faint flicker first, for this many seconds. */

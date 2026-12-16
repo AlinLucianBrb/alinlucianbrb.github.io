@@ -256,6 +256,16 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Alchemist's bottles land in two beats (Dec 16, v0.160.1)
+- Each of the Alchemist's two bottles now has its own two-beat impact (`fx/flasks.js`, used by render.js `flaskHit`).
+  - **Beat 1, the smash:** a white flash squashed flat on the ground, glass shards flung out, and the liquid thrown up in
+    a crown of drops (the library's drops, as in Acid splash) that land in a spreading stain.
+  - **Beat 2, 0.16 s later, the contents go off.** Fire: flames roar up out of the stain, with a column, embers, smoke
+    and a ring of heat rolling out. Toxic: a puff of green gas blooms and billows up (the library's Gas), with bubbles
+    popping in the stain.
+  - A crit is bigger, with twice the drops and flames, and a star on the second beat.
+- Effects only: no rule change (ENGINE_VERSION stays 69), no SQL change.
+
 ## The Mage's, Rogue's and Druid's attacks, hits, crits and ultimates, and a new wolf (Dec 16, v0.160.0)
 - **Every shot now decides its crit when it is made.** That covers every caster's bolt, the bottles, the Piercing shot,
   the boomerangs, the spinning blades and the Fusion orb (`world.js` CRIT_AT_CAST). A critical shot looks bigger in flight
