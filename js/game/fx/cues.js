@@ -14,6 +14,7 @@ import { ICE } from './shots.js';
 import { groundLight, ovalLight } from './moments.js';
 import { noise2, rand } from '../../vendor/pixelfx/core/index.js';
 import { reachRing } from './venom.js';
+import { darkFlame } from './oath.js';
 const sparkleStar = (p, x, y, r) => { for (let i = -r; i <= r; i++) { const a = 1 - Math.abs(i) / r; p.dot(x + i, y, i ? TOXIC[4] : WHITE, a); p.dot(x, y + i * 0.6, i ? TOXIC[4] : WHITE, a); } };   /* a four-point glint */
 
 const H = s => s.split(' ').map(hex);
@@ -391,6 +392,21 @@ function chevron(p, x, y, s, C, a, two) {   /* a ^ of two bands, s: its size (0.
     p.dot(x + i, yy + 2, C[3], a);
   }
 }
+/* Heresy (the Heretic): small black flames with a crimson rim, rising at his sides, big enough to tell from the
+   chevrons at a glance; each catches with a pop (overshoot), leans one way then the other as it climbs, and goes out
+   from the bottom, an ember flying on off its tip. more: he paid a life: more of them, taller, rimmed brighter. */
+const BLOOD_EMBER = H('#ff4a3a #ff8a5a #d0282a');
+function blackFlames(p, t, K, top, more) {
+  for (let i = 0; i < (more ? 9 : 6); i++) {
+    const life = 1.3 + 0.5 * rand(i, 5, 61), u = ((t + rand(i, 5, 62) * life) % life) / life;
+    if (t < u * life) continue;   /* none before the buff began */
+    const side = i % 2 ? 1 : -1, x = Math.round(side * (27 + 13 * rand(i, 5, 63)) + Math.sin(u * 5 + i) * 3), y = Math.round(-top * (0.12 + 0.5 * rand(i, 5, 64)) - ease.outQuad(u) * top * 0.34);
+    const s = ease.outBack(clamp(u / 0.18)) * (1 - clamp((u - 0.6) / 0.4)) * (0.4 + 0.6 * K), h = (more ? 30 : 23) * s;
+    if (h > 2) darkFlame(p, x, y, h, (more ? 7 : 5.6) * (0.5 + 0.5 * s), Math.sin(u * 6 + i) * 3, t, i * 7 + 3, more);
+    if (u > 0.55) p.dot(x + Math.round(Math.sin(u * 14 + i) * 3), y - Math.round(h + (u - 0.55) * 34), i % 3 ? BLOOD_EMBER[0] : BLOOD_EMBER[1], K * (1 - (u - 0.55) / 0.45));
+    p.glow(x, y - h * 0.4, 8, BLOOD_EMBER[2], 0.3 * s * K);
+  }
+}
 function buffMark(o) {
   const aim = o.aim || {};
   let t = 0;
@@ -399,6 +415,7 @@ function buffMark(o) {
     draw(p) {
       const K = aim.k === undefined ? 1 : aim.k, C = PALS[aim.pal] || ROYAL, top = aim.top || 140;
       if (K <= 0.02) return;
+      if (aim.kind === 'heresy') { blackFlames(p, t, K, top, !!aim.more); return; }
       for (let i = 0; i < CHEVRONS; i++) {
         const life = 1.8 + 0.6 * rand(i, 3, 51), u = ((t + rand(i, 3, 52) * life) % life) / life;
         if (t < u * life) continue;   /* none before the buff began */

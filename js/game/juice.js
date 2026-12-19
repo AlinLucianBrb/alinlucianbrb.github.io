@@ -272,7 +272,16 @@ export function shudder(e, s) { shudders.set(e, s); }
    to draw it at, or null. */
 const holds = new Map();
 export function hold(e, s) { if (!holds.has(e)) holds.set(e, { x: e.x, y: e.y, d: e.d, t: s }); }
-export const holdOf = e => holds.get(e) || null;
+export const holdOf = e => holds.get(e) || slideOf(e);
+/* Shoved back for real (the Crusader's great spear): the rules move it at once; it is drawn sliding there from (x, y), dur
+   game seconds: at full speed into a wall, or slowing to a stop. */
+const slides = new Map();
+export function slide(e, x, y, d, dur, wall) { slides.set(e, { x, y, d, t: 0, dur, wall }); }
+export function slideOf(e) {
+  const s = slides.get(e); if (!s) return null;
+  const u = Math.min(1, s.t / s.dur), k = s.wall ? u : 1 - (1 - u) ** 3;
+  return { x: s.x + (e.x - s.x) * k, y: s.y + (e.y - s.y) * k, d: s.d + (e.d - s.d) * k };
+}
 /* Thrown back from (x, y) by something heavy landing (Moonfall, the Infernal's meteor): drawn m times as far as a hit's push
    (drawn only, like every push). */
 export function shove(e, x, y, m = 3) {
@@ -492,19 +501,22 @@ function onShieldBreak(e, lift, h, speed) {   /* js/game/fx/shield-break.js: cra
   if (!playOn('shieldBreak', e.x, e.y, 0, null, { color: MOMENT.shield, r: Math.round(h * 0.62 / ART), lift: Math.round(h / 2 / ART) })) return;
   shake(0.15, speed, 0.14 / Math.max(1, speed));
 }
-/* The Crusader pins an enemy against a wall: a heavy glint, dust and a jolt. */
-export function onSlam(e, lift, speed) {
-  if (playOn('pin', e.x, e.y, 0, null, { h: Math.round(lift * 2 / ART) })) { shake(0.2, speed, 0.08); squeeze(e, [[0, 1], [0.08, 1], [0.09, 0.85], [0.2, 1.04], [0.3, 1]]); }
+/* The Crusader's great spear slams an enemy into a wall (fx/oath.js WALL_SLAM), wait game seconds from now (it slides there
+   first); dir: the way it was going; hard 0..1: how much of the push was left. It is squashed on the wall, springs back; a shake. */
+export function onSlam(e, lift, speed, { dir = null, wait = 0, hard = 1 } = {}) {
+  if (!playOn('wallSlam', e.x, e.y, 0, null, { h: Math.round(lift * 2 / ART), dir, wait, hard, seed: (e.id || 1) % 31 + 1 })) return;
+  shake(0.3 + 0.3 * hard, speed, wait / Math.max(1, speed));
+  squeeze(e, [[0, 1], [wait, 1.06], [wait + 0.02, 0.72], [wait + 0.1, 0.8], [wait + 0.2, 1.08], [wait + 0.32, 1]]);
 }
 /* Sanctuary sends an enemy back to the start: a column of holy light where it was, a ring where it lands. */
 export function onSanctuary(x, y, sx, sy, speed) {
   playOn('sanctuary', x, y, 0, null, { mode: 'up', h: 60 });
   playOn('sanctuary', sx, sy, 0, null, { mode: 'down', h: 60 });
 }
-/* Heresy: every hero takes the buff, so each one flares red (orange when paid in life). */
+/* Heresy takes hold of every hero: black fire bursts up round each (fx/oath.js CREED), taller when a life was paid. */
 export function onHeresy(heroes, paid, speed) {
-  const c = paid ? MOMENT.heresyPaid : MOMENT.heresy;
-  for (const h of heroes) playOn('heresy', h.x, h.y + HERO_FEET, 0, null, { color: c, h: 120 });
+  for (const h of heroes) playOn('heresy', h.x, h.y + HERO_FEET, 0, null, { h: 100, paid, seed: (h.id || 1) % 31 + 1 });
+  shake(paid ? 0.3 : 0.15, speed, 0.16 / Math.max(1, speed));
 }
 /* Tectonic: the ground round the Earthcaller heaves: a brown ring, rocks thrown up, a shake. */
 export function onTectonic(h, range, speed) {
@@ -626,13 +638,14 @@ export function heroFlash(h) { const f = heroFlashes.get(h); return f && st.cloc
 const cues = [];
 export function shake(amount, speed, delay = 0) { if (delay > 0) cues.push({ at: st.clock + delay, amount, speed }); else shakeBy(amount, speed); }
 export function clear() {
-  cues.length = 0; for (const p of parts) pool.push(p); parts.length = 0; pushes.clear(); holds.clear(); squeezes.clear(); shudders.clear(); st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
+  cues.length = 0; for (const p of parts) pool.push(p); parts.length = 0; pushes.clear(); holds.clear(); slides.clear(); squeezes.clear(); shudders.clear(); st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
 
 /* ---- time ---- */
 /* dt: game seconds this frame (already times the speed); real: seconds of real time (the shake fades in real time) */
 export function tick(dt, real) {
   st.clock += real;
   for (const [e, h] of holds) if ((h.t -= real) <= 0 || e.dead) holds.delete(e);
+  for (const [e, s] of slides) if (!holds.has(e) && ((s.t += dt) >= s.dur || e.dead)) slides.delete(e);
   for (const [e, q] of squeezes) if ((q.t += dt) > q.end || e.dead) squeezes.delete(e);
   for (const [e, s] of shudders) if (s - dt <= 0 || e.dead) shudders.delete(e); else shudders.set(e, s - dt);
   for (const [e, p] of pushes) if ((p.t -= dt) <= 0 || e.dead) pushes.delete(e);

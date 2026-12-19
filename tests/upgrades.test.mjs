@@ -249,14 +249,14 @@ test('Heretic: the flail hits all around; during Heresy anyone\'s hits can burn'
   const b = ({ w, h, a: ally }) => { const e = onPath(w, h); full(h); tick(w, h, 1); e.fx = null; w.attack(ally, e); return !!(e.fx && e.fx.burn); };
   assert.deepEqual(both('heretic', 1, b, 0.2), [false, true], 'a roll of 0.2: under the 30%');
 });
-test('Inquisitor: the chain strikes a second enemy; Purge adds 5 Verdict', () => {
-  const c = ({ w, h }) => { const l = [0, 8, 16].map(k => onPath(w, h, k)); once(w, h, 1); return l.filter(e => e.fx && e.fx.verdict).length; };
+test('Inquisitor: each hit adds 2 Verdict; Purge adds 5 Verdict', () => {
+  const c = ({ w, h }) => { const e = onPath(w, h); once(w, h, 1); return e.fx.verdict.n; };
   assert.deepEqual(both('inquisitor', 0, c), [1, 2]);
-  const p = ({ w, h }) => { onPath(w, h, 0); const o = onPath(w, h, -8, 5e5); full(h); tick(w, h, 1); return o.fx.verdict ? o.fx.verdict.n : 0; };
-  assert.deepEqual(both('inquisitor', 1, p), [0, 5]);
+  const p = ({ w, h }) => { const e = onPath(w, h, 0); full(h); tick(w, h, 1); return e.fx.verdict.n; };
+  assert.deepEqual(both('inquisitor', 1, p), [1, 6], 'and one from the swing');
 });
-test('Crusader: the lunge reaches 50% further; Pinned doubles the damage of a wall slam', () => {
-  const reach = ({ w, h }) => { const far = enemyAt(w, h.x + h.s.range * 1.3, h.y, 5), first = enemyAt(w, h.x + 20, h.y, 50); h.cd = 0; tick(w, h, 1); return dealt(far) > 0; };
+test('Crusader: the spear flies 50% further; Pinned doubles the damage of a wall slam', () => {
+  const reach = ({ w, h }) => { const far = enemyAt(w, h.x + h.s.range * 1.5 + 25, h.y, 5), first = enemyAt(w, h.x + 20, h.y, 50); once(w, h, 60); return dealt(far) > 0; };
   assert.deepEqual(both('crusader', 0, reach), [false, true]);
   const slam = ({ w, h }) => { h.s = { ...h.s, critChance: 0, spread: 0 }; w.wave = 2; const e = onPath(w, h, 0); e.d = 0; shove(w, h, e, upgradeOf(h, 'crusader_ult')); return dealt(e); };
   const [a, b] = both('crusader', 1, slam); assert.ok(a > 0 && Math.abs(b / a - 2) < 1e-6, 'at the entrance: a wall at once');

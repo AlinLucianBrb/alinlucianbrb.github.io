@@ -6,6 +6,7 @@ import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { ORBIT_SPIN, ORBIT_MORE } from '../engine/projectiles.js';
 import { TRAP, EMPOWER } from '../engine/ultimates.js';
+import { SPEAR } from '../engine/kits/paladin.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
 import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf, ringed } from './juice.js';
@@ -18,10 +19,9 @@ import { markedBuffs, MARKS } from './buff-marks.js';
 const cuts = new WeakMap();   /* enemy -> its last cut (the X) */
 import { beamBox } from './fx/lightning.js';
 import { areaBox } from './fx/impact.js';
-import { groundBox } from './fx/moments.js';
 import { calm } from '../core/prefs.js';
 import { ART_PX, snapK, fitSize, scaleOf } from './pixels.js';
-import { drawAuras, drawMinions, drawDrains, drawBombs, KIT_PROJ, KIT_ZONE, KIT_SKY, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
+import { drawAuras, drawMinions, drawDrains, drawBombs, drawOaths, KIT_PROJ, KIT_ZONE, KIT_SKY, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
 
 const MAP_W = COLS * T, MAP_H = ROWS * T;
 /* Sprite sizes on the map (the art is 64 pixels a tile; the map uses T). Heroes stand on their tile, feet near its bottom. */
@@ -117,7 +117,12 @@ export function boltImpacts(g, v) {
   /* lobbed things that came down: Hellfire lands in flame and smoke, the poison flask smashes in a green splash */
   const lobs = new Set();
   for (const p of g.projs) if (p.type === 'flask' || (p.type === 'lob' && p.look === 'hellfire') || (p.type === 'spear' && !p.side)) lobs.add(p);
-  if (v.lobs) for (const p of v.lobs) if (!lobs.has(p) && p.type === 'spear') pfxOn('slam', p.tx, p.ty, 0, null, { r: 150, box: groundBox(150, 50) });   /* the spear lands: a shockwave shoves them back */
+  if (v.lobs) for (const p of v.lobs) if (!lobs.has(p) && p.type === 'spear') {   /* the Crusader's great spear lands; its wave opens out to the reach round him (fx/oath.js) */
+    const k = drawScale('spearWave'), o = p.owner;
+    pfxOn('spearBlast', p.tx, p.ty, 0, null, { dir: [p.dx, p.dy], crit: !!p.crit });
+    pfxOn('spearWave', o.x, o.y, 0, null, { from: [(p.tx - o.x) / k, (p.ty - o.y) / k], R: SPEAR.reach / k, box: areaBox(SPEAR.reach / k, 20) });
+    spearLands(!!p.crit);
+  }
   if (v.lobs) for (const p of v.lobs) if (!lobs.has(p) && p.type !== 'spear') pfxOn('splashHit', p.tx, p.ty, 0, null, p.type === 'flask' ? { kind: 'toxic', big: true } : { kind: 'fire', big: true, glass: false });
   v.lobs = lobs;
 }
@@ -308,8 +313,24 @@ function holyRises(p) {
 }
 PROJ_DRAW.lance = (ctx, p) => { holyRises(p); if (!drawShot(ctx, 'holyArrow', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.scale > 1 ? ARROW_CRIT : ARROW_LIVE) && !drawShot(ctx, 'lanceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.scale > 1 ? LANCE_BIG : LANCE)) KIT_PROJ.lance(ctx, p); };
 PROJ_DRAW.swarm = (ctx, p) => { if (!drawShot(ctx, 'swarmShot', p, p.x, p.y, 0, unsquash)) KIT_PROJ.swarm(ctx, p); };
-/* the Crusader's spear: pixelfx (fx/weapons.js), the kit's drawing if it can't */
-PROJ_DRAW.spear = (ctx, p) => { if (!drawShot(ctx, 'spearShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash)) KIT_PROJ.spear(ctx, p); };
+/* Dec 19: the Crusader's throws (fx/oath.js), at the height of a chest: his holy spear, with the swings' own cut across each
+   enemy it passes (a critical throw: bigger, and at the first one the freeze and the shake), fading into light where its
+   flight ends (endSpears); and his ultimate's, huge and burning. */
+const SPEAR_UP = 16, SPEARS = new Map(), SPEAR_GOLD = '#ffd76a';
+PROJ_DRAW.holyspear = (ctx, p) => {
+  let s = SPEARS.get(p); if (!s) SPEARS.set(p, s = { seen: new Set(), live: { crit: !!p.crit } });
+  s.x = p.x; s.y = p.y; s.dir = [p.dx, p.dy];
+  if (!calm()) for (const e of p.hit) if (!s.seen.has(e)) {
+    s.seen.add(e);
+    const b = bodyOf(e), len = Math.max(18, b.h * 0.55 / SLASH_K), crit = !!p.crit;
+    if (crit && s.seen.size === 1) swordCrit();
+    pfxOn('swordCut', e.x, e.y, b.lift, null, { a: Math.atan2(p.dy, p.dx), len, crit, tint: SPEAR_GOLD, accent: SPEAR_GOLD, box: cutBox(len) });
+    pfxOn('holyFlash', e.x, e.y, b.lift, null, { dir: s.dir, crit });
+  }
+  if (!drawShot(ctx, 'holySpear', p, p.x, p.y - SPEAR_UP, Math.atan2(p.dy, p.dx), unsquash, false, s.live)) KIT_PROJ.spear(ctx, p);
+};
+function endSpears(projs) { for (const [p, s] of SPEARS) if (!projs.includes(p)) { SPEARS.delete(p); if (!calm()) pfxOn('spearFade', s.x, s.y, SPEAR_UP, null, { dir: s.dir, crit: s.live.crit }); } }
+PROJ_DRAW.spear = (ctx, p) => { if (!drawShot(ctx, 'flameSpear', p, p.x, p.y - SPEAR_UP, Math.atan2(p.dy, p.dx), unsquash, false, p.crit ? ARROW_CRIT : ARROW_LIVE)) KIT_PROJ.spear(ctx, p); };
 
 /* Short-lived visuals, pooled so busy fights don't create garbage. vfx = { beams: [], slashes: [] } belongs to the screen. */
 const pool = [];
@@ -402,7 +423,8 @@ function drawPillars(ctx, g) {
   }
   for (const [z, [x, y]] of PILLARS) if (!(g.zones || []).includes(z)) { PILLARS.delete(z); pfxOn('pillarCrumble', x, y, 0, null, {}); }
 }
-let swordCrit = () => {};
+let swordCrit = () => {}, spearLands = () => {};
+export function onSpearLands(fn) { spearLands = fn; }
 export function onSwordCrit(fn) { swordCrit = fn; }
 function swordCuts(p, lift) {
   if (!p.hit) return;
@@ -939,7 +961,7 @@ function buffMarks(ctx, t, anim) {
   if (!t.buffs || !anim || calm()) return;
   const rows = silhouette(anim), artK = snapK((T * anim.tiles) / anim.height);
   const top = ((rows ? rows.length : anim.height) * artK) / SLASH_K;   /* his real height (his picture's top row), in their px */
-  for (const b of markedBuffs(t.buffs)) drawShot(ctx, 'buffMark', 'mark:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id, pal: MARKS[b.id].pal, k: endFlicker(b), top });
+  for (const b of markedBuffs(t.buffs)) drawShot(ctx, 'buffMark', 'mark:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id, pal: MARKS[b.id].pal, k: endFlicker(b), top, more: !!b.paid });
 }
 function rageGlow(ctx, t, anim, figure, v) {
   let b = null, g = null;
@@ -1217,6 +1239,7 @@ function drawScene(ctx, g, v) {
   for (const t of g.heroes) if (t.wolf && t.def.kind === 'wolf') at(ctx, t.wolf.x, t.wolf.y, () => drawWolf(ctx, t));
   for (const t of g.heroes) if (t.spirits) for (const s of t.spirits) at(ctx, s.x, s.y, () => { ctx.globalAlpha = 0.55; drawWolf(ctx, { wolf: s, rage: 0 }, 0.9); ctx.globalAlpha = 1; });   /* The pack */
   for (const e of echoes) drawEcho(ctx, g, e);
+  drawOaths(ctx, g, holdOf);   /* the Inquisitor's mist and seals */
   drawBombs(ctx, g);   /* Doom's living bombs on their carriers */
   drawDrains(ctx, g);   /* Soul drain, over the units */
   drawMinions(ctx, withEchoes);
@@ -1270,6 +1293,7 @@ function drawScene(ctx, g, v) {
   }
   drawOrbitWind(ctx, g);   /* the Boomerang form's Spinning blade: the air turning round him */
   drawOrbMarks(ctx, g);   /* where the Mage's bomb will land */
+  endSpears(g.projs);
   endSwords(g.projs);   /* the Commander's sword breaks up where its flight ends */
   drawPillars(ctx, g);   /* the Sentinel's stone pillars */
   for (const t of g.heroes) if (t.def.flying) drawHero(ctx, g, v, t);   /* the Archangel flies over the enemies on the path */

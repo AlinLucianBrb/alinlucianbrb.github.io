@@ -129,7 +129,7 @@ test('boss abilities: a quiet wind-up, then the move; each ends', () => {
 
 /* Batch 3 (Dec 11): hero abilities and ailments, each its own move; a quiet wind-up, then the move; all end. */
 test('hero abilities and ailments: a wind-up, then the move; each ends', () => {
-  const cases = [['game/execute', { h: 100 }], ['game/pin', { h: 100 }], ['game/sanctuary', { mode: 'up', h: 60 }], ['game/sanctuary', { mode: 'down', h: 60 }],
+  const cases = [['game/execute', { h: 100 }], ['game/sanctuary', { mode: 'up', h: 60 }], ['game/sanctuary', { mode: 'down', h: 60 }],
     ['game/heresy', { h: 120 }], ['game/quake', { r: 180 }], ['game/trap', {}], ['game/orb', { r: 80 }],
     ['game/burn', { h: 100 }], ['game/shock', { h: 100 }], ['game/chill', { h: 100 }], ['game/freeze', { h: 100 }], ['game/freeze', { h: 100, mode: 'thaw' }], ['game/poison', { h: 100 }]];
   for (const [fx, o] of cases) {
@@ -138,7 +138,7 @@ test('hero abilities and ailments: a wind-up, then the move; each ends', () => {
     assert.ok(ink(m, o, d * 0.4).n > 0, fx + ' draws');
     assert.equal(ink(m, o, d + 0.05).n, 0, fx + ' ends');
   }
-  for (const fx of ['game/execute', 'game/pin', 'game/quake', 'game/orb']) {
+  for (const fx of ['game/execute', 'game/quake', 'game/orb']) {
     const m = MODS[fx]; assert.ok(ink(m, {}, 0.03).n < ink(m, {}, 0.2).n, fx + ': the wind-up is quieter than the move');
   }
 });
@@ -186,7 +186,7 @@ test('the casters\' shots: a gather first, then the head with light round it and
 
 /* PROJECTILES-SPEC.md batch 2 (Dec 12): arrows and thrown weapons, and the physical hit. */
 test('arrows and thrown weapons: a glint first, then the weapon with what it drops behind it; the hit ends; an arrow sticks', async () => {
-  for (const [key, live] of [['arrowShot', { kind: 'plain' }], ['arrowShot', { kind: 'gold' }], ['arrowShot', { kind: 'toxic' }], ['dartShot', {}], ['daggerShot', {}], ['swordShot', {}], ['spearShot', {}], ['pierceShot', { charge: 0 }]]) {
+  for (const [key, live] of [['arrowShot', { kind: 'plain' }], ['arrowShot', { kind: 'gold' }], ['arrowShot', { kind: 'toxic' }], ['dartShot', {}], ['daggerShot', {}], ['swordShot', {}], ['holySpear', {}], ['pierceShot', { charge: 0 }]]) {
     const m = MODS[USES[key].effect], aim = () => ({ a: 0, vx: 400, vy: 0, ...live });
     const first = ink(m, { aim: aim() }, 0.015).n, flying = ink(m, { aim: aim() }, 0.4);
     assert.ok(first > 0 && first < flying.n, key + ' ' + (live.kind || '') + ': a small glint first');
@@ -296,7 +296,7 @@ test('ability moments: each shows at once, moves, and ends; the sword drops befo
     const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy]);
     return px;
   };
-  for (const [key, o, box] of [['explosion', { r: 40 }], ['explosion', { r: 64 }], ['moonburst', { r: 140 }, groundBox(140, 70)], ['spikes', { r: 48 }, groundBox(48, 60)], ['judgement', { r: 52 }], ['slam', { r: 150 }, groundBox(150, 50)]]) {
+  for (const [key, o, box] of [['explosion', { r: 40 }], ['explosion', { r: 64 }], ['moonburst', { r: 140 }, groundBox(140, 70)], ['spikes', { r: 48 }, groundBox(48, 60)], ['judgement', { r: 52 }]]) {
     const m = MODS[USES[key].effect];
     assert.ok(frameAt(key, o, 0.02, box).length > 0, key + ': at once');
     assert.ok(frameAt(key, o, 0.2, box).length > 0, key + ': then its move');
@@ -676,4 +676,26 @@ test('Doom\'s living bomb grows as its carrier nears death and marks its reach; 
   const drain = n => ink(MODS['game/drain'], { aim: { R: 100, left: 1, list: Array.from({ length: n }, (_, i) => ({ id: i + 1, x: 60 - i * 50, y: 40 })) } }, 1).n;
   assert.ok(drain(1) > drain(0) && drain(3) > drain(1));
   assert.equal(USES.corruption.every, 1.2, 'back to back while the Corruption lasts');
+});
+/* The Paladin and his forms (Dec 19, fx/oath.js). */
+test('the Paladin and his forms: every one-shot shows and ends; crits are bigger; the spears trail behind', () => {
+  for (const [key, o] of [['holyBurn', {}], ['holyBurn', { crit: true }], ['purgeWave', { R: 180 }], ['sentence', { h: 80 }], ['spearFade', {}], ['spearBlast', { dir: [1, 0] }], ['spearBlast', { crit: true }], ['spearWave', { from: [80, 0] }], ['skid', { to: [120, 40] }], ['wallSlam', { dir: [-1, 0], wait: 0.1 }], ['heresy', { h: 100 }], ['heresy', { h: 100, paid: true }]]) {
+    const m = MODS[USES[key].effect];
+    assert.ok(ink(m, o, 0.25).n > 0, key + ' shows'); assert.equal(ink(m, o, m.meta.duration + 0.05).n, 0, key + ' ends');
+  }
+  const n = (key, o, t) => ink(MODS[USES[key].effect], o, t).n;
+  assert.ok(n('holyBurn', { crit: true }, 0.2) > n('holyBurn', {}, 0.2) * 1.5);
+  assert.equal(n('wallSlam', { wait: 0.2 }, 0.1), 0, 'the wall waits until the enemy gets there');
+  for (const key of ['holySpear', 'flameSpear']) {
+    const fly = (vx, crit) => ink(MODS[USES[key].effect], { aim: { a: vx < 0 ? Math.PI : 0, vx, vy: 0, crit } }, 0.4);
+    assert.ok(fly(500).mx < -3 && fly(-500).mx > 3, key); assert.ok(fly(500, true).n > fly(500).n * 1.1, key + ': critical, bigger');
+  }
+  assert.ok(n('flameSpear', { aim: { a: 0, vx: 500, vy: 0 } }, 0.4) > n('holySpear', { aim: { a: 0, vx: 500, vy: 0 } }, 0.4) * 2, 'the ultimate\'s is huge');
+});
+test('Verdict shows a seal for every stack; Purge\'s mist and the holy ground last as long as they do', () => {
+  const seals = k => ink(MODS['game/verdict'], { aim: { h: 80, n: k, max: 10 } }, 1).n;
+  assert.equal(seals(0), 0); let last = 0; for (const k of [1, 2, 4, 7, 10]) { assert.ok(seals(k) > last, k + ' stacks'); last = seals(k); }
+  const mist = left => ink(MODS['game/purge-mist'], { aim: { h: 80, left } }, 2).n;
+  assert.ok(mist(4) > mist(0)); assert.ok(ink(MODS['game/consecrate'], { aim: { r: 140, left: 3, next: 0.3 } }, 1).n > 2000);
+  assert.ok(ink(MODS['game/buff-mark'], { aim: { kind: 'heresy', pal: 'blood', top: 140, more: true } }, 3).n > ink(MODS['game/buff-mark'], { aim: { kind: 'heresy', pal: 'blood', top: 140 } }, 3).n, 'a paid Heresy burns stronger');
 });

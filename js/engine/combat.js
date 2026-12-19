@@ -137,6 +137,7 @@ export function chillFreeze(w, hero, e, hit, rate = 1) {
    life is dealt as one last hit, credited to the hero. Returns true if it died. */
 export function execute(w, hero, e, share) {
   if (e.dead || e.def.boss || isShielded(e) || e.hp > e.max * share) return false;
+  w.ev.emit('condemn', { hero, enemy: e });   /* just before the blow: the screen may draw its death another way (Purge) */
   w.hit(hero, e, e.hp, hero.def.damageType || 'physical');
   w.ev.emit('execute', { hero, enemy: e });
   return true;

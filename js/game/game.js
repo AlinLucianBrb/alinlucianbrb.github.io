@@ -17,12 +17,14 @@ import { DOUBLE_SWING_GAP } from '../engine/behaviors.js';
 import { NOVA_SPEED, NOVA_WAIT } from '../engine/ultimates.js';
 import { HOLY_NOVA } from '../engine/kits/priest.js';
 import { DEMON } from '../engine/kits/warlock.js';
+import { SPEAR } from '../engine/kits/paladin.js';
+import { FALL } from './fx/oath.js';
 import { downward } from './fx/warrior.js';
 import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
 import { LEGENDARY_RELIC } from '../content/match-relics.js';
 import { burst as uiBurst, pulse as uiPulse } from './ui-fx.js';
-import { draw, onSwordCrit, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
+import { draw, onSwordCrit, onSpearLands, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
@@ -75,6 +77,7 @@ let last = -1, acc = 0, active = false, raf = 0, hooks = {}, uiT = 0, stageN = 1
    and the rocks over them (fx/impact.js); a freeze-frame, a hard shake and every enemy in reach thrown back (drawn only).
    False if it could not play. */
 const HIT_STOP = 0.075;   /* real seconds the picture holds as it lands */
+const SHOVE_SPEED = 420;   /* world px a second: an enemy thrown back by the Crusader's great spear, as it is drawn */
 function heavyLands(z, kind) {
   const r = z.r * 2;   /* effect px */
   if (!pfx.playOn(kind === 'moon' ? 'moonCrater' : 'fireCrater', z.x, z.y, 0, null, { r, box: areaBox(r, 170) })) return false;
@@ -96,6 +99,7 @@ const swingHits = new Map();
 /* a critical swing lands: a short freeze and a small shake as its blade comes down (crits only, Dec 13) */
 const critLands = () => { if (calm()) return; if (!hooks.coop) v.hitStop = Math.max(v.hitStop || 0, HIT_STOP * 0.7 / Math.sqrt(Math.max(1, v.speed))); juice.shake(0.12, v.speed); };
 onSwordCrit(critLands);   /* the Commander's critical throw too, as it reaches its first enemy (Dec 15: "the same rules as a swing") */
+onSpearLands(crit => { juice.shake(crit ? 0.6 : 0.45, v.speed); if (!calm() && !hooks.coop) v.hitStop = HIT_STOP * (crit ? 1.3 : 0.8) / Math.sqrt(Math.max(1, v.speed)); });   /* the Crusader's great spear lands */
 /* the heroes who attack with a blade (Dec 13: "All swing attacks in the game should work, behave and feel the same"): each swing
    is a band over what it hits, a cut on each enemy hit, a crit bigger with a freeze and a shake, in the hero's own colour
    (the Warrior steel) */
@@ -151,9 +155,20 @@ function newRun(resumeLog = null) {
     const l = hero ? Math.hypot(enemy.x - hero.x, enemy.y - hero.y) : 0, dir = l > 1 ? [(enemy.x - hero.x) / l, (enemy.y - hero.y) / l] : null;
     if (pfx.playOn('crit', enemy.x, enemy.y, bodyOf(enemy).lift, enemy, { color: '#ffc94a', dir })) juice.hold(enemy, CRIT_HOLD / Math.max(1, Math.sqrt(v.speed)));   /* at most every 0.3 s on one enemy */
   });   /* a burst of hot streaks on critical hits */
-  w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) { const b = bodyOf(enemy), sp = juice.spiritOf(enemy, b.face), drawn = !!(sp && pfx.playOn('spirit', enemy.x, enemy.y, 0, null, sp));
+  const condemned = new WeakSet();   /* about to be executed by Purge (below) */
+  const dies = (enemy, b, sp) => { const drawn = !!(sp && pfx.playOn('spirit', enemy.x, enemy.y, 0, null, sp));
     if (!drawn) pfx.playOn('physHit', enemy.x, enemy.y, b.lift, null, { big: true });   /* pixelfx (fx/weapons.js) */
-    juice.onKill(enemy, b.lift, b.h, b.face, v.speed, drawn); if (!enemy.def.minion && !enemy.def.summoned) juice.onCoin(enemy, b.lift); }   /* minions pay nothing; a summoned boss has its prize */ });
+    juice.onKill(enemy, b.lift, b.h, b.face, v.speed, drawn); if (!enemy.def.minion && !enemy.def.summoned) juice.onCoin(enemy, b.lift); }   /* minions pay nothing; a summoned boss has its prize */
+  w.ev.on('kill', ({ enemy }) => {
+    if (!w.fx || enemy.escaped || calm()) return;
+    const b = bodyOf(enemy), sp = juice.spiritOf(enemy, b.face);
+    /* Purge's execution (fx/oath.js SENTENCE): chains bind it, the flail falls; only then its spirit leaves and its gold drops */
+    if (condemned.has(enemy) && pfx.playOn('sentence', enemy.x, enemy.y, 0, null, { h: Math.round(b.h / PX), seed: (enemy.id || 1) % 31 + 1, ...(sp ? { body: sp.body, foot: sp.foot, K: sp.K, flip: sp.flip } : {}) })) {
+      juice.shake(0.35, v.speed, FALL / Math.max(1, v.speed));
+      setTimeout(() => dies(enemy, b, sp), FALL * 1000 / Math.max(1, v.speed));
+    } else dies(enemy, b, sp);
+  });
+  w.ev.on('condemn', ({ hero, enemy }) => { if (hero.def.ultimate === 'purge') condemned.add(enemy); });
   w.ev.on('explode', ({ zone }) => {   /* Doom's living bomb (fx/umbra.js): out to its reach, and darkness bursting on whoever it catches */
     if (zone.type !== 'doom' || !w.fx) return;
     const k = pfx.drawScale('doomBlast');
@@ -216,13 +231,24 @@ function newRun(resumeLog = null) {
   });
   /* single moments (juice.js): a finishing blow, a summoner calling, kit moments */
   const fxOn = () => w.fx && !calm();
-  w.ev.on('execute', ({ enemy }) => { if (fxOn()) { const b = bodyOf(enemy); juice.onExecute(enemy, b.lift, b.h, v.speed); } });
+  w.ev.on('execute', ({ enemy }) => { if (fxOn() && !condemned.has(enemy)) { const b = bodyOf(enemy); juice.onExecute(enemy, b.lift, b.h, v.speed); } });
   w.ev.on('summon', ({ enemy }) => { if (fxOn()) juice.onSummon(enemy, enemy.brood, v.speed); });
-  w.ev.on('slam', ({ enemy }) => { if (fxOn()) juice.onSlam(enemy, bodyOf(enemy).lift, v.speed); });
+  /* the Crusader's great spear shoves an enemy back (kits/paladin.js shove): it slides there over scorched ground, and if
+     that is a wall it slams into it: the wall cracks, a shake and, once a throw, a freeze */
+  let slammed = -1;
+  w.ev.on('shoved', ({ enemy, x, y, wall }) => {
+    if (!fxOn()) return;
+    const dx = enemy.x - x, dy = enemy.y - y, L = Math.hypot(dx, dy), dur = Math.max(0.05, L / SHOVE_SPEED) * (wall ? 1 : 1.5), i = Math.max(0, Math.min(w.path.length - 2, Math.floor(enemy.d / T)));
+    const dir = L > 1 ? [dx / L, dy / L] : [w.path[i][0] - w.path[i + 1][0], w.path[i][1] - w.path[i + 1][1]];   /* back along the path */
+    if (L > 1) { const k = pfx.drawScale('skid'); juice.slide(enemy, x, y, enemy.d, dur, wall); if (L > 8) pfx.playOn('skid', x, y, 0, null, { to: [dx / k, dy / k], dur, seed: (enemy.id || 1) % 31 + 1 }); }
+    if (!wall) return;
+    juice.onSlam(enemy, bodyOf(enemy).lift, v.speed, { dir, wait: L > 1 ? dur : 0, hard: Math.max(0, 1 - L / SPEAR.push) });
+    if (slammed !== world.tick) { slammed = world.tick; setTimeout(() => { if (!hooks.coop) v.hitStop = Math.max(v.hitStop || 0, HIT_STOP * 1.2 / Math.sqrt(Math.max(1, v.speed))); }, dur * 1000 / Math.max(1, v.speed)); }
+  });
   w.ev.on('sanctuary', ({ enemy }) => { if (fxOn()) { const s = w.path[0]; juice.onSanctuary(enemy.x, enemy.y, (s[0] + 0.5) * T, (s[1] + 0.5) * T, v.speed); } });
   w.ev.on('heresy', ({ paid }) => { if (fxOn()) juice.onHeresy(w.heroes, paid, v.speed); });
   w.ev.on('tectonic', ({ hero }) => { if (fxOn()) juice.onTectonic(hero, hero.s.range || 90, v.speed); });
-  w.ev.on('damage', ({ hero, enemy, kind, crit }) => { if (kind !== 'ailment' && isSwinger(hero)) { const l = swingHits.get(hero) || []; if (l.length < 16) l.push([enemy.x - hero.x, enemy.y - hero.y, !!crit, enemy]); swingHits.set(hero, l); } });   /* the sweep's sparks (above) */
+  w.ev.on('damage', ({ hero, enemy, kind, crit }) => { if (kind !== 'ailment' && isSwinger(hero) && !(kind === 'other' && hero.def.ultimate === 'consecration')) {   /* not his holy ground's ticks */ const l = swingHits.get(hero) || []; if (l.length < 16) l.push([enemy.x - hero.x, enemy.y - hero.y, !!crit, enemy]); swingHits.set(hero, l); } });   /* the sweep's sparks (above) */
   w.ev.on('groundSlam', ({ hero, r }) => {
     const hits = swingHits.get(hero); swingHits.delete(hero);   /* its hits are the slam's, not his next swing's */
     const crit = !!(hits && hits.some(q => q[2]));   /* one roll for the whole slam (combat.js critMult): a crit slam (Dec 13) */
@@ -266,6 +292,8 @@ function newRun(resumeLog = null) {
     if (u === 'souldrain' && kind === 'other' && crit) pfx.playOn('darkHit', enemy.x, enemy.y, bodyOf(enemy).lift, null, { crit: true, dir: [hero.x - enemy.x, hero.y - enemy.y] });
     else if (u === 'demongate' && kind === 'minion' && d && d.cleave === 0.2) pfx.playOn('impHit', enemy.x, enemy.y, bodyOf(enemy).lift, null, { big: true, crit: !!crit, dir: [enemy.x - d.x, enemy.y - d.y] });
   });
+  /* the Paladin's holy ground (Dec 19, fx/oath.js): fire runs up each enemy it hits, a critical one far bigger */
+  w.ev.on('damage', ({ hero, enemy, kind, crit, type }) => { if (w.fx && hero && kind === 'other' && type === 'holy' && hero.def.ultimate === 'consecration' && !calm() && !enemy.dead) { pfx.playOn('holyBurn', enemy.x, enemy.y, 0, enemy, { h: Math.round(bodyOf(enemy).h / PX), crit: !!crit, seed: (world.tick + (enemy.id || 1)) % 97 + 1 }); if (crit) critLands(); } });
   w.ev.on('auraTouch', ({ hero, r2 }) => { if (w.fx && !calm() && !hero.echoOf) for (const e of w.enemies) if (!e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r2) pfx.playOn('darkWrap', e.x, e.y, 0, e, { h: Math.round(bodyOf(e).h / PX) }); });
   w.ev.on('psalm', ({ hero, to }) => { if (!w.fx || calm() || hero.echoOf) return; const k = pfx.drawScale('hymnGift'); for (const o of to.slice(0, 6)) pfx.playOn('hymnGift', o.x, o.y + HERO_FEET, 0, null, { from: [(hero.x - o.x) / k, (hero.y - o.y) / k], h: Math.round(56 / k), seed: (o.id || 1) % 31 + 1 }); });
   w.ev.on('convert', ({ enemy }) => { if (w.fx && !calm()) pfx.playOn('convert', enemy.x, enemy.y, 0, null, { h: Math.round(bodyOf(enemy).h / PX) }); });
@@ -449,7 +477,11 @@ function ultCue(hero) {
   } else if (u === 'nova') {   /* Dec 19: the Priest's Holy nova rolls out to her range at the rules' pace (fx/holy.js) */
     const k = pfx.drawScale('holyNova');
     pfx.playOn('holyNova', hero.x, hero.y, 0, null, { R: hero.s.range / k, speed: HOLY_NOVA.speed / k, wait: HOLY_NOVA.wait, seed: hero.id + 1 });
-  } else if (u === 'judgement') juice.shake(0.55, v.speed, 0.17 / Math.max(1, v.speed));   /* the sword of light lands (fx/holy.js HOLY_SWORD) */
+  } else if (u === 'purge') {   /* Dec 19: mist rolls out over the Inquisitor's reach (fx/oath.js) */
+    const k = pfx.drawScale('purgeWave'), R = hero.s.range / k;
+    pfx.playOn('purgeWave', hero.x, hero.y, 0, null, { R, box: areaBox(R, 20), seed: hero.id + 1 }); juice.shake(0.2, v.speed);
+  } else if (u === 'consecration') juice.shake(0.25, v.speed, 0.1 / Math.max(1, v.speed));   /* the ground catches fire */
+  else if (u === 'judgement') juice.shake(0.55, v.speed, 0.17 / Math.max(1, v.speed));   /* the sword of light lands (fx/holy.js HOLY_SWORD) */
   else if (u === 'demongate' && hero.demon) {   /* Dec 19: the circle burns in, the ground bursts, the demon climbs out (fx/umbra.js SUMMON) */
     const d = hero.demon, o = { rise: DEMON.rise, r: 40, seed: hero.id + 1 };
     pfx.playOn('summonGround', d.x, d.y + 14, 0, null, { ...o, part: 'back' }); pfx.playOn('summonBurst', d.x, d.y + 14, 0, null, { ...o, part: 'front' });

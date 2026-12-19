@@ -292,7 +292,7 @@ if (scenes.includes('abilityfx')) await scene('abilityfx', go('play', { stage: 2
   let e;
   step(300, () => { console.log('CHECK execute'); e = grunt(); });
   step(800, () => E('execute', { enemy: e }));
-  step(1800, () => { console.log('CHECK pin'); E('slam', { enemy: e }); });
+  step(1800, () => { console.log('CHECK wall slam'); E('shoved', { enemy: e, x: e.x + 60, y: e.y, wall: true }); });
   step(2800, () => { console.log('CHECK sanctuary'); E('sanctuary', { enemy: e }); });
   step(4000, async () => { console.log('CHECK heresy'); (await import('./js/game/juice.js')).onHeresy([{ x: cx + 30, y: cy - 12 }], false, 1); });
   step(5000, () => { console.log('CHECK quake'); E('tectonic', { hero }); });
@@ -435,7 +435,7 @@ const BENCHES = {
   shotbench: [['fusionShot', 'fusionHit', 'Mage'], ['lightShot', 'lightHit', 'Priest'], ['skullShot', 'skullHit', 'Warlock'], ['leafShot', 'leafHit', 'Druid', { tilt: 25 }], ['shardShot', 'shardHit', 'other spells']],
   weaponbench: [['arrowShot', 'physHit', 'arrow', { live: { kind: 'plain' }, hit: { stick: 'plain' } }], ['arrowShot', 'physHit', 'Marksman', { live: { kind: 'gold' }, hit: { stick: 'gold' } }],
     ['arrowShot', 'physHit', 'Hunter', { live: { kind: 'toxic' }, hit: { stick: 'toxic' } }], ['dartShot', 'physHit', 'dart'], ['daggerShot', 'physHit', 'Toxicologist'],
-    ['swordShot', 'physHit', 'Commander', { hit: { big: true } }], ['spearShot', 'physHit', 'Crusader', { hit: { big: true } }], ['pierceShot', 'physHit', 'piercing shot', { charge: 0.35, live: { charge: 0 } }],
+    ['swordShot', 'physHit', 'Commander', { hit: { big: true } }], ['holySpear', 'holyFlash', 'Crusader', { hit: { big: true } }], ['pierceShot', 'physHit', 'piercing shot', { charge: 0.35, live: { charge: 0 } }],
     ['boomerangShot', 'physHit', 'boomerang', { spin: true, tilt: 18 }]],
   elementbench: [['fireShot', 'fireHit', 'fire'], ['iceShot', 'iceHit', 'cold'], ['zapShot', 'physHit', 'lightning'], ['flaskShot', 'splashHit', 'Alchemist', { live: { kind: 'fire' }, hit: { kind: 'fire' }, lob: 30 }],
     ['flaskShot', 'splashHit', 'poison flask', { live: { kind: 'toxic' }, hit: { kind: 'toxic', big: true }, lob: 36 }], ['meteorShot', 'splashHit', 'Hellfire', { hit: { kind: 'fire', big: true, glass: false }, lob: 40 }],

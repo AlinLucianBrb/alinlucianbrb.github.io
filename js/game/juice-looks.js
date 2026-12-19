@@ -34,16 +34,14 @@ export const AIL_LOOK = {
   frostbite:  { kind: 'shard',  c: '#8fd3ff', n: 1, rate: 3, vx: [-10, 10], vz: [-20, 0], life: [4, 6] },
   shock:      { kind: 'spark',  c: '#e6d26a', rate: 4, vx: [-40, 40], vz: [-20, 30], drag: 6, life: [2, 3] },
   hex:        { kind: 'puff',   c: '#6b3fa0', n: 1, rate: 2.5, vx: [-6, 6], vz: [14, 28], drag: 1, life: [5, 7] },
-  doom:       { kind: 'puff',   c: '#3c1460', n: 2, rate: 3, vx: [-6, 6], vz: [14, 28], drag: 1, life: [5, 7] },
-  verdict:    { kind: 'glint',  c: '#ffe08a', a: 1, rate: 1.5, vx: [-6, 6], vz: [20, 40], drag: 1, life: [4, 6] },
-  purge:      { kind: 'glint',  c: '#fff6c8', a: 1, rate: 1.5, vx: [-6, 6], vz: [20, 40], drag: 1, life: [4, 6] }
+  doom:       { kind: 'puff',   c: '#3c1460', n: 2, rate: 3, vx: [-6, 6], vz: [14, 28], drag: 1, life: [5, 7] }
 };
 /* The tint a frozen enemy wears, and the stars round a stunned one's head. */
 export const FROZEN = '#bfe6ff', STUN_STARS = '#ffe08a';
 
 /* The colours of single moments: a finishing blow, a summoner calling, a shield breaking, kit moments, a hero landing. */
 export const MOMENT = {
-  execute: '#ff5a48', summon: '#8a4cc8', shield: '#c8a0ff', slam: '#c8b48c', sanctuary: '#ffe08a', heresy: '#d04a3a', heresyPaid: '#ff8a3d',
+  execute: '#ff5a48', summon: '#8a4cc8', shield: '#c8a0ff', slam: '#c8b48c', sanctuary: '#ffe08a',
   tectonic: '#9a7a50', trap: '#d8d8d0', land: '#bfae8c', heroStun: '#ffe08a'
 };
 

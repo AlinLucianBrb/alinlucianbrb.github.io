@@ -2,11 +2,8 @@
    the ground). Each has its own move after Disney's rules (CLAUDE.md):
    - execute: a hair-thin line flicks across first (anticipation), then the slash sweeps along a curve (arc), fat in the
      middle and thin at the ends (stretch); its two edges drift apart as it fades and a glint winks at the end;
-   - pin (the Crusader pins an enemy): the light pulls tight to a point (anticipation), bursts as a star squashed flat on
-     the wall, and dust rolls out sideways on curves and settles (follow-through);
    - sanctuary: mode 'up' where the enemy was: a thin line, then a column of light widens (stretch) and lifts off, motes
      spiralling up; mode 'down' where it lands: a drop of light falls, splashes flat (squash) and its motes arc out;
-   - heresy (on each hero): a red core swells at the chest, flames lick up both sides on S-curves, embers arc out;
    - quake (Tectonic, the Warrior's Ground slam): the centre trembles (anticipation), cracks race out, rocks pop up along
      them and bounce (follow-through), dust rolls low; option r: how far (effect px);
    - trap: the jaws open a little wider first, snap shut, bounce once, and steel glints spring out on arcs;
@@ -44,19 +41,6 @@ export const EXECUTE = { meta: meta('Execute', [150, 200], [75, 185], 0.42, RED)
     if (u >= 1 && f < 0.6) star(p, Math.round(b[0]), Math.round(b[1]), Math.round(4 * (1 - f / 0.6)), C, 1);
   } };
 } };
-export const PIN = { meta: meta('Pin', [140, 140], [70, 120], 0.55, HOLY), create(o) {
-  const C = fit(o.palette, 8), R = new Rng(o.seed), H = o.h, y0 = -H * 0.45;
-  const dust = Array.from({ length: 8 }, (_, i) => ({ s: i % 2 ? 1 : -1, v: R.range(60, 140), up: R.range(8, 24), y: y0 + R.range(-8, 8) }));
-  const chips = Array.from({ length: 5 }, () => ({ x: 0, y: y0, vx: R.range(-70, 70), vy: -R.range(40, 100), g: 420 }));
-  return { draw(p, t) {
-    if (t < 0.08) { const r = Math.round(6 * (1 - t / 0.08)); for (let k = 0; k < 4; k++) { const an = k / 4 * TAU + t * 20; p.dot(Math.round(Math.cos(an) * r), Math.round(y0 + Math.sin(an) * r), C[6]); } p.dot(0, Math.round(y0), WHITE); return; }
-    const b = t - 0.08, f = seg(b, 0, 0.12);
-    if (f < 1) star(p, 0, Math.round(y0), Math.round(22 * (1 - f * 0.7)), C, 1, 1.6, 0.6);   /* squashed flat on the wall */
-    for (const d of dust) { const u = seg(b, 0, 0.45); if (u >= 1) continue; const x = d.s * d.v * (1 - Math.exp(-4 * u)) / 3, y = d.y - d.up * Math.sin(u * Math.PI) * 0.6;
-      p.circle(Math.round(x), Math.round(y), Math.round(2 + 4 * u), u < 0.5 ? C[5] : C[3], 0.7 * (1 - u)); }
-    for (const c of chips) spark(p, c, b, C[6], 1 - seg(b, 0.3, 0.45), 2);
-  } };
-} };
 export const SANCTUARY = { meta: meta('Sanctuary', [120, 260], [60, 240], 0.8, HOLY, { mode: 'up' }), create(o) {
   const C = fit(o.palette, 8), R = new Rng(o.seed), H = o.h;
   const motes = Array.from({ length: 10 }, (_, i) => ({ an: i / 10 * TAU, r: R.range(4, 12), v: R.range(80, 140), d: R.range(0, 0.15) }));
@@ -75,21 +59,6 @@ export const SANCTUARY = { meta: meta('Sanctuary', [120, 260], [60, 240], 0.8, H
     if (lift < 1) for (let x = -Math.round(w); x <= Math.round(w); x++) { const k = Math.abs(x) / (w + 0.5); p.line(x, Math.round(bot), x, Math.round(top), k < 0.35 ? WHITE : k < 0.7 ? C[6] : C[4], (1 - lift) * (1 - k * 0.5)); }
     for (const m of motes) { const u = seg(t, 0.12 + m.d, 0.8); if (u <= 0 || u >= 1) continue;   /* spiralling up */
       p.dot(Math.round(Math.cos(m.an + u * 6) * (m.r + u * 6)), Math.round(-u * m.v - 6), u < 0.5 ? WHITE : C[5], 1 - u); }
-  } };
-} };
-export const HERESY = { meta: meta('Heresy', [140, 260], [70, 240], 0.7, RED), create(o) {
-  const C = fit(o.palette, 8), R = new Rng(o.seed), H = o.h, cy = -H * 0.55;
-  const tongues = Array.from({ length: 8 }, (_, i) => ({ s: i % 2 ? 1 : -1, x: (0.25 + R.range(0, 0.12)) * H, d: R.range(0, 0.15), ph: R.range(0, TAU) }));
-  const embers = Array.from({ length: 12 }, () => ({ x: 0, y: cy, vx: R.range(-120, 120), vy: -R.range(80, 170), g: 220 }));
-  return { draw(p, t) {
-    const sw = t < 0.12 ? 0.4 + 0.6 * ease.inQuad(t / 0.12) : 1 - seg(t, 0.12, 0.3);   /* the core swells, then lets go */
-    if (sw > 0) { p.glow(0, Math.round(cy), 6 + 22 * sw, C[4], 0.8 * sw); p.circle(0, Math.round(cy), Math.round(2 + 6 * sw), C[5], sw); p.circle(0, Math.round(cy), Math.round(1 + 3 * sw), t < 0.12 ? C[6] : WHITE, sw); }
-    if (t < 0.12) return;
-    for (const g of tongues) { const u = seg(t, 0.12 + g.d, 0.55 + g.d); if (u <= 0 || u >= 1) continue;
-      const len = Math.round(H * 0.5 * Math.sin(u * Math.PI)), y0 = -u * H * 0.9;
-      for (let i = 0; i <= len; i++) { const q = i / Math.max(1, len), x = Math.round(g.s * (g.x + Math.sin(g.ph + q * 4 + u * 8) * 5 * q)), y = Math.round(y0 - i * 0.8), w = q < 0.3 ? 2 : q < 0.7 ? 1 : 0;
-        for (let k = -w; k <= w; k++) p.dot(x + k, y, k ? C[4] : q < 0.4 ? C[6] : C[5], 1 - u * 0.6); } }
-    for (const e of embers) spark(p, e, t - 0.12, C[5], 1 - seg(t, 0.4, 0.7));
   } };
 } };
 export const QUAKE = { meta: meta('Quake', [440, 440], [220, 230], 0.75, EARTH, { r: 160 }), create(o) {

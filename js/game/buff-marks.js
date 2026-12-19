@@ -7,6 +7,7 @@
 export const MAX_MARKS = 3;
 export const MARKS = {
   rally: { pal: 'royal' },   /* the Commander's Rally: blue and gold rank chevrons */
+  heresy: { pal: 'blood' },   /* the Heretic's Heresy (Dec 19): small black flames rimmed in crimson, more and taller when he paid a life */
 };
 /* buffs: a hero's buffs, oldest first. Returns the marked ones still running, at most MAX_MARKS. */
 export function markedBuffs(buffs) {

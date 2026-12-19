@@ -93,9 +93,9 @@ export const UPGRADES = Object.fromEntries([
   /* Paladin */
   pair('heretic', { name: 'Whirling flail', short: 'The flail hits everything around him.' },
     { name: 'Burning creed', short: "During Heresy every hero's hits have a 30% chance to burn.", chance: 0.3 }),
-  pair('inquisitor', { name: 'Forked chain', short: 'The chain strikes a second enemy.' },
+  pair('inquisitor', { name: 'Heavy sentence', short: 'Each hit adds 2 stacks of Verdict instead of 1.', stacks: 2 },
     { name: 'Guilty verdict', short: 'Purge also adds 5 stacks of Verdict to every enemy in range.', stacks: 5 }),
-  pair('crusader', { name: 'Long spear', short: 'The lunge reaches 50% further.', reach: 1.5 },
+  pair('crusader', { name: 'Long spear', short: 'The spear flies 50% further.', reach: 1.5 },
     { name: 'Pinned', short: 'Enemies that Spear throw slams into a wall take double damage.', times: 2 }),
   /* Shaman */
   pair('witchdoctor', { name: 'Tight knots', short: 'Darts link 3 enemies to the target instead of 2, sharing 40% of the damage.', others: 3, share: 0.4 },

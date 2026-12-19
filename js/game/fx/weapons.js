@@ -304,36 +304,6 @@ export const GHOST_SHATTER = {
   },
 };
 
-/* ---- the Crusader's spear: a long shaft, a bright steel tip, pale-gold light along it ---- */
-const HALO = hex('#ffe9a0');
-export const SPEAR = {
-  meta: SHOT_META('Thrown spear', PHYS),
-  create(o) {
-    const R = new Rng(o.seed), w = new Wake(o, R, [WHITE, HALO, BRASS[2], BRASS[1]]);
-    let t = 0;
-    return {
-      update(dt) {
-        t += dt; w.step(dt);
-        if (t < GATHER) return;
-        const a = aimOf(o);
-        for (let i = w.count(dt, 0.15, 8); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(0, 50), R.range(-2, 2))); w.ps.spawn(P.MOTE, x, y, R.range(-8, 8), R.range(-14, -2), R.range(0.25, 0.4), R.pick([HALO, BRASS[3]]), 0.7); }
-      },
-      draw(p) {
-        if (t < GATHER) { gather(p, t, HALO, BRASS[2], HALO); return; }
-        const a = snapAng(aimOf(o)), L = 56, [tx, ty] = along(a, -L, 0);
-        p.glowLine(0, 0, tx, ty, 7, HALO, 0.3);
-        w.ps.draw(p, 'front');
-        shape(p, 0, 0, a, [-L, 3, -3, 3], (u, v) => {
-          const av = Math.abs(v);
-          if (u > -9) return av <= 2.6 * (1 - Math.abs(u + 3) / 6.5) + 0.3 ? (av < 0.6 ? STEEL[3] : v < 0 ? STEEL[2] : STEEL[1]) : 0;   /* the leaf-shaped tip */
-          if (u > -11) return av < 1.6 ? BRASS[2] : 0;
-          return av < 0.8 ? (v < 0 ? WOOD[3] : WOOD[2]) : 0;
-        }, OUT);
-        p.glow(0, 0, 8, WHITE, 0.3);
-      },
-    };
-  },
-};
 
 /* ---- the boomerang: a green chevron spinning on its curved path, a blur of its spin behind it, motes left in the air ---- */
 export function boomerang(p, x, y, a, B, al = 1) {

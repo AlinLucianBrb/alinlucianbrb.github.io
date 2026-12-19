@@ -7,6 +7,7 @@ import { snapK } from './pixels.js';
 import { drawShot, playOn as pfxOn, drawScale } from './pixelfx.js';
 import { auraRadius, boostOf, AURA } from '../engine/aura.js';
 import { DOOM, DEMON } from '../engine/kits/warlock.js';
+import { EFFECTS } from '../engine/effects.js';
 import { areaBox } from './fx/impact.js';
 const marked = new WeakSet();   /* meteors whose reach has been lit */
 
@@ -47,6 +48,20 @@ export function drawBombs(ctx, g) {
   }
 }
 const BOMB_LIVE = new WeakMap();
+/* The Inquisitor's two debuffs on every enemy that has them (fx/oath.js): the mist of Purge round it, and over it one
+   golden seal for each stack of Verdict. pos(e): where it is drawn (a shoved enemy still slides). */
+export function drawOaths(ctx, g, pos) {
+  for (const e of g.enemies) {
+    if (e.dead || !e.fx || !(e.fx.purge || e.fx.verdict)) continue;
+    let live = OATH_LIVE.get(e); if (!live) OATH_LIVE.set(e, live = { mist: {}, seals: {}, m: {}, s: {} });
+    const { x, y } = pos(e) || e, h = heightOf(e) / drawScale('seals');
+    at(ctx, x, y, () => {
+      if (e.fx.purge) { live.m.h = h; live.m.left = e.fx.purge.t; drawShot(ctx, 'purgeMist', live.mist, x, y, 0, unsquash, false, live.m); }
+      if (e.fx.verdict) { live.s.h = h; live.s.n = e.fx.verdict.n; live.s.max = EFFECTS.verdict.maxStacks; drawShot(ctx, 'seals', live.seals, x, y, 0, unsquash, false, live.s); }
+    });
+  }
+}
+const OATH_LIVE = new WeakMap();
 /* Soul drain: darkness out of everyone it has hold of, into the Warlock (z.on, kits/warlock.js). */
 export function drawDrains(ctx, g) {
   for (const z of g.zones || []) if (z.type === 'drain' && z.on) {
@@ -208,6 +223,7 @@ export const KIT_ZONE = {
       ctx.globalAlpha = 1; return;
     }
     if (z.look === 'hellfire' && drawShot(ctx, 'hellGround', z, z.x, z.y, 0, null, false, { r: z.r, left: z.t, next: z.next })) return;   /* burning ground (fx/impact.js) */
+    if (z.look === 'consecrate' && drawShot(ctx, 'holyGround', z, z.x, z.y, 0, null, false, { r: z.r / drawScale('holyGround'), left: z.t, next: z.next })) return;   /* holy ground (fx/oath.js) */
     const col = z.look === 'consecrate' ? '255,233,160' : '255,106,58';
     ctx.globalAlpha = fade;
     ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 7); ctx.fillStyle = 'rgba(' + col + ',' + (0.22 * flick) + ')'; ctx.fill();

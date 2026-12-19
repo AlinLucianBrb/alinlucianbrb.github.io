@@ -50,6 +50,8 @@ test('the Paladin: melee, strength, 30% of his damage holy; Consecration; three 
   full(h); h.cd = 0; tick(w, h, 1);
   const z = w.zones.find(q => q.type === 'pulse' && q.look === 'consecrate');
   assert.ok(z && z.r === CONSECRATION.radius && z.as === 'holy');
+  const on = w.enemies[0]; delete on.fx; h.cd = 1e9; tick(w, h, 31);
+  assert.ok(on.fx && on.fx.burn && on.fx.burn.dps > 0, 'what the holy ground hits burns');
 });
 
 test('Heretic: burns, grows with lives lost; Heresy empowers every hero, twice as much when it pays a life (never at 5 lives or fewer)', () => {
@@ -74,36 +76,39 @@ test('Heretic: burns, grows with lives lost; Heresy empowers every hero, twice a
   assert.equal(buff(ally).mods[0].value, 0.5, 'then +50%, for every hero');
 });
 
-test('Inquisitor: hits the toughest enemy in range, stacking Verdict up to 10; Purge strips defenses and executes', () => {
+test('Inquisitor: a swing that hits everyone in its arc, each hit stacking Verdict up to 10; Purge strips defenses and executes', () => {
   const { w, h } = setup(['paladin']);
   evolveTo(w, h, 'inquisitor');
-  const weak = onPath(w, h, 0, 100), tough = onPath(w, h, 6, 1e6);
+  const other = onPath(w, h, 0), tough = onPath(w, h, 6, 2e6), behind = enemyAt(w, 2 * h.x - tough.x, 2 * h.y - tough.y, 1);
   for (let i = 0; i < 12; i++) { h.cd = 0; tick(w, h, 1); }
-  assert.equal(dealt(weak), 0, 'the toughest only');
-  assert.equal(tough.fx.verdict.n, 10, 'at most 10 stacks');
+  assert.equal(dealt(behind), 0, 'not behind him');
+  assert.deepEqual([tough.fx.verdict.n, other.fx.verdict.n], [10, 10], 'on everyone hit, at most 10 stacks');
   assert.ok(Math.abs(damageTaken(tough) - 1.5) < 1e-9);
   /* Purge */
   w.enemies.length = 0;
   const armored = onPath(w, h, 0, 1e6); armored.armor = 0.5; armored.res = { fire: 0.2, holy: 0.2 };
   const dying = onPath(w, h, 4, 1000); dying.hp = 100;
+  const order = []; for (const ev of ['condemn', 'kill', 'execute']) w.ev.on(ev, ({ enemy }) => { if (enemy === dying) order.push(ev); });
   full(h); h.cd = 0; tick(w, h, 1);
-  assert.ok(armored.fx.purge, 'purged'); assert.ok(dying.dead, 'executed under 15%');
+  assert.ok(armored.fx.purge, 'purged'); assert.ok(dying.dead, 'executed under 15%'); assert.deepEqual(order, ['condemn', 'kill', 'execute'], 'the screen hears of it before the kill');
   assert.ok(Math.abs(mitigate(armored, 'physical', 100) - 80) < 1e-9, '30 points off the armor');
   assert.ok(Math.abs(mitigate(armored, 'fire', 100) - 110) < 1e-9, '30 resistance off');
   assert.equal(PURGE.seconds, 6);
 });
 
-test('Crusader: on foot, lunges his spear through every enemy in a line; the toughest takes 20% more for each other one', () => {
+test('Crusader: on foot, throws a holy spear through every enemy in a line, half a tile past his range; the toughest takes 20% more for each other one', () => {
   const { w, h } = setup(['paladin']);
   evolveTo(w, h, 'crusader');
   assert.equal(h.def.kind, 'lunge'); assert.ok(!('mounted' in h.def)); assert.equal(h.def.onPath, true, 'he can still stand on the path');
   h.s = { ...h.s, critChance: 0, spread: 0 };
   assert.equal(h.def.stats.range, T, 'a reach of 1 tile (before range bonuses)');
-  const a = enemyAt(w, h.x + 20, h.y, 50), b = enemyAt(w, h.x + 45, h.y, 40, 2e6), c = enemyAt(w, h.x + 70, h.y, 30), out = enemyAt(w, h.x + h.s.range + 30, h.y, 20), off = enemyAt(w, h.x + 40, h.y + 50, 10);
-  h.cd = 0; tick(w, h, 1);
-  assert.ok(dealt(a) > 0 && dealt(c) > 0, 'every enemy on the line'); assert.equal(dealt(off), 0, 'not beside it'); assert.equal(dealt(out), 0, 'not past his range');
+  const a = enemyAt(w, h.x + 20, h.y, 50), b = enemyAt(w, h.x + 45, h.y, 40, 2e6), c = enemyAt(w, h.x + 70, h.y, 30), past = enemyAt(w, h.x + h.s.range + 15, h.y, 25), out = enemyAt(w, h.x + h.s.range + 60, h.y, 20), off = enemyAt(w, h.x + 40, h.y + 50, 10);
+  h.cd = 0; tick(w, h, 1); h.cd = 1e9;
+  assert.ok(w.projs.some(p => p.type === 'holyspear'), 'it flies'); assert.equal(dealt(c), 0, 'not there yet');
+  tick(w, h, 60); assert.equal(w.projs.length, 0, 'and ends');
+  assert.ok(dealt(a) > 0 && dealt(c) > 0, 'every enemy on the line'); assert.ok(dealt(past) > 0, 'a little past his range'); assert.equal(dealt(off), 0, 'not beside it'); assert.equal(dealt(out), 0, 'not further');
   assert.ok(Math.abs(dealt(c) - dealt(a)) < 1e-6);
-  assert.ok(Math.abs(dealt(b) / dealt(a) - (1 + LUNGE.per * 2)) < 1e-6, 'the toughest (most life): +20% for each of the other two');
+  assert.ok(Math.abs(dealt(b) / dealt(a) - (1 + LUNGE.per * 3)) < 1e-6, 'the toughest (most life): +20% for each of the other three');
   assert.equal(h.ride, undefined, 'no riding out');
 });
 
@@ -124,9 +129,10 @@ test('Crusader ultimate (Spear throw): pushes enemies back; one that slams into 
   let dB = 0; for (let d = T; d < (w.path.length - 2) * T; d += T / 4) { const e = { d }; if (wallRoom(w, e) > SPEAR.push + T) { dB = d; break; } }
   const B = atD(w, dB);
   assert.ok(Math.abs(wallRoom(w, A) - T / 2) < 1e-6, 'half a tile from the corner');
-  const dA = A.d, dB0 = B.d;
+  const dA = A.d, dB0 = B.d, told = []; w.ev.on('shoved', q => told.push([q.enemy === A, q.d, q.wall]));
   for (const e of [A, B]) shoveOne(w, h, e);
   assert.ok(Math.abs(dA - A.d - T / 2) < 1e-6, 'A stops at the wall'); assert.ok(Math.abs(dB0 - B.d - SPEAR.push) < 1e-6, 'B goes the whole way');
+  assert.deepEqual(told, [[true, dA, true], [false, dB0, false]], 'the screen hears from where, and who hit a wall');
   const f = (T / 2) / SPEAR.push;
   assert.ok(A.fx && A.fx.stun && Math.abs(A.fx.stun.t - SPEAR.stun * (1 - f)) < 1e-6, 'stunned for the part of the push it missed');
   assert.ok(!(B.fx && B.fx.stun), 'no wall, no stun');

@@ -146,14 +146,14 @@ test('Hellfire spreads its burning ground; the Witch Doctor darts an enemy that 
   assert.ok(a && b);
 });
 
-test('the Crusader can stand on the path, and lunges along it from there', () => {
+test('the Crusader can stand on the path, and throws along it from there', () => {
   const { w, h } = evolved('paladin', 'crusader');
   const [cx, cy] = w.path[6];
   assert.ok(apply(w, { type: 'move', id: h.id, cx, cy }).ok, 'onto the path');
   for (let i = 0; i < 60; i++) step(w);   /* settle after the move */
   w.wave = 2; w.phase = 'wave'; w.spawnLeft = 0;
   const e = onPath(w, h, -T);
-  h.cd = 0; tick(w, h, 1);
+  h.cd = 0; tick(w, h, 1); h.cd = 1e9; tick(w, h, 30);
   assert.ok(dealt(e) > 0);
   assert.equal(apply(w, { type: 'place', hero: 'paladin', cx, cy }).reason !== undefined, true);
 });

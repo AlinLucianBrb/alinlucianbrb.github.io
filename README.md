@@ -256,6 +256,27 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Paladin's and his forms' attacks, hits, crits and ultimates (Dec 19, v0.163.0)
+From his Dec 19 list. The effects are in `js/game/fx/oath.js`, built from the pixelfx library's holy and fire effects.
+Rules changed: `ENGINE_VERSION` 72. SQL not changed.
+- **Paladin.** The normal swing. **Consecration** is burning holy ground: a floor lit from within, a sun turning on it and
+  flames round its whole edge, flaring with each tick. What it hits is set on fire (rule: it burns). A critical tick drops
+  a column of light and a tall fire on the enemy.
+- **Heretic.** The normal swing. **Heresy** puts small black flames with a crimson rim at the sides of every hero it helps,
+  so it can be told from the other buffs; more and taller flames when he paid a life for it.
+- **Inquisitor.** The normal swing (rule: it hits everyone in its arc, it was the toughest enemy only), and each hit adds
+  Verdict. A ring of small seals circles the enemy, **one for each stack**; at 10 they turn white. The level 30 upgrade
+  "Forked chain" had no more use and is now "Heavy sentence": each hit adds 2 Verdict.
+- **Purge.** A ring of holy mist rolls out; a shield cracks in two over everyone it reaches (armour and resistances lost), and
+  the mist stays round them as long as they are weakened. An enemy it executes is bound by chains, turns to gold, and
+  breaks into light under a falling blade.
+- **Crusader** (rule: a spear that flies). He throws a holy spear wrapped in an aura through everyone on its path, half a
+  tile past his range; each one it passes gets the swing's cut.
+- **Great spear** (rule: one crit roll for the whole throw, and it flies a little slower). A huge burning spear lands, stands
+  in the ground quivering and burns out. Enemies slide back to the nearest wall, leaving skid marks; the wall cracks
+  where they hit, with a freeze and a shake.
+- Critical hits are bigger on every attack and ultimate that deals damage.
+
 ## The Warlock's, the Occult's and the Summoner's attacks, hits, crits and ultimates (Dec 19, v0.162.0)
 From his Dec 19 list. The effects are in `js/game/fx/umbra.js`, built from the pixelfx library's shadow effects (Void orb,
 Soul drain, Dark explosion) and its Summon rise. Rules changed: `ENGINE_VERSION` 71. SQL not changed.

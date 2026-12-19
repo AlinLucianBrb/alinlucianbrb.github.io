@@ -42,7 +42,7 @@ export const PREVIEWS = {
   infernalist:   { every: [6, 4], desc: 'Every 6th cast is a Hellfire lob (every 4th by level 14).' },
   heretic:       { convert: { shadow: [0.15, 0.4] }, bloodPrice: [0.01, 0.02], desc: 'Part of the damage is shadow (15% to 40%); a little stronger with every life lost.' },
   inquisitor:    { verdict: [1, 3], desc: 'Hits add a Verdict stack: up to 1 at first, up to 3 by level 14.' },
-  crusader:      { every: [6, 4], desc: 'Every 6th attack is a spear lunge through a line of enemies (every 4th by level 14).' },
+  crusader:      { every: [6, 4], desc: 'Every 6th attack is a holy spear thrown through a line of enemies (every 4th by level 14).' },
   witchdoctor:   { convert: { toxic: [0.15, 0.35] }, chance: { poisonChance: [0.15, 0.35] }, desc: 'Part of the chain lightning is toxic, and it can poison.' },
   totemist:      { companion: { power: [0.3, 0.6], max: 1, cut: 0.2 }, desc: 'One totem at a time, stronger with each level; his own lightning deals 20% less.' },
   earthcaller:   { every: [6, 4], desc: 'Every 6th cast opens a fissure (every 4th by level 14).' }

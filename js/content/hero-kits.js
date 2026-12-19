@@ -16,7 +16,7 @@ export const KITS = {
   druid: ['root', 'multishot'], animalic: ['bleed', 'root'], naturist: ['root'], lunar: ['chill', 'root'],
   priest: ['multishot'], incantation: [], archangel: [], gospel: ['multishot'],
   warlock: ['corruption', 'multishot'], occult: [], summoner: ['corruption'], infernalist: ['burn', 'corruption'],
-  paladin: [], heretic: ['burn', 'corruption'], inquisitor: [], crusader: ['stun'],
+  paladin: ['burn'], heretic: ['burn', 'corruption'], inquisitor: [], crusader: ['stun'],
   shaman: ['shock'], witchdoctor: ['poison'], totemist: ['burn', 'chill', 'shock', 'fire'], earthcaller: ['stun']
 };
 /* The effects the test checks (the others a kit makes, like the Rogue's Mark or the Occult's Hex, no relic asks about). */

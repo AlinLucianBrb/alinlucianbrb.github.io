@@ -99,7 +99,7 @@ test('single moments make their pieces: executes, summons, kit moments', () => {
   const kinds = () => new Set(_juice().parts.map(p => p.kind));
   const used = fx => fxBoard.filter(p => p.use.effect === fx).length; clearBoard();
   clear(); onExecute(enemy('grunt'), 20, 50, 1); assert.equal(used('game/execute'), 1);
-  clear(); onSlam(enemy('grunt'), 20, 1); assert.equal(used('game/pin'), 1); tick(0.1, 0.1); assert.ok(_juice().st.shake > 0, 'a jolt as it lands');
+  clear(); onSlam(enemy('grunt'), 20, 1); assert.equal(used('game/wall-slam'), 1); tick(0.1, 0.1); assert.ok(_juice().st.shake > 0, 'a jolt as it lands');
   clear(); onSanctuary(100, 100, 0, 0, 1); assert.equal(used('game/sanctuary'), 2, 'up where it was, down where it lands');
   clear(); onHeresy([{ x: 0, y: 0 }, { x: 40, y: 0 }], false, 1); assert.equal(used('game/heresy'), 2, 'on each hero');
   clear(); onTectonic({ x: 0, y: 0 }, 90, 1); assert.equal(used('game/quake'), 1);

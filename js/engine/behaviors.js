@@ -56,8 +56,8 @@ export const charge = (g, t) => { if (g.afterAttack) g.afterAttack(t); t.ultNow 
 /* Ultimates look different: brighter and thicker. */
 export const look = (t, mult) => (mult > 1 ? '#fff6c8' : t.def.color);
 
-/* One swing: hits every enemy inside the arc and range, facing the target. */
-function swingAt(g, t, tg, mult, ttl) {
+/* One swing: hits every enemy inside the arc and range, facing the target. onHit(e): more for each (the Inquisitor's Verdict). */
+export function swingAt(g, t, tg, mult, ttl, onHit = null) {
   const ang = Math.atan2(tg.y - t.y, tg.x - t.x), half = upgradeOf(t, 'heretic_attack') ? Math.PI : Math.min(Math.PI, (t.def.arc || 120) * Math.PI / 360), r2 = t.s.range * t.s.range;
   const push = upgradeOf(t, 'sentinel_attack');
   for (const e of g.enemies) {
@@ -69,6 +69,7 @@ function swingAt(g, t, tg, mult, ttl) {
     if (da > half) continue;
     g.attack(t, e, mult);
     if (push && !e.dead) knockback(g, e, push.knock * T);
+    if (onHit && !e.dead) onHit(e);
   }
   g.fx?.slash(t.x, t.y, ang, half, t.s.range, ttl, look(t, mult), t);   /* t: the screen plays the hero's attack */
 }

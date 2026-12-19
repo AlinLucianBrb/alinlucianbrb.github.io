@@ -296,28 +296,5 @@ export const JUDGEMENT = {
   },
 };
 
-/* ---- the slam where the Crusader's spear lands: a flash, a wave of dust and gold light shoved out (the enemies are pushed back) ---- */
-export const SLAM = {
-  meta: { name: 'Spear slam', size: [320, 200], origin: [160, 110], duration: 0.5, loop: false, fps: 30, options: { r: 80, seed: 1 } },
-  create(o) {
-    const R = new Rng(o.seed), RR = o.r || 80;
-    const ps = new Particles({ rng: R, sparks: [WHITE, GOLD[6], GOLD[5]] });
-    pushOut(ps, R, 22, RR, [EARTH[3], EARTH[2]]);   /* a wave of dust shoved out over the ground */
-    pushOut(ps, R, 10, RR * 0.8, [GOLD[5], GOLD[6]], P.MOTE, [0.25, 0.4], [1, 1.5]);
-    for (let i = 0; i < 8; i++) { const a = R.range(Math.PI * 1.1, Math.PI * 1.9), v = R.range(70, 140); ps.spawn(P.SPARK, 0, -2, Math.cos(a) * v, Math.sin(a) * v, R.range(0.15, 0.3), R.pick([WHITE, GOLD[6]]), 1); }
-    return {
-      update(dt) { ps.update(dt); },
-      drawBack(p) { ps.draw(p, 'back'); },
-      draw(p, tt) {
-        const u = tt / 0.5, g = ease.outCubic(clamp(u * 1.5));
-        if (tt < 0.06) { p.glow(0, -4, 26, WHITE, 0.85); p.ellipse(0, -1, 14, 5, WHITE); }
-        groundLight(p, 8 + RR * 0.7 * g, GOLD[6], 1 - u);   /* light pushed out over the ground */
-        p.glow(0, -4, 20 + 30 * g, GOLD[5], 0.4 * (1 - u));
-        ps.draw(p, 'front');
-      },
-    };
-  },
-};
-
 /* The frame for something spreading on the ground out to r (effect px) and rising up to `up`: the hero or spot at its origin. */
 export function groundBox(r, up = 60) { const R = Math.ceil(r + 20); return [2 * R, Math.ceil(R * OVAL + up + 10), R, Math.ceil(up)]; }

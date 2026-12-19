@@ -210,9 +210,9 @@ export const HEROES = [
         mods: [...evolved, always('burnChance')],
         short: 'A burning shadow flail (always burns), 3% stronger for every life lost this run.' },
       { id: 'inquisitor', name: 'Inquisitor', color: '#f2e2a0', kind: 'verdict', damageType: 'holy', ultimate: 'purge', stats: { range: 100, cooldown: 0.8 }, mods: evolved,
-        short: 'A long chain flail at the leading enemy in range; each hit adds Verdict: +5% damage taken, up to 10 stacks.' },
+        short: 'A long swing that hits everyone in its arc; each hit adds Verdict: +5% damage taken, up to 10 stacks.' },
       { id: 'crusader', name: 'Crusader', color: '#d9b25a', kind: 'lunge', onPath: true, ultimate: 'spear', stats: { range: T, cooldown: 1.8, damage: 44 }, mods: evolved,
-        short: 'Lunges his spear through a line of enemies; the toughest takes +20% per other enemy hit. Can stand on the path.' }
+        short: 'Throws a holy spear through a line of enemies; the toughest takes +20% per other enemy hit. Can stand on the path.' }
     ] }],
     desc: 'Paladin (melee): a heavy hammer, part of it holy, and Consecration. Evolves into a Heretic, Inquisitor or Crusader.',
     short: 'A heavy hammer swing at close range, 30% of it holy.' },

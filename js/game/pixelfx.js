@@ -59,17 +59,17 @@ import * as wardFx from './fx/ward.js';
 import * as shieldBreak from './fx/shield-break.js';
 import * as blinkFx from './fx/blink.js';
 import * as summonFx from './fx/summon.js';
-import { EXECUTE, PIN, SANCTUARY, HERESY, QUAKE, TRAP, ORB } from './fx/abilities.js';
+import { EXECUTE, SANCTUARY, QUAKE, TRAP, ORB } from './fx/abilities.js';
 import { BURN, SHOCK, CHILL, FREEZE, POISON } from './fx/ailments.js';
 import * as pinata from './fx/pinata.js';
 import { FORGE, SPIRAL, CLINK, CRUMBLE, FILL } from './fx/screen.js';
 import { SHARD, LIGHT, SKULLFLAME, WHIRL, FUSION, SHATTER, STARBURST, DARKBURST, SCATTER, FUSION_BURST } from './fx/shots.js';
-import { ARROW, DART, DAGGER, PIERCE, SWORD, SPEAR, BOOMERANG, PHYS_HIT, GHOST_LAUNCH, GHOST_SHATTER } from './fx/weapons.js';
+import { ARROW, DART, DAGGER, PIERCE, SWORD, BOOMERANG, PHYS_HIT, GHOST_LAUNCH, GHOST_SHATTER } from './fx/weapons.js';
 import { FIREBALL, ICESHARD, ZAP, FLASK, METEOR, SWARM, FIRE_HIT, ICE_HIT, SPLASH } from './fx/elements.js';
 import { SLASH } from './fx/slash.js';
 import { SWEEP, QUAKE_STAR, SWORD_CUT } from './fx/warrior.js';
 import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
-import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT, SLAM } from './fx/moments.js';
+import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT } from './fx/moments.js';
 import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA, BUFF_MARK } from './fx/cues.js';
 import { STONE_PILLAR, PILLAR_CRUMBLE } from './fx/pillar.js';
 import { GALE_ARROW, WIND_BURST, WIND_RING, WIND_PUSH, WIND_SPIN } from './fx/gale.js';
@@ -87,6 +87,7 @@ import { BRAMBLE_PATCH, THORN_STAB, THORN_ERUPT } from './fx/bramble.js';
 import { MOONBEAM_FX } from './fx/moonbeam.js';
 import { FLASK_HIT } from './fx/flasks.js';
 import { HOLY_MOTE, HOLY_FLASH, HOLY_NOVA, HOLY_AURA, AURA_WRAP, HOLY_ARROW, HOLY_RISE, HOLY_SWORD, HYMN_GIFT, CONVERT } from './fx/holy.js';
+import { CONSECRATE, HOLY_BURN, VERDICT, PURGE_WAVE, PURGE_MIST, SENTENCE, HOLY_SPEAR, SPEAR_FADE, FLAME_SPEAR, SPEAR_BLAST, SPEAR_WAVE, SKID, WALL_SLAM, CREED } from './fx/oath.js';
 import { DARK_SHOT, DARK_HIT, CORRUPT, CORRUPT_T, DRAIN_FX, DARK_AURA, DARK_WRAP, BOMB, BOMB_BLAST, RED_SHOT, RED_HIT, SUMMON } from './fx/umbra.js';
 import { afterglow } from './fx/afterglow.js';   /* Dec 12: light, sparks, stars and embers on top of a big moment */
 
@@ -101,13 +102,13 @@ export const MODS = {
   'game/ult-cast': ultCast, 'game/hit': hitFx, 'game/crit': critFx, 'game/spirit': spiritFx, 'game/torch-flare': torchFlare,
   'game/boss-arrive': bossArrive, 'game/split': splitFx, 'game/ward': wardFx, 'game/shield-break': shieldBreak, 'game/blink': blinkFx,
   'game/summon': summonFx,
-  'game/execute': EXECUTE, 'game/pin': PIN, 'game/sanctuary': SANCTUARY, 'game/heresy': HERESY, 'game/quake': QUAKE, 'game/trap': TRAP, 'game/orb': ORB,
+  'game/execute': EXECUTE, 'game/sanctuary': SANCTUARY, 'game/heresy': CREED, 'game/quake': QUAKE, 'game/trap': TRAP, 'game/orb': ORB,
   'game/burn': BURN, 'game/shock': SHOCK, 'game/chill': CHILL, 'game/freeze': FREEZE, 'game/poison': POISON, 'game/pinata': pinata,
   'game/forge': FORGE, 'game/spiral': SPIRAL, 'game/clink': CLINK, 'game/crumble': CRUMBLE, 'game/fill': FILL,
   'game/shard': SHARD, 'game/light': LIGHT, 'game/skullflame': SKULLFLAME, 'game/whirl': WHIRL,
   'game/shatter': SHATTER, 'game/starburst': STARBURST, 'game/darkburst': DARKBURST, 'game/scatter': SCATTER,
   'game/fusion': FUSION, 'game/fusion-burst': FUSION_BURST,
-  'game/arrow': ARROW, 'game/dart': DART, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD, 'game/spear': SPEAR,
+  'game/arrow': ARROW, 'game/dart': DART, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD,
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
   'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR, 'game/swarm': SWARM,
   'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
@@ -118,12 +119,13 @@ export const MODS = {
   'game/moon': MOON,
   'game/infernal-meteor': INFERNAL_METEOR, 'game/moonburst': afterglow(MOONBURST, { at: 0, pal: PAL.ice, up: 4 }),
   'game/spikes': afterglow(SPIKES, { at: 0.05, pal: PAL.leaf, up: 6, k: 0.8 }), 'game/judgement': afterglow(JUDGEMENT, { at: 0.16, pal: PAL.holy, up: 4 }),
-  'game/slam': afterglow(SLAM, { at: 0, pal: PAL.holy, up: 4 }),
   /* weight and reach (Dec 13; fx/impact.js): the reach lit while it falls, the crater, the Hellfire ground, the moonbeam's hit */
   'game/impact-mark': IMPACT_MARK, 'game/crater': CRATER, 'game/hell-ground': HELL_GROUND,
   'game/moon-crater': afterglow(together(MOONBURST, CRATER, { kind: 'moon', part: 'front' }), { at: 0, pal: PAL.ice, up: 4, k: 1.2 }),
   'game/fire-crater': afterglow(together(EXPLOSION, CRATER, { kind: 'fire', part: 'front' }), { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),
   'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF, 'game/rage-aura': RAGE_AURA, 'game/buff-mark': BUFF_MARK, 'game/stone-pillar': STONE_PILLAR, 'game/gale-arrow': GALE_ARROW, 'game/wind-burst': WIND_BURST, 'game/wind-ring': WIND_RING, 'game/wind-push': WIND_PUSH, 'game/wind-spin': WIND_SPIN, 'game/poison-pool': POISON_POOL, 'game/poison-blast': POISON_BLAST, 'game/fusion-mark': FUSION_MARK, 'game/fusion-blast': FUSION_BLAST, 'game/inferno-wrap': INFERNO_WRAP, 'game/frost-nova': FROST_NOVA, 'game/storm-zone': STORM_ZONE, 'game/knife': KNIFE, 'game/poison-hit': POISON_HIT, 'game/toxic-cloud': TOXIC_CLOUD, 'game/oil-blast': OIL_BLAST, 'game/root-snare': rootSnare, 'game/rage-spatter': RAGE_SPATTER, 'game/rage-mote': RAGE_MOTE, 'game/bramble-patch': BRAMBLE_PATCH, 'game/thorn-stab': THORN_STAB, 'game/thorn-erupt': THORN_ERUPT, 'game/moonbeam': MOONBEAM_FX, 'game/flask-hit': FLASK_HIT,
+  'game/consecrate': CONSECRATE, 'game/holy-burn': HOLY_BURN, 'game/verdict': VERDICT, 'game/purge-wave': PURGE_WAVE, 'game/purge-mist': PURGE_MIST, 'game/sentence': SENTENCE,
+  'game/holy-spear': HOLY_SPEAR, 'game/spear-fade': SPEAR_FADE, 'game/flame-spear': FLAME_SPEAR, 'game/spear-blast': SPEAR_BLAST, 'game/spear-wave': SPEAR_WAVE, 'game/skid': SKID, 'game/wall-slam': WALL_SLAM,
   'game/dark-shot': DARK_SHOT, 'game/dark-hit': DARK_HIT, 'game/corrupt': CORRUPT, 'game/drain': DRAIN_FX, 'game/dark-aura': DARK_AURA, 'game/dark-wrap': DARK_WRAP,
   'game/bomb': BOMB, 'game/bomb-blast': BOMB_BLAST, 'game/red-shot': RED_SHOT, 'game/red-hit': RED_HIT, 'game/summon': SUMMON,
   'game/holy-mote': HOLY_MOTE, 'game/holy-flash': HOLY_FLASH, 'game/holy-nova': HOLY_NOVA, 'game/holy-aura': HOLY_AURA, 'game/aura-wrap': AURA_WRAP,
@@ -137,9 +139,8 @@ export const USES = {
   /* combat */
   /* hero abilities (js/game/fx/abilities.js; batch 3): light pushed out, no rings on the ground */
   execute:  { ...C, effect: 'game/execute', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* a finishing blow */
-  pin:      { ...C, effect: 'game/pin', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* the Crusader pins an enemy */
   sanctuary: { ...C, effect: 'game/sanctuary', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* sent back: up where it was, down where it lands */
-  heresy:   { ...C, effect: 'game/heresy', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* on each hero */
+  heresy:   { ...C, effect: 'game/heresy', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* on each hero */
   quake:    { ...C, effect: 'game/quake', palette: 'own', speed: 1, size: 'small', layer: 'under' },   /* Tectonic, the Warrior's Ground slam */
   trap:     { ...C, effect: 'game/trap', palette: 'own', speed: 1, size: 'small', layer: 'under' },
   orb:      { ...C, effect: 'game/orb', palette: 'own', speed: 1, size: 'small', layer: 'over' },   /* Empower: the Fusion orb bursting */
@@ -172,6 +173,20 @@ export const USES = {
   poisonBlast: { ...C, effect: 'game/poison-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the trap going off (game.js) */
   poisonHit: { ...C, effect: 'game/poison-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* the Toxicologist's knife lands */
   knifeShot: { ...C, effect: 'game/knife', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Rogue's Fan of knives (render.js knife) */
+  /* the Paladin and his forms (Dec 19, fx/oath.js) */
+  holyGround: { ...C, effect: 'game/consecrate', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 20 },   /* Consecration (kit-art.js, drawShot) */
+  holyBurn:  { ...C, effect: 'game/holy-burn', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30, rides: true },   /* a tick of it on an enemy */
+  seals:     { ...C, effect: 'game/verdict', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* Verdict's stacks (kit-art.js drawOaths, drawShot) */
+  purgeWave: { ...C, effect: 'game/purge-wave', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },
+  purgeMist: { ...C, effect: 'game/purge-mist', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 20 },   /* while Purge lasts (drawOaths) */
+  sentence:  { ...C, effect: 'game/sentence', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* those Purge kills */
+  holySpear: { ...C, effect: 'game/holy-spear', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Crusader's throw */
+  spearFade: { ...C, effect: 'game/spear-fade', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  flameSpear: { ...C, effect: 'game/flame-spear', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* his ultimate */
+  spearBlast: { ...C, effect: 'game/spear-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  spearWave: { ...C, effect: 'game/spear-wave', palette: 'own', speed: 1, size: 'medium', layer: 'under', many: true, fps: 30 },
+  skid:      { ...C, effect: 'game/skid', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },   /* an enemy shoved back */
+  wallSlam:  { ...C, effect: 'game/wall-slam', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* it hits the wall */
   /* the Warlock, the Occult and the Summoner (Dec 19, fx/umbra.js) */
   darkShot:  { ...C, effect: 'game/dark-shot', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Warlock's bolt of darkness */
   darkHit:   { ...C, effect: 'game/dark-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
@@ -216,7 +231,6 @@ export const USES = {
   swordShot: { ...C, effect: 'game/sword', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Commander */
   ghostLaunch: { ...C, effect: 'game/ghost-launch', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* his throw's flash */
   ghostShatter: { ...C, effect: 'game/ghost-shatter', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* the end of its flight */
-  spearShot: { ...C, effect: 'game/spear', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Crusader's ultimate */
   boomerangShot: { ...C, effect: 'game/boomerang', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
   physHit: { ...C, effect: 'game/phys-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   /* elemental shots, lobbed things, the Fusion orb, the lance, the swarm (PROJECTILES-SPEC.md batch 3; js/game/fx/elements.js) */
@@ -267,7 +281,6 @@ export const USES = {
   buffMark: { ...C, effect: 'game/buff-mark', palette: 'own', speed: 1, size: 'small', fps: 30 },   /* a buff's mark over the head or under the feet (buff-marks.js) */
   rageAura: { ...C, effect: 'game/rage-aura', palette: 'own', speed: 1, size: 'small', fps: 30 },   /* Frenzy's aura round the hero, behind him (render.js rageGlow, drawShot) */   /* Frenzy's aura round the hero, behind him (render.js rageGlow, drawShot) */
   buffAura: { ...C, effect: 'game/buff-aura', palette: 'own', speed: 1, size: 'medium', fps: 30 },   /* medium: 2 art px a dot, so it still reads on a big hero */   /* a timed buff, while it lasts (drawShot) */
-  slam: { ...C, effect: 'game/slam', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Crusader's spear lands */
   /* boss abilities (Dec 11): the enemy look, things pull in, dark with a bright core */
   bossArrive: { ...C, effect: 'game/boss-arrive', palette: 'own', speed: 1, size: 'small', layer: 'under' },   /* the ground darkens, a stomp */
   split:    { ...C, effect: 'game/split', palette: 'auto', speed: 1, size: 'small', layer: 'over' },   /* a crack, it tears */
