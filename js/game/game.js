@@ -26,7 +26,7 @@ import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
 import { LEGENDARY_RELIC } from '../content/match-relics.js';
 import { burst as uiBurst, pulse as uiPulse } from './ui-fx.js';
-import { draw, onSwordCrit, onSpearLands, onPillarLands, bodyOf, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
+import { draw, vinesOn, onSwordCrit, onSpearLands, onPillarLands, bodyOf, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
@@ -86,6 +86,7 @@ function heavyLands(z, kind, crit) {
   const r = z.r * 2;   /* effect px */
   if (!pfx.playOn(kind === 'moon' ? 'moonCrater' : 'fireCrater', z.x, z.y, 0, null, { r, crit, box: areaBox(r, 170) })) return false;
   pfx.playOn('craterGround', z.x, z.y, 0, null, { r, kind, part: 'back', box: areaBox(r, 20) });
+  if (kind === 'moon') { const R = z.r / pfx.drawScale('ultReach'); pfx.playOn('ultReach', z.x, z.y, 0, null, { R, box: reachBox(R), tint: 'moon', marks: false }); }   /* Dec 19: a wave of moonlight to its edge */
   juice.shake(crit ? 0.9 : 0.65, v.speed);
   if (!hooks.coop) v.hitStop = HIT_STOP * (crit ? 1.4 : 1) / Math.sqrt(Math.max(1, v.speed));
   for (const e of w.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= (z.r + 10) ** 2) juice.shove(e, z.x, z.y, 3);
@@ -270,7 +271,11 @@ function newRun(resumeLog = null) {
   w.ev.on('orbBurst', ({ x, y, r, crit }) => { if (w.fx) { if (calm()) addAnim(v.vfx, 'fx_explosion', x, y, r * 2, 0.45, 5); else if (pfx.playOn('fusionBlast', x, y, 0, null, { R: r / pfx.drawScale('fusionBlast'), crit: !!crit })) { juice.shake(0.22, v.speed); if (crit) critLands(); } else juice.onOrb(x, y, r, v.speed); } });   /* the Mage's bomb: the three burst out to its reach (fx/fusion.js); a critical one freezes and shakes */   /* Empower: the Mage's orb, a pixel burst (pixelfx.js; rings and an explosion before it) */
   w.ev.on('wolfBite', ({ hero, enemies, ang, crit, big }) => {   /* the Animalic's wolf: a cut on each, like a swing's */
     if (!w.fx || calm()) return;
-    for (const e of enemies) { const b = bodyOf(e), len = Math.max(14, b.h * (big ? 0.5 : 0.4) / pfx.drawScale('swordCut')); pfx.playOn('swordCut', e.x, e.y, b.lift, null, { a: ang + (crit ? 0.5 : 0.7), len, crit, tint: hero.def.color, accent: hero.def.color, box: cutBox(len) }); }
+    for (const e of enemies) {   /* Dec 19: the fangs snap shut on it, and its wounds run (fx/druids.js, fx/rogues.js SCAR) */
+      const b = bodyOf(e), k = pfx.drawScale('scar'), len = Math.max(16, b.h * (big ? 0.5 : 0.36) / k), side = Math.cos(ang) < 0 ? -1 : 1;
+      pfx.playOn('jaws', e.x, e.y, b.lift, null, { dir: [side, 0], crit, big });
+      for (const s of [-1, 1]) pfx.playOn('scar', e.x + s * 4, e.y, b.lift, null, { a: side * 1.15, len: len * (s < 0 ? 1 : 0.75), crit, tint: 'amber', bleed: Math.round(b.lift / k), seed: 3 + s });
+    }
   });
   w.ev.on('trap', ({ zone, crit }) => { if (fxOn() && !pfx.playOn('poisonBlast', zone.x, zone.y, 0, null, { R: zone.r / pfx.drawScale('poisonBlast'), big: !!crit })) juice.onTrap(zone.x, zone.y, v.speed); });   /* the Poacher's boiling pool bursts out to its reach (fx/venom.js) */
   /* summoned bosses' abilities, relics and the wave's pay */
@@ -290,7 +295,8 @@ function newRun(resumeLog = null) {
   w.ev.on('wavePay', ({ player, gold }) => { if (w.fx && player === mine() && gold > 0) goldPop(gold); });
   w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = castColor(hero.def); juice.onUltimate(hero, col, v.speed, !!pfx.playOn('ultimate', hero.x, hero.y + HERO_FEET, 0, null, { color: col, face: heroFace(v, hero), open: wingsReady(hero.id) })); juice.flashHero(hero, 0.2, juice.ULT_WIND * 0.6 / Math.max(1, v.speed)); } });   /* its wings (fx/ult-wings.js) and a flash on the hero */
   w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = castColor(hero.def), look = lookOf(hero.def.ultimate); pfx.playOn('ultCastBack', hero.x, hero.y + HERO_FEET, 0, null, { color: col, part: 'back', look }); pfx.playOn('ultCast', hero.x, hero.y + HERO_FEET, 0, null, { color: col, part: 'front', look }); spotOn(hero.x, hero.y + HERO_FEET, v.speed); ultCue(hero); } });   /* the ultimate's own moment (fx/ult-cast.js), then its picture */
-  w.ev.on('moonbeam', ({ hero, enemy, crit }) => { if (w.fx && !pfx.playOn('moonBeam', enemy.x, enemy.y, 0, null, { crit })) w.fx.beam(hero.x, hero.y - 6, enemy.x, enemy.y, 0.14, crit ? '#ffffff' : 'rgba(200,220,255,.75)', crit ? 3 : 2); });
+  w.ev.on('moonbeam', ({ hero, enemy, crit }) => { if (w.fx && !calm()) pfx.playOn('moonMark', enemy.x, enemy.y, bodyOf(enemy).lift, null, { crit });   /* Dec 19: a crescent left shining on it */
+    if (w.fx && !pfx.playOn('moonBeam', enemy.x, enemy.y, 0, null, { crit })) w.fx.beam(hero.x, hero.y - 6, enemy.x, enemy.y, 0.14, crit ? '#ffffff' : 'rgba(200,220,255,.75)', crit ? 3 : 2); });
   /* the Priest and her forms (Dec 19, fx/holy.js): the nova's hits, the aura wrapping what it burns, Gospel's notes to the
      heroes she gives energy to, Conversion */
   w.ev.on('damage', ({ hero, enemy, kind, crit }) => {
@@ -312,7 +318,8 @@ function newRun(resumeLog = null) {
   w.ev.on('auraTouch', ({ hero, r2 }) => { if (w.fx && !calm() && !hero.echoOf) for (const e of w.enemies) if (!e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r2) pfx.playOn('darkWrap', e.x, e.y, 0, e, { h: Math.round(bodyOf(e).h / PX) }); });
   w.ev.on('psalm', ({ hero, to }) => { if (!w.fx || calm() || hero.echoOf) return; const k = pfx.drawScale('hymnGift'); for (const o of to.slice(0, 6)) pfx.playOn('hymnGift', o.x, o.y + HERO_FEET, 0, null, { from: [(hero.x - o.x) / k, (hero.y - o.y) / k], h: Math.round(56 / k), seed: (o.id || 1) % 31 + 1 }); });
   w.ev.on('convert', ({ enemy }) => { if (w.fx && !calm()) pfx.playOn('convert', enemy.x, enemy.y, 0, null, { h: Math.round(bodyOf(enemy).h / PX) }); });
-  w.ev.on('thornHit', ({ enemy, big, crit }) => { if (w.fx && !calm()) pfx.playOn(big ? 'thornStabBig' : 'thornStab', enemy.x, enemy.y, 0, enemy, { big: !!big, crit: !!crit }); });   /* the Naturist's thorns (fx/bramble.js) */
+  w.ev.on('thornHit', ({ enemy, big, crit }) => { if (w.fx && !calm()) { pfx.playOn(big ? 'thornStabBig' : 'thornStab', enemy.x, enemy.y, 0, enemy, { big: !!big, crit: !!crit }); vinesOn(enemy, !!crit, true, v.speed); } });
+  w.ev.on('spikesUp', ({ zone, crit }) => { zone.spikeCrit = crit; });   /* for the picture: bigger thorns (render.js ZONE_ART.thorns) */   /* the Naturist's thorns (fx/bramble.js) */
   w.ev.on('rootsUp', ({ enemy, crit }) => { if (w.fx && !calm()) pfx.playOn('rootSnare', enemy.x, enemy.y, 0, enemy, { crit: !!crit }); });   /* the Druid's Grasping roots (fx/roots.js) */
   w.ev.on('shade', ({ hero, x, y }) => { if (w.fx) addShade(hero, x, y); });   /* the Assassin's Shadow clones (render.js) */
   w.ev.on('burst', ({ x, y, r, look, enemy, crit }) => { if (w.fx && look === 'toxic') pfx.playOn('toxicBurst', x, y, 0, null, { r: r * 2, h: enemy ? Math.round(bodyOf(enemy).lift * 2) + 10 : 30, ring: r / pfx.drawScale('toxicBurst'), big: !!crit }); });   /* the Poacher's arrows */
@@ -494,6 +501,10 @@ function ultCue(hero) {
   } else if (u === 'purge') {   /* Dec 19: mist rolls out over the Inquisitor's reach (fx/oath.js) */
     const k = pfx.drawScale('purgeWave'), R = hero.s.range / k;
     pfx.playOn('purgeWave', hero.x, hero.y, 0, null, { R, box: areaBox(R, 20), seed: hero.id + 1 }); juice.shake(0.2, v.speed);
+  } else if (u === 'roots' || u === 'enrage') {   /* Dec 19: roots running out to his whole reach; the wolf's roar out to as far as it hunts (fx/warriors.js REACH) */
+    const R = hero.s.range / pfx.drawScale('ultReach'), roar = u === 'enrage';
+    pfx.playOn('ultReach', hero.x, hero.y, 0, null, { R, box: reachBox(R), tint: roar ? 'amber' : 'leaf', marks: roar ? false : 'leaf', torn: roar, seed: hero.id + 1 });
+    juice.shake(roar ? 0.35 : 0.25, v.speed);
   } else if (u === 'rally' || u === 'frenzy') {   /* Dec 19: the Rally's wave out to its whole reach and his stripes on each hero it got; the Berserker's roar (fx/warriors.js) */
     const k = pfx.drawScale('ultReach'), rally = u === 'rally', got = rally ? w.heroes.filter(h => (h.buffs || []).some(b => b.id === 'rally' && b.t > 0 && Math.hypot(h.x - hero.x, h.y - hero.y) <= RALLY.radius * 1.6)) : [];
     const R = (rally ? Math.max(RALLY.radius, ...got.map(h => Math.hypot(h.x - hero.x, h.y - hero.y))) : hero.s.range * 1.15) / k;   /* at least its reach; further with Battle standard */

@@ -17,9 +17,9 @@ import { FloorParticles } from './floor.js';
 
 const H = s => s.split(' ').map(hex);
 const WOOD = H('#160c0e #2e1418 #4e2224 #743a30 #9a5a3e #c08458 #e2b484 #fbe8c8');
-const GLOW = H('#123818 #2f7a2a #6cb83a #c8f070');
+const GLOW = H('#0e3a10 #2a8c1c #6fe034 #c8ff6a');
 const SOIL = H('#120c0c #251917 #3b2a24 #553d31 #715440 #8f6e52 #b8966e #e6d0a8');
-const RISE = 0.11, SINK = 0.36;
+const MOSS = hex('#173a12'), RISE = 0.11, SINK = 0.36;
 
 // a hooked thorn: a hardwood horn tapering from its foot, its point hooked forward; lit down its left edge with a
 // bright ridge, shaded on the right, grain running up it, a pale point, a barb off its back, a dark rim
@@ -27,17 +27,17 @@ function thorn(p, s, h, C, opts) {
   if (h < 1.5) return;
   const { x, w, hook, lean } = s, base = opts.base ?? 0, white = opts.white;
   const cx = (u) => x + lean * u + hook * Math.pow(u, 2.4), hw = (u) => (w / 2) * Math.pow(1 - u, 0.9) + 0.25;
-  const inside = (px, py) => {
-    const u = (base - (py + 0.5)) / h;
-    if (u < 0 || u > 1 || py + 0.5 > 0) return false;
-    const c = cx(u), fx = px + 0.5;
-    return Math.abs(fx - c) <= hw(u);
-  };
-  const X0 = Math.floor(x - w - 6), X1 = Math.ceil(x + w / 2 + Math.abs(lean) + Math.abs(hook) + 2);
-  for (let py = Math.floor(base - h) - 1; py <= Math.min(0, Math.ceil(base)); py++)
+  const top = Math.floor(base - h) - 2, low = Math.min(0, Math.ceil(base)), A = [], B = [];   /* each row's first and last pixel inside (A > B: none) */
+  for (let py = top; py <= low + 1; py++) {
+    const u = (base - (py + 0.5)) / h, on = u >= 0 && u <= 1 && py + 0.5 <= 0, c = on ? cx(u) : 0, r = on ? hw(u) : 0;
+    A.push(on ? Math.ceil(c - r - 0.5) : 1e9); B.push(on ? Math.floor(c + r - 0.5) : -1e9);
+  }
+  const has = (px, i) => i >= 0 && px >= A[i] && px <= B[i];
+  for (let py = top + 1; py <= low; py++) {
+    const j = py - top, X0 = Math.min(A[j - 1], A[j] - 1, A[j + 1]), X1 = Math.max(B[j - 1], B[j] + 1, B[j + 1]);
     for (let px = X0; px <= X1; px++) {
-      if (!inside(px, py)) {
-        if (py <= 0 && (inside(px - 1, py) || inside(px + 1, py) || inside(px, py + 1) || inside(px, py - 1))) p.dot(px, py, C[0], opts.a ?? 1);
+      if (!has(px, j)) {
+        if (has(px - 1, j) || has(px + 1, j) || has(px, j + 1) || has(px, j - 1)) p.dot(px, py, C[0], opts.a ?? 1);
         continue;
       }
       if (white) {
@@ -50,6 +50,7 @@ function thorn(p, s, h, C, opts) {
       if (i < 7 && i > 2 && rand(px, Math.floor((py + 0.5 - base) / 3), s.seed) < 0.12) i -= 1;
       p.px(px, py, C[i]);
     }
+  }
   // a barb off its back, raking up and away
   if (!white && h > 14) {
     const u0 = 0.34, u1 = 0.46, y0 = base - u0 * h, y1 = base - u1 * h, e0 = cx(u0) - hw(u0), e1 = cx(u1) - hw(u1), L = w * 0.45;
@@ -65,7 +66,7 @@ function thorn(p, s, h, C, opts) {
 
 /* The library's thorns at given spots, punching up and sinking: list of { x, y (depth: drawn back to front), h, w, lean,
    hook, at, sink, seed }. The bursts are the library's, scaled by k = h / 48. */
-function burst(list, R, opts = {}) {
+export function burst(list, R, opts = {}) {
   const C = WOOD, G = GLOW, S = SOIL, ps = new FloorParticles({ rng: R, ground: () => 0, sparks: [G[3], G[2], G[1], G[0]] }), lights = new Lights(), chips = [];
   let t = 0;
   const chip = (x, y, sp, nn) => {
@@ -89,8 +90,8 @@ function burst(list, R, opts = {}) {
           s.up = true;
           lights.add(s.x, s.y - s.h * 0.5, 18 + 18 * k, WHITE, 0.45, 0.08);
           lights.add(s.x, s.y - s.h * 0.4, 26 + 26 * k, G[2], 0.45, 0.4);
-          chip(s.x, s.y, 0.6 + 0.6 * k, 2 + Math.round(5 * k));
-          for (let i = 0; i < 6 + 18 * k; i++) { const a = -Math.PI / 2 + R.range(-1, 1), v = R.range(60, 230) * (0.6 + 0.6 * k); ps.spawn(P.GRIT, s.x + R.range(-s.w / 3, s.w / 3), s.y - 1, Math.cos(a) * v, Math.sin(a) * v, R.range(0.4, 0.8), R.pick([S[5], S[4], S[3]]), R.chance(0.3) ? 2 : 1); }
+          chip(s.x, s.y, 0.6 + 0.4 * k, 2 + Math.round(4 * Math.min(k, 1.4)));
+          for (let i = 0; i < 6 + 12 * Math.min(k, 1.4); i++) { const a = -Math.PI / 2 + R.range(-1, 1), v = R.range(60, 230) * (0.6 + 0.6 * k); ps.spawn(P.GRIT, s.x + R.range(-s.w / 3, s.w / 3), s.y - 1, Math.cos(a) * v, Math.sin(a) * v, R.range(0.4, 0.8), R.pick([S[5], S[4], S[3]]), R.chance(0.3) ? 2 : 1); }
           for (let i = 0; i < 2 + 5 * k; i++) { const a = R.range(0, TAU), v = R.range(20, 80); ps.spawn(P.SMOKE, s.x + R.range(-4, 4), s.y - R.range(1, 4), Math.cos(a) * v, Math.sin(a) * v - R.range(5, 25), R.range(0.5, 0.9), S[5], R.range(3, 5.5) * (0.6 + 0.5 * k), 0, 0); }
           for (let i = 0; i < 1 + 3 * k; i++) ps.spawn(P.STAR, s.x + s.hook * 0.8 + R.range(-3, 3), s.y - s.h * R.range(0.5, 1), R.range(-10, 10), -R.range(5, 20), R.range(0.3, 0.6), G[3], R.range(0.8, 2), R.range(0, 0.12));
           for (let i = 0; i < 3; i++) ps.spawn(P.MOTE, s.x + R.range(-3, 3), s.y - R.range(2, s.h * 0.6), R.range(-20, 20), -R.range(30, 70), R.range(0.4, 0.8), G[3], 0.7);
@@ -129,25 +130,25 @@ function burst(list, R, opts = {}) {
     },
   };
 }
-const spot = (R, x, y, h, at, sink) => ({ x: Math.round(x), y: Math.round(y), h, w: 4 + h * 0.2, lean: R.range(-1, 1.5), hook: h * R.range(0.14, 0.22) * (R.chance(0.5) ? 1 : -1), at, sink, seed: R.int(1, 999), up: false, down: false });
+export const spot = (R, x, y, h, at, sink) => ({ x: Math.round(x), y: Math.round(y), h, w: 4 + h * 0.2, lean: R.range(-1, 1.5), hook: h * R.range(0.14, 0.22) * (R.chance(0.5) ? 1 : -1), at, sink, seed: R.int(1, 999), up: false, down: false });
 
 /* the floor patch: a dark split ring with a green glow in it round the patch, small thorns round it */
 export const BRAMBLE_PATCH = {
-  meta: { name: 'Bramble patch', size: [200, 160], origin: [100, 100], duration: 30, loop: false, fps: 0, options: { aim: null, seed: 1 } },
+  meta: { name: 'Bramble patch', size: [260, 230], origin: [130, 140], duration: 30, loop: false, fps: 0, options: { aim: null, seed: 1 } },
   create(o) {
-    const aim = o.aim || {}, R = new Rng(o.seed || 1), Rr = aim.R || 40, n = 7;
-    const list = Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU + R.range(-0.3, 0.3), d = Rr * R.range(0.45, 0.85); return spot(R, Math.cos(a) * d, Math.sin(a) * d * 0.8, R.range(9, 16), 0.04 + i * 0.05, Infinity); });
-    list.push(spot(R, 0, 0, 18, 0.02, Infinity));
+    const aim = o.aim || {}, R = new Rng(o.seed || 1), Rr = aim.R || 40, n = 9;
+    const list = Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU + R.range(-0.3, 0.3), d = Rr * R.range(0.5, 0.9); return spot(R, Math.cos(a) * d, Math.sin(a) * d, R.range(20, 34), 0.12 + i * 0.04, Infinity); });
+    list.push(spot(R, 0, 0, 38, 0.1, Infinity));
     const b = burst(list, R, { flash: false });
     return {
       update(dt) { b.update(dt, (aim.left ?? 9) < 0.45 ? b.t : undefined); },
       drawBack(p) {
         const t = b.t, show = clamp(t * 6) * clamp(((aim.left ?? 9) + 0.1) * 3), run = ease.outCubic(clamp(t / 0.3));
-        p.glow(0, 0, Rr * 1.1, GLOW[1], 0.25 * show);
+        p.disc(0, 0, Rr * run, MOSS, d => (0.7 - 0.25 * d) * show);   /* moss over the floor, so the patch reads as one thing */
+        p.glow(0, 0, Rr * 1.2, GLOW[2], (0.28 + 0.1 * Math.sin(t * 6)) * show);
         for (let i = 0, N = Math.round(Rr * 5); i < N * run; i++) {   /* the seam, racing round the patch */
-          const a = (i / N) * TAU, x = Math.cos(a) * Rr, y = Math.sin(a) * Rr * 0.8, h = rand(i, 31), hot = clamp(1 - (N * run - i) / 20) + 0.3 * (0.6 + 0.4 * Math.sin(t * 3 + i * 0.3));
-          p.dot(x, y, hot > 0.7 ? GLOW[3] : hot > 0.35 ? GLOW[2] : SOIL[0], show);
-          if (h < 0.5) p.dot(x, y + 1, SOIL[1], show * 0.8);
+          const a = (i / N) * TAU, x = Math.cos(a) * Rr, y = Math.sin(a) * Rr, h = rand(i, 31), hot = clamp(1 - (N * run - i) / 20) + 0.3 * (0.6 + 0.4 * Math.sin(t * 3 + i * 0.3));
+          for (const [q, c] of [[2, SOIL[0]], [1, hot > 0.35 ? GLOW[3] : GLOW[2]], [0, hot > 0.7 ? WHITE : hot > 0.2 ? GLOW[3] : GLOW[2]], [-1, h < 0.6 ? GLOW[1] : SOIL[0]]]) p.dot(Math.cos(a) * (Rr + q), Math.sin(a) * (Rr + q), c, show);
         }
         b.drawBack(p);
       },
@@ -158,31 +159,32 @@ export const BRAMBLE_PATCH = {
 
 /* the hit: one thorn up under the enemy */
 export const THORN_STAB = {
-  meta: { name: 'Thorn stab', size: [120, 120], origin: [60, 96], duration: 0.9, loop: false, fps: 30, options: { big: false, crit: false, seed: 1 } },
+  meta: { name: 'Thorn stab', size: [220, 200], origin: [110, 165], duration: 0.9, loop: false, fps: 30, options: { big: false, crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), Z = (o.big ? 1.6 : 1) * (o.crit ? 1.35 : 1), b = burst([spot(R, R.range(-3, 3), 0, 24 * Z, 0, 0.42)], R);
+    const R = new Rng(o.seed), Z = (o.big ? 1.6 : 1) * (o.crit ? 1.35 : 1), b = burst([[-13, -2, 0.62, 0.05], [12, 0, 0.7, 0.09], [0, 4, 1, 0]].map(([x, y, h, at]) => spot(R, (x + R.range(-3, 3)) * Z, y, 60 * Z * h, at, 0.42 + at)), R);
     return {
       update(dt) { b.update(dt); },
       drawBack(p) { b.drawBack(p); },
-      draw(p, tt) { b.draw(p); if (o.crit && tt < 0.25) { const s = 1 - tt / 0.25; sparkle(p, 0, -18 * Z, 18 * s + 4, WHITE, GLOW[3], s); } },
+      draw(p, tt) { b.draw(p); if (o.crit && tt < 0.25) { const s = 1 - tt / 0.25; sparkle(p, 0, -40 * Z, 26 * s + 6, WHITE, GLOW[3], s); } },
     };
   },
 };
 
 /* the ultimate on a patch: a ring of big thorns, one after another, each bigger than the last */
 export const THORN_ERUPT = {
-  meta: { name: 'Bramble spikes', size: [260, 200], origin: [130, 140], duration: 1.6, loop: false, fps: 30, options: { r: 40, seed: 1 } },
+  meta: { name: 'Bramble spikes', size: [340, 360], origin: [170, 240], duration: 1.6, loop: false, fps: 30, options: { r: 40, crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), Rr = o.r || 40, n = 7;
-    const list = Array.from({ length: n }, (_, i) => { const k = i / (n - 1), a = (i / n) * TAU * 1.0 + R.range(-0.2, 0.2), d = Rr * R.range(0.35, 0.8); return spot(R, Math.cos(a) * d, Math.sin(a) * d * 0.8, 26 + 24 * k, 0.06 + i * 0.05, 0.9 + i * 0.04); });
-    list.push(spot(R, 0, 0, 56, 0.4, 1.05));   /* the biggest, last, in the middle */
+    const R = new Rng(o.seed), Rr = o.r || 40, n = 9, Z = o.crit ? 1.25 : 1, ring = Rr * 1.3;   /* what it reaches is a little wider than the patch (ultimates.js SPIKES.reach) */
+    const list = Array.from({ length: n }, (_, i) => { const k = i / (n - 1), a = (i / n) * TAU * 1.0 + R.range(-0.2, 0.2), d = Rr * R.range(0.35, 0.8); return spot(R, Math.cos(a) * d * 1.2, Math.sin(a) * d, (58 + 46 * k) * Z, 0.06 + i * 0.04, 0.9 + i * 0.04); });
+    list.push(spot(R, 0, 0, 132 * Z, 0.42, 1.05));   /* the biggest, last, in the middle */
     const b = burst(list, R);
     return {
       update(dt) { b.update(dt); },
       drawBack(p) {   /* the seam glows first */
         const t = b.t, run = ease.outCubic(clamp(t / 0.12)), fade = 1 - smooth(1.1, 1.5, t);
-        for (let i = 0, N = Math.round(Rr * 5); i < N * run; i++) { const a = (i / N) * TAU; p.dot(Math.cos(a) * Rr, Math.sin(a) * Rr * 0.8, GLOW[t < 0.4 ? 3 : 2], fade); }
-        p.glow(0, 0, Rr * 1.2, GLOW[2], 0.35 * fade * (t < 0.12 ? t / 0.12 : 1));
+        p.disc(0, 0, ring * run, MOSS, d => (0.7 - 0.2 * d) * fade);
+        for (let i = 0, N = Math.round(ring * 7); i < N * run; i++) { const a = (i / N) * TAU; for (let q = -2; q <= 3; q++) p.dot(Math.cos(a) * (ring - q), Math.sin(a) * (ring - q), q < 0 || q > 2 ? GLOW[1] : t < 0.4 && q === 0 ? WHITE : GLOW[3], fade); }
+        p.glow(0, 0, ring * 1.2, GLOW[2], 0.45 * fade * (t < 0.12 ? t / 0.12 : 1));
         b.drawBack(p);
       },
       draw(p) { b.draw(p); },

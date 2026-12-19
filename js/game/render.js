@@ -4,9 +4,11 @@ import { tintOf } from '../engine/effects.js';
 import { get as sprite, tiles as tileSheet, drawSprite, heroSprite, frameOf, heroAnim, attackFrame, attackPeriod, strikeDelay, terrain, drawEnemyArt, enemyHeight, ENEMY_ANIM, upright, unsquash, at, setPicture, drawShadow } from './sprites.js';
 import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
+import { WOLF } from '../engine/behaviors.js';
 import { ORBIT_SPIN, ORBIT_MORE } from '../engine/projectiles.js';
 import { TRAP, EMPOWER, FAN, OIL } from '../engine/ultimates.js';
 import { dashBox } from './fx/rogues.js';
+import { runBox } from './fx/druids.js';
 import { SPEAR } from '../engine/kits/paladin.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
@@ -114,6 +116,10 @@ export function boltImpacts(g, v) {
     if (Math.hypot(tg.x - p.x, tg.y - p.y) >= 30) continue;
     const sp = boltSprite(p), old = IMPACT[sp], hit = HIT_FX[sp] || (old ? null : 'physHit');   /* any other: the physical hit (fx/weapons.js) */
     if (sp === 'proj_arrow_toxic') pfxOn('windHit', tg.x, tg.y, bodyLift(tg), null, { dir: [p.dx, p.dy], tint: 'venom', tail: 80, h: bodyLift(tg) * 2.6, crit: !!p.crit });   /* the Poacher's: its tail, and fumes left coiling round the enemy */
+    if (sp === 'proj_seed') {   /* Dec 19: the Druid's leaf: green blades of wind torn on through the enemy, vines left round it (fx/druids.js) */
+      pfxOn('windHit', tg.x, tg.y, bodyLift(tg), null, { dir: [p.dx, p.dy], tint: 'leaf', tail: p.crit ? 100 : 76, whirl: false, crit: !!p.crit });
+      vinesOn(tg, !!p.crit, false, v.speed || 1);
+    }
     if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow', cling: sp === 'proj_dagger_toxic', tail: sp === 'proj_dagger_toxic' ? 66 : 80, h: bodyLift(tg) * 2.6, crit: !!p.crit,   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', notes: !!(p.owner && p.owner.def.kind === 'psalm'), tint: sp === 'proj_spark' ? '#b08af0' : ARROW_KIND[sp] ? ARROW_KIND[sp].tint : undefined });
     else addImpact(v.vfx, old, tg, k);
     if (p.crit && p.look !== 'imp') swordCrit();   /* any critical shot lands (rolled when made, world.js): the freeze and the shake, like a critical swing */
@@ -575,10 +581,11 @@ const ZONE_SPRITE = {
   trap: (ctx, z) => drawShot(ctx, 'poisonPool', z, z.x, z.y, 0, null, false, { W: TRAP.trigger * 1.3 / drawScale('poisonPool'), R: z.r / drawScale('poisonPool'), left: z.t }) || drawSprite(ctx, 'zone_trap', z.x, z.y, 30),   /* the Poacher's: a pool of boiling poison (fx/venom.js) */
   /* Naturist Druid: a bramble patch that fades in and out over its 1.5 seconds; when it erupts, spikes burst out of it. */
   thorns: (ctx, z) => {
+    if (!marked.has(z)) { marked.add(z); rootsRun(z, false); }   /* Dec 19: her attack, racing over the floor to the patch (fx/druids.js) */
     const patch = z.t > -0.5 && drawShot(ctx, 'bramblePatch', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('bramblePatch'), left: z.t, life: z.life });   /* Dec 15: the library's thorns (fx/bramble.js) */
     if (!patch && !sprite('zone_thorns')) return false;
     if (!patch && z.t > 0) fade(ctx, Math.min(1, (z.life - z.t) * 8, z.t * 4), () => drawSprite(ctx, 'zone_thorns', z.x, z.y, z.r * 2.4));
-    if (z.spikeT > 0 && !sprung.has(z)) { sprung.add(z); if (pfxOn('thornErupt', z.x, z.y, 0, null, { r: z.r / drawScale('thornErupt') }) || pfxOn('spikes', z.x, z.y, 0, null, { r: z.r * 2.2, box: groundBox(z.r * 2.2, 60) })) pixelSpikes.add(z); }   /* pixelfx (fx/moments.js) */
+    if (z.spikeT > 0 && !sprung.has(z)) { sprung.add(z); rootsRun(z, true); if (pfxOn('thornErupt', z.x, z.y, 0, null, { r: z.r / drawScale('thornErupt'), crit: !!z.spikeCrit }) || pfxOn('spikes', z.x, z.y, 0, null, { r: z.r * 2.2, box: groundBox(z.r * 2.2, 60) })) pixelSpikes.add(z); }   /* pixelfx (fx/moments.js) */
     if (z.spikeT > 0 && !pixelSpikes.has(z)) drawSprite(ctx, 'fx_spikes', z.x, z.y - 10, 52, 0, Math.min(2, Math.floor((1 - z.spikeT / 0.45) * 3)), 3);
     return true;
   },
@@ -600,6 +607,18 @@ const SKY = {
   },
   ...KIT_SKY,
 };
+/* vines left round an enemy (fx/druids.js VINE_WRAP): new ones only once the last have nearly gone, or for a critical hit */
+const vined = new WeakMap();
+export function vinesOn(e, crit, thorny, speed = 1) {
+  const now = performance.now() / 1000, last = vined.get(e);
+  if (last && now - last.t < (crit && !last.crit ? 0.2 : 0.85) / speed) return;
+  vined.set(e, { t: now, crit }); const lift = bodyLift(e); pfxOn('vineWrap', e.x, e.y, lift, e, { h: lift / drawScale('vineWrap') * 2, crit, thorny });
+}
+function rootsRun(z, big) {
+  const h = z.owner; if (!h) return;
+  const k = drawScale('rootRun'), y0 = h.y + T * 0.3, a = Math.atan2(z.y - y0, z.x - h.x), len = Math.hypot(z.x - h.x, z.y - y0) / k; if (len < 30) return;
+  pfxOn('rootRun', z.x, z.y, 0, null, { a, len, crit: big, box: runBox(a, len) });
+}
 const sprung = new WeakSet(), pixelSpikes = new WeakSet(), marked = new WeakSet();   /* marked: falling things whose reach has been lit */   /* thorn patches whose spikes have been played */
 function fade(ctx, a, fn) { ctx.globalAlpha = Math.max(0, Math.min(1, a)); const ok = fn(); ctx.globalAlpha = 1; return ok; }
 const ZONE_DRAW = {
@@ -1624,11 +1643,14 @@ function drawWolf(ctx, t, size = 1) {
   }
   const img = sprite(name) || sprite('minion_wolf');
   const k = snapK(0.5 * (big ? 2 : 1) * size), face = w.face || 1;
+  if (big && size === 1 && t.def) drawShot(ctx, 'rageRing', w, w.x, w.y, 0, null, false, { R: (WOLF.reach * 2 + 6) / drawScale('rageRing'), left: t.rage });   /* Dec 19: the ground it can bite (fx/druids.js) */
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse?.(w.x, w.y + 7, 30 * k, 7 * k, 0, 0, 7); ctx.fill();
   if (!img) { ctx.beginPath(); ctx.arc(w.x, w.y, big ? 9 : 6, 0, 7); ctx.fillStyle = '#8f99a4'; ctx.fill(); return; }
+  const rim = big && img === sprite(name) && ringed(name, '#f2821c', [[-1, 0], [1, 0], [0, -1], [0, 1]]);   /* Dec 19: a rim of amber round it while it rages */
   if (big && size === 1 && !calm() && Math.random() < wolfDt * 14) pfxOn('rageMote', w.x + (Math.random() - 0.5) * 50 * k, w.y - Math.random() * 60 * k, 0, null, {});
   const fw = img === sprite(name) ? img.naturalWidth / frames : img.naturalWidth, sx = img === sprite(name) ? frame * fw : 0;
   ctx.save(); ctx.translate(w.x, w.y + 7); ctx.scale(face, 1);
+  if (rim) ctx.drawImage(rim, sx, 0, fw, 160, (-WOLF_CX + push) * k, -WOLF_FOOT * k, fw * k, 160 * k);
   ctx.drawImage(img, sx, 0, fw, 160, (-WOLF_CX + push) * k, -WOLF_FOOT * k, fw * k, 160 * k);
   ctx.restore();
 }

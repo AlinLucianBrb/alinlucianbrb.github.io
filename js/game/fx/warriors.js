@@ -10,7 +10,7 @@
    overshoot, the wave starts thick and thins (squash and stretch); cracks cool, dust rolls on, the rim lingers
    (follow-through); blows fast, dust and rim slow (timing); rocks and dust on curves (arcs). */
 import { Particles, Lights, P, Rng, sparkle, ease, clamp, smooth, noise, TAU, WHITE, hex } from '../../vendor/pixelfx/core/index.js';
-import { stoneShape, drawRock } from '../../vendor/pixelfx/fx/nature/_lib.js';
+import { stoneShape, drawRock, drawLeaf } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { HIT_META } from './shots.js';
 import { WINDS } from './gust.js';
 import { EARTH, GOLD } from './pillar.js';
@@ -93,7 +93,16 @@ export const REACH = {
   create(o) {
     const W = WINDS[o.tint] || WINDS.royal, Rr = new Rng(o.seed || 1), ps = new Particles({ rng: Rr, sparks: [WHITE, W[4], W[3]] }), R = o.R || 220, WAIT = 0.08, RUN = 0.42, lights = new Lights(); let t = 0, gone = false;
     const at = () => R * ease.outCubic(clamp((t - WAIT) / RUN));
+    const roots = o.marks === 'leaf' ? Array.from({ length: 9 }, (_, i) => ({ a: i / 9 * TAU + Rr.range(-0.12, 0.12), ph: Rr.range(0, TAU), bend: Rr.range(-0.25, 0.25) })) : [];
     return {
+      /* Dec 19, the Druid's: roots running out under the grass to the rim, leaves opening along them as they pass; then they draw back into the ground */
+      grow(p, r, k) {
+        for (const q of roots) {
+          const spot = d => { const f = d / R, a = q.a + q.bend * f + Math.sin(f * 11 + q.ph) * 0.05; return [Math.cos(a) * d, Math.sin(a) * d]; };
+          for (const pass of [0, 1]) for (let d = 14, [x0, y0] = spot(13); d < (r - 3) * k; d += 2) { const [x, y] = spot(d), w = (pass ? 1.6 : 2.8) * (1 - 0.6 * d / R); for (let v = -w; v <= w; v += 0.8) p.line(x0 + v, y0 + v, x + v, y + v, !pass ? W[0] : r - d < 24 ? W[4] : v < 0 ? W[3] : W[2]); x0 = x; y0 = y; }
+          for (let i = 1; i <= 5; i++) { const d = R * (0.12 + i * 0.165), u = ease.outBack(clamp((r * k - d) / (R * 0.2)), 2); if (u <= 0.1) continue; const [x, y] = spot(d), sd = i % 2 ? 1 : -1, la = q.a + sd * 0.9, L = 10 * u; drawLeaf(p, x + Math.cos(la) * L * 0.5, y + Math.sin(la) * L * 0.5, L, 2.4, la, 0.3, [W[0], W[1], W[2], W[3]]); }
+        }
+      },
       update(dt) {
         t += dt; const r = at();
         if (!gone && t > WAIT) { gone = true; lights.add(0, 0, Math.min(120, R), W[2], 0.8, 0.4); }
@@ -110,7 +119,8 @@ export const REACH = {
           p.blendPx(x, y, q < 0.2 && u < 1 ? WHITE : q < 0.45 ? W[4] : q < 0.75 ? W[3] : W[2], Math.min(1, 1.4 * k));
         });
         softRing(p, 0, 0, r, 10, W[2], 0.55 * k);
-        if (o.marks) for (let i = 0; i < 8; i++) for (const back of [0, 0.16]) {   /* the stripes march out with the wave, and halt inside its rim */
+        if (o.marks === 'leaf') this.grow(p, r, k);
+        else if (o.marks) for (let i = 0; i < 8; i++) for (const back of [0, 0.16]) {   /* the stripes march out with the wave, and halt inside its rim */
           const a = i / 8 * TAU + TAU / 16, f = ease.outBack(clamp((t - WAIT - back) / (RUN + 0.1)), 0.8) * (0.8 - back * 0.8);
           if (f > 0.12) stripe(p, Math.cos(a) * R * f, Math.sin(a) * R * f, a, 8 * Math.min(1, f * 3) * k, W, 1);
         }

@@ -256,6 +256,25 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Druid and his forms, brought up to the favourites (Dec 19, v0.170.0)
+
+Third family on the list, with the same recipe: one strong colour, a shot to follow, something left on the enemy, and an
+ultimate that shows its whole reach. Visuals only: no rules and no SQL changed (the engine stays 74; it only tells the
+screen when the thorns erupt and whether it is a critical hit).
+
+- **Druid** (spring green): the leaf is much bigger, flies point first and drags a thick tail of green wind. Where it lands
+  it cuts, and vines wind round the enemy, open their leaves, then snap. Grasping roots: roots run out over the ground to the
+  edge of his range, and living green roots climb each enemy to the waist, at the board's fine pixels, then break into leaves.
+- **Naturist** (spring green): her attack now races over the floor from her to the patch, thorns popping up along it. The
+  patch is mossy ground with a bright rim. Hits leave thorny vines on the enemy. Bramble spikes: the thorns are a little
+  taller and much finer, the ring shows how far they reach, and a critical one is bigger.
+- **Animalic** (amber): two rows of fangs snap shut on each enemy bitten and leave two open, dripping wounds. Enrage: a
+  roar runs out to as far as the wolf hunts, the wolf gets an amber rim, and the ground it can bite is lit while it rages.
+- **Lunar** (moon blue, light polish): the beams are bluer, a crescent stays on each enemy hit and then wanes, and
+  Moonfall sends a wave of moonlight to the edge of its reach.
+- Critical hits are bigger in all of these. New effects: `js/game/fx/druids.js`; changed: `roots.js`, `bramble.js`,
+  `moonbeam.js`, and `REACH` in `warriors.js` (it can now grow roots).
+
 ## The Warrior and his forms, brought up to the favourites (Dec 19, v0.169.0)
 
 The third family on the list. Only the drawing changed: no rules, no SQL, engine still 74. New pieces in `js/game/fx/warriors.js`.

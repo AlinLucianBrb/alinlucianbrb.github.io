@@ -9,7 +9,7 @@
 import { Lights, P, Rng, fit, sparkle, clamp, smooth, lerp, ease, rand, TAU, WHITE, hex } from '../../vendor/pixelfx/core/index.js';
 import { FLOOR, FloorParticles } from './floor.js';
 
-const MOON = ['#141a33', '#24305a', '#3a4f86', '#5c78b4', '#8eaadc', '#c0d4f4', '#e8f0ff', '#ffffff'].map(hex);
+const MOON = ['#101a44', '#1c2f78', '#2c54b8', '#4478e8', '#78a8ff', '#aed0ff', '#e2eeff', '#ffffff'].map(hex);
 const TOP = -150, SKY = TOP + 10, SY = FLOOR, RX = 14;
 const OPEN = 0.08, HIT = 0.17, HOLD = 0.32, LIFT = 0.48, END = 0.8;
 const seg = (t, a, b) => clamp((t - a) / (b - a));

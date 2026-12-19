@@ -311,7 +311,7 @@ export function erupt(w, h) {
   const hit = new Set(), root = upgradeOf(h, 'naturist_ult');
   oneAttack(w, h, crit => { for (const z of w.zones) {
     if (z.type !== 'thorns' || z.owner !== h) continue;
-    z.spikeT = SPIKES.show;
+    z.spikeT = SPIKES.show; w.ev?.emit('spikesUp', { zone: z, crit });
     const r2 = (z.r * SPIKES.reach) ** 2;
     for (const e of w.enemies) if (!e.dead && !hit.has(e) && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) { hit.add(e); w.ev?.emit('thornHit', { enemy: e, big: true, crit }); w.attack(h, e, SPIKES.scale); if (root && !e.dead) { applyEffect(e, 'root', { t: root.seconds }, h); } }
   } });

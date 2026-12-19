@@ -63,7 +63,7 @@ import { EXECUTE, SANCTUARY, QUAKE, TRAP, ORB } from './fx/abilities.js';
 import { BURN, SHOCK, CHILL, FREEZE, POISON } from './fx/ailments.js';
 import * as pinata from './fx/pinata.js';
 import { FORGE, SPIRAL, CLINK, CRUMBLE, FILL } from './fx/screen.js';
-import { SHARD, LIGHT, SKULLFLAME, WHIRL, FUSION, SHATTER, STARBURST, DARKBURST, SCATTER, FUSION_BURST } from './fx/shots.js';
+import { SHARD, LIGHT, SKULLFLAME, FUSION, SHATTER, STARBURST, DARKBURST, FUSION_BURST } from './fx/shots.js';
 import { ARROW, DAGGER, PIERCE, SWORD, BOOMERANG, PHYS_HIT, GHOST_LAUNCH, GHOST_SHATTER } from './fx/weapons.js';
 import { FIREBALL, ICESHARD, ZAP, FLASK, METEOR, FIRE_HIT, ICE_HIT, SPLASH } from './fx/elements.js';
 import { toPicture } from './picture.js';
@@ -78,6 +78,7 @@ import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT } from '
 import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA, BUFF_MARK } from './fx/cues.js';
 import { STONE_PILLAR, PILLAR_CRUMBLE } from './fx/pillar.js';
 import { BOULDER_HIT, PILLAR_LAND, REACH, RALLY_MARK } from './fx/warriors.js';
+import { WHIRL, SCATTER, VINE_WRAP, ROOT_RUN, JAWS, RAGE_RING, MOON_MARK } from './fx/druids.js';
 import { SCAR, SHADE_RISE, DASH, FAN_REACH, OIL_POOL } from './fx/rogues.js';
 import { WIND_HIT, GALE_RING } from './fx/gust.js';
 import { GALE_ARROW, WIND_BURST, WIND_RING, WIND_PUSH, WIND_SPIN } from './fx/gale.js';
@@ -117,6 +118,7 @@ export const MODS = {
   'game/shard': SHARD, 'game/light': LIGHT, 'game/skullflame': SKULLFLAME, 'game/whirl': WHIRL,
   'game/shatter': SHATTER, 'game/starburst': STARBURST, 'game/darkburst': DARKBURST, 'game/scatter': SCATTER,
   'game/fusion': FUSION, 'game/fusion-burst': FUSION_BURST,
+  'game/vine-wrap': VINE_WRAP, 'game/root-run': ROOT_RUN, 'game/jaws': JAWS, 'game/rage-ring': RAGE_RING, 'game/moon-mark': MOON_MARK,
   'game/boulder-hit': BOULDER_HIT, 'game/pillar-land': PILLAR_LAND, 'game/reach': REACH, 'game/rally-mark': RALLY_MARK, 'game/scar': SCAR, 'game/shade-rise': SHADE_RISE, 'game/dash': DASH, 'game/fan-reach': FAN_REACH, 'game/oil-pool': OIL_POOL, 'game/wind-hit': WIND_HIT, 'game/gale-ring': GALE_RING, 'game/arrow': ARROW, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD,
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
   'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR,
@@ -182,8 +184,14 @@ export const USES = {
   boulderHit: { ...C, effect: 'game/boulder-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the floor breaking under whoever the Sentinel hits */
   boulderCrack: { ...C, effect: 'game/boulder-hit', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },   /* its cracks, under the figures */
   pillarLand: { ...C, effect: 'game/pillar-land', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },   /* his pillar landing */
-  ultReach: { ...C, effect: 'game/reach', palette: 'own', speed: 1, size: 'medium', layer: 'under', fps: 30 },   /* Rally's and Frenzy's wave (game.js ultCue) */
+  ultReach: { ...C, effect: 'game/reach', palette: 'own', speed: 1, size: 'medium', layer: 'under', fps: 30 },   /* an ultimate's wave out to its reach: Rally, Frenzy, Grasping roots, Enrage, Moonfall (game.js ultCue) */
   rallyMark: { ...C, effect: 'game/rally-mark', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* on each hero the Rally reached */
+  /* the Druid and his forms (Dec 19, fx/druids.js) */
+  vineWrap: { ...C, effect: 'game/vine-wrap', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },   /* vines left round whoever a leaf or a thorn hit (render.js vinesOn) */
+  rootRun:  { ...C, effect: 'game/root-run', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },   /* the Naturist's attack racing over the floor to its patch */
+  jaws:     { ...C, effect: 'game/jaws', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* the wolf's bite */
+  rageRing: { ...C, effect: 'game/rage-ring', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 15 },   /* the enraged wolf's reach (drawShot) */
+  moonMark: { ...C, effect: 'game/moon-mark', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* a crescent on whoever a moonbeam hit */
   /* the Rogue and her forms (Dec 19, fx/rogues.js) */
   scar:     { ...C, effect: 'game/scar', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* the wound left open after her cuts */
   shadeRise: { ...C, effect: 'game/shade-rise', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* violet fire where the Assassin or a clone steps out */
@@ -238,13 +246,13 @@ export const USES = {
   convert:   { ...C, effect: 'game/convert', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* Conversion */
   flaskHit: { ...C, effect: 'game/flask-hit', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },   /* the Alchemist's bottles: smash, then the contents go off (fx/flasks.js) */
   moonBeam: { ...C, effect: 'game/moonbeam', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },   /* the Lunar Druid's beams from the sky */
-  bramblePatch: { ...C, effect: 'game/bramble-patch', palette: 'own', speed: 1, size: 'large', layer: 'under', many: true, fps: 0 },   /* the Naturist's thorn patch (fx/bramble.js) */
-  thornStab: { ...C, effect: 'game/thorn-stab', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30, every: 0.5 },   /* a patch's hit on an enemy, at most every 0.5 s each */
-  thornStabBig: { ...C, effect: 'game/thorn-stab', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },
-  thornErupt: { ...C, effect: 'game/thorn-erupt', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },   /* Bramble spikes on each patch */
+  bramblePatch: { ...C, effect: 'game/bramble-patch', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 20 },   /* the Naturist's thorn patch (fx/bramble.js) */
+  thornStab: { ...C, effect: 'game/thorn-stab', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30, every: 0.5 },   /* a patch's hit on an enemy, at most every 0.5 s each */
+  thornStabBig: { ...C, effect: 'game/thorn-stab', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  thornErupt: { ...C, effect: 'game/thorn-erupt', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* Bramble spikes on each patch */
   rageSpatter: { ...C, effect: 'game/rage-spatter', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },   /* the enraged wolf's bite (fx/rage.js) */
   rageMote: { ...C, effect: 'game/rage-mote', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },
-  rootSnare: { ...C, effect: 'game/root-snare', palette: 'own', speed: 2.3, size: 'large', layer: 'over', many: true, fps: 30 },   /* the Druid's Grasping roots, round each enemy's legs */
+  rootSnare: { ...C, effect: 'game/root-snare', palette: 'own', speed: 2.3, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Druid's Grasping roots, round each enemy's legs */
   oilBlast: { ...C, effect: 'game/oil-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Alchemist's oil catching fire (game.js explode) */
   toxicCloud: { ...C, effect: 'game/toxic-cloud', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 20 },   /* the Toxicologist's Poison flask: a cloud of gas over its pool (render.js) */
   stormZone: { ...C, effect: 'game/storm-zone', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 0 },   /* the Storm: rain and wind in its circle (render.js) */

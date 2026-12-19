@@ -781,3 +781,21 @@ test('Dec 19: the Warrior family: bleeding wounds, the floor broken under the en
   assert.ok(run('pillarLand', 0.4).length > 400, 'the pillar lands in a ring of dust');
   const slam = run('groundQuakeRift', 0.5, { r: 150, aims: [0], part: 'back' }, quakeBox(150)); assert.ok(new Set(slam.filter(([x, y]) => Math.hypot(x, y) > 144).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size >= 24, 'the slam lights the whole edge of his reach');
 });
+/* Dec 19: the Druid and his forms (fx/druids.js): what they leave on the enemy, and the whole reach of their ultimates */
+test('Dec 19: the Druid family: vines, fangs and a crescent left on the enemy, thorns and roots to their whole reach', async () => {
+  const { reachBox } = await import('../js/game/fx/warriors.js'), { runBox } = await import('../js/game/fx/druids.js');
+  const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const reach = px => px.reduce((m, [x, y]) => Math.max(m, Math.hypot(x, y)), 0), mean = px => [0, 8, 16].map(b => px.reduce((n, q) => n + (q[2] >>> b & 255), 0) / px.length);
+  const dirs = (px, r) => new Set(px.filter(([x, y]) => Math.hypot(x, y) > r).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size;
+  const bigger = (key, t, o, k) => { const a = run(key, t, o).length, b = run(key, t, { ...o, crit: true }).length; assert.ok(a > 60 && b > a * k, key + ': there, and bigger on a crit (' + a + ', ' + b + ')'); };
+  bigger('vineWrap', 0.5, { h: 80 }, 1.2); bigger('jaws', 0.12, { dir: [1, 0] }, 1.3); bigger('moonMark', 0.5, {}, 1.4); bigger('thornStab', 0.2, {}, 1.2); bigger('thornErupt', 0.5, { r: 44 }, 1.1);
+  const [vine, jaw, moon] = [['vineWrap', 0.5], ['scar', 0.4], ['moonMark', 0.5]].map(([k, t]) => mean(run(k, t, { h: 80, a: 1.1, len: 34, tint: 'amber' })));
+  assert.ok(vine[1] > vine[0] * 1.2 && vine[1] > vine[2] * 1.5, 'green vines'); assert.ok(jaw[0] > jaw[2] * 1.4, 'amber wounds'); assert.ok(moon[2] > moon[0] * 1.15, 'a blue moon');
+  assert.ok(run('thornErupt', 0.6, { r: 44 }).some(q => q[1] < -100), 'the great thorns stand tall');
+  const trail = run('rootRun', 0.15, { a: 0, len: 150 }, runBox(0, 150)); assert.ok(Math.min(...trail.map(q => q[0])) < -130 && trail.every(q => q[0] < 40), 'from her to the patch');
+  for (const o of [{ tint: 'leaf', marks: 'leaf' }, { tint: 'amber', marks: false, torn: true }, { tint: 'moon', marks: false }]) { const px = run('ultReach', 0.8, { R: 120, ...o }, reachBox(120)); assert.ok(dirs(px, 106) >= 24, o.tint + ': its rim all round at the reach'); assert.equal(run('ultReach', 1.55, { R: 120, ...o }, reachBox(120)).length, 0, 'and goes'); }
+  const R = 132, m = MODS[USES.rageRing.effect], [w, h] = m.meta.size, f = createFrame(w, h), fx = createFx(m, { x: w / 2, y: h / 2, aim: { R, left: 3 } }); for (let i = 0; i < 40; i++) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back');
+  const rim = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) rim.push([i % w - w / 2, Math.floor(i / w) - h / 2]); assert.ok(dirs(rim, R - 18) >= 24 && Math.abs(reach(rim) - R) < 20, 'the ground the enraged wolf can bite');
+});
