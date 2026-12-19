@@ -24,7 +24,7 @@ const H = s => s.split(' ').map(hex);
    in the cracks (the library's is orange-hot) */
 export const EARTH = fit(H('#1a1210 #2e211c #46342a #644a38 #84644a #a6845e #c8a67c #ecd8b0'), 8);
 export const GOLD = fit(H('#4a2e0c #a8701a #ffc23a #ffe27a #fff4d0'), 5);
-export const PILLAR = { h: 100, seed: 5 };
+export const PILLAR = { h: 108, seed: 5 };
 const UP = 0.1, RISE = 0.09, CRACKS = 0.45, PART = 0.1, FALL = 0.42, SINK = 0.5;
 const DUST = mix(EARTH[6], hex('#8c8494'), 0.45), DUST2 = mix(EARTH[5], hex('#6c6474'), 0.4);
 
@@ -32,17 +32,17 @@ const DUST = mix(EARTH[6], hex('#8c8494'), 0.45), DUST2 = mix(EARTH[5], hex('#6c
 function shape(seed) {
   const R = new Rng(seed), Hh = PILLAR.h;
   const spikes = [
-    { x: -Hh * 0.2, H: Hh * 0.5, w: Hh * 0.24, lean: -Hh * R.range(0.13, 0.18), at: 0.045, back: true },
-    { x: Hh * 0.22, H: Hh * 0.4, w: Hh * 0.22, lean: Hh * R.range(0.11, 0.15), at: 0.085, back: false },
-    { x: 0, H: Hh, w: Hh * 0.42, lean: R.range(-2, 2), at: 0, back: false, main: true },
+    { x: -Hh * 0.25, H: Hh * 0.64, w: Hh * 0.34, lean: -Hh * R.range(0.13, 0.18), at: 0.045, back: true },
+    { x: Hh * 0.27, H: Hh * 0.52, w: Hh * 0.32, lean: Hh * R.range(0.11, 0.15), at: 0.085, back: false },
+    { x: 0, H: Hh, w: Hh * 0.54, lean: R.range(-2, 2), at: 0, back: false, main: true },
   ];
   for (const s of spikes) {
     s.look = spikeLook(R);
     s.cracks = [spikeCrack(R, R.range(0.04, 0.16), R.range(-0.6, -0.1), 1), spikeCrack(R, R.range(0.22, 0.4), R.range(0.1, 0.6), -1), spikeCrack(R, R.range(0.42, 0.58), R.range(-0.4, 0.4), R.sign())];
     s.cut = R.range(0.24, 0.32);
   }
-  const cracks = [floorCrack(R, -1, R.range(50, 64)), floorCrack(R, 1, R.range(50, 64)), floorCrack(R, -1, R.range(20, 30)), floorCrack(R, 1, R.range(20, 30))];
-  const slabs = [-1, 1].map(sd => ({ sd, x: sd * R.range(24, 28), pts: [[-1.2, -0.32], [1.1, -0.42], [1.2, 0.36], [-1.1, 0.4]], s: R.range(8, 10), a: sd * R.range(0.45, 0.65) }));
+  const cracks = [floorCrack(R, -1, R.range(66, 84)), floorCrack(R, 1, R.range(66, 84)), floorCrack(R, -1, R.range(20, 30)), floorCrack(R, 1, R.range(20, 30))];
+  const slabs = [-1, 1].map(sd => ({ sd, x: sd * R.range(34, 39), pts: [[-1.2, -0.32], [1.1, -0.42], [1.2, 0.36], [-1.1, 0.4]], s: R.range(8, 10), a: sd * R.range(0.45, 0.65) }));
   return { spikes, cracks, slabs };
 }
 function sim(R) {

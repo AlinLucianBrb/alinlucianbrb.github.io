@@ -13,7 +13,7 @@
    and the sheen go on after (follow-through); dash and snap fast, oil and smoke slow (timing); sparks, smoke and the
    waves' fronts all curve (arcs). */
 import { Particles, Lights, P, Rng, sparkle, ease, clamp, smooth, noise, TAU, WHITE, hex } from '../../vendor/pixelfx/core/index.js';
-import { Gas } from '../../vendor/pixelfx/fx/nature/_lib.js';
+import { Gas, Drops } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { HIT_META, SHOT_META } from './shots.js';
 import { WINDS, gust, windOf } from './gust.js';
 import { eachBand, softRing, wideDisc } from './wide.js';
@@ -21,9 +21,10 @@ import { eachBand, softRing, wideDisc } from './wide.js';
 const meta = (name, pal, dur, w, h, oy, options) => { const m = HIT_META(name, pal, dur); return { ...m, size: [w, h], origin: [w / 2, oy], options: { ...m.options, ...options } }; };
 
 export const SCAR = {
-  meta: meta('Open wound', WINDS.teal, 0.95, 150, 150, 75, { a: 0, len: 34, tint: 'teal', crit: false }),
+  meta: meta('Open wound', WINDS.teal, 0.95, 150, 150, 75, { a: 0, len: 34, tint: 'teal', crit: false, bleed: 0 }),
   create(o) {
     const W = windOf(o), R = new Rng(o.seed || 1), Z = o.crit ? 1.5 : 1, L = Math.min(96, (o.len || 34) * (o.crit ? 1.45 : 1.1)), ps = new Particles({ rng: R, sparks: [WHITE, W[4], W[3]] }), lights = new Lights();
+    const drops = o.bleed ? new Drops(() => o.bleed) : null, BC = drops && ['#2a0406', '#5c0a10', '#9a1420', '#e02a36', '#ff6a64', '#ffa89c', '#ffd0c8'].map(hex), stains = [];   /* bleed: px down to the floor; the Berserker's cuts run with blood */
     const IN = 0.12, SNAP = 0.62, ux = Math.cos(o.a || 0), uy = Math.sin(o.a || 0), bow = 0.06, n = Math.ceil(L * 1.4);
     const way = []; for (let i = 0; i <= n; i++) { const f = i / n, s = (f - 0.5) * L, b = Math.sin(f * Math.PI) * L * bow; way.push([ux * s - uy * b, uy * s + ux * b, Math.pow(Math.sin(f * Math.PI), 1.6)]); }
     let t = 0, shut = false;
@@ -35,9 +36,13 @@ export const SCAR = {
           shut = true; lights.add(0, 0, 34 * Z, W[2], 0.7, 0.2);
           for (let i = 0; i < 12 * Z; i++) { const q = R.pick(way), s = R.sign(), v = R.range(50, 130); ps.spawn(P.SPARK, q[0], q[1], -uy * s * v, ux * s * v - 30, R.range(0.15, 0.3), WHITE, 1); }
         }
+        if (drops) {
+          if (t > IN && t < SNAP && R.chance(34 * Z * dt)) { const q = R.pick(way); drops.add(q[0], q[1], R.range(-34, 34), -R.range(10, 70), R.chance(0.6) ? 2 : 1, 0); }
+          drops.update(dt, (q, g) => stains.push([q.x, g, R.int(1, 3), t]));
+        }
         ps.update(dt); lights.update(dt);
       },
-      drawBack() {},
+      drawBack(p) { for (const [x, y, w, t0] of stains) { const a = 1 - smooth(0.35, 0.6, t - t0); for (let i = -w; i <= w; i++) p.dot(x + i, y, BC[Math.abs(i) === w ? 2 : 3], a); } },
       draw(p) {
         const u = t - IN;
         if (u > 0 && t < SNAP + 0.14) {
@@ -48,6 +53,7 @@ export const SCAR = {
             if (!pass) { for (let v = -w - 1; v <= w + 1; v += 0.7) p.dot(x - uy * v, y + ux * v, W[0]); continue; }   /* a dark edge all round, so it reads on any enemy */
             for (let v = -w; v <= w; v += 0.7) p.dot(x - uy * v, y + ux * v, shutting || Math.abs(v) < w * 0.35 ? WHITE : Math.abs(v) < w * 0.7 ? W[3] : W[2]);
           }
+          if (drops) drops.draw(p, BC);
           if (shutting) sparkle(p, 0, 0, (o.crit ? 16 : 9) * k, WHITE, W[3], k);
         }
         ps.draw(p, 'front'); lights.draw(p);

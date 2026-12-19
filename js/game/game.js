@@ -15,6 +15,7 @@ import { lookOf, castColor } from './fx/ult-cast.js';
 import { mitigate } from '../engine/combat.js';
 import { DOUBLE_SWING_GAP } from '../engine/behaviors.js';
 import { NOVA_SPEED, NOVA_WAIT } from '../engine/ultimates.js';
+import { RALLY } from '../engine/ultimates.js';
 import { HOLY_NOVA } from '../engine/kits/priest.js';
 import { DEMON } from '../engine/kits/warlock.js';
 import { SPEAR } from '../engine/kits/paladin.js';
@@ -25,7 +26,7 @@ import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
 import { LEGENDARY_RELIC } from '../content/match-relics.js';
 import { burst as uiBurst, pulse as uiPulse } from './ui-fx.js';
-import { draw, onSwordCrit, onSpearLands, bodyOf, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
+import { draw, onSwordCrit, onSpearLands, onPillarLands, bodyOf, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
@@ -36,6 +37,7 @@ import { LAND as LEGEND_LAND, STYLE as LEGEND_LOOK } from './fx/legend-pop.js';
 import { BURST as EVOLVE_BURST } from './fx/evolve-burst.js';
 import { HOLD as CRIT_HOLD } from './fx/crit.js';
 import { cutBox } from './fx/warrior.js';
+import { reachBox } from './fx/warriors.js';
 import { PX } from './pixels.js';
 import { createCamera, fitCamera, clampCamera, zoomAt, panBy, toWorld, toScreen, scaleAt } from './camera.js';
 import * as ui from './ui.js';
@@ -106,6 +108,7 @@ const CRIT_GAP = 0.25, TICK_GAP = 0.6;
 let critAt = -1;
 const critLands = (gap = CRIT_GAP) => { if (calm()) return; const now = performance.now() / 1000; if (now >= critAt && now - critAt < gap) return; critAt = now; if (!hooks.coop) v.hitStop = Math.max(v.hitStop || 0, HIT_STOP * 0.7 / Math.sqrt(Math.max(1, v.speed))); juice.shake(0.12, v.speed); };
 onSwordCrit(() => critLands());   /* the Commander's critical throw too, as it reaches its first enemy (Dec 15: "the same rules as a swing") */
+onPillarLands(() => { const s = Math.max(1, v.speed); juice.shake(0.45, s, 0.1 / s); juice.shake(0.2, s, 0.22 / s); });   /* the Sentinel's pillar breaks through (0.1 s after its cracks) */
 onSpearLands(crit => { juice.shake(crit ? 0.6 : 0.45, v.speed); if (!calm() && !hooks.coop) v.hitStop = HIT_STOP * (crit ? 1.3 : 0.8) / Math.sqrt(Math.max(1, v.speed)); });   /* the Crusader's great spear lands */
 /* the heroes who attack with a blade (Dec 13: "All swing attacks in the game should work, behave and feel the same"): each swing
    is a band over what it hits, a cut on each enemy hit, a crit bigger with a freeze and a shake, in the hero's own colour
@@ -491,6 +494,12 @@ function ultCue(hero) {
   } else if (u === 'purge') {   /* Dec 19: mist rolls out over the Inquisitor's reach (fx/oath.js) */
     const k = pfx.drawScale('purgeWave'), R = hero.s.range / k;
     pfx.playOn('purgeWave', hero.x, hero.y, 0, null, { R, box: areaBox(R, 20), seed: hero.id + 1 }); juice.shake(0.2, v.speed);
+  } else if (u === 'rally' || u === 'frenzy') {   /* Dec 19: the Rally's wave out to its whole reach and his stripes on each hero it got; the Berserker's roar (fx/warriors.js) */
+    const k = pfx.drawScale('ultReach'), rally = u === 'rally', got = rally ? w.heroes.filter(h => (h.buffs || []).some(b => b.id === 'rally' && b.t > 0 && Math.hypot(h.x - hero.x, h.y - hero.y) <= RALLY.radius * 1.6)) : [];
+    const R = (rally ? Math.max(RALLY.radius, ...got.map(h => Math.hypot(h.x - hero.x, h.y - hero.y))) : hero.s.range * 1.15) / k;   /* at least its reach; further with Battle standard */
+    pfx.playOn('ultReach', hero.x, hero.y, 0, null, { R, box: reachBox(R), tint: rally ? 'royal' : 'blood', marks: rally, torn: !rally, seed: hero.id + 1 });
+    if (!rally) juice.shake(0.35, v.speed);
+    for (const h of got) pfx.playOn('rallyMark', h.x, h.y + HERO_FEET, 0, h, { h: Math.round(T * 1.35 / pfx.drawScale('rallyMark')), seed: h.id + 1 });
   } else if (u === 'consecration') juice.shake(0.25, v.speed, 0.1 / Math.max(1, v.speed));   /* the ground catches fire */
   else if (u === 'judgement') juice.shake(0.55, v.speed, 0.17 / Math.max(1, v.speed));   /* the sword of light lands (fx/holy.js HOLY_SWORD) */
   else if (u === 'demongate' && hero.demon) {   /* Dec 19: the circle burns in, the ground bursts, the demon climbs out (fx/umbra.js SUMMON) */

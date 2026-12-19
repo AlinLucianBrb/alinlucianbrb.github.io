@@ -327,7 +327,7 @@ function rageAura(o) {
       const grow = 0.15 + 0.85 * ease.outBack(clamp(t / 0.3)), M = AURA_MARGIN * grow * (1 + 0.08 * Math.sin(t * 9));   /* bursts in; breathes smoothly (the heartbeat stays on the rim: its quick thumps made the aura pop) */
       const H = E.H, P = H * AURA_POINT * grow, [hc, hw] = E.head, rise = t * 6.5;   /* rise: the flames race up (Dec 14: "faster, more energy") */   /* the point grows out of his head's rows */
       const X0 = Math.min(fx * E.minL, fx * E.maxR) * sc - M - 8, X1 = Math.max(fx * E.minL, fx * E.maxR) * sc + M + 8;
-      const REACH = new Map(), reach = x => { let r = REACH.get(x); if (r === undefined) REACH.set(x, (r = P * (0.8 + 0.4 * (0.5 + 0.5 * noise2(x * 0.1, rise * 0.7, 9))))); return r; };   /* the point's height, once a column */
+      const TALL = [0, 1, 2, 3, 4].map(i => 0.35 + 0.65 * (0.5 + 0.5 * noise2(i * 7.3, rise * 0.45, 9)));   /* each tongue's height now */
       p.shade(X0, -(H + P * 1.25) * sc - M, X1, M, (x, y, out) => {
         const ax = fx * x / sc, row = -y / sc, u = row / H;   /* in his picture's px, up from his feet */
         if (row < -M) return;
@@ -336,8 +336,15 @@ function rageAura(o) {
            rounded under his feet, then on up from his head into the point, its height shifting along it as it climbs */
         let half;
         if (row <= H) { const [L, R] = E.env[Math.max(0, Math.min(H - 1, Math.round(row)))]; half = (R - L) / 2 + M / sc; }
-        else { const v = (row - H) / reach(x); if (v >= 1) return; half = (hw + M / sc) * (1 - Math.pow(v, 1.3)); }
+        else half = -1e3;
         inside = (half - Math.abs(ax - hc)) * sc;
+        /* Dec 19: five tongues off his head and shoulders, each its own height and sway (one point looked like a hat) */
+        if (row > H * 0.7) for (let i = -2; i <= 2; i++) {
+          const n = Math.abs(i), b = H * (n === 2 ? 0.72 : 0.84), v = (row - b) / (H * [1.12, 1.02, 0.86][n] - b + P * TALL[i + 2]);
+          if (v < 0 || v >= 1) continue;
+          inside = Math.max(inside, (hw * (n === 2 ? 0.75 : 0.85) * (1 - Math.pow(v, 1.5)) + M / sc * (1 - v) - Math.abs(ax - hc - i * hw * 0.95 - Math.sin(t * 6 + i * 1.9) * hw * 0.55 * v * v)) * sc);
+        }
+        if (inside < -40) return;
         if (row < 0) inside = Math.min(inside, (row + M * 0.7 / sc) * sc * 1.5);
         /* the torn edge: noise scrolling upward, stronger toward the top, finer near his feet: it keeps licking up. Only
            worked out near the edge (Dec 14: it was every pixel, every frame) */

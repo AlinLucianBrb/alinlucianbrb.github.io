@@ -3,7 +3,7 @@
    - basic attack: a low sweep on the floor, a band at the edge of his reach over exactly the wedge he hits; only with the
      swing; medium strength; plain steel (a form in its colour); sparks where it crosses each enemy it hits; a critical hit
      brighter and bigger;
-   - Ground slam (about 1.2 s): a big slam at his feet; rifts out to the edge of his reach, aimed at the enemies in it (and a
+   - Ground slam (about 1.2 s): a big slam at his feet; rifts out to the edge of his reach (and since Dec 19 a ring of light over the whole of it), aimed at the enemies in it (and a
      few more so the circle reads), lit inside with a cold steel-white light; rocks and pebbles, dust puffs, a shake.
    Both use the pixelfx library's own recipes (its Sword slash's crescent: white rim cooling down the ramp, thickest just
    behind the edge, a dotted trace; its Quake's rift: lit lip, dark walls, light deep inside, opening from the middle; its
@@ -25,6 +25,7 @@
      part ('back' / 'front'). The board has no squash (TILT 1), so the reach is a circle. */
 import { Particles, Lights, P, PF, Rng, hex, mix, sparkle, clamp, smooth, ease, rand, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { stoneShape, drawRock } from '../../vendor/pixelfx/fx/nature/_lib.js';
+import { eachBand, softRing } from './wide.js';
 import { star } from '../../vendor/pixelfx/fx/impacts/_lib.js';
 
 /* ---------------- the basic attack: a low steel sweep ---------------- */
@@ -35,7 +36,7 @@ export function bladeRamp(tint) {
   const c = hex(tint);
   return [mix(DARK, c, 0.3), mix(DARK, c, 0.55), mix(DARK, c, 0.8), c, mix(c, WHITE, 0.45), mix(c, WHITE, 0.75), WHITE];
 }
-export const SWEEP_TIME = { sweep: 0.07, hold: 0.05, trail: 0.2 };
+export const SWEEP_TIME = { sweep: 0.07, hold: 0.07, trail: 0.24 }   /* Dec 19: a little longer, thicker, with solid speed lines: it was gone before it was seen */;
 export const SWEEP_FROM = 0.2;   /* the band starts at this share of his reach and rides out to its edge as it plays */
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 export const SWEEP = {
@@ -47,7 +48,7 @@ export const SWEEP = {
     const H = Math.min(o.h || 1, Math.PI), RMAX = o.r || 120, a0 = (o.a || 0) - H, span = 2 * H;
     let R0 = RMAX * SWEEP_FROM, IN = R0 * 0.5;   /* where the band is now: from near him out to the edge of his reach (Dec 13) */
     const BOUNDS = sectorBounds(RMAX + 2, o.a || 0, H).map((v, i) => (i < 2 ? Math.floor(v) : Math.ceil(v)));   /* only the slice it covers */
-    const W = clamp(RMAX * 0.13, 5, 18) * (crit ? 1.7 : 1);   /* the band's thickness at the edge (thinner nearer him); the faint smear reaches in to IN */
+    const W = clamp(RMAX * 0.18, 7, 24) * (crit ? 1.65 : 1);   /* the band's thickness at the edge (thinner nearer him); the faint smear reaches in to IN */
     const { sweep, hold } = SWEEP_TIME, trail = SWEEP_TIME.trail * (crit ? 1.6 : 1), life = sweep + hold + trail;   /* a crit stays longer */
     const AC = o.accent ? bladeRamp(o.accent) : C;   /* a crit's accent: the form's colour */
     /* rev: the swing comes from the other side (a quick second swing, Dec 13): drawn mirrored across its own middle */
@@ -96,15 +97,15 @@ export const SWEEP = {
             const v = u / L, w = Wn * Math.pow(Math.sin(Math.PI * Math.pow(v, 2.2)), 0.6);   /* thickest just behind the head */
             const q = (R0 - r) / Math.max(0.5, w);
             if (q <= 1 && w >= 0.35) {   /* the band: white on its rim, cooling inward, with age and towards the tail */
-              const ci = q < 0.25 && age < 0.5 ? 0 : Math.round(q * (n - 1) * (crit ? 0.5 : 0.7) + age * 2.4 - v * 0.8 + (crit ? -0.8 : 0.5));
+              const ci = q < (crit ? 0.4 : 0.25) && age < 0.5 ? 0 : Math.round(q * (n - 1) * (crit ? 0.75 : 0.7) + age * 2.4 - v * 0.8 + (crit ? -0.5 : 0.5));
               out.c = C[n - 1 - clamp(ci, 0, n - 1)];
               out.a = Math.min(1, v / 0.35);
               return;
             }
-            /* the faint smear inside it, fading toward him and with age: dithered */
-            const s = (r - IN) / (R0 - w - IN), k = s * s * v * (1 - age) * (crit ? 0.55 : 0.4);
-            if (k < 0.04) return;
-            out.c = C[3]; out.a = k;
+            /* speed lines inside it: solid strokes on the swing's curve, thinning out toward him, behind the head and with age */
+            const s = (r - IN) / (R0 - w - IN), k = s * v * (1 - age) * (crit ? 1.1 : 0.85);
+            if (rand(Math.floor((r - R0) / 2), 3, 41) > k - (1 - v) * 0.3) return;
+            out.c = C[s > 0.75 ? 4 : s > 0.45 ? 3 : 2]; out.a = 1;
           });
           for (let u = 0; u <= L; u += 0.25) { const g = g0 + u, rr = R0 - Wn * 0.4, [gx, gy] = M(Math.cos(g) * rr, Math.sin(g) * rr); p.glow(gx, gy, 6 + Wn, crit ? C[n - 2] : C[n - 3], (crit ? 0.45 : 0.2) * (1 - age) * (u / L)); }
         }
@@ -207,7 +208,7 @@ export const CUT_LEAN = 0.45;   /* leaned off upright, so a cut beside him still
 export const cutAngle = (g, prev) => (prev === undefined ? g + Math.PI / 2 + CUT_LEAN : prev + Math.PI / 2);
 
 /* ---------------- the Ground slam: a star of steel-lit rifts ---------------- */
-export const QUAKE_TIME = 1.2;
+export const QUAKE_TIME = 1.8;   /* Dec 19: 1.2 before; the slam is as quick, the cracks stay lit longer after it */
 const ROCK = ['#141418', '#24262c', '#3a3d46', '#555a64', '#737a86', '#959ca8', '#b8bec8', '#dde2ea'].map(hex);   /* grey stone for the steel look */
 const LIGHT = ['#1a2230', '#3e5a78', '#8fb4d8', '#d8ecff', '#ffffff'].map(hex);   /* the cold light deep in the cracks, dark to white */
 const EARTH = ['#1a1208', '#3a2a16', '#5a4428', '#7a5c38', '#9a7a50', '#b09068', '#c8ac84', '#e0cca8'].map(hex);
@@ -243,8 +244,8 @@ export const QUAKE_STAR = {
     const burst = Array.from({ length: 8 }, (_, i) => ({ a: i * TAU / 8 + R.range(-0.15, 0.15), len: R.range(18, 28) * K * CK * (i % 2 ? 0.55 : 1), w: R.range(1.6, 2.2) }));
     const FLASH = [LIGHT[3], LIGHT[4], WHITE, WHITE];
     const open = (f, tt) => ease.outCubic(clamp((tt - f.t0) / 0.14)) * r;   /* the rifts tear out in a few pictures */
-    const gap = dd => (1 - smooth(0.75, 1.05, t)) * (2.6 + 7 * Math.pow(1 - dd / r, 1.1)) * K * (crit ? 1.4 : 1);   /* wide at his feet, narrower at the edge; closing at the end */
-    const glowK = () => (1 - smooth(crit ? 0.55 : 0.35, crit ? 0.95 : 0.85, t)) * (crit ? 1.35 : 1);   /* the light holds, then cools */
+    const gap = dd => (1 - smooth(1.2, 1.65, t)) * (3.2 + 8 * Math.pow(1 - dd / r, 1.1)) * K * (crit ? 1.4 : 1);   /* wide at his feet, narrower at the edge; closing at the end */
+    const glowK = () => (1 - smooth(crit ? 1 : 0.8, crit ? 1.55 : 1.4, t)) * (crit ? 1.35 : 1);   /* the light holds, then cools */
     let t = 0, landed = false;
     return {
       update(dt) {
@@ -286,6 +287,8 @@ export const QUAKE_STAR = {
         /* the dent at his feet: a dark blotch, broken up at its edge */
         const dr = 14 * K;
         for (let y = -dr; y <= dr; y++) for (let x = -dr; x <= dr; x++) { const q = Math.hypot(x, y) / dr; if (q < 1 && rand(x >> 1, y >> 1, 5) > q * q) p.dot(x, y, q < 0.5 ? S[0] : S[1], 0.7 * fade); }
+        const run = ease.outCubic(clamp(t / 0.24)), rim = 1 - smooth(0.7, 1.3, t);   /* the blow runs out to the edge of his reach, which stays lit a moment */
+        if (rim > 0) { const rr = r * run, th = (2 + 12 * (1 - run)) * (crit ? 1.5 : 1); eachBand(p, 0, 0, rr - th, rr, (x, y, dd) => p.blendPx(x, y, dd > rr - th * 0.4 ? LIGHT[4] : LIGHT[3], rim)); softRing(p, 0, 0, rr - 2, 9, LIGHT[2], 0.6 * rim); }
         for (const f of rifts) {
           const L = open(f, t);
           let prev = { x: Math.cos(f.pts[0].ang) * 6, y: Math.sin(f.pts[0].ang) * 6, d: 6 };

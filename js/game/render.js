@@ -432,11 +432,12 @@ function drawPillars(ctx, g) {
   for (const z of g.zones || []) if (z.type === 'barrier') {
     let drawn = false;
     if (!calm()) at(ctx, z.x, z.y, () => { drawn = drawShot(ctx, 'stonePillar', z, z.x, z.y, 0, unsquash, false, { left: z.t }); });
-    if (drawn) PILLARS.set(z, [z.x, z.y]);
+    if (drawn) { if (!PILLARS.has(z)) { pfxOn('pillarLand', z.x, z.y, 0, null, {}); pillarLands(); } PILLARS.set(z, [z.x, z.y]); }
   }
   for (const [z, [x, y]] of PILLARS) if (!(g.zones || []).includes(z)) { PILLARS.delete(z); pfxOn('pillarCrumble', x, y, 0, null, {}); }
 }
-let swordCrit = () => {}, spearLands = () => {};
+let swordCrit = () => {}, spearLands = () => {}, pillarLands = () => {};
+export function onPillarLands(fn) { pillarLands = fn; }
 export function onSpearLands(fn) { spearLands = fn; }
 export function onSwordCrit(fn) { swordCrit = fn; }
 function swordCuts(p, lift) {
@@ -452,6 +453,7 @@ function swordCuts(p, lift) {
     const b = bodyOf(e), len = Math.max(18, b.h * 0.55 / SLASH_K), crit = !!p.crit;
     if (crit && seen.size === 1) swordCrit();   /* its first enemy: the freeze and the shake */
     pfxOn('swordCut', e.x, e.y, b.lift, null, { a: Math.atan2(p.dy, p.dx), len, crit, tint: GHOST_BLUE, accent: GHOST_BLUE, box: cutBox(len) });   /* accent: a crit cut's colour */
+    pfxOn('scar', e.x, e.y, b.lift, null, { a: Math.atan2(p.dy, p.dx), len, crit, tint: 'royal' });   /* the wound it leaves (Dec 19) */
     pfxOn('lightHit', e.x, e.y, b.lift, null, { dir, palette: GHOST8 });   /* a blue star bursts on it */
   }
 }
@@ -487,7 +489,7 @@ function endSwords(projs) {
   for (const [p, s] of SWORDS) if (!projs.includes(p)) { SWORDS.delete(p); if (!calm()) pfxOn('ghostShatter', s.x, s.y, s.lift, null, { dir: s.dir }); }
 }
 const SLASH_K = snapK(SIZE.small);   /* world px per effect px */
-const SCARS = { rogue: 'teal', assassin: 'shade' };   /* whose cuts leave an open wound, and its colour */
+const SCARS = { rogue: 'teal', assassin: 'shade', warrior: 'steel', sentinel: 'sand', berserker: 'blood' };   /* whose cuts leave an open wound, and its colour */
 function slashFx(s) {
   const r = s.r / SLASH_K;
   if (s.sword) {   /* the Warrior's (fx/warrior.js): a low steel sweep over the wedge he hits, sparks on each enemy hit */
@@ -500,7 +502,8 @@ function slashFx(s) {
       const a = cutAngle(Math.atan2(e.y - s.y, e.x - s.x), prev), len = Math.max(18, b.h * 0.55 / SLASH_K);
       cuts.set(e, { at: now, a: prev === undefined ? a : a + Math.PI / 2 });   /* a third cut crosses the second */
       pfxOn('swordCut', e.x, e.y, b.lift, null, { a, len, crit: s.critOn.has(e), tint, accent, box: cutBox(len) });
-      if (SCARS[s.scar]) pfxOn('scar', e.x, e.y, b.lift, null, { a, len, crit: s.critOn.has(e), tint: SCARS[s.scar] });   /* the wound left open (Dec 19, fx/rogues.js) */
+      if (SCARS[s.scar]) pfxOn('scar', e.x, e.y, b.lift, null, { a, len, crit: s.critOn.has(e), tint: SCARS[s.scar], bleed: s.scar === 'berserker' ? Math.round(b.lift / SLASH_K) : 0 });   /* the wound left open (Dec 19, fx/rogues.js) */
+      if (s.scar === 'sentinel') for (const part of ['back', 'front']) pfxOn(part === 'back' ? 'boulderCrack' : 'boulderHit', e.x, e.y, 0, null, { crit: s.critOn.has(e), seed: (e.id || 1) % 31 + 1, part });   /* the floor breaks under it (fx/warriors.js) */
     }
     return fx;
   }

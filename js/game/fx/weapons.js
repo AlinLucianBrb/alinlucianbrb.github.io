@@ -12,7 +12,7 @@ import { Particles, Lights, P, Rng, hex, sparkle, ease, clamp, TAU, WHITE } from
 import { TAR } from './venom.js';
 import { shape, snapAng, stretchOf, along, aimOf, bigOf, dirOf, Wake, SHOT_META, HIT_META, gather, contact, GATHER } from './shots.js';
 import { softRing } from './wide.js';
-import { windOf, gust } from './gust.js';
+import { windOf, gust, WINDS } from './gust.js';
 
 const H = s => s.split(' ').map(hex);
 /* the references' colours */
@@ -233,14 +233,14 @@ export function ghostSword(p, x, y, a, B, al = 1, GHOST = GHOST_C) {   /* (x, y)
   }, GHOST[1], al);
 }
 export const SWORD = {
-  meta: SHOT_META('Spectral sword', GHOST, 240),   /* room for the blade and its trail behind the point */
+  meta: SHOT_META('Spectral sword', GHOST, 340),   /* room for the blade and its trail behind the point */
   create(o) {
     const R = new Rng(o.seed), B0 = bigOf(o), w = new Wake(o, R, [WHITE, GHOST[4], GHOST[3], GHOST[2]]);
     w.far = 64;   /* its trail reaches far back */
-    let t = 0, critAt = -1;
+    let t = 0, critAt = -1, went = 0;
     return {
       update(dt) {
-        t += dt; w.step(dt);
+        t += dt; w.step(dt); went += w.flown;
         if (t < GATHER) return;
         const crit = !!(o.aim && o.aim.crit), a = aimOf(o), more = crit ? 2.2 : 1;   /* a crit sheds more */
         for (let i = w.count(dt, 0.18 * more, 8 * more); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(10, 60), R.sign() * R.range(2, 8))); w.ps.spawn(P.STREAK, x, y, Math.cos(a) * 18, Math.sin(a) * 18, R.range(0.14, 0.24), R.pick([GHOST[4], GHOST[5]]), 1); }
@@ -252,10 +252,11 @@ export const SWORD = {
            as big, popping out with an overshoot (squash & stretch) and a flash as it grows */
         const crit = !!(o.aim && o.aim.crit);
         if (crit && critAt < 0) critAt = t;
-        const pop = crit ? ease.outBack(clamp((t - critAt) / 0.15)) : 0, B = B0 * (1 + 0.55 * pop);   /* a crit: half again as big, like a swing's band */
+        const pop = crit ? ease.outBack(clamp((t - critAt) / 0.15)) : 0, B = 1.2 * B0 * (1 + 0.5 * pop);   /* a crit: half again as big, like a swing's band */
         if (t < GATHER) { gather(p, t, GHOST[4], WHITE, GHOST[3]); return; }
         if (crit && t - critAt < 0.12) p.glow(0, 0, 26, GHOST[4], 0.7 * (1 - (t - critAt) / 0.12));
         const a = snapAng(aimOf(o)), st = stretchOf(t), L = 52 * B;
+        gust(p, a, Math.min(150, 14 + went), 9 * B, WINDS.royal, t, 0.95);   /* Dec 19: the tail the eye follows, in his royal blue */
         for (let i = 0; i < 6; i++) { const u0 = L * 0.6 + i * 9 * st, u1 = u0 + 10 * st; p.glowLine(...along(a, -u0, 0), ...along(a, -u1, 0), (7 - i) * B, i < 2 ? GHOST[4] : GHOST[3], 0.4 * (1 - i / 6)); }   /* a ribbon of light streaming behind it, fading */
         p.line(...along(a, -L, 0), ...along(a, -L - 40 * st, 0), GHOST[5], 0.5);   /* its bright thread */
         p.glowLine(...along(a, -2, 0), ...along(a, -L, 0), 10 * B, GHOST[3], 0.5);   /* the soft light round the blade */

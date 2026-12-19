@@ -256,6 +256,25 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Warrior and his forms, brought up to the favourites (Dec 19, v0.169.0)
+
+The third family on the list. Only the drawing changed: no rules, no SQL, engine still 74. New pieces in `js/game/fx/warriors.js`.
+
+- **Every blade swing** (the Warrior, Sentinel, Berserker, and so also the Rogue, Assassin and the Paladin's family): the band is
+  thicker and stays a moment longer, with solid speed lines inside it instead of a dotted smear. A crit's keeps the hero's colour.
+- **Warrior** (steel): each cut leaves an open wound that snaps shut. Ground slam: the blow runs out as a ring of light and lights
+  the whole edge of his reach; the cracks are wider and stay lit about twice as long (1.8 s in all, 1.2 before).
+- **Sentinel** (gold and stone): the floor breaks under whoever he hits, gold light in the cracks, rocks thrown up; gold wounds.
+  Barricade: a much broader wall that lands with a ring of dust and gold light, and two jolts of the screen.
+- **Commander** (royal blue): a bigger sword on a thick blue tail; it leaves blue wounds. Rally: a blue wave runs out to its whole
+  reach with rank stripes marching inside it, and every hero it reached gets his stripes stamped over him.
+- **Berserker** (blood red): his wounds drip to the floor and leave stains. Frenzy: a roar with a torn red edge rolls out, and the
+  aura is now five flames off his head and shoulders (the single point looked like a hat).
+- **Crits**: bigger swings, cuts, wounds, broken floor and sword, with their flashes, freeze and shake.
+- Disney's rules: light gathers before a wave or the wall, the stripes drop in small (anticipation); they land wide and
+  overshoot, waves start thick and thin out (squash and stretch); cracks cool, blood drips, dust rolls on (follow-through); blows
+  fast, dust and rims slow (timing); rocks, blood and sparks fall on curves (arcs).
+
 ## The Rogue and her forms, brought up to the favourites (Dec 19, v0.168.0)
 
 The second family on the list (27 heroes were left after the Hunter's). Only the drawing changed: no rules, no SQL, engine still 74

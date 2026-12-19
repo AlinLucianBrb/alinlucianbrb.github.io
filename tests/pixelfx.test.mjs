@@ -496,7 +496,7 @@ test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he h
   const critRifts = frameAt('groundQuakeRift', { r: R, aims, crit: true, part: 'back' }, 0.5, qb);
   assert.ok(critRifts.length > rifts.length * 1.2, 'a crit slam: wider cracks (' + critRifts.length + ' / ' + rifts.length + ')');
   assert.ok(bright(frameAt('groundQuake', { r: R, aims, crit: true, part: 'front' }, 0.02, qb)) > bright(frameAt('groundQuake', { r: R, aims, part: 'front' }, 0.02, qb)), 'and a bigger white star');
-  assert.ok(QUAKE_TIME <= 1.3, 'snappy: about 1.2 s');
+  assert.ok(QUAKE_TIME <= 1.9, 'the cracks close within two seconds (Dec 19: longer, they were gone too soon)');
   for (const key of ['groundQuake', 'groundQuakeRift']) assert.equal(frameAt(key, { r: R, aims, part: key === 'groundQuake' ? 'front' : 'back' }, QUAKE_TIME + 0.05, qb).length, 0, key + ' ends');
 });
 
@@ -759,4 +759,25 @@ test('Dec 19: the Rogue family: open wounds, the Assassin\'s violet, clinging po
   assert.ok(Math.abs(reach(fan) - 150) < 4 && fan.every(([x]) => x > 0), 'a wedge as far as the knives fly, the way they fly');
   const oil = run('oilPool', 1.2, {}, { R: 34, left: 7, blast: 70 });
   assert.ok(oil.filter(([x, y]) => Math.hypot(x, y) < 26).length > 1900, 'a full slick'); assert.ok(Math.abs(reach(oil) - 70) < 5, 'and the ring its blast will reach');
+});
+/* Dec 19: the Warrior and his forms (fx/warriors.js): what they leave on the enemy, and the whole reach of their ultimates */
+test('Dec 19: the Warrior family: bleeding wounds, the floor broken under the enemy, the reach of Rally, Frenzy and the slam', async () => {
+  const { reachBox } = await import('../js/game/fx/warriors.js'), { quakeBox } = await import('../js/game/fx/warrior.js');
+  const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const reach = px => px.reduce((m, [x, y]) => Math.max(m, Math.hypot(x, y)), 0), mean = px => [0, 8, 16].map(b => px.reduce((n, q) => n + (q[2] >>> b & 255), 0) / px.length);
+  const cut = { a: 0.6, len: 34, tint: 'blood' }, low = px => px.filter(q => q[1] > 30).length;
+  assert.ok(low(run('scar', 0.55, { ...cut, bleed: 40 })) > low(run('scar', 0.55, cut)), 'the Berserker\'s wounds drip down to the floor');
+  const crack = run('boulderCrack', 0.2, { part: 'back' }), rocks = run('boulderHit', 0.2, { part: 'front' });
+  assert.ok(crack.length > 150 && rocks.length > 60, 'cracks under the enemy, rocks over it'); assert.equal(USES.boulderCrack.layer, 'under');
+  assert.ok(run('boulderCrack', 0.2, { part: 'back', crit: true }).length > crack.length * 1.5, 'a critical blow breaks more of it');
+  for (const [tint, way] of [['royal', 2], ['blood', 0]]) {
+    const R = 120, px = run('ultReach', 0.8, { R, tint, marks: tint === 'royal', torn: tint === 'blood' }, reachBox(R)), m = mean(px), dirs = new Set(px.filter(([x, y]) => Math.hypot(x, y) > R - 14).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4)));
+    assert.ok(reach(px) > R - 14 && px.filter(([x, y]) => Math.hypot(x, y) > R + 1).length < px.length * 0.1 && dirs.size >= 24, tint + ': its rim stands all round, at the reach (' + Math.round(reach(px)) + ', ' + dirs.size + ')'); assert.ok(m[way] > m[2 - way] * 1.2, 'in his colour');
+    assert.equal(run('ultReach', 1.55, { R, tint }, reachBox(R)).length, 0, 'and goes');
+  }
+  assert.ok(run('rallyMark', 0.4, { h: 100 }).some(q => q[1] < -100), 'stripes over each hero the Rally reached');
+  assert.ok(run('pillarLand', 0.4).length > 400, 'the pillar lands in a ring of dust');
+  const slam = run('groundQuakeRift', 0.5, { r: 150, aims: [0], part: 'back' }, quakeBox(150)); assert.ok(new Set(slam.filter(([x, y]) => Math.hypot(x, y) > 144).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size >= 24, 'the slam lights the whole edge of his reach');
 });
