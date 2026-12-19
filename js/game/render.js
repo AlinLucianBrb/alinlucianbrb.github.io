@@ -73,7 +73,7 @@ function drawFx(ctx, name, f, x, y, k, a = 0, open = 1) {
 /* The base casters' shots (pixelfx, fx/shots.js; their Pixel Lab sheets are the reference), by the old sprite's name: the
    Mage's fusion bolt, the Priest's bolt of light, the Warlock's skull flame, the Druid's whirling leaf, the crystal shard
    for any other spell bolt without a look of its own, and where each lands. */
-export const SHOT_FX = { proj_fusion: 'fusionShot', proj_bolt_arcane: 'shardShot', proj_holy: 'lightShot', proj_shadow: 'skullShot', proj_seed: 'leafShot',
+export const SHOT_FX = { proj_fusion: 'fusionShot', proj_bolt_arcane: 'shardShot', proj_holy: 'holyMote', proj_shadow: 'skullShot', proj_seed: 'leafShot',
   proj_arrow: 'arrowShot', proj_arrow_gold: 'arrowShot', proj_arrow_toxic: 'arrowShot', proj_dart: 'dartShot', proj_dagger_toxic: 'knifeShot',
   proj_fireball: 'fireShot', proj_ice_shard: 'iceShot', proj_spark: 'zapShot', proj_flask_fire: 'flaskShot', proj_flask_toxic: 'flaskShot' };
 /* each arrow's kind (fletching and light), passed to its shot and to the hit, where it sticks; each bottle's */
@@ -92,7 +92,7 @@ export function flaskArc(p, kind) {
 }
 const ORB_LIVE = { scale: 1.8 }, ORB_CRIT = { scale: 1.8, crit: true }, ORB_FROM = new WeakMap(), clamp01 = x => Math.max(0, Math.min(1, x)), LANCE = { charge: 0, len: 56 }, LANCE_BIG = { charge: 0, len: 72, scale: 1.3 };
 const SHOT_LIVE = { ...ARROW_KIND, proj_flask_fire: { kind: 'fire' }, proj_flask_toxic: { kind: 'toxic' }, proj_dagger_toxic: { toxic: true } };   /* the Toxicologist's: a poisoned knife (fx/knives.js) */
-export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'lightHit', proj_shadow: 'skullHit', proj_seed: 'leafHit',
+export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'holyFlash', proj_shadow: 'skullHit', proj_seed: 'leafHit',
   proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_dagger_toxic: 'poisonHit', proj_flask_fire: 'flaskHit', proj_flask_toxic: 'flaskHit', proj_spark: 'crackle' };
 /* Which impact plays where a bolt lands. */
 const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_spark: 'fx_impact_lightning' };   /* only if the pixel effects can't play */
@@ -108,7 +108,7 @@ export function boltImpacts(g, v) {
     const tg = p.target, k = (p.size > 5 ? 0.85 : 0.65);
     if (Math.hypot(tg.x - p.x, tg.y - p.y) >= 30) continue;
     const sp = boltSprite(p), old = IMPACT[sp], hit = HIT_FX[sp] || (old ? null : 'physHit');   /* any other: the physical hit (fx/weapons.js) */
-    if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow', crit: !!p.crit,   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', tint: sp === 'proj_spark' ? '#b08af0' : undefined });
+    if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow', crit: !!p.crit,   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', notes: !!(p.owner && p.owner.def.kind === 'psalm'), tint: sp === 'proj_spark' ? '#b08af0' : undefined });
     else addImpact(v.vfx, old, tg, k);
     if (p.crit) swordCrit();   /* any critical shot lands (rolled when made, world.js): the freeze and the shake, like a critical swing */
   }
@@ -198,7 +198,8 @@ const PROJ_DRAW = {
     if (p.wait > 0) return;   /* still in the hand */
     const sp = boltSprite(p), big = p.size > 5 ? 1.35 : 1, ang = Math.atan2(p.dy, p.dx);
     if (p.look === 'flask' && drawShot(ctx, 'flaskShot', p, p.x, p.y, ang, unsquash, false, flaskArc(p, SHOT_LIVE[sp].kind))) return;   /* lobbed on an arc */
-    if (SHOT_FX[sp] && drawShot(ctx, SHOT_FX[sp], p, p.x, p.y, ang, unsquash, big > 1, p.crit ? { ...SHOT_LIVE[sp], crit: true } : SHOT_LIVE[sp])) return;   /* p.crit: a critical arrow, known when shot (world.js) */   /* pixelfx, following the shot */
+    const live = sp === 'proj_holy' && p.owner && p.owner.def.kind === 'psalm' ? (p.crit ? PSALM_CRIT : PSALM_LIVE) : p.crit ? { ...SHOT_LIVE[sp], crit: true } : SHOT_LIVE[sp];   /* Gospel's: dancing notes (fx/holy.js) */
+    if (SHOT_FX[sp] && drawShot(ctx, SHOT_FX[sp], p, p.x, p.y, ang, unsquash, big > 1, live)) return;   /* p.crit: a critical arrow, known when shot (world.js) */   /* pixelfx, following the shot */
     if (sp === 'proj_fusion' && drawFusion(ctx, p, big)) return;
     if (p.look === 'flask' ? drawSprite(ctx, sp, p.x, p.y, 22) : drawSprite(ctx, sp, p.x - p.dx * 6, p.y - p.dy * 6, 26 * big, Math.atan2(p.dy, p.dx))) return;
     if (p.look === 'arrow') {                 /* a shaft with a head, pointing where it flies */
@@ -297,7 +298,14 @@ Object.assign(PROJ_DRAW, KIT_PROJ);
 /* batch 3 (fx/elements.js): Hellfire lobbed on its arc, the Archangel's lance, the Witch Doctor's locusts; the kit's drawing if it can't */
 const HELLFIRE_SIZE = 3;   /* the Hellfire ball, bigger than a shot (Dec 13: "too small, make it bigger to be visible") */
 PROJ_DRAW.lob = (ctx, p) => { const k = Math.min(1, p.t / p.dur), hw = Math.sin(k * Math.PI) * 40; if (p.look !== 'hellfire' || !drawShot(ctx, 'meteorShot', p, p.x, p.y, Math.atan2(p.ty - p.sy, p.tx - p.sx), unsquash, false, { hw, hmaxw: 40, scale: HELLFIRE_SIZE })) KIT_PROJ.lob(ctx, p); };
-PROJ_DRAW.lance = (ctx, p) => { if (!drawShot(ctx, 'lanceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.scale > 1 ? LANCE_BIG : LANCE)) KIT_PROJ.lance(ctx, p); };
+/* Dec 19: the Archangel's arrow of light (fx/holy.js), and the light floating up from each enemy it pierces */
+const ARROW_LIVE = {}, ARROW_CRIT = { crit: true }, PSALM_LIVE = { notes: true }, PSALM_CRIT = { notes: true, crit: true }, RISEN = new WeakMap();
+function holyRises(p) {
+  if (!p.hit) return;
+  let seen = RISEN.get(p); if (!seen) RISEN.set(p, seen = new Set());
+  for (const e of p.hit) if (!seen.has(e)) { seen.add(e); pfxOn('holyRise', e.x, e.y, bodyLift(e), null, { dir: [p.dx, p.dy], crit: p.scale > 1 }); if (p.scale > 1 && seen.size === 1) swordCrit(); }
+}
+PROJ_DRAW.lance = (ctx, p) => { holyRises(p); if (!drawShot(ctx, 'holyArrow', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.scale > 1 ? ARROW_CRIT : ARROW_LIVE) && !drawShot(ctx, 'lanceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.scale > 1 ? LANCE_BIG : LANCE)) KIT_PROJ.lance(ctx, p); };
 PROJ_DRAW.swarm = (ctx, p) => { if (!drawShot(ctx, 'swarmShot', p, p.x, p.y, 0, unsquash)) KIT_PROJ.swarm(ctx, p); };
 /* the Crusader's spear: pixelfx (fx/weapons.js), the kit's drawing if it can't */
 PROJ_DRAW.spear = (ctx, p) => { if (!drawShot(ctx, 'spearShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash)) KIT_PROJ.spear(ctx, p); };
@@ -597,6 +605,7 @@ const ZONE_DRAW = {
 };
 
 Object.assign(ZONE_DRAW, KIT_ZONE);
+ZONE_DRAW.holynova = () => {};   /* the Priest's Holy nova: played when she casts it (game.js ultCue, fx/holy.js) */
 /* the Ranger form's Ricochet ring: a ring of spinning wind (fx/gale.js); the flat gold ring only if it can't play */
 ZONE_DRAW.ricochet = (ctx, z) => { if (!drawShot(ctx, 'windRing', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('windRing'), left: z.t, life: z.life })) KIT_ZONE.ricochet(ctx, z); };
 

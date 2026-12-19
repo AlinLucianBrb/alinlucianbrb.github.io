@@ -15,6 +15,7 @@ import { lookOf } from './fx/ult-cast.js';
 import { mitigate } from '../engine/combat.js';
 import { DOUBLE_SWING_GAP } from '../engine/behaviors.js';
 import { NOVA_SPEED, NOVA_WAIT } from '../engine/ultimates.js';
+import { HOLY_NOVA } from '../engine/kits/priest.js';
 import { downward } from './fx/warrior.js';
 import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
@@ -240,6 +241,16 @@ function newRun(resumeLog = null) {
   w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = hero.def.color || '#ffd84a'; juice.onUltimate(hero, col, v.speed, !!pfx.playOn('ultimate', hero.x, hero.y + HERO_FEET, 0, null, { color: col, face: heroFace(v, hero), open: wingsReady(hero.id) })); juice.flashHero(hero, 0.2, juice.ULT_WIND * 0.6 / Math.max(1, v.speed)); } });   /* its wings (fx/ult-wings.js) and a flash on the hero */
   w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = hero.def.color || '#ffd84a', look = lookOf(hero.def.ultimate); pfx.playOn('ultCastBack', hero.x, hero.y + HERO_FEET, 0, null, { color: col, part: 'back', look }); pfx.playOn('ultCast', hero.x, hero.y + HERO_FEET, 0, null, { color: col, part: 'front', look }); spotOn(hero.x, hero.y + HERO_FEET, v.speed); ultCue(hero); } });   /* the ultimate's own moment (fx/ult-cast.js), then its picture */
   w.ev.on('moonbeam', ({ hero, enemy, crit }) => { if (w.fx && !pfx.playOn('moonBeam', enemy.x, enemy.y, 0, null, { crit })) w.fx.beam(hero.x, hero.y - 6, enemy.x, enemy.y, 0.14, crit ? '#ffffff' : 'rgba(200,220,255,.75)', crit ? 3 : 2); });
+  /* the Priest and her forms (Dec 19, fx/holy.js): the nova's hits, the aura wrapping what it burns, Gospel's notes to the
+     heroes she gives energy to, Conversion */
+  w.ev.on('damage', ({ hero, enemy, kind, crit }) => {
+    if (!w.fx || !hero || kind === 'ailment' || calm() || enemy.dead) return;
+    const u = hero.def.ultimate;
+    if (u === 'nova' && kind === 'other') pfx.playOn('holyFlash', enemy.x, enemy.y, bodyOf(enemy).lift, null, { big: true, crit: !!crit, dir: [enemy.x - hero.x, enemy.y - hero.y] });
+    else if (u === 'crescendo') pfx.playOn('auraWrap', enemy.x, enemy.y, 0, enemy, { h: Math.round(bodyOf(enemy).h / PX), crit: !!crit });
+  });
+  w.ev.on('psalm', ({ hero, to }) => { if (!w.fx || calm() || hero.echoOf) return; const k = pfx.drawScale('hymnGift'); for (const o of to.slice(0, 6)) pfx.playOn('hymnGift', o.x, o.y + HERO_FEET, 0, null, { from: [(hero.x - o.x) / k, (hero.y - o.y) / k], h: Math.round(56 / k), seed: (o.id || 1) % 31 + 1 }); });
+  w.ev.on('convert', ({ enemy }) => { if (w.fx && !calm()) pfx.playOn('convert', enemy.x, enemy.y, 0, null, { h: Math.round(bodyOf(enemy).h / PX) }); });
   w.ev.on('thornHit', ({ enemy, big }) => { if (w.fx && !calm()) pfx.playOn(big ? 'thornStabBig' : 'thornStab', enemy.x, enemy.y, 0, enemy, { big: !!big }); });   /* the Naturist's thorns (fx/bramble.js) */
   w.ev.on('rootsUp', ({ enemy }) => { if (w.fx && !calm()) pfx.playOn('rootSnare', enemy.x, enemy.y, 0, enemy, {}); });   /* the Druid's Grasping roots (fx/roots.js) */
   w.ev.on('shade', ({ hero, x, y }) => { if (w.fx) addShade(hero, x, y); });   /* the Assassin's Shadow clones (render.js) */
@@ -417,7 +428,11 @@ function ultCue(hero) {
   } else if (u === 'blizzard') {   /* Dec 15: a nova of frost rolling out from her feet over the whole map, at the rules' pace (fx/frost.js) */
     const k = pfx.drawScale('frostNova'), fy = hero.y + HERO_FEET, far = Math.max(...[[0, 0], [MAP_W, 0], [0, MAP_H], [MAP_W, MAP_H]].map(([x, y]) => Math.hypot(x - hero.x, y - fy)));
     pfx.playOn('frostNova', hero.x, fy, 0, null, { box: [Math.ceil(MAP_W / k), Math.ceil(MAP_H / k), Math.round(hero.x / k), Math.round(fy / k)], R: far / k, speed: NOVA_SPEED / k, wait: NOVA_WAIT, seed: hero.id + 1 });
-  } else if (u === 'doom') {
+  } else if (u === 'nova') {   /* Dec 19: the Priest's Holy nova rolls out to her range at the rules' pace (fx/holy.js) */
+    const k = pfx.drawScale('holyNova');
+    pfx.playOn('holyNova', hero.x, hero.y, 0, null, { R: hero.s.range / k, speed: HOLY_NOVA.speed / k, wait: HOLY_NOVA.wait, seed: hero.id + 1 });
+  } else if (u === 'judgement') juice.shake(0.55, v.speed, 0.17 / Math.max(1, v.speed));   /* the sword of light lands (fx/holy.js HOLY_SWORD) */
+  else if (u === 'doom') {
     const r = hero.s.range;
     pfx.playOn('doomWave', hero.x, hero.y + HERO_FEET, 0, null, { r: r * 2 });
     const hit = w.enemies.filter(e => !e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r * r).slice(0, 12);

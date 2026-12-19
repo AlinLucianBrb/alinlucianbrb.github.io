@@ -25,7 +25,14 @@ export function auraStats(t) {
   }
   return t._aura;
 }
-export const auraRadius = t => t.s.range * (t.auraBoost && t.auraBoost.t > 0 ? t.auraBoost.radius : 1) * (1 + (t.widen || 0));   /* widen: Choir, Dark covenant (ultimate relics) */
+/* Crescendo's growth (Dec 19): the extra width comes in over boost.grow seconds and goes over the last boost.shrink (0 or
+   missing: at once, as before). */
+export function boostOf(b) {
+  if (!b || b.t <= 0) return 0;
+  const inK = b.grow > 0 && b.life ? Math.min(1, (b.life - b.t) / b.grow) : 1, outK = b.shrink > 0 ? Math.min(1, b.t / b.shrink) : 1;
+  return Math.min(inK, outK);
+}
+export const auraRadius = t => t.s.range * (1 + ((t.auraBoost && t.auraBoost.t > 0 ? t.auraBoost.radius : 1) - 1) * boostOf(t.auraBoost)) * (1 + (t.widen || 0));   /* widen: Choir, Dark covenant (ultimate relics) */
 
 registerBehavior('aura', {
   update(g, t, dt) {

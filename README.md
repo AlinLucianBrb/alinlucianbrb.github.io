@@ -256,6 +256,39 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Priest's and her forms' attacks, hits, crits and ultimates; Holy nova (Dec 19, v0.161.0)
+All new effects are in `fx/holy.js`, built from the library's holy effects (Sunburst's rays, Smite's hammer and shockwave,
+Halo's ring, its plus signs and feathers). Every one has a crit look: bigger, with more light and a star.
+- **Priest**
+  - Her shot is now a small twinkling mote of light shedding sparks. Where it lands the body lights up: rays shoot out
+    and draw back, a ring of light rolls out, and plus signs float up.
+  - **New ultimate, Holy nova** (replaces Blessing): light gathers at her feet, then a ring of holy light rolls out to
+    her range (300 px/s) and hits each enemy it reaches once for 2x a hit, each with its own crit roll. At its reach it
+    holds and glows heavily, then fades as the light rises off it. Each enemy hit lights up. Blessing stays in the
+    code for old saves.
+- **Incantation**
+  - The aura is drawn as holy light: a gold floor inside a turning ring of light, with plus signs riding it like runes,
+    motes rising, and a ripple on each pulse.
+  - Each enemy the aura burns is wrapped in rings of light rising up its body, with motes spiralling round it; a crit
+    drops a column of light on it with a star.
+  - **Crescendo now grows the aura** to twice its size over 0.6 s instead of jumping, and shrinks it back over the last
+    0.4 s. While it grows, light streams out to the edge and rays push it outward.
+- **Archangel**
+  - Her lance is now an arrow of light, fletched with two feathers of light. It still pierces. Each enemy it pierces
+    flashes, and its light floats up to the sky in motes, little feathers and a thread of light.
+  - Judgement: a glint in the sky and the reach marked on the ground, then a huge winged sword of gold light drops,
+    slams in with a flash and a ground shake, a shockwave and glowing cracks, stands shining, and comes apart from the
+    point up into light floating back to the sky.
+- **Gospel**
+  - Her shots are motes with two notes of light dancing round them, leaving notes in the air; where they land, notes
+    float up.
+  - Each Psalm sends notes of light on an arc to every hero she gives energy to; they burst there in a ring, with plus
+    signs rising.
+  - Conversion: light pours down on the enemy, motes spiral in round it, darkness peels off it as ash, then a flash, a
+    halo forms over it, and feathers of light burst out.
+- **Rules:** ENGINE_VERSION 70 (Holy nova; Crescendo's growth). The Psalm and Conversion now also send events for the
+  effects (no rule change). No SQL change.
+
 ## The Alchemist's bottles land in two beats (Dec 16, v0.160.1)
 - Each of the Alchemist's two bottles now has its own two-beat impact (`fx/flasks.js`, used by render.js `flaskHit`).
   - **Beat 1, the smash:** a white flash squashed flat on the ground, glass shards flung out, and the liquid thrown up in

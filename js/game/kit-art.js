@@ -3,7 +3,8 @@
    sprite when the art has loaded and a plain shape otherwise. */
 import { drawSprite, frameOf, at, drawEnemyArt, enemyHeight } from './sprites.js';
 import { T } from '../content/data.js';
-import { drawShot, playOn as pfxOn } from './pixelfx.js';
+import { drawShot, playOn as pfxOn, drawScale } from './pixelfx.js';
+import { auraRadius, boostOf, AURA } from '../engine/aura.js';
 import { areaBox } from './fx/impact.js';
 const marked = new WeakSet();   /* meteors whose reach has been lit */
 
@@ -14,7 +15,17 @@ const ENEMY_SIZE = { runner: 44, grunt: 48, brute: 56, boss: 68 };
 /* Auras lie on the ground under everything: a soft disc in the hero's colour, a ring at the edge, and a ripple running out
    from the hero on each pulse (t.pulse counts down from AURA.ripple). A boosted aura (Crescendo) is brighter. */
 export function drawAuras(ctx, g) {
-  for (const t of g.heroes) if (t.def.kind === 'aura') at(ctx, t.x, t.y, () => drawAura(ctx, t));
+  for (const t of g.heroes) if (t.def.kind === 'aura' && !holyAura(ctx, t)) at(ctx, t.x, t.y, () => drawAura(ctx, t));
+}
+/* Dec 19: Incantation's aura is the library's holy light (fx/holy.js HOLY_AURA): it grows with Crescendo as the rules do
+   (aura.js auraRadius), a ripple on each pulse. */
+const AURA_LIVE = new WeakMap();
+function holyAura(ctx, t) {
+  if (t.def.ultimate !== 'crescendo') return false;
+  let live = AURA_LIVE.get(t); if (!live) AURA_LIVE.set(t, live = {});
+  const k = drawScale('holyAura');
+  live.R = auraRadius(t) / k; live.boost = boostOf(t.auraBoost); live.pulse = t.pulse > 0 ? 1 - t.pulse / AURA.ripple : 0;
+  return drawShot(ctx, 'holyAura', t, t.x, t.y, 0, null, false, live);
 }
 function drawAura(ctx, t) {
   {
@@ -175,7 +186,7 @@ export const KIT_ZONE = {
   drain() {},
   /* Judgement: a giant blade drops from above and flashes where it lands. */
   judgement(ctx, z) {
-    if (!judged.has(z)) judged.set(z, !!pfxOn('judgement', z.x, z.y, 0, null, { r: z.r * 2 }));   /* pixelfx: played once (fx/moments.js) */
+    if (!judged.has(z)) judged.set(z, !!(pfxOn('holySword', z.x, z.y, 0, null, { r: z.r * 2 / drawScale('holySword') }) || pfxOn('judgement', z.x, z.y, 0, null, { r: z.r * 2 })));   /* pixelfx: played once (Dec 19: the sword of light, fx/holy.js; else fx/moments.js) */
     if (judged.get(z)) return;
     const k = 1 - z.t / z.life, drop = Math.min(1, k * 3), y = z.y - 70 * (1 - drop);
     if (!drawSprite(ctx, 'fx_judgement', z.x, y - 18, 56)) {

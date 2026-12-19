@@ -27,11 +27,30 @@ registerUltimate('blessing', { buff: 'blessing', name: 'Blessing', desc: 'Heroes
     w.fx?.slash(h.x, h.y, 0, Math.PI, h.s.range, 0.5, 'rgba(255,240,168,.3)');
   } });
 
+/* Holy nova (Dec 19, replaces Blessing as her ultimate; Blessing is kept for tools and old saves): after a moment of
+   gathering light (HOLY_NOVA.wait), a ring of holy light rolls out from the Priest to her range at HOLY_NOVA.speed px/s,
+   hitting every enemy it reaches once for HOLY_NOVA.scale x a hit (each its own crit roll). */
+export const HOLY_NOVA = { scale: 2, speed: 300, wait: 0.15 };
+registerUltimate('nova', { name: 'Holy nova', desc: 'A ring of holy light rolls out from the Priest to her range, hitting every enemy it reaches once for {2}.', damageMult: 1,
+  onFire(w, h) { w.zones.push({ type: 'holynova', owner: h, x: h.x, y: h.y, r: -HOLY_NOVA.wait * HOLY_NOVA.speed, R: h.s.range, done: [] }); } });
+ZONES.holynova = {
+  update(g, z, dt) {
+    z.r += HOLY_NOVA.speed * dt;
+    const r = Math.min(z.r, z.R);
+    for (const e of [...g.enemies]) if (!e.dead && !z.done.includes(e) && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r * r) {
+      z.done.push(e);
+      const own = g.attackRoll; g.attackRoll = {}; g.attack(z.owner, e, HOLY_NOVA.scale); g.attackRoll = own;
+    }
+    return z.r < z.R;
+  }
+};
+
 /* ---- Incantation ---- */
-/* The aura's blessing (Hymn, +15% attack and cast speed) is set on the form in data.js; Crescendo is the ultimate. */
-export const CRESCENDO = { seconds: 5, radius: 2, damage: 3 };
+/* The aura's blessing (Hymn, +15% attack and cast speed) is set on the form in data.js; Crescendo is the ultimate.
+   Dec 19: the aura grows to its new size over CRESCENDO.grow seconds and shrinks back over the last CRESCENDO.shrink (aura.js auraRadius). */
+export const CRESCENDO = { seconds: 5, radius: 2, damage: 3, grow: 0.6, shrink: 0.4 };
 registerUltimate('crescendo', { active: h => !!(h.auraBoost && h.auraBoost.t > 0), name: 'Crescendo', desc: 'For {t:5} the aura is twice as wide and deals triple damage.', damageMult: 1,
-  onFire(w, h) { h.auraBoost = { t: lasting(h, CRESCENDO.seconds), radius: CRESCENDO.radius, damage: CRESCENDO.damage }; } });
+  onFire(w, h) { const t = lasting(h, CRESCENDO.seconds); h.auraBoost = { t, life: t, radius: CRESCENDO.radius, damage: CRESCENDO.damage, grow: CRESCENDO.grow, shrink: CRESCENDO.shrink }; } });
 
 /* ---- Archangel ---- */
 /* A lance of light: flies straight out to the Archangel's range and a little beyond, hitting every enemy it passes once. */
@@ -91,6 +110,7 @@ registerBehavior('psalm', {
       if (lift) g.addBuff(o, 'psalm', lift.name, lift.mods, lift.seconds, t);
       if (rev) { g.addBuff(o, REVELATION, rev.name, [], rev.seconds, t); o.buffs.find(b => b.id === REVELATION).more = rev.revelation; }   /* Revelation: synergy.js */
     }
+    if (g.ev) g.ev.emit('psalm', { hero: t, to: g.heroes.filter(o => o !== t && (o.x - t.x) ** 2 + (o.y - t.y) ** 2 <= r2) });   /* Dec 19: the energy's notes fly to them (game.js) */
     charge(g, t);
   }
 });
@@ -114,6 +134,7 @@ registerUltimate('conversion', { name: 'Conversion', desc: 'The toughest enemy i
       let tg = null;
       for (const e of w.enemies) if (!e.dead && !e.def.boss && !isShielded(e) && (e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= r2 && (!tg || e.hp > tg.hp)) tg = e;
       if (!tg) return;
+      w.ev?.emit('convert', { hero: h, enemy: tg });   /* Dec 19: light wraps it as it turns (game.js) */
       w.projs.push({ type: 'spirit', owner: h, enemy: tg.type, d: tg.d, x: tg.x, y: tg.y, t: lasting(h, CONVERSION.seconds), next: 0 });
       w.hit(h, tg, tg.hp, 'holy');
     }

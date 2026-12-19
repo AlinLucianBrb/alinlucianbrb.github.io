@@ -162,12 +162,12 @@ export const HEROES = [
     ] }],
     desc: 'Druid (spell): thorny bolts that can root enemies in place. Evolves into an Animalic, Naturist or Lunar Druid.',
     short: 'Shoots thorny bolts that can root enemies in place ({p:rootChance}).' },
-  /* The Priest: a support caster (holy). Smite, and a Blessing for the heroes around her. Her forms: an aura that burns enemies
+  /* The Priest: a support caster (holy). Smite, and a Holy nova over the enemies around her. Her forms: an aura that burns enemies
      and speeds up allies (Incantation, the first aura hero), a piercing lance from a hero who may stand on the path
      (Archangel), and energy for the heroes around her plus a saved life each wave (Gospel). Kit: js/engine/kits/priest.js. */
   { id: 'priest', name: 'Priest', archetype: 'spell', attribute: 'intellect', kind: 'bolt', projLook: 'holy', projSpeed: 440, damageType: 'holy', color: '#f4e7b0',
     shape: [8, 0], tags: ['spell', 'projectile', 'holy'], rate: 'castSpeed',
-    stats: withEnergy({ damage: 22, range: 115, cooldown: 0.9, castSpeed: 1, targets: 1 }, { strength: 2, dexterity: 3, intellect: 10 }), ultimate: 'blessing',
+    stats: withEnergy({ damage: 22, range: 115, cooldown: 0.9, castSpeed: 1, targets: 1 }, { strength: 2, dexterity: 3, intellect: 10 }), ultimate: 'nova',
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
       { id: 'incantation', name: 'Incantation', color: '#ffd76a', kind: 'aura', ultimate: 'crescendo', tags: ['aura'],
         stats: { damage: 7, range: 70, cooldown: 0.5 }, mods: evolved,
@@ -179,7 +179,7 @@ export const HEROES = [
       { id: 'gospel', name: 'Gospel', color: '#ffe9a0', kind: 'psalm', ultimate: 'conversion', tags: ['area'], mods: evolved, sanctuary: true,
         short: 'Each Psalm gives 3 energy to heroes around her. Sanctuary: once a wave, the first enemy at the gate is turned back.' }
     ] }],
-    desc: 'Priest (spell): bolts of holy light, and a Blessing that strengthens the heroes around her. Evolves into an Incantation, Archangel or Gospel.',
+    desc: 'Priest (spell): bolts of holy light, and a Holy nova that rolls out over the enemies around her. Evolves into an Incantation, Archangel or Gospel.',
     short: 'Smites the enemy closest to your gate with bolts of holy light.' },
   /* The Warlock: shadow bolts that Corrupt (damage over time that grows with each stack). His forms: an aura that curses
      enemies so everyone hits them harder (Occult), imps and a Greater Demon (Summoner), burning ground and spreading fire

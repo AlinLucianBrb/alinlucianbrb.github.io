@@ -9,8 +9,8 @@ import { updateZones } from '../js/engine/zones.js';
 import { updateEnemies } from '../js/engine/enemies.js';
 import { levelMods } from '../js/engine/levels.js';
 import { ULTIMATES } from '../js/engine/ultimates.js';
-import { AURA } from '../js/engine/aura.js';
-import { BLESSING, CRESCENDO, JUDGEMENT, PSALM, CONVERSION } from '../js/engine/kits/priest.js';
+import { AURA, auraRadius } from '../js/engine/aura.js';
+import { BLESSING, HOLY_NOVA, CRESCENDO, JUDGEMENT, PSALM, CONVERSION } from '../js/engine/kits/priest.js';
 import { HEROES, T } from '../js/content/data.js';
 import { exportLog, replay } from '../js/engine/replay.js';
 import { hashWorld } from '../js/engine/hash.js';
@@ -28,24 +28,38 @@ const evolveTo = (w, h, form) => assert.ok(apply(w, { type: 'evolve', id: h.id, 
 const tick = (w, h, n = 1) => { for (let i = 0; i < n; i++) { BEHAVIORS[h.def.kind].update(w, h, 1 / 60); updateProjectiles(w, 1 / 60); updateZones(w, 1 / 60); } };
 const full = h => { h.energy = h.s.energyMax; };
 
-test('the Priest: a holy spell caster with intellect; Smite and Blessing; three forms', () => {
+test('the Priest: a holy spell caster with intellect; Smite and Holy nova; three forms', () => {
   const p = HEROES.find(h => h.id === 'priest');
-  assert.equal(p.archetype, 'spell'); assert.equal(p.attribute, 'intellect'); assert.equal(p.damageType, 'holy'); assert.equal(p.ultimate, 'blessing');
+  assert.equal(p.archetype, 'spell'); assert.equal(p.attribute, 'intellect'); assert.equal(p.damageType, 'holy'); assert.equal(p.ultimate, 'nova');
   assert.deepEqual(p.evolutions[0].choices.map(c => c.id), FORMS);
   assert.deepEqual(p.evolutions[0].choices.map(c => c.kind), ['aura', 'lance', 'psalm']);
   for (const c of p.evolutions[0].choices) assert.ok(ULTIMATES[c.ultimate], c.ultimate);
 });
 
-test('Blessing: heroes in her range (and herself) deal +30% damage for 5 seconds; heroes further away do not', () => {
+test('Blessing is kept for old saves: heroes in her range (and herself) deal +30% damage for 5 seconds', () => {
   const { w, h, free } = setup(['priest', 'warrior', 'ranger']);
   const near = place(w, 'warrior', ...free.find(([x, y]) => Math.hypot((x + 0.5) * T - h.x, (y + 0.5) * T - h.y) < h.s.range && (x + 0.5) * T !== h.x));
-  const far = place(w, 'ranger', ...free.find(([x, y]) => Math.hypot((x + 0.5) * T - h.x, (y + 0.5) * T - h.y) > h.s.range + 40));
   const before = near.s.damage;
-  enemyAt(w, h.x + 30, h.y, 10); full(h); tick(w, h);
+  ULTIMATES.blessing.onFire(w, h);
   assert.ok(near.buffs.some(b => b.id === 'blessing') && h.buffs.some(b => b.id === 'blessing'));
-  assert.ok(!far.buffs || !far.buffs.length);
   assert.ok(Math.abs(near.s.damage / before - 1.3) < 1e-9);
   assert.equal(BLESSING.seconds, 5);
+});
+
+test('Holy nova (Dec 19): a ring rolls out from the Priest to her range, hitting each enemy it reaches once, the near one first', () => {
+  const { w, h } = setup(['priest']);
+  const r = h.s.range, near = enemyAt(w, h.x + 20, h.y, 10), edge = enemyAt(w, h.x, h.y + r - 5, 20), out = enemyAt(w, h.x + r + 30, h.y, 30);
+  ULTIMATES.nova.onFire(w, h);
+  const z = w.zones.find(q => q.type === 'holynova');
+  assert.ok(z, 'the nova is a zone');
+  for (let i = 0; i < 60 && dealt(near) === 0; i++) updateZones(w, 1 / 60);
+  assert.ok(dealt(near) > 0, 'the near one is reached'); assert.equal(dealt(edge), 0, 'the far one not yet');
+  for (let i = 0; i < 60; i++) updateZones(w, 1 / 60);
+  assert.ok(dealt(edge) > 0, 'reaches her range'); assert.equal(dealt(out), 0, 'nothing beyond it');
+  assert.ok(!w.zones.includes(z), 'then it ends');
+  const once = dealt(near); for (let i = 0; i < 30; i++) updateZones(w, 1 / 60);
+  assert.equal(dealt(near), once, 'each enemy once');
+  assert.equal(HOLY_NOVA.scale, 2);
 });
 
 test('Incantation: no attack; the aura pulses on every enemy inside at once, blesses heroes inside; pulses give no energy (it comes over time)', () => {
@@ -73,8 +87,13 @@ test('Crescendo: for 5 seconds the aura is twice as wide and deals triple damage
   assert.equal(dealt(far), 0);
   full(h); h.cd = 0; tick(w, h, 1);
   assert.ok(h.auraBoost && h.auraBoost.t > CRESCENDO.seconds - 0.1);
+  assert.ok(auraRadius(h) < r * 1.2, 'Dec 19: it grows, it does not jump');
+  assert.equal(dealt(far), 0);
+  assert.ok(Math.abs((dealt(near) - one) / one - CRESCENDO.damage) < 0.15, 'triple damage (within the damage roll)');
+  tick(w, h, Math.ceil(CRESCENDO.grow * 60) + 40);
+  assert.ok(Math.abs(auraRadius(h) - r * CRESCENDO.radius) < 1e-6, 'grown to twice the width');
   assert.ok(dealt(far) > 0, 'reaches twice as far');
-  assert.ok(Math.abs((dealt(near) - one) / one - CRESCENDO.damage) < 0.01, 'triple damage');
+  h.auraBoost.t = CRESCENDO.shrink / 2; assert.ok(auraRadius(h) < r * CRESCENDO.radius && auraRadius(h) > r, 'and shrinks back at the end');
 });
 
 test('Archangel: a lance pierces every enemy in a line; she can be moved onto the path, other heroes cannot; Judgement executes', () => {

@@ -86,6 +86,7 @@ import { RAGE_SPATTER, RAGE_MOTE } from './fx/rage.js';
 import { BRAMBLE_PATCH, THORN_STAB, THORN_ERUPT } from './fx/bramble.js';
 import { MOONBEAM_FX } from './fx/moonbeam.js';
 import { FLASK_HIT } from './fx/flasks.js';
+import { HOLY_MOTE, HOLY_FLASH, HOLY_NOVA, HOLY_AURA, AURA_WRAP, HOLY_ARROW, HOLY_RISE, HOLY_SWORD, HYMN_GIFT, CONVERT } from './fx/holy.js';
 import { afterglow } from './fx/afterglow.js';   /* Dec 12: light, sparks, stars and embers on top of a big moment */
 
 export const MODS = {
@@ -121,7 +122,9 @@ export const MODS = {
   'game/impact-mark': IMPACT_MARK, 'game/crater': CRATER, 'game/hell-ground': HELL_GROUND,
   'game/moon-crater': afterglow(together(MOONBURST, CRATER, { kind: 'moon', part: 'front' }), { at: 0, pal: PAL.ice, up: 4, k: 1.2 }),
   'game/fire-crater': afterglow(together(EXPLOSION, CRATER, { kind: 'fire', part: 'front' }), { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),
-  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF, 'game/rage-aura': RAGE_AURA, 'game/buff-mark': BUFF_MARK, 'game/stone-pillar': STONE_PILLAR, 'game/gale-arrow': GALE_ARROW, 'game/wind-burst': WIND_BURST, 'game/wind-ring': WIND_RING, 'game/wind-push': WIND_PUSH, 'game/wind-spin': WIND_SPIN, 'game/poison-pool': POISON_POOL, 'game/poison-blast': POISON_BLAST, 'game/fusion-mark': FUSION_MARK, 'game/fusion-blast': FUSION_BLAST, 'game/inferno-wrap': INFERNO_WRAP, 'game/frost-nova': FROST_NOVA, 'game/storm-zone': STORM_ZONE, 'game/knife': KNIFE, 'game/poison-hit': POISON_HIT, 'game/toxic-cloud': TOXIC_CLOUD, 'game/oil-blast': OIL_BLAST, 'game/root-snare': rootSnare, 'game/rage-spatter': RAGE_SPATTER, 'game/rage-mote': RAGE_MOTE, 'game/bramble-patch': BRAMBLE_PATCH, 'game/thorn-stab': THORN_STAB, 'game/thorn-erupt': THORN_ERUPT, 'game/moonbeam': MOONBEAM_FX, 'game/flask-hit': FLASK_HIT, 'game/pillar-crumble': PILLAR_CRUMBLE, 'game/ghost-launch': GHOST_LAUNCH, 'game/ghost-shatter': GHOST_SHATTER
+  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF, 'game/rage-aura': RAGE_AURA, 'game/buff-mark': BUFF_MARK, 'game/stone-pillar': STONE_PILLAR, 'game/gale-arrow': GALE_ARROW, 'game/wind-burst': WIND_BURST, 'game/wind-ring': WIND_RING, 'game/wind-push': WIND_PUSH, 'game/wind-spin': WIND_SPIN, 'game/poison-pool': POISON_POOL, 'game/poison-blast': POISON_BLAST, 'game/fusion-mark': FUSION_MARK, 'game/fusion-blast': FUSION_BLAST, 'game/inferno-wrap': INFERNO_WRAP, 'game/frost-nova': FROST_NOVA, 'game/storm-zone': STORM_ZONE, 'game/knife': KNIFE, 'game/poison-hit': POISON_HIT, 'game/toxic-cloud': TOXIC_CLOUD, 'game/oil-blast': OIL_BLAST, 'game/root-snare': rootSnare, 'game/rage-spatter': RAGE_SPATTER, 'game/rage-mote': RAGE_MOTE, 'game/bramble-patch': BRAMBLE_PATCH, 'game/thorn-stab': THORN_STAB, 'game/thorn-erupt': THORN_ERUPT, 'game/moonbeam': MOONBEAM_FX, 'game/flask-hit': FLASK_HIT,
+  'game/holy-mote': HOLY_MOTE, 'game/holy-flash': HOLY_FLASH, 'game/holy-nova': HOLY_NOVA, 'game/holy-aura': HOLY_AURA, 'game/aura-wrap': AURA_WRAP,
+  'game/holy-arrow': HOLY_ARROW, 'game/holy-rise': HOLY_RISE, 'game/holy-sword': HOLY_SWORD, 'game/hymn-gift': HYMN_GIFT, 'game/convert': CONVERT, 'game/pillar-crumble': PILLAR_CRUMBLE, 'game/ghost-launch': GHOST_LAUNCH, 'game/ghost-shatter': GHOST_SHATTER
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -166,6 +169,17 @@ export const USES = {
   poisonBlast: { ...C, effect: 'game/poison-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the trap going off (game.js) */
   poisonHit: { ...C, effect: 'game/poison-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* the Toxicologist's knife lands */
   knifeShot: { ...C, effect: 'game/knife', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Rogue's Fan of knives (render.js knife) */
+  /* the Priest and her forms (Dec 19, fx/holy.js) */
+  holyMote:  { ...C, effect: 'game/holy-mote', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Priest's mote of light; Gospel's dancing notes */
+  holyFlash: { ...C, effect: 'game/holy-flash', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* where it lands, the body lights up */
+  holyNova:  { ...C, effect: 'game/holy-nova', palette: 'own', speed: 1, size: 'medium', layer: 'over', many: true, fps: 30 },   /* the Priest's ultimate */
+  holyAura:  { ...C, effect: 'game/holy-aura', palette: 'own', speed: 1, size: 'medium', layer: 'under', fps: 30 },   /* Incantation's aura (kit-art.js drawAuras, drawShot) */
+  auraWrap:  { ...C, effect: 'game/aura-wrap', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30, every: 0.45 },   /* an aura hit wraps the enemy in light */
+  holyArrow: { ...C, effect: 'game/holy-arrow', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Archangel's arrow of light */
+  holyRise:  { ...C, effect: 'game/holy-rise', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* where it pierces, light floats up */
+  holySword: { ...C, effect: 'game/holy-sword', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },   /* Judgement */
+  hymnGift:  { ...C, effect: 'game/hymn-gift', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* Gospel's energy to a hero */
+  convert:   { ...C, effect: 'game/convert', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* Conversion */
   flaskHit: { ...C, effect: 'game/flask-hit', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },   /* the Alchemist's bottles: smash, then the contents go off (fx/flasks.js) */
   moonBeam: { ...C, effect: 'game/moonbeam', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },   /* the Lunar Druid's beams from the sky */
   bramblePatch: { ...C, effect: 'game/bramble-patch', palette: 'own', speed: 1, size: 'large', layer: 'under', many: true, fps: 0 },   /* the Naturist's thorn patch (fx/bramble.js) */
