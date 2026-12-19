@@ -585,7 +585,7 @@ test('Dec 15: the Ranger form\'s wind arrows, its spinning wind ring and the pus
   const ring = run('windRing', s => ({ R: 125, left: 2.5 - s, life: 2.5 }), 0.8);
   const quarter = [0, 0, 0, 0]; for (const [x, y] of ring) quarter[(x > 0 ? 1 : 0) + (y > 0 ? 2 : 0)]++;
   assert.ok(blue(ring) > 150 && quarter.every(n => n > 40), 'a ring of wind all the way round (' + quarter + ')');
-  assert.ok(ring.every(([x, y]) => Math.hypot(x, y) > 90), 'a wall round its edge, its middle clear');
+  assert.ok(ring.filter(([, , c]) => (c >>> 24) > 110).every(([x, y]) => Math.hypot(x, y) > 70), 'a wall round its edge (and arrows on the ground just inside), its middle only faintly lit');
   assert.notDeepEqual(run('windRing', s => ({ R: 125, left: 2.5 - s }), 0.8).map(q => q[0]), run('windRing', s => ({ R: 125, left: 2.5 - s }), 0.9).map(q => q[0]), 'spinning');
   assert.ok(blue(run('windPush', () => ({}), 0.06, { dir: [-1, 0] })) > 10, 'a gust where an arrow bounces off it');
 });
@@ -628,7 +628,8 @@ test('Dec 15: the Poacher: a trail of poison, a ring at the burst\'s reach, a bo
   assert.ok(reach(pool.filter(([, y]) => Math.abs(y) < 4)) > 50, 'with its reach marked round it');
   assert.ok(run('poisonPool', () => ({ W: 23, R: 57 }), 0.05).px.length < 120, 'it drops in first (a gob falling)');
   const crit = run('toxicBurst', () => ({}), 0.3, { r: 90, h: 30, ring: 75, big: true }).px, plainB = run('toxicBurst', () => ({}), 0.3, { r: 90, h: 30, ring: 75 }).px;
-  assert.ok(crit.length > plainB.length * 1.5, 'a critical arrow\'s burst is much bigger (' + crit.length + ' / ' + plainB.length + ')');
+  const solid = px => px.filter(([, , c]) => (c >>> 24) > 110).length;   /* not the faint green wash over the ground it hurts, which reaches as far either way */
+  assert.ok(solid(crit) > solid(plainB) * 1.5, 'a critical arrow\'s burst is much bigger (' + solid(crit) + ' / ' + solid(plainB) + ')');
   const ca = run('arrowShot', () => ({ kind: 'toxic', vx: 900, crit: true }), 0.25).px;
   assert.ok(ca.length > arrow.length * 1.6, 'and its trail heavier (' + ca.length + ' / ' + arrow.length + ')');
   const blast = run('poisonBlast', () => ({}), 0.4, { R: 57 }).px;
@@ -728,4 +729,18 @@ test('toPicture makes the same picture as the library composite, and tells which
   assert.equal(off, 0); assert.ok(rows[0] > 0 && rows[1] > rows[0] && rows[1] <= 450);
   for (let i = 0; i < rows[0] * 380 * 4; i++) if (a[i]) assert.fail('something above the first row');
   clearFrame(f); assert.equal(toPicture(f, b), null); assert.ok(b.every(v => v === 0), 'emptied');
+});
+/* Dec 19: the Hunter and her forms brought up to the favourites: a colour each, a tail to follow, something left on the enemy, the whole lane shown */
+test('Dec 19: the Hunter family: each its own wind, a whirl left round the enemy hit, bigger on a crit, rings along the Piercing lane', () => {
+  const run = (key, t, o = {}, aim = { a: 0, vx: 0, vy: 0 }) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, aim, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const sum = [0, 0, 0, 0]; for (const c of f.color) if (c >>> 24) { sum[0] += c & 255; sum[1] += c >>> 8 & 255; sum[2] += c >>> 16 & 255; sum[3]++; } return sum; };
+  const hit = (tint, o = {}, t = 0.4) => run('windHit', t, { dir: [1, 0], tint, ...o });
+  const [az, go, ja, ve] = ['azure', 'gold', 'jade', 'venom'].map(c => hit(c));
+  assert.ok(az[2] > az[0] * 1.2, 'the Hunter\'s is blue'); assert.ok(go[0] > go[2] * 1.4, 'the Ranger form\'s gold');
+  assert.ok(ja[1] > ja[0] * 1.2 && ja[1] > ja[2], 'the Boomerang\'s green'); assert.ok(ve[1] > ve[2] * 1.5, 'the Poacher\'s poison');
+  assert.ok(az[3] > 150, 'still whirling round the enemy 0.4 s after the hit (' + az[3] + ')');
+  assert.ok(hit('azure', { crit: true })[3] > az[3] * 1.3, 'a critical one bigger');
+  assert.ok(hit('gold', { whirl: false })[3] < go[3] * 0.6, 'no second whirl on an enemy hit again in the Ricochet ring');
+  assert.ok(run('galeRing', 0.2, { dir: [1, 0], big: true })[3] > run('galeRing', 0.2, { dir: [1, 0] })[3] * 1.2, 'rings along the lane, bigger for a critical shot');
 });

@@ -11,7 +11,7 @@ import * as juice from './juice.js';
 import * as pfx from './pixelfx.js';
 import { groundBox } from './fx/moments.js';
 import { areaBox } from './fx/impact.js';
-import { lookOf } from './fx/ult-cast.js';
+import { lookOf, castColor } from './fx/ult-cast.js';
 import { mitigate } from '../engine/combat.js';
 import { DOUBLE_SWING_GAP } from '../engine/behaviors.js';
 import { NOVA_SPEED, NOVA_WAIT } from '../engine/ultimates.js';
@@ -285,8 +285,8 @@ function newRun(resumeLog = null) {
   });
   w.ev.on('killGold', ({ player, gold }) => { if (player === mine()) v.killGold = (v.killGold || 0) + gold; });
   w.ev.on('wavePay', ({ player, gold }) => { if (w.fx && player === mine() && gold > 0) goldPop(gold); });
-  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = hero.def.color || '#ffd84a'; juice.onUltimate(hero, col, v.speed, !!pfx.playOn('ultimate', hero.x, hero.y + HERO_FEET, 0, null, { color: col, face: heroFace(v, hero), open: wingsReady(hero.id) })); juice.flashHero(hero, 0.2, juice.ULT_WIND * 0.6 / Math.max(1, v.speed)); } });   /* its wings (fx/ult-wings.js) and a flash on the hero */
-  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = hero.def.color || '#ffd84a', look = lookOf(hero.def.ultimate); pfx.playOn('ultCastBack', hero.x, hero.y + HERO_FEET, 0, null, { color: col, part: 'back', look }); pfx.playOn('ultCast', hero.x, hero.y + HERO_FEET, 0, null, { color: col, part: 'front', look }); spotOn(hero.x, hero.y + HERO_FEET, v.speed); ultCue(hero); } });   /* the ultimate's own moment (fx/ult-cast.js), then its picture */
+  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = castColor(hero.def); juice.onUltimate(hero, col, v.speed, !!pfx.playOn('ultimate', hero.x, hero.y + HERO_FEET, 0, null, { color: col, face: heroFace(v, hero), open: wingsReady(hero.id) })); juice.flashHero(hero, 0.2, juice.ULT_WIND * 0.6 / Math.max(1, v.speed)); } });   /* its wings (fx/ult-wings.js) and a flash on the hero */
+  w.ev.on('ultimate', ({ hero }) => { if (w.fx && !calm() && !hero.echoOf) { const col = castColor(hero.def), look = lookOf(hero.def.ultimate); pfx.playOn('ultCastBack', hero.x, hero.y + HERO_FEET, 0, null, { color: col, part: 'back', look }); pfx.playOn('ultCast', hero.x, hero.y + HERO_FEET, 0, null, { color: col, part: 'front', look }); spotOn(hero.x, hero.y + HERO_FEET, v.speed); ultCue(hero); } });   /* the ultimate's own moment (fx/ult-cast.js), then its picture */
   w.ev.on('moonbeam', ({ hero, enemy, crit }) => { if (w.fx && !pfx.playOn('moonBeam', enemy.x, enemy.y, 0, null, { crit })) w.fx.beam(hero.x, hero.y - 6, enemy.x, enemy.y, 0.14, crit ? '#ffffff' : 'rgba(200,220,255,.75)', crit ? 3 : 2); });
   /* the Priest and her forms (Dec 19, fx/holy.js): the nova's hits, the aura wrapping what it burns, Gospel's notes to the
      heroes she gives energy to, Conversion */

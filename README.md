@@ -256,6 +256,29 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Hunter and her forms, brought up to the favourites (Dec 19, v0.167.0)
+
+"Every hero should have effects as amazing as" the Warlock's, Occult's, Summoner's, Priest's and Incantation's. What those five
+share and the others lacked: one strong colour, a shot the eye can follow from the hand to the enemy, something that stays on
+whoever it hit, and an ultimate whose whole reach shows. First family: the Hunter (the weakest). Only the drawing changed:
+no rules, no SQL, engine still 74. New pieces in `js/game/fx/gust.js`.
+
+- **A colour each**: the Hunter's wind is blue, the Ranger's gold, the Boomerang's green, the Poacher's is yellow-green poison (they
+  shared one pale grey-blue).
+- **Arrows** (Hunter, Ranger, Poacher): half again as big, dragging a thick tail of wind (or poison) with two bands twisting round it.
+- **Hits**: a white cut, three blades of wind torn on through the enemy, then a small whirlwind left turning round it for about
+  half a second (poison fumes for the Poacher).
+- **Hunter's Piercing shot**: a bigger gale behind the great arrow, rings of air punched open all along its way so the whole lane
+  shows, bigger bursts on the enemies, and the cast light is now blue like her wind.
+- **Ranger's Ricochet ring**: a thicker golden wall, the ground inside lit, arrows on the ground pointing in (nothing gets out).
+- **Boomerang**: a bigger wooden blade in a disc of spinning wind; thicker rings on the enemies; Spinning blade lights the ground
+  it sweeps, with curved arms of air turning with the blades.
+- **Poacher**: the burst fills its whole radius with poison; the trap pools glow, and a ripple runs out to their reach.
+- **Crits**: all of these are bigger, with a longer tail, two more blades and a star flash.
+- Disney's rules: a pinch before each cut and a small bright ring before it opens (anticipation); long tails, the flash flattened
+  across the blow (squash and stretch); the whirlwind and the lane's rings live on after the hit (follow-through); quick arrows,
+  slower whirls (timing); everything turns or bends (arcs).
+
 ## The evolutions' own effects, live (Dec 19, v0.166.0)
 
 - **What was painted into the evolution sprites is now a live effect round the hero** (`js/game/fx/presence.js`), so new sprites can

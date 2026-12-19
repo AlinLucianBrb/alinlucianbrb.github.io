@@ -12,6 +12,7 @@ import { Particles, Lights, P, Rng, hex, sparkle, ease, clamp, TAU, WHITE } from
 import { TAR } from './venom.js';
 import { shape, snapAng, stretchOf, along, aimOf, bigOf, dirOf, Wake, SHOT_META, HIT_META, gather, contact, GATHER } from './shots.js';
 import { softRing } from './wide.js';
+import { windOf, gust } from './gust.js';
 
 const H = s => s.split(' ').map(hex);
 /* the references' colours */
@@ -27,11 +28,15 @@ export const WIND = H('#22324e #3e5a86 #6e94c4 #b8c8e8 #e4eefa');
 export const PHYS = H('#1a0802 #7a2a0c #c2501a #f08a24 #ffc23d #ffe98a #fffbe3 #ffffff');
 /* the fletching and the light of each kind of arrow */
 const KINDS = { plain: { feather: H('#8a8478 #d9d3c7'), glow: STEEL[2] }, gold: { feather: [BRASS[1], BRASS[2]], glow: BRASS[2] }, toxic: { feather: [TOXIC[1], TOXIC[2]], glow: TOXIC[2] } };
+/* the Poacher's tail: poison, dark to light */
+const VENOM = H('#16300a #3f7a14 #7cc422 #c4f04a #f4ffc0');
 const kindOf = o => KINDS[(o.aim && o.aim.kind) || o.kind] || KINDS.plain;
 
 /* An arrow pointing along a, its tip at (x, y), L px long: a steel head, a wooden shaft, the fletching. */
-export function arrow(p, x, y, a, L, kind, al = 1) {
-  shape(p, x, y, a, [-L, 0, -2.6, 2.6], (u, v) => {
+export function arrow(p, x, y, a, L, kind, al = 1, z = 1) {   /* z: how thick */
+  L /= z;
+  shape(p, x, y, a, [-L * z, 0, -2.6 * z, 2.6 * z], (u, v) => {
+    u /= z; v /= z;
     const av = Math.abs(v);
     if (u > -5) return av <= -u * 0.5 + 0.2 ? (v < 0 ? STEEL[3] : STEEL[2]) : 0;   /* the head */
     if (u < -L + 6 && av > 0.6 && av <= 2.4 - (u + L) * 0.15) return v < 0 ? kind.feather[1] : kind.feather[0];   /* the fletching */
@@ -47,24 +52,26 @@ function streak(p, a, L, c, k = 1) {
 
 /* ---- arrows: plain, the Marksman's gold, the Hunter's toxic ---- */
 export const ARROW = {
-  meta: SHOT_META('Arrow', PHYS),
+  meta: SHOT_META('Arrow', PHYS, 216),
   create(o) {
+    const WIND = windOf(o), BIG = 1.55;   /* Dec 19: half again as big, on a tail of wind (or poison) in its hero's colour (fx/gust.js) */
     const R = new Rng(o.seed), K = kindOf(o), kind = (o.aim && o.aim.kind) || 'plain', w = new Wake(o, R, [WHITE, K.glow, K.feather[0], OUT]);
     /* a critical arrow (the Hunter's, aim.crit, known when shot): half again as big, popping out with an overshoot, twice
        the wind, a glint running along it (Dec 15: "they need crit variants"; the same colours, like a critical swing) */
     /* the wind look: the Hunter's plain arrows and (Dec 15) his Ranger form's gold ones, which keep their gold fletching */
     const windy = kind === 'plain' || kind === 'gold', crit = (windy || kind === 'toxic') && !!(o.aim && o.aim.crit), more = crit ? 2.2 : 1;
-    let t = 0, B = bigOf(o);
+    let t = 0, B = bigOf(o) * BIG, went = 0;
+    w.far = 104;
     return {
       update(dt) {
-        t += dt; w.step(dt);
+        t += dt; w.step(dt); went += w.flown;
         if (t < GATHER * 0.5) return;
         const a = aimOf(o);
         if (kind === 'toxic') {   /* the Poacher's (Dec 15: "a poisonous shot that should leave a trail of poison as it flies"): drops
                                      of poison falling off it and a ribbon of green vapour left hanging along its way, curling up
                                      and fraying (the library Toxic puddle's vapour, fx/venom.js) */
           for (let i = w.count(dt, 0.1 * more * more, 6); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(2, 10), 0)); w.bit({ k: 'drip', big: crit, x, y, vx: R.range(-6, 6), vy: R.range(0, 10), life: R.range(0.3, 0.45), move: (b, d) => { b.vy += 220 * d; } }); }
-          for (let i = w.count(dt, 0.14 * more, 10); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(6, 26) * B, R.range(-2, 2))); w.bit({ k: 'gas', x, y, vx: R.range(-4, 4), vy: -R.range(4, 12), life: R.range(0.6, 1.0), r: R.range(2, 3.5) * (crit ? 2 : 1), c: R.pick([TAR[5], TAR[6], TAR[6], TAR[4]]) }); }
+          for (let i = w.count(dt, 0.14 * more, 10); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(6, 26) * B, R.range(-2, 2))); w.bit({ k: 'gas', x, y, vx: R.range(-4, 4), vy: -R.range(4, 12), life: R.range(0.6, 1.0), r: R.range(3, 5) * (crit ? 1.8 : 1), c: R.pick([TAR[5], TAR[6], TAR[6], TAR[4]]) }); }
         }
         else {   /* the Hunter's (Dec 15: "quick and swift ... leave a trail behind and it should cut the wind"): streaks of air peeling
                     off its head and feathers and eddies spinning off them, as in the library's Arrow, left hanging where it passed */
@@ -74,8 +81,9 @@ export const ARROW = {
       },
       draw(p) {
         if (t < GATHER * 0.5) { sparkle(p, 0, 0, 1 + t / GATHER * 3, K.glow, K.feather[0], 0.5); return; }   /* the glint at the bow: arrows are quick */
-        if (crit) B = bigOf(o) * (1 + 0.5 * ease.outBack(clamp((t - GATHER * 0.5) / 0.12)));
-        const a = snapAng(aimOf(o)), L = 30 * B;
+        if (crit) B = bigOf(o) * BIG * (1 + 0.55 * ease.outBack(clamp((t - GATHER * 0.5) / 0.12)));
+        const a = snapAng(aimOf(o)), L = 30 * B, Th = Math.max(1, B * 0.95);
+        gust(p, a, Math.min(crit ? 104 : 80, 14 + went) * (windy ? 1 : 0.9), (crit ? 8.5 : 6) * (windy ? 1 : 0.9), windy ? WIND : VENOM, t, 1);   /* the tail the eye follows */
         if (windy) {
           for (const b of w.bits) {
             const u = b.age / b.life;
@@ -84,7 +92,7 @@ export const ARROW = {
           }
           /* too fast to follow: two fading copies a frame's flight behind it, and a thin wind line along its path */
           const sp = Math.hypot((o.aim && o.aim.vx) || 0, (o.aim && o.aim.vy) || 0), gap = clamp(sp / 60, 0, 14);
-          if (gap > 2) { const [x1, y1] = along(a, -gap, 0), [x2, y2] = along(a, -gap * 2, 0); arrow(p, x2, y2, a, L, K, 0.12); arrow(p, x1, y1, a, L, K, 0.3); }
+          if (gap > 2) { const [x1, y1] = along(a, -gap, 0); arrow(p, x1, y1, a, L, K, 0.3, Th); }
           const [tx, ty] = along(a, -L * 1.8 * stretchOf(t), 0);
           p.glowLine(0, 0, tx, ty, crit ? 6 : 3, WIND[3], crit ? 0.4 : 0.25); p.line(...along(a, -L * 0.6, 0), tx, ty, WIND[4], 0.4);
           if (crit) { p.glow(0, 0, 12, WIND[4], 0.45); const g = (t * 3) % 1; sparkle(p, ...along(a, -L * g, 0), 1 + 2 * Math.sin(g * Math.PI), WHITE, WIND[4], 0.5); }
@@ -96,7 +104,8 @@ export const ARROW = {
         }
         w.ps.draw(p, 'front');
         for (const b of w.bits) if (b.k === 'drip') { const u = b.age / b.life; p.px(b.x, b.y, u < 0.5 ? TOXIC[3] : TOXIC[2]); if (u < 0.6) p.px(b.x, b.y - 1, TOXIC[2]); if (b.big) { p.px(b.x + 1, b.y, TOXIC[3]); p.px(b.x, b.y + 1, TOXIC[2]); } }
-        arrow(p, 0, 0, a, L, K);
+        arrow(p, 0, 0, a, L, K, 1, Th);
+        p.glow(0, 0, 9 * B, windy ? WIND[3] : TAR[6], 0.5); p.glow(0, 0, 4 * B, WHITE, 0.5);
       },
     };
   },
@@ -306,11 +315,12 @@ export const GHOST_SHATTER = {
 
 
 /* ---- the boomerang: a green chevron spinning on its curved path, a blur of its spin behind it, motes left in the air ---- */
+const BLADE = H('#8a4a1c #d08a34 #f6c65a #fff6cc');
 export function boomerang(p, x, y, a, B, al = 1) {
   const S = 8 * B, seg = (u, v, bu, bv) => { const k = Math.max(0, Math.min(1, (u * bu + v * bv) / (bu * bu + bv * bv))); return Math.hypot(u - bu * k, v - bv * k); };
   shape(p, x, y, a, [-S - 2, 2, -S - 2, S + 2], (u, v) => {
     const d = Math.min(seg(u, v, -S, -S), seg(u, v, -S, S));
-    return d <= 1.9 * B ? (d < 0.7 ? SAGE[3] : u + Math.abs(v) * 0.2 > -S * 0.5 ? SAGE[2] : SAGE[1]) : 0;
+    return d <= 2.3 * B ? (d < 0.5 * B ? BLADE[3] : d > 1.5 * B && u < -S * 0.2 ? BLADE[0] : u + Math.abs(v) * 0.2 > -S * 0.5 ? BLADE[2] : BLADE[1]) : 0;   /* warm wood, so it stands out of its green wind */
   }, OUT, al);
 }
 /* Dec 15: "a nice boomerang spinning and creating air circles while it spins": every part of a turn it throws off a ring of
@@ -318,25 +328,37 @@ export function boomerang(p, x, y, a, B, al = 1) {
    ring); sparks flung off its tips along the spin and speed lines peeling off it (the library Energy disc). The faster it
    flies (it leaves his hand quick and slows to the turn), the more stretched the rings' trail; at the turn they bunch up. */
 const RING_LIFE = 0.45;
-function airRing(p, b) {
+function airRing(p, b, WIND) {
   const f = b.age / b.life, R = b.r * (0.4 + 0.6 * ease.outCubic(Math.min(1, f * 1.8))), n = Math.max(16, Math.round(R * 3));
   let prev = null;
   for (let i = 0; i <= n; i++) {
     const u = i / n, a = b.a + u * TAU, x = b.x + Math.cos(a) * R, y = b.y + Math.sin(a) * R * 0.8;
     if (f > 0.5 && ((i * 7 + b.seed) % 6) < (f - 0.5) * 12) { prev = null; continue; }   /* breaking into dots */
     const c = f < 0.15 ? WHITE : f < 0.45 ? WIND[4] : WIND[3], al = 1 - f * f;
-    if (prev) { p.line(prev[0], prev[1], x, y, c, al); if (f < 0.5) p.line(prev[0], prev[1] + 1, x, y + 1, WIND[3], al * 0.8); }
+    if (prev) { p.line(prev[0], prev[1], x, y, c, al); for (let w = 1; w < 4 * (1 - f); w++) p.line(prev[0], prev[1] + w, x, y + w, w < 2 ? WIND[3] : WIND[2], al * 0.9); }
     else p.dot(x, y, c, al);
     prev = [x, y];
   }
   if (f < 0.3) p.glow(b.x, b.y, R + 3, WIND[3], 0.18 * (1 - f / 0.3));
 }
+/* the blur of its spin: a see-through disc of wind with three curved blades of light racing round it (the library's Energy
+   disc), so it reads as one fast, solid thing at any speed */
+function disc(p, a, B, W, t) {
+  const r = 13 * B;
+  p.disc(0, 0, r, W[2], d => 0.06 + 0.26 * d * d * d);
+  for (let i = 0; i < 3; i++) for (let q = 0; q < 26; q++) {
+    const f = q / 26, b = a * 1.0 + i / 3 * TAU - f * 1.7, w = 3 * (1 - f);
+    for (let k = 0; k < w; k += 0.8) p.dot(Math.cos(b) * (r - k), Math.sin(b) * (r - k), k < 1 ? (f < 0.35 ? WHITE : W[4]) : k < w * 0.6 ? W[3] : W[2], 1 - f);
+  }
+  p.glow(0, 0, r * 1.5, W[2], 0.3);
+}
 export const BOOMERANG = {
-  meta: SHOT_META('Boomerang', PHYS),
+  meta: SHOT_META('Boomerang', PHYS, 176),
   create(o) {
+    const WIND = windOf({ tint: 'jade' });
     /* a critical one (aim.crit, known when thrown): bigger, twice the rings and sparks, a glint at its heart (same colours) */
     const crit = !!(o.aim && o.aim.crit), more = crit ? 2 : 1;
-    const R = new Rng(o.seed), B = bigOf(o) * 1.25 * (crit ? 1.4 : 1), w = new Wake(o, R, [WHITE, SAGE[3], SAGE[2], SAGE[1]]);
+    const R = new Rng(o.seed), B = bigOf(o) * 1.9 * (crit ? 1.35 : 1), w = new Wake(o, R, [WHITE, SAGE[3], SAGE[2], SAGE[1]]);
     let t = 0, ring = 0, gone = 0, sd = 1;
     return {
       update(dt) {
@@ -352,12 +374,13 @@ export const BOOMERANG = {
       },
       draw(p) {
         const a = aimOf(o), sp = Math.hypot((o.aim && o.aim.vx) || 0, (o.aim && o.aim.vy) || 0);
-        for (const b of w.bits) if (b.k === 'ring') airRing(p, b);
+        for (const b of w.bits) if (b.k === 'ring') airRing(p, b, WIND);
+        disc(p, a, B, WIND, t);
         p.glow(0, 0, 13 * B, SAGE[2], 0.3); p.glow(0, 0, 9 * B, WIND[3], 0.2);
         if (sp > 40) { const d = Math.atan2(o.aim.vy, o.aim.vx), L = Math.min(26, sp / 30); for (const v of [-7 * B, 7 * B]) { const [x0, y0] = along(d, -4, v), [x1, y1] = along(d, -4 - L, v); p.line(x0, y0, x1, y1, WIND[4], 0.55); } }   /* speed lines peeling off it, longer the faster */
         w.ps.draw(p, 'front');
-        boomerang(p, 0, 0, snapAng(a - 0.8), B, 0.3);   /* the blur of where it just was in its spin (follow-through) */
-        boomerang(p, 0, 0, snapAng(a - 0.4), B, 0.55);
+        boomerang(p, 0, 0, snapAng(a - 0.8), B, 0.2);   /* the blur of where it just was in its spin (follow-through) */
+        boomerang(p, 0, 0, snapAng(a - 0.4), B, 0.4);
         boomerang(p, 0, 0, snapAng(a), B);
         if (crit) { p.glow(0, 0, 18 * B, WIND[3], 0.3); sparkle(p, 0, 0, 2 + 1.5 * Math.sin(t * 30), WHITE, WIND[4], 0.6); }
       },

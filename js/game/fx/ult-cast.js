@@ -46,6 +46,8 @@ export const LOOK = {
   spear: 'quick', traps: 'quick', poisonflask: 'quick', oil: 'quick', flies: 'quick', surge: 'quick', barricade: 'quick',
   orbit: 'quick', ricochet: 'quick'
 };
+/* the light an ultimate is cast in when the hero's own colour isn't its colour: the Hunter is gold, her gale is blue */
+export const castColor = def => (def.ultimate === 'piercing' ? '#4aacf6' : def.color || '#ffd84a');
 export const lookOf = ult => LOOK[ult] || 'column';
 
 export function create(o) {

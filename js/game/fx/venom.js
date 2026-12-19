@@ -11,7 +11,7 @@
      fly on arcs and splat, steam curls up after (follow-through).
    - RING: the ring of a burst's reach, also used by the arrow's burst (cues.js TOXIC_BURST). */
 import { Lights, P, Rng, fit, rand, smooth, ease, clamp, mix, hex, tileNoise, cycle, fly, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
-import { softRing } from './wide.js';
+import { softRing, wideDisc } from './wide.js';
 import { FLOOR, WRAP, FloorParticles } from './floor.js';
 
 /* the library Toxic puddle's colours */
@@ -46,8 +46,10 @@ export function reachRing(p, r, u, k = 1) {
     const a = i / n * TAU, x = Math.cos(a) * rr, y = Math.sin(a) * rr;
     if (u > hold && rand(i, 3, 7) < (u - hold) / (1 - hold)) continue;   /* breaking into beads */
     const c = u < go * 0.5 ? WHITE : u < hold ? TAR[7] : TAR[6];
-    p.dot(x, y, c, al * k); p.dot(x * 0.97, y * 0.97, TAR[6], al * 0.6 * k);
+    p.dot(x, y, c, al * k);
+    for (let q = 1; q < 5 * (1 - u * 0.7); q++) p.dot(x * (1 - q / rr), y * (1 - q / rr), q < 2 ? TAR[7] : q < 4 ? TAR[6] : TAR[5], al * (1 - q * 0.12) * k);
   }
+  wideDisc(p, 0, 0, rr - 3, TAR[5], 0.34 * al * k);   /* the ground it poisons, washed in green */
   softRing(p, 0, 0, rr, 4, TAR[6], 0.35 * al * k);
 }
 
@@ -143,12 +145,14 @@ export const POISON_POOL = {
       drawBack(p) {
         if (t < DROP) return;
         const w = W() * size(), tt = t % PD, A = al();
-        p.glow(0, -3, w * 1.25, TAR[5], 0.22 * A); p.glow(0, -10, w * 1.1, TAR[6], 0.1 * A);   /* the light from inside it */
+        p.glow(0, -3, w * 1.4, TAR[5], 0.45 * A); p.glow(0, -14, w * 1.2, TAR[6], 0.24 * A);   /* the light from inside it */
         for (const s of [-1, 1]) p.glow(s * w, -1, 12, TAR[6], 0.35 * A);
         const u = (t - DROP) / 0.35;
         if (aim.R && u > 0.8) {   /* how far it will burst: a faint ring of beads, slowly turning */
           const r = aim.R, n = Math.round(r * 0.7), k0 = clamp((u - 0.8) / 0.8);
-          for (let i = 0; i < n; i += 2) { const a = i / n * TAU + t * 0.3, k = 0.5 + 0.5 * Math.sin(t * 3 + i * 0.9); p.dot(Math.cos(a) * r, Math.sin(a) * r, k > 0.7 ? TAR[7] : TAR[6], (0.35 + 0.35 * k) * A * k0); }
+          for (let i = 0; i < n; i += 2) { const a = i / n * TAU + t * 0.3, k = 0.5 + 0.5 * Math.sin(t * 3 + i * 0.9); for (let q = 0; q < 3; q++) p.dot(Math.cos(a) * (r - q), Math.sin(a) * (r - q), q === 0 && k > 0.6 ? TAR[7] : TAR[6], (0.55 + 0.45 * k) * A * k0 * (1 - q * 0.25)); }
+          const beat = (t * 0.55) % 1;   /* a ripple of green runs out to it now and then: it is live, and this far */
+          wideDisc(p, 0, 0, r, TAR[5], 0.1 * A * k0); softRing(p, 0, 0, w * 0.6 + (r - w * 0.6) * beat, 7, TAR[6], 0.45 * Math.sin(Math.PI * beat) * A * k0);
         }
         puddle(p, TAR, SHEEN, w, tt, seed, A);
       },

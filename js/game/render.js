@@ -12,6 +12,7 @@ import { MAP_EFFECTS } from '../content/map-effects.js';
 import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf, ringed } from './juice.js';
 import { swayAt, tickWind, drawWind } from './wind.js';
 import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE, drawScale } from './pixelfx.js';
+import { castColor } from './fx/ult-cast.js';
 import { slashBox } from './fx/slash.js';
 import { sweepBox, cutBox, cutAngle, CROSS_AFTER } from './fx/warrior.js';
 import { GHOST8 } from './fx/weapons.js';
@@ -80,7 +81,7 @@ export const SHOT_FX = { proj_fusion: 'fusionShot', proj_bolt_arcane: 'shardShot
   proj_arrow: 'arrowShot', proj_arrow_gold: 'arrowShot', proj_arrow_toxic: 'arrowShot', proj_dart: 'dartShot', proj_dagger_toxic: 'knifeShot',
   proj_fireball: 'fireShot', proj_ice_shard: 'iceShot', proj_spark: 'zapShot', proj_flask_fire: 'flaskShot', proj_flask_toxic: 'flaskShot' };
 /* each arrow's kind (fletching and light), passed to its shot and to the hit, where it sticks; each bottle's */
-const ARROW_KIND = { proj_arrow: { kind: 'plain' }, proj_arrow_gold: { kind: 'gold' }, proj_arrow_toxic: { kind: 'toxic' } };
+const ARROW_KIND = { proj_arrow: { kind: 'plain', tint: 'azure' }, proj_arrow_gold: { kind: 'gold', tint: 'gold' }, proj_arrow_toxic: { kind: 'toxic' } };
 /* The Alchemist's bottles are homing bolts in the rules (they fly straight); drawn, they are lobbed: up on an arc whose
    height comes from how far it has flown against what is left to its target, so it comes down as it hits. Drawing only. */
 const arcs = new WeakMap();
@@ -96,7 +97,7 @@ export function flaskArc(p, kind) {
 const ORB_LIVE = { scale: 1.8 }, ORB_CRIT = { scale: 1.8, crit: true }, ORB_FROM = new WeakMap(), clamp01 = x => Math.max(0, Math.min(1, x)), LANCE = { charge: 0, len: 56 }, LANCE_BIG = { charge: 0, len: 72, scale: 1.3 };
 const SHOT_LIVE = { ...ARROW_KIND, proj_flask_fire: { kind: 'fire' }, proj_flask_toxic: { kind: 'toxic' }, proj_dagger_toxic: { toxic: true } };   /* the Toxicologist's: a poisoned knife (fx/knives.js) */
 export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'holyFlash', proj_shadow: 'darkHit', proj_imp: 'impHit', proj_seed: 'leafHit',
-  proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_dagger_toxic: 'poisonHit', proj_dart: 'poisonHit', proj_flask_fire: 'flaskHit', proj_flask_toxic: 'flaskHit', proj_spark: 'crackle' };
+  proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_dagger_toxic: 'poisonHit', proj_dart: 'poisonHit', proj_flask_fire: 'flaskHit', proj_flask_toxic: 'flaskHit', proj_spark: 'crackle', proj_arrow: 'windHit', proj_arrow_gold: 'windHit' };
 /* Which impact plays where a bolt lands. */
 const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_spark: 'fx_impact_lightning' };   /* only if the pixel effects can't play */
 /* Old sheets that show their whole shape on frame 1: a faint flicker first, for this many seconds. */
@@ -111,7 +112,8 @@ export function boltImpacts(g, v) {
     const tg = p.target, k = (p.size > 5 ? 0.85 : 0.65);
     if (Math.hypot(tg.x - p.x, tg.y - p.y) >= 30) continue;
     const sp = boltSprite(p), old = IMPACT[sp], hit = HIT_FX[sp] || (old ? null : 'physHit');   /* any other: the physical hit (fx/weapons.js) */
-    if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow', crit: !!p.crit,   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', notes: !!(p.owner && p.owner.def.kind === 'psalm'), tint: sp === 'proj_spark' ? '#b08af0' : undefined });
+    if (sp === 'proj_arrow_toxic') pfxOn('windHit', tg.x, tg.y, bodyLift(tg), null, { dir: [p.dx, p.dy], tint: 'venom', tail: 80, h: bodyLift(tg) * 2.6, crit: !!p.crit });   /* the Poacher's: its tail, and fumes left coiling round the enemy */
+    if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow', tail: 80, h: bodyLift(tg) * 2.6, crit: !!p.crit,   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', notes: !!(p.owner && p.owner.def.kind === 'psalm'), tint: sp === 'proj_spark' ? '#b08af0' : ARROW_KIND[sp] ? ARROW_KIND[sp].tint : undefined });
     else addImpact(v.vfx, old, tg, k);
     if (p.crit && p.look !== 'imp') swordCrit();   /* any critical shot lands (rolled when made, world.js): the freeze and the shake, like a critical swing */
   }
@@ -159,7 +161,7 @@ function boomSpins(p) {
   const hits = p.type === 'orbit' ? p.hitT : p.hit; if (!hits) return;
   const was = BOOM_SEEN.get(p) || new Set(), now = new Set(hits.keys ? hits.keys() : hits);
   for (const e of now) if (!was.has(e) && !e.dead) {
-    const l = Math.hypot(e.x - p.x, e.y - p.y) || 1; pfxOn('windSpin', e.x, e.y, bodyLift(e), null, { dir: [(e.x - p.x) / l, (e.y - p.y) / l], big: !!p.crit });
+    const l = Math.hypot(e.x - p.x, e.y - p.y) || 1; pfxOn('windSpin', e.x, e.y, bodyLift(e), null, { dir: [(e.x - p.x) / l, (e.y - p.y) / l], tint: 'jade', big: !!p.crit });
     if (p.crit && !p.critShown) { p.critShown = true; swordCrit(); }   /* a critical one: bigger spins, the freeze and the shake at its first enemy */
   }
   BOOM_SEEN.set(p, now);
@@ -173,7 +175,7 @@ function drawOrbitWind(ctx, g) {
   for (const p of g.projs) if (p.type === 'orbit' && p.t > 0 && p.owner) (by.get(p.owner) || by.set(p.owner, []).get(p.owner)).push(p);
   for (const [o, list] of by) {
     const key = ORBIT_KEY.get(o) || (ORBIT_KEY.set(o, {}), ORBIT_KEY.get(o)), r = Math.hypot(list[0].x - o.x, list[0].y - o.y) || 1;
-    const live = { R: r / drawScale('orbitWind'), left: Math.min(...list.map(p => p.t)), spin: ORBIT_SPIN * (1 + ORBIT_MORE * (list.length - 1)), leads: list.map(p => Math.atan2(p.y - o.y, p.x - o.x)), crit: list.some(p => p.crit) };
+    const live = { tint: 'jade', R: r / drawScale('orbitWind'), left: Math.min(...list.map(p => p.t)), spin: ORBIT_SPIN * (1 + ORBIT_MORE * (list.length - 1)), leads: list.map(p => Math.atan2(p.y - o.y, p.x - o.x)), crit: list.some(p => p.crit) };
     at(ctx, o.x, o.y, () => drawShot(ctx, 'orbitWind', key, o.x, o.y, 0, null, false, live));
   }
 }
@@ -187,11 +189,11 @@ function lineHits(p) {
   if (hits) for (const e of hits instanceof Map ? hits.keys() : hits) {
     const at = hits instanceof Map ? hits.get(e) : 1;
     if (m.hits.get(e) === at) continue;
-    m.hits.set(e, at); m.n++;
-    pfxOn('physHit', e.x, e.y, bodyLift(e), null, { dir: [p.dx, p.dy], wind: true, crit: !!p.crit, big: !!p.crit });
+    const again = m.hits.has(e); m.hits.set(e, at); m.n++;
+    pfxOn('windHit', e.x, e.y, bodyLift(e), null, { dir: [p.dx, p.dy], tint: 'gold', whirl: !again || !!p.crit, h: bodyLift(e) * 2.6, crit: !!p.crit });
     if (p.crit && m.n === 1) swordCrit();
   }
-  if (p.ring && m.dx * p.dx + m.dy * p.dy < 0.95) pfxOn('windPush', p.x, p.y, 0, null, { dir: [p.dx, p.dy] });   /* it bounced */
+  if (p.ring && m.dx * p.dx + m.dy * p.dy < 0.95) pfxOn('windPush', p.x, p.y, 0, null, { dir: [p.dx, p.dy], tint: 'gold' });   /* it bounced */
   m.dx = p.dx; m.dy = p.dy;
 }
 /* The Hunter's Piercing shot: a small wind explosion on each enemy it goes through (fx/gale.js) */
@@ -200,6 +202,14 @@ function windBursts(p) {
   if (!p.hit) return;
   let seen = PIERCED.get(p); if (!seen) PIERCED.set(p, seen = new Set());
   for (const e of p.hit) if (!seen.has(e)) { seen.add(e); pfxOn('windBurst', e.x, e.y, bodyLift(e), null, { dir: [p.dx, p.dy], big: !!p.crit }); if (p.crit && seen.size === 1) swordCrit(); }   /* a critical shot: bigger bursts, the freeze and the shake at its first enemy */
+}
+/* and the lane it leaves: a ring of air punched open every 34 px of its way, so its whole reach shows (fx/gust.js GALE_RING) */
+const LANE = new WeakMap(), LANE_STEP = 34;
+function galeLane(p) {
+  if (p.charge > 0 || calm()) return;
+  const up = (projView(p) || { lift: 0 }).lift || 0; let n = LANE.get(p) || 0;
+  for (; (n + 1) * LANE_STEP <= p.dist && n < 16; n++) { const back = p.dist - (n + 1) * LANE_STEP; pfxOn('galeRing', p.x - p.dx * back, p.y - p.dy * back - up, 0, null, { dir: [p.dx, p.dy], big: !!p.crit, seed: n + 1 }); }
+  LANE.set(p, n);
 }
 const PROJ_DRAW = {
   bolt(ctx, p) {
@@ -247,7 +257,7 @@ const PROJ_DRAW = {
   /* Charging: a growing glow on the Marksman; flying: a long bright streak. */
   pierce(ctx, p) {
     /* pixelfx (fx/weapons.js): light gathering on the bow while it winds up, then the streak */
-    windBursts(p);
+    windBursts(p); galeLane(p);
     if (drawShot(ctx, 'pierceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, { charge: Math.max(0, p.charge || 0), fade: Math.max(0, (p.dist / p.max - 0.6) / 0.4), crit: !!p.crit })) return;
     if (p.charge > 0) {
       const k = 1 - p.charge / 0.35;
@@ -632,7 +642,7 @@ const ZONE_DRAW = {
 Object.assign(ZONE_DRAW, KIT_ZONE, SHAMAN_ZONE);
 ZONE_DRAW.holynova = () => {};   /* the Priest's Holy nova: played when she casts it (game.js ultCue, fx/holy.js) */
 /* the Ranger form's Ricochet ring: a ring of spinning wind (fx/gale.js); the flat gold ring only if it can't play */
-ZONE_DRAW.ricochet = (ctx, z) => { if (!drawShot(ctx, 'windRing', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('windRing'), left: z.t, life: z.life })) KIT_ZONE.ricochet(ctx, z); };
+ZONE_DRAW.ricochet = (ctx, z) => { if (!drawShot(ctx, 'windRing', z, z.x, z.y, 0, null, false, { tint: 'gold', R: z.r / drawScale('windRing'), left: z.t, life: z.life })) KIT_ZONE.ricochet(ctx, z); };
 
 function poly(ctx, x, y, r, n, rot) {
   ctx.beginPath();
@@ -901,7 +911,7 @@ const readySince = new Map();
 function wingsUp(ctx, t, v) {
   if (calm() || t.echoOf) return false;
   const key = 'ultReady:' + t.id;
-  if (!drawShot(ctx, 'ultReady', key, t.x, t.y + HERO_FOOT, 0, unsquash, false, { face: heroFace(v, t), color: t.def.color || '#ffd84a' })) return false;
+  if (!drawShot(ctx, 'ultReady', key, t.x, t.y + HERO_FOOT, 0, unsquash, false, { face: heroFace(v, t), color: castColor(t.def) })) return false;
   if (!readySince.has(t.id)) readySince.set(t.id, performance.now() / 1000);
   return true;
 }

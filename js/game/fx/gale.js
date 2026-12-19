@@ -15,12 +15,16 @@
    Local px at the hero's pixel size ('small'). */
 import { Particles, Lights, P, Rng, sparkle, ease, clamp, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { shape, snapAng, stretchOf, along, aimOf, dirOf, Wake, HIT_META, GATHER } from './shots.js';
-import { WIND, WOOD, STEEL, OUT } from './weapons.js';
+import { WOOD, STEEL, OUT } from './weapons.js';
+import { WINDS, windOf, gust } from './gust.js';
+import { wideDisc, softRing } from './wide.js';
+
+const AZURE = WINDS.azure;
 
 const CHARGE = 0.35, L0 = 122, S0 = 3.4, L = L0, CRIT = 1.3;   /* CRIT: a critical shot's size */   /* the wind-up (ultimates.js), the arrow's length and how much thicker than an arrow */
 
 /* the big arrow, its tip at (0, 0) pointing along a: a steel head, a shaft, wind-blue fletching; al: how much shows */
-function bigArrow(p, a, al, z = 1) {   /* z: a critical shot's is bigger */
+function bigArrow(p, a, al, z = 1, WIND = AZURE) {   /* z: a critical shot's is bigger */
   const L = L0 * z, S = S0 * z;
   const shade = (u, v) => {
     const uu = u / S, av = Math.abs(v) / S, LL = L / S;
@@ -35,7 +39,7 @@ function bigArrow(p, a, al, z = 1) {   /* z: a critical shot's is bigger */
 }
 /* the two bands of wind turning round the shaft (the library Tornado's bands, lying along the arrow): front = the half
    nearer us (drawn over the arrow) or the far half (under it) */
-function bands(p, a, t, al, front, z = 1) {
+function bands(p, a, t, al, front, z = 1, WIND = AZURE) {
   const L = L0 * z;
   for (let k = 0; k < 2; k++) {
     let prev = null;
@@ -44,11 +48,11 @@ function bands(p, a, t, al, front, z = 1) {
       const r = (8 + 18 * Math.min(1, (14 - x) / 34) * (0.55 + 0.45 * tail)) * z, v = Math.sin(ph) * r;
       if ((depth >= 0) !== front) { prev = null; continue; }
       const A = al * Math.min(1, tail * 1.6) * (front ? 1 : 0.75), c = front ? (depth > 0.7 ? WHITE : depth > 0.3 ? WIND[4] : WIND[3]) : depth < -0.6 ? WIND[1] : WIND[2];
-      const th = front ? 4 : 3;   /* a ribbon: lit edge, body, soft inner edge, joined to the last point */
+      const th = front ? 6 : 4;   /* a ribbon: lit edge, body, soft inner edge, joined to the last point */
       const pts = [];
       for (let j = 0; j < th; j++) {
         const o = v + (v < 0 ? j : -j), [xx, yy] = along(a, x, o);
-        if (prev && prev[j]) p.line(prev[j][0], prev[j][1], xx, yy, j === 0 ? c : front ? WIND[3] : WIND[1], A * (1 - j * 0.2));
+        if (prev && prev[j]) p.line(prev[j][0], prev[j][1], xx, yy, j === 0 ? c : front ? WIND[3] : WIND[1], A * (1 - j * 0.13));
         pts.push([xx, yy]);
       }
       prev = pts;
@@ -56,8 +60,9 @@ function bands(p, a, t, al, front, z = 1) {
   }
 }
 export const GALE_ARROW = {
-  meta: { name: 'Gale arrow', size: [420, 420], origin: [210, 210], duration: 30, loop: false, fps: 0, options: { palette: WIND, aim: null, seed: 1 } },
+  meta: { name: 'Gale arrow', size: [420, 420], origin: [210, 210], duration: 30, loop: false, fps: 0, options: { palette: AZURE, aim: null, seed: 1 } },
   create(o) {
+    const WIND = windOf(o);
     const R = new Rng(o.seed || 1), w = new Wake(o, R, [WHITE, WIND[4], WIND[3], WIND[2]]), lights = new Lights();
     w.far = 205;
     const spiral = Array.from({ length: 12 }, (_, i) => ({ b: i / 12 * TAU + R.range(-0.2, 0.2), r: R.range(0.8, 1.2), len: R.range(0.6, 1.1) }));
@@ -90,7 +95,8 @@ export const GALE_ARROW = {
         if (charging() || flew < 0) return;
         const a = snapAng(aimOf(o)), A = al();
         p.glowLine(0, 0, ...along(a, -L * z * 1.5 * stretchOf(t - flew + GATHER), 0), 26 * z, WIND[3], 0.35 * A);
-        bands(p, a, t, A, false, z);
+        gust(p, a, Math.min(190, L * 1.5) * z, 13 * z, WIND, t * 0.6, 0.85 * A);   /* the gale it drags */
+        bands(p, a, t, A, false, z, WIND);
       },
       draw(p) {
         const a = snapAng(aimOf(o));
@@ -102,7 +108,7 @@ export const GALE_ARROW = {
           }
           w.ps.draw(p, 'front');
           p.glow(0, 0, 18 + 30 * k, WIND[3], 0.3 + 0.4 * k);
-          bigArrow(p, a, 0.2 + 0.6 * k);
+          bigArrow(p, a, 0.2 + 0.6 * k, 1, WIND);
           if (k > 0.6) sparkle(p, 0, 0, 1 + 6 * (k - 0.6) / 0.4, WHITE, WIND[4], 0.6);   /* the glint at its tip */
           return;
         }
@@ -114,8 +120,8 @@ export const GALE_ARROW = {
         }
         w.ps.draw(p, 'back');
         p.glow(0, 0, 36 * z, WIND[3], 0.55 * A); p.glow(0, 0, 14 * z, WHITE, 0.45 * A);
-        bigArrow(p, a, A, z);
-        bands(p, a, t, A, true, z);
+        bigArrow(p, a, A, z, WIND);
+        bands(p, a, t, A, true, z, WIND);
         if (crit) { const g = (t * 2.5) % 1; sparkle(p, ...along(a, -L0 * z * g, 0), 2 + 3 * Math.sin(g * Math.PI), WHITE, WIND[4], 0.6 * A); }
         w.ps.draw(p, 'front');
         lights.draw(p);
@@ -127,10 +133,10 @@ export const GALE_ARROW = {
 /* the small wind explosion on each enemy it goes through: a pinch, a squashed flash, streaks of wind curling out round it,
    puffs and motes blown off */
 export const WIND_BURST = {
-  meta: (() => { const m = HIT_META('Wind burst', WIND, 0.55); return { ...m, size: [144, 144], origin: [72, 72], options: { ...m.options, big: false } }; })(),
+  meta: (() => { const m = HIT_META('Wind burst', AZURE, 0.7); return { ...m, size: [224, 224], origin: [112, 112], options: { ...m.options, big: false } }; })(),
   create(o) {
-    const R = new Rng(o.seed || 1), d = dirOf(o), ps = new Particles({ rng: R, sparks: [WHITE, WIND[4], WIND[3]] }), lights = new Lights();
-    const Z = o.big ? 1.5 : 1, N = o.big ? 10 : 7;   /* a critical shot's: bigger, more */
+    const WIND = windOf(o), R = new Rng(o.seed || 1), d = dirOf(o), ps = new Particles({ rng: R, sparks: [WHITE, WIND[4], WIND[3]] }), lights = new Lights();
+    const Z = o.big ? 2 : 1.45, N = o.big ? 11 : 8;   /* a critical shot's: bigger, more */
     const curls = Array.from({ length: N }, (_, i) => ({ b: i / N * TAU + R.range(-0.3, 0.3), r: R.range(26, 38) * Z, len: R.range(1, 1.5), turn: R.sign() * R.range(1.5, 2.6) }));
     let t = 0, blown = false;
     return {
@@ -149,10 +155,10 @@ export const WIND_BURST = {
         const u = clamp((t - 0.04) / 0.4), out = ease.outCubic(u);
         if (u < 0.2) { const s = 1 - u / 0.2; p.ellipse(0, 0, 4 * s + 1, 8 * s + 1, WHITE); p.glow(0, 0, 22, WIND[3], 0.6 * s); }   /* the flash, squashed across the blow */
         if (u < 0.6) { const k = 1 - u / 0.6; p.glow(0, 0, 10 + 22 * out, WIND[3], 0.35 * k); }
-        for (const c of curls) for (let q = 0; q < 18; q++) {   /* streaks of wind curling out, a ribbon thinning to its tail */
-          const f = q / 18, r = c.r * out * (1 - f * 0.35) + 3, b = c.b + c.turn * out + f * c.len * -Math.sign(c.turn), x = Math.cos(b) * r, y = Math.sin(b) * r * 0.8, A = (1 - f) * (1 - u);
+        for (const c of curls) for (let q = 0; q < 34; q++) {   /* streaks of wind curling out, a ribbon thinning to its tail */
+          const f = q / 34, r = c.r * out * (1 - f * 0.35) + 3, b = c.b + c.turn * out + f * c.len * -Math.sign(c.turn), x = Math.cos(b) * r, y = Math.sin(b) * r * 0.8, A = Math.min(1, (1 - f) * 2.2) * Math.min(1, (1 - u) * 1.8);
           p.dot(x, y, f < 0.25 ? WHITE : f < 0.6 ? WIND[4] : WIND[3], A);
-          if (f < 0.6) p.dot(x - Math.cos(b), y - Math.sin(b) * 0.8, WIND[3], A * 0.7);
+          for (let th = 1; th < 5 * (1 - f); th++) p.dot(x - Math.cos(b) * th, y - Math.sin(b) * 0.8 * th, th < 2 ? WIND[4] : th < 3 ? WIND[3] : WIND[2], A);
         }
         ps.draw(p, 'front'); lights.draw(p);
       },
@@ -171,7 +177,7 @@ export const WIND_BURST = {
 export const WIND_RING = {
   meta: { name: 'Wind ring', size: [560, 560], origin: [280, 280], duration: 60, loop: false, fps: 0, options: { aim: null, seed: 1 } },
   create(o) {
-    const R0 = new Rng(o.seed || 1), aim = o.aim || {}, ps = new Particles({ rng: R0 });
+    const WIND = windOf(o), R0 = new Rng(o.seed || 1), aim = o.aim || {}, ps = new Particles({ rng: R0 });
     /* the streaks: each a stretch of the circle at its own height, speed and way round */
     const streaks = Array.from({ length: 26 }, (_, i) => ({ b: R0.range(0, TAU), len: R0.range(0.6, 1.3), h: R0.range(0, 30), sp: (i % 4 === 3 ? -1 : 1) * R0.range(3.5, 6), dr: R0.range(-0.06, 0.06), th: R0.chance(0.5) ? 3 : 2 }));
     let t = 0;
@@ -190,22 +196,37 @@ export const WIND_RING = {
       drawBack(p) { wall(p, false); },
       draw(p) { wall(p, true); },
     };
+    /* the ground inside: lit in its colour so the reach shows; the Ranger's has chevrons pointing in, pulsing toward the middle
+       (nothing gets out), the Boomerang's curved arms of air sweeping round with the blades */
+    function floor(p, r, A) {
+      wideDisc(p, 0, 0, r - 2, WIND[1], 0.2 * A); softRing(p, 0, 0, r - 6, 16, WIND[2], 0.28 * A);
+      if (aim.spin) {
+        const way = Math.sign(aim.spin), a0 = aim.leads ? aim.leads[0] : t * 5, n = Math.max(3, (aim.leads || []).length);
+        for (let i = 0; i < n; i++) for (let q = 0; q < r * 0.72; q += 0.8) { const f = q / (r * 0.72), b = a0 + i / n * TAU - way * (0.35 + f * 1.5), rr = r - 5 - q, w = 5 * (1 - f); for (let v = 0; v < w; v += 0.8) p.dot(Math.cos(b) * (rr - v), Math.sin(b) * (rr - v), f < 0.3 && v < 2 ? WIND[4] : v < w * 0.6 ? WIND[3] : WIND[2], A * Math.min(1, (1 - f) * 1.8)); }
+        return;
+      }
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) {
+        const b = i / 8 * TAU + t * 0.5, u = (t * 1.4 + j * 0.5) % 1, rr = r * (0.93 - 0.3 * u), k = Math.sin(Math.PI * u) * A, ca = Math.cos(b), sa = Math.sin(b);
+        for (let v = -9; v <= 9; v += 0.7) for (let w = 0; w < 4; w += 0.8) { const q = rr + Math.abs(v) * 0.8 + w; p.dot(ca * q - sa * v, sa * q + ca * v, w < 1.2 ? WIND[4] : w < 2.8 ? WIND[3] : WIND[2], k); }
+      }
+    }
     function wall(p, front) {   /* the near half over the enemies, the far half under them */
         const r0 = R(), left = aim.left === undefined ? 1 : aim.left, open = ease.outBack(clamp(t / 0.3), 1.6), end = clamp(1 - left / 0.4);
         const r = r0 * (0.55 + 0.45 * open) * (1 + 0.35 * ease.inQuad(end)), A = 1 - end;
         if (front) ps.draw(p, 'front');
+        else floor(p, r, A);
         for (const s of streaks) {
           const way = aim.spin ? Math.sign(aim.spin) : Math.sign(s.sp);
           let prev = null;
           for (let q = 0; q <= 24; q++) {
             const f = q / 24, b = s.b + (s.ph || 0) - way * f * s.len, rr = r * (1 + s.dr), x = Math.cos(b) * rr, y = Math.sin(b) * rr - s.h * (1 + end);
             if ((Math.sin(b) > 0) !== front) { prev = null; continue; }   /* the near half over, the far half under */
-            const c = f < 0.15 ? WHITE : f < 0.5 ? WIND[4] : WIND[3], al = (1 - f) * A * (front ? 1 : 0.7);
-            if (prev) { p.line(prev[0], prev[1], x, y, c, al); p.line(prev[0], prev[1] + 1, x, y + 1, f < 0.3 ? WIND[4] : WIND[3], al * 0.85); if (s.th > 2) p.line(prev[0], prev[1] + 2, x, y + 2, WIND[2], al * 0.6); }
+            const c = f < 0.15 ? WHITE : f < 0.5 ? WIND[4] : WIND[3], al = Math.min(1, (1 - f) * 2.4) * A * (front ? 1 : 0.85);
+            if (prev) { p.line(prev[0], prev[1], x, y, c, al); p.line(prev[0], prev[1] + 1, x, y + 1, f < 0.3 ? WIND[4] : WIND[3], al * 0.85); p.line(prev[0], prev[1] + 2, x, y + 2, WIND[2], al * 0.9); if (s.th > 2) p.line(prev[0], prev[1] + 3, x, y + 3, WIND[1], al * 0.8); }
             prev = [x, y];
           }
         }
-        if (aim.leads) for (const L of aim.leads) for (const [h, w2] of [[2, 4], [12, 3], [22, 2]]) {   /* each blade drags a wake of air round behind it */
+        if (aim.leads) for (const L of aim.leads) for (const [h, w2] of [[2, 6], [12, 5], [22, 4]]) {   /* each blade drags a wake of air round behind it */
           const way = Math.sign(aim.spin || 1);
           let prev = null;
           for (let q = 0; q <= 20; q++) {
@@ -213,12 +234,12 @@ export const WIND_RING = {
             if ((Math.sin(b) > 0) !== front) { prev = null; continue; }
             const c = f < 0.3 ? WHITE : f < 0.65 ? WIND[4] : WIND[3], al = Math.min(1, (1 - f) * 1.4) * A;
             if (front && q === 2 && h === 2) { p.glow(x, y - 8, 26, WIND[3], 0.4 * A); if (aim.crit) { p.glow(x, y - 8, 38, WHITE, 0.2 * A); sparkle(p, x, y - 8, 3 + 2 * Math.sin(t * 25), WHITE, WIND[4], 0.6 * A); } }   /* a critical blade: a brighter heart */   /* the air piling up behind the blade */
-            if (prev) for (let k = 0; k < w2; k++) p.line(prev[0], prev[1] + k, x, y + k, k ? WIND[3] : c, al * (k ? 0.75 : 1));
+            if (prev) for (let k = 0; k < w2; k++) p.line(prev[0], prev[1] + k, x, y + k, k === 0 ? c : k < w2 * 0.5 ? WIND[3] : WIND[2], al * (k ? 0.85 : 1));
             prev = [x, y];
           }
         }
         if (!front) { for (let i = 0; i < 32; i++) { const b = i / 32 * TAU, x = Math.cos(b) * r, y = Math.sin(b) * r; p.glow(x, y - 10, 20, WIND[3], 0.2 * A); }   /* the wall's soft light */
-          for (let q = 0; q < 96; q++) { const b = q / 96 * TAU, b2 = (q + 1) / 96 * TAU; p.line(Math.cos(b) * r, Math.sin(b) * r, Math.cos(b2) * r, Math.sin(b2) * r, WIND[2], 0.5 * A); } }   /* its foot on the ground */   /* the wall's soft light */
+          for (let q = 0; q < 96; q++) { const b = q / 96 * TAU, b2 = (q + 1) / 96 * TAU; p.line(Math.cos(b) * r, Math.sin(b) * r, Math.cos(b2) * r, Math.sin(b2) * r, WIND[3], 0.9 * A); p.line(Math.cos(b) * (r - 1), Math.sin(b) * (r - 1), Math.cos(b2) * (r - 1), Math.sin(b2) * (r - 1), WIND[2], 0.8 * A); } }   /* its foot on the ground */   /* the wall's soft light */
     }
   },
 };
@@ -227,9 +248,9 @@ export const WIND_RING = {
    bulges, a gust shoves the arrow back in: streaks of wind along the new way, a puff, a flash on the wall.
    dir: the arrow's new way (into the ring). */
 export const WIND_PUSH = {
-  meta: (() => { const m = HIT_META('Wind push', WIND, 0.4); return { ...m, size: [128, 128], origin: [64, 64] }; })(),
+  meta: (() => { const m = HIT_META('Wind push', AZURE, 0.4); return { ...m, size: [128, 128], origin: [64, 64] }; })(),
   create(o) {
-    const R = new Rng(o.seed || 1), d = dirOf(o), ps = new Particles({ rng: R }), lights = new Lights();
+    const WIND = windOf(o), R = new Rng(o.seed || 1), d = dirOf(o), ps = new Particles({ rng: R }), lights = new Lights();
     lights.add(0, 0, 34, WIND[3], 0.8, 0.18); lights.add(0, 0, 12, WHITE, 0.6, 0.08);
     for (let i = 0; i < 12; i++) { const b = d + R.range(-0.7, 0.7), sp = R.range(70, 170); ps.spawn(P.DUST, 0, 0, Math.cos(b) * sp, Math.sin(b) * sp, R.range(0.2, 0.35), R.pick([WIND[3], WIND[4]]), R.range(1.5, 2.8)); }
     const gusts = Array.from({ length: 8 }, () => ({ v: R.range(-10, 10), len: R.range(16, 30), sp: R.range(160, 280), d: R.range(0, 0.05) }));
@@ -238,7 +259,7 @@ export const WIND_PUSH = {
       update(dt) { t += dt; ps.update(dt); lights.update(dt); },
       draw(p) {
         /* the wall bulging out where it was struck, then springing back: an arc across the blow */
-        if (t < 0.16) { const k = Math.sin(t / 0.16 * Math.PI), n = Math.cos(d), m = Math.sin(d); for (let q = -16; q <= 16; q++) for (let th = 0; th < 2; th++) { const off = -(9 * k) * (1 - (q / 16) ** 2) - 3 - th; p.dot(-n * off - m * q, -m * off + n * q, th ? WIND[3] : Math.abs(q) < 6 ? WHITE : WIND[4], 1 - t / 0.16); } }
+        if (t < 0.16) { const k = Math.sin(t / 0.16 * Math.PI), n = Math.cos(d), m = Math.sin(d); for (let q = -16; q <= 16; q++) for (let th = 0; th < 5; th++) { const off = -(14 * k) * (1 - (q / 16) ** 2) - 3 - th; p.dot(-n * off - m * q, -m * off + n * q, th > 2 ? WIND[2] : th ? WIND[3] : Math.abs(q) < 8 ? WHITE : WIND[4], 1 - t / 0.16); } }
         for (const g of gusts) { const u = clamp((t - g.d) / 0.25); if (u <= 0 || u >= 1) continue; const [x0, y0] = along(d, g.sp * (t - g.d), g.v), [x1, y1] = along(d, g.sp * (t - g.d) - g.len, g.v); p.line(x0, y0, x1, y1, u < 0.4 ? WHITE : WIND[4], 1 - u); p.line(x0, y0 + 1, x1, y1 + 1, WIND[3], (1 - u) * 0.7); }
         ps.draw(p, 'front'); lights.draw(p);
       },
@@ -250,10 +271,10 @@ export const WIND_PUSH = {
    whirls once round the enemy's middle on a tilted plane, behind it and back in front (the library Spin slash), flares,
    swells, and breaks into dots; a few specks flung off along the spin. dir: the blow, which way round it spins. */
 export const WIND_SPIN = {
-  meta: (() => { const m = HIT_META('Wind spin', WIND, 0.42); return { ...m, size: [168, 104], origin: [84, 52], options: { ...m.options, big: false } }; })(),
+  meta: (() => { const m = HIT_META('Wind spin', WINDS.jade, 0.42); return { ...m, size: [184, 150], origin: [92, 75], options: { ...m.options, big: false } }; })(),
   create(o) {
-    const Rg = new Rng(o.seed || 1), d = dirOf(o), way = Math.cos(d) >= 0 ? 1 : -1, ps = new Particles({ rng: Rg }), lights = new Lights();
-    const Z = o.big ? 1.4 : 1, RX = 40 * Z, RY = 13 * Z, SW = 0.12,   /* Z: a critical hit's, bigger, with a third ring */ a0 = way > 0 ? Math.PI * 0.6 : Math.PI * 0.4;
+    const WIND = windOf(o), Rg = new Rng(o.seed || 1), d = dirOf(o), way = Math.cos(d) >= 0 ? 1 : -1, ps = new Particles({ rng: Rg }), lights = new Lights();
+    const Z = o.big ? 1.4 : 1, RX = 42 * Z, RY = 20 * Z, SW = 0.12,   /* Z: a critical hit's, bigger, with a third ring */ a0 = way > 0 ? Math.PI * 0.6 : Math.PI * 0.4;
     lights.add(0, 0, 26 * (o.big ? 1.5 : 1), WIND[3], o.big ? 0.8 : 0.55, 0.2);
     let t = 0, flung = false;
     const turn = u => 1 - Math.pow(1 - clamp(u / SW), 1.6);
@@ -267,7 +288,7 @@ export const WIND_SPIN = {
           const lead = (U - u) / TAU;
           if (f > 0.3 && ((q * 7) % 5) < (f - 0.3) * 8) { prev = null; continue; }   /* breaking into dots */
           const c = t < SW + 0.04 ? (lead < 0.15 ? WHITE : WIND[4]) : f < 0.4 ? WIND[4] : WIND[3];
-          if (prev) { p.line(prev[0], prev[1], x, y, c, al * (k < 1 ? 0.7 : 1)); if (k === 1 && f < 0.5) p.line(prev[0], prev[1] + 1, x, y + 1, WIND[3], al * 0.7); }
+          if (prev) { p.line(prev[0], prev[1], x, y, c, al * (k < 1 ? 0.85 : 1)); for (let w = 1; w < (front ? 5 : 3) * (1 - lead * 0.7) * (1 - f * 0.8); w++) p.line(prev[0], prev[1] + w, x, y + w, w < 2 ? WIND[4] : w < 4 ? WIND[3] : WIND[2], al * 0.95); }
           prev = [x, y];
         }
       }

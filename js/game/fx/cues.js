@@ -48,8 +48,8 @@ export const TOXIC_BURST = {
         for (const d of drops) if (t > POP) { d.vy += 240 * dt; d.x += d.vx * dt; d.y += d.vy * dt; }
         if (!popped && t >= POP) {
           popped = true;
-          for (let i = 0; i < 12 * N; i++) { const a = R.range(0, TAU), v = R.range(35, 70) * S; ps.spawn(P.SMOKE, Math.cos(a) * 4, Y + Math.sin(a) * 4, Math.cos(a) * v, Math.sin(a) * v * 0.7 + 10, R.range(0.5, 0.8), R.pick([TOXIC[2], TOXIC[3]]), R.range(3, 5) * S, R.range(0, 0.08)); }
-          for (let i = 0; i < 4 * N; i++) ps.spawn(P.SMOKE, R.range(-6, 6), R.range(-8, -2), R.range(-6, 6), -R.range(10, 20), R.range(0.6, 0.85), TOXIC[2], R.range(3, 4.5) * S, R.range(0.1, 0.25));   /* rising after */
+          for (let i = 0; i < 16 * N; i++) { const a = R.range(0, TAU), v = R.range(45, 110) * S; ps.spawn(P.SMOKE, Math.cos(a) * 4, Y + Math.sin(a) * 4, Math.cos(a) * v, Math.sin(a) * v * 0.7 + 10, R.range(0.5, 0.8), R.pick([TOXIC[2], TOXIC[3], TOXIC[3]]), R.range(5, 8) * S, R.range(0, 0.08)); }
+          for (let i = 0; i < 4 * N; i++) ps.spawn(P.SMOKE, R.range(-6, 6), R.range(-8, -2), R.range(-6, 6), -R.range(10, 20), R.range(0.6, 0.85), TOXIC[2], R.range(5, 7) * S, R.range(0.1, 0.25));   /* rising after */
           for (let i = 0; i < 6 * N; i++) ps.spawn(P.MOTE, R.range(-10, 10) * S, R.range(-6, 0), R.range(-20, 20), -R.range(10, 30), R.range(0.4, 0.7), TOXIC[4], 1, R.range(0.05, 0.3));
         }
       },
@@ -65,7 +65,7 @@ export const TOXIC_BURST = {
         if (u < 1) {
           groundLight(p, (8 + 22 * ease.outCubic(u)) * S, TOXIC[2], 1 - u);   /* the gas's light spreading over the ground */
           if (o.big && u < 0.2) { p.glow(0, Y, 40 * S, WHITE, 0.5 * (1 - u / 0.2)); sparkleStar(p, 0, Y, 14 * (1 - u / 0.2) + 4); }   /* a critical arrow's: a white flash and a star */
-          if (u < 0.35) { p.glow(0, Y, (16 + 14 * u) * S, TOXIC[3], 0.8 * (1 - u / 0.35)); if (u < 0.12) p.ellipse(0, Y, (7 + 10 * u) * S, (6 + 6 * u) * S, u < 0.06 ? TOXIC[4] : TOXIC[3]); }   /* the pop: a ball of gas that bursts open */
+          if (u < 0.35) { p.glow(0, Y, (16 + 14 * u) * S, TOXIC[3], 0.8 * (1 - u / 0.35)); if (u < 0.12) p.ellipse(0, Y, (11 + 16 * u) * S, (10 + 12 * u) * S, u < 0.06 ? TOXIC[4] : TOXIC[3]); }   /* the pop: a ball of gas that bursts open */
         }
         for (const d of drops) if (tt - POP < d.life) { p.dot(d.x, d.y, TOXIC[3]); p.dot(d.x, d.y - 1, TOXIC[4], 0.6); }
         for (const b of bubbles) {   /* bubbles rise in the gas and pop */

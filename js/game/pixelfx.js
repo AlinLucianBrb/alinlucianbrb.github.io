@@ -77,6 +77,7 @@ import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
 import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT } from './fx/moments.js';
 import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA, BUFF_MARK } from './fx/cues.js';
 import { STONE_PILLAR, PILLAR_CRUMBLE } from './fx/pillar.js';
+import { WIND_HIT, GALE_RING } from './fx/gust.js';
 import { GALE_ARROW, WIND_BURST, WIND_RING, WIND_PUSH, WIND_SPIN } from './fx/gale.js';
 import { POISON_POOL, POISON_BLAST } from './fx/venom.js';
 import { FUSION_MARK, FUSION_BLAST } from './fx/fusion.js';
@@ -114,7 +115,7 @@ export const MODS = {
   'game/shard': SHARD, 'game/light': LIGHT, 'game/skullflame': SKULLFLAME, 'game/whirl': WHIRL,
   'game/shatter': SHATTER, 'game/starburst': STARBURST, 'game/darkburst': DARKBURST, 'game/scatter': SCATTER,
   'game/fusion': FUSION, 'game/fusion-burst': FUSION_BURST,
-  'game/arrow': ARROW, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD,
+  'game/wind-hit': WIND_HIT, 'game/gale-ring': GALE_RING, 'game/arrow': ARROW, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD,
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
   'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR,
   'game/chain-bolt': CHAIN_BOLT, 'game/jolt': JOLT, 'game/tornado': TORNADO_FX, 'game/hex-dart': HEX_DART, 'game/voodoo-link': LINK_FX, 'game/flies': FLIES, 'game/foul': FOUL, 'game/fly-bite': FLY_BITE,
@@ -173,6 +174,8 @@ export const USES = {
   dartShot: { ...C, effect: 'game/hex-dart', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
   daggerShot: { ...C, effect: 'game/dagger', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
   pierceShot: { ...C, effect: 'game/gale-arrow', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Hunter's Piercing shot: wind (fx/gale.js) */
+  windHit:  { ...C, effect: 'game/wind-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* where the Hunter's and her Ranger form's arrows land (fx/gust.js) */
+  galeRing: { ...C, effect: 'game/gale-ring', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the rings the Piercing shot leaves along its way (render.js galeLane) */
   windRing: { ...C, effect: 'game/wind-ring', palette: 'own', speed: 1, size: 'small', fps: 0 },   /* the Ranger form's Ricochet ring (render.js ZONE_DRAW) */
   windPush: { ...C, effect: 'game/wind-push', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* where an arrow bounces off it */
   orbitWind: { ...C, effect: 'game/wind-ring', palette: 'own', speed: 1, size: 'small', fps: 0 },   /* the Boomerang form's Spinning blade: the air turning round him (render.js) */
