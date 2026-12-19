@@ -1,4 +1,4 @@
-/* The Shaman and his forms: chain lightning and Tornado; Witch Doctor (darts, Voodoo link, locusts); Totemist (totems
+/* The Shaman and his forms: chain lightning and Tornado; Witch Doctor (darts, Voodoo link, flies); Totemist (totems
    that block their tile, Totem surge); Earthcaller (Fissure with a stun, Tectonic shift's knockback). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ import { tickEffects } from '../js/engine/effects.js';
 import { levelMods } from '../js/engine/levels.js';
 import { ULTIMATES } from '../js/engine/ultimates.js';
 import { pathPos, KNOCKBACK } from '../js/engine/enemies.js';
-import { BLIGHT, TORNADO, LINK, LOCUSTS, TOTEM, SURGE, FISSURE, TECTONIC, voodoo } from '../js/engine/kits/shaman.js';
+import { BLIGHT, TORNADO, LINK, FLIES, TOTEM, SURGE, FISSURE, TECTONIC, voodoo } from '../js/engine/kits/shaman.js';
 import { HEROES, T } from '../js/content/data.js';
 import { exportLog, replay } from '../js/engine/replay.js';
 import { hashWorld } from '../js/engine/hash.js';
@@ -51,7 +51,7 @@ test('the Shaman: chain lightning (3 enemies), strength; the Tornado follows the
   assert.ok(!w.zones.some(q => q.type === 'tornado'), 'gone after 3 s'); assert.equal(TORNADO.seconds, 3);
 });
 
-test('Witch Doctor: darts link the target with 2 nearby enemies; 30% of the damage one takes goes to the others; locusts fly the whole path', () => {
+test('Witch Doctor: darts link the target with 2 nearby enemies; 30% of the damage one takes goes to the others; flies fly the whole path', () => {
   const { w, h } = setup(['shaman']);
   evolveTo(w, h, 'witchdoctor');
   const a = onPath(w, h, 0), b = onPath(w, h, 8), c = onPath(w, h, 16), far = onPath(w, h, 4 * T);
@@ -67,7 +67,7 @@ test('Witch Doctor: darts link the target with 2 nearby enemies; 30% of the dama
   w.enemies.length = 0;
   const e = onPath(w, h, 0); h.cd = 0; tick(w, h, 30);
   assert.ok(e.fx && e.fx.poison, 'always poison');
-  /* locusts */
+  /* flies */
   w.enemies.length = 0; w.projs.length = 0;
   const end = (w.path.length - 1.001) * T, p = { x: 0, y: 0 }; pathPos(w.path, (end - 5 * T) / T, p);
   const x = enemyAt(w, p.x, p.y, end - 5 * T);   /* 5 tiles from the gate */
@@ -76,7 +76,7 @@ test('Witch Doctor: darts link the target with 2 nearby enemies; 30% of the dama
   assert.ok(w.projs.some(p => p.type === 'swarm'));
   let frames = 0; while (w.projs.some(p => p.type === 'swarm') && frames < 60 * 60) { updateProjectiles(w, 1 / 60); frames++; }
   assert.ok(x.fx && x.fx.poison && x.fx.poison.stacks.length >= 1, 'the swarm passed over it');
-  assert.ok(Math.abs(frames / 60 - (w.path.length - 1.001) * T / LOCUSTS.speed) < 0.1, 'the whole path, gate to entrance');
+  assert.ok(Math.abs(frames / 60 - (w.path.length - 1.001) * T / FLIES.speed) < 0.1, 'the whole path, gate to entrance');
 });
 
 test('a Shaman on the Totemist path keeps one totem and cycles Flame, Frost, Storm as each expires', () => {
@@ -169,7 +169,7 @@ test('Plague of flies: the trail poisons who walks into it after the swarm is go
   const swarm = w.projs.find(p => p.type === 'swarm'), trail = w.zones.find(z => z.type === 'blight');
   assert.ok(swarm && trail && trail.marks.length > 3, 'marks along the way it flew');
   const m = trail.marks[0], e = enemyAt(w, m.x, m.y, 1), far = enemyAt(w, m.x, m.y + 200, 1);
-  assert.ok(Math.hypot(swarm.x - m.x, swarm.y - m.y) > LOCUSTS.reach, 'the swarm itself is past');
+  assert.ok(Math.hypot(swarm.x - m.x, swarm.y - m.y) > FLIES.reach, 'the swarm itself is past');
   run(Math.ceil(BLIGHT.every * 60) + 1);
   assert.ok(e.fx && e.fx.poison, 'poisoned by the trail'); assert.ok(!(far.fx && far.fx.poison), 'only on the trail');
   w.projs.length = 0; run(Math.ceil(BLIGHT.seconds * 60) + 30);

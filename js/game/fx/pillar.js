@@ -15,8 +15,9 @@
    - arcs: every rock, chip and grain falls on a curve;
    - timing: it breaks through in 0.09 s and holds still and heavy; the split and crumble take about a second.
    Local px at the hero's pixel size ('small'); (0, 0) is the middle of the path tile, on the ground. */
-import { Particles, Bits, Lights, P, PF, B, Rng, fit, sparkle, clamp, smooth, ease, lerp, TAU, WHITE, hex, mix } from '../../vendor/pixelfx/core/index.js';
+import { Lights, P, PF, B, Rng, fit, sparkle, clamp, smooth, ease, lerp, TAU, WHITE, hex, mix } from '../../vendor/pixelfx/core/index.js';
 import { stoneShape, drawRock, drawSpike, spikeLook, spikeCrack, floorCrack } from '../../vendor/pixelfx/fx/nature/_lib.js';
+import { FloorParticles, FloorBits } from './floor.js';
 
 const H = s => s.split(' ').map(hex);
 /* the library's earth-spike stone, a step brighter so it reads on our board, and the Sentinel's sandy gold for the light
@@ -46,12 +47,12 @@ function shape(seed) {
 }
 function sim(R) {
   const floor = () => 0;
-  return { ps: new Particles({ rng: R, ground: floor, sparks: [GOLD[4], GOLD[3], GOLD[2], GOLD[1]] }), bits: new Bits({ ground: floor }), lights: new Lights() };
+  return { ps: new FloorParticles({ rng: R, ground: floor, sparks: [GOLD[4], GOLD[3], GOLD[2], GOLD[1]] }), bits: new FloorBits({ ground: floor }), lights: new Lights() };
 }
 const rockOf = (bits, R, b) => bits.add({ ...b, pts: stoneShape(R) });
 /* rocks that land kick up a little dust */
 function settle(ps, bits, R) {
-  for (const b of bits.list) if (b.rest && !b.dusted) { b.dusted = true; for (let i = 0; i < 2; i++) ps.spawn(P.DUST, b.x + R.range(-1.5, 1.5), -0.5, R.sign() * R.range(8, 35), -R.range(2, 14), R.range(0.3, 0.6), DUST2, R.range(1.5, 3)); }
+  for (const b of bits.list) if (b.rest && !b.dusted) { b.dusted = true; for (let i = 0; i < 2; i++) { const a = R.range(0, TAU), v = R.range(8, 35); ps.spawn(P.DUST, b.x + R.range(-1.5, 1.5), -0.5, Math.cos(a) * v, Math.sin(a) * v - R.range(2, 14), R.range(0.3, 0.6), DUST2, R.range(1.5, 3)); } }
 }
 const glowCracks = (p, cracks, L, hk, fade) => {
   for (const c of cracks) {
@@ -66,7 +67,7 @@ const glowCracks = (p, cracks, L, hk, fade) => {
 };
 
 export const STONE_PILLAR = {
-  meta: { name: 'Earth pillar', size: [200, 200], origin: [100, 170], duration: 60, loop: false, fps: 0, options: { aim: null, seed: 1 } },
+  meta: { name: 'Earth pillar', size: [200, 240], origin: [100, 170], duration: 60, loop: false, fps: 0, options: { aim: null, seed: 1 } },
   create(o) {
     const aim = o.aim || {}, R = new Rng(7), { spikes, cracks, slabs } = shape(PILLAR.seed), { ps, bits, lights } = sim(R);
     let t = 0;
@@ -86,8 +87,8 @@ export const STONE_PILLAR = {
         ps.spawn(P.GRIT, s.x + u * s.w * 0.4, -1, Math.cos(a) * sp, Math.sin(a) * sp, R.range(1, 2), R.pick([EARTH[6], EARTH[5], EARTH[4], EARTH[4], EARTH[3]]), R.chance(0.4) ? 2 : 1);
       }
       for (let i = 0; i < Math.round(10 * k) + 2; i++) { const a = -Math.PI / 2 + R.range(-1.2, 1.2), sp = R.range(200, 460); ps.spawn(P.SPARK, s.x, -R.range(2, 14), Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.15, 0.4)); }
-      for (let i = 0; i < Math.round(12 * k) + 3; i++) { const sd = R.sign(); ps.spawn(P.SMOKE, s.x + sd * R.range(2, 14), -R.range(1, 5), sd * R.range(60, 210) * (0.5 + 0.5 * k), -R.range(3, 18), R.range(0.9, 1.6), R.chance(0.5) ? DUST : DUST2, R.range(4.5, 8) * (0.6 + 0.4 * k), R.range(0, 0.05), PF.BIG); }
-      for (let i = 0; i < Math.round(16 * k) + 4; i++) { const sd = R.sign(); ps.spawn(P.DUST, s.x + sd * R.range(0, 10), -R.range(0, 3), sd * R.range(50, 200), -R.range(2, 24), R.range(0.5, 1), R.chance(0.5) ? DUST : DUST2, R.range(2, 4.5)); }
+      for (let i = 0; i < Math.round(12 * k) + 3; i++) { const a = R.range(0, TAU), ca = Math.cos(a), sa = Math.sin(a), gap = R.range(2, 14), v = R.range(60, 210) * (0.5 + 0.5 * k); ps.spawn(P.SMOKE, s.x + ca * gap, -R.range(1, 5) + sa * gap * 0.6, ca * v, sa * v - R.range(3, 18), R.range(0.9, 1.6), R.chance(0.5) ? DUST : DUST2, R.range(4.5, 8) * (0.6 + 0.4 * k), R.range(0, 0.05), PF.BIG); }
+      for (let i = 0; i < Math.round(16 * k) + 4; i++) { const a = R.range(0, TAU), ca = Math.cos(a), sa = Math.sin(a), gap = R.range(0, 10), v = R.range(50, 200); ps.spawn(P.DUST, s.x + ca * gap, -R.range(0, 3) + sa * gap * 0.6, ca * v, sa * v - R.range(2, 24), R.range(0.5, 1), R.chance(0.5) ? DUST : DUST2, R.range(2, 4.5)); }
       for (let i = 0; i < Math.round(3 * k) + 1; i++) ps.spawn(P.SMOKE, s.x + R.range(-8, 8), -R.range(2, 16), R.range(-25, 25), -R.range(18, 55), R.range(1, 1.6), DUST, R.range(6, 9) * k + 3, R.range(0.02, 0.12), PF.BIG);
       if (s.main) {
         for (let i = 0; i < 3; i++) ps.spawn(P.STAR, s.x + R.range(-6, 6), -R.range(14, s.H * 0.9), 0, -3, R.range(0.25, 0.5), EARTH[7], R.range(1.5, 3), R.range(0.1, 0.4));
@@ -184,7 +185,7 @@ export const PILLAR_CRUMBLE = {
         if (!flashed) {
           flashed = true;
           for (const s of spikes) { lights.add(s.x, -s.H * 0.5, 40, WHITE, 0.3, 0.08); ps.spawn(P.STAR, s.x + s.lean * 0.5, -s.H * 0.55, 0, -2, 0.3, EARTH[7], 3); }
-          for (let i = 0; i < 8; i++) { const sd = R.sign(); ps.spawn(P.SMOKE, sd * R.range(4, 20), -R.range(4, 30), sd * R.range(30, 120), -R.range(5, 25), R.range(0.8, 1.3), R.chance(0.5) ? DUST : DUST2, R.range(5, 8), 0, PF.BIG); }
+          for (let i = 0; i < 8; i++) { const a = R.range(0, TAU), ca = Math.cos(a), sa = Math.sin(a), gap = R.range(4, 20), v = R.range(30, 120); ps.spawn(P.SMOKE, ca * gap, -R.range(4, 30) + sa * gap * 0.6, ca * v, sa * v - R.range(5, 25), R.range(0.8, 1.3), R.chance(0.5) ? DUST : DUST2, R.range(5, 8), 0, PF.BIG); }
         }
         for (const s of spikes) {
           if (t < s.split) continue;
@@ -193,7 +194,7 @@ export const PILLAR_CRUMBLE = {
             const u0 = Math.max(top, s.top - 0.11); crumble(s, u0, s.top); s.top = u0;
             if (u0 <= s.cut + 1e-6) break;
           }
-          if (t > s.split + FALL && t < s.split + FALL + SINK * 0.8 && R.chance(0.15 * f)) ps.spawn(P.DUST, s.x + R.range(-s.w / 2, s.w / 2), -R.range(0, 2), R.sign() * R.range(20, 70), -R.range(0, 6), R.range(0.4, 0.7), DUST2, R.range(2, 3.5));
+          if (t > s.split + FALL && t < s.split + FALL + SINK * 0.8 && R.chance(0.15 * f)) { const a = R.range(0, TAU), v = R.range(20, 70); ps.spawn(P.DUST, s.x + R.range(-s.w / 2, s.w / 2), -R.range(0, 2), Math.cos(a) * v, Math.sin(a) * v - R.range(0, 6), R.range(0.4, 0.7), DUST2, R.range(2, 3.5)); }
         }
         bits.update(dt); settle(ps, bits, R); ps.update(dt); lights.update(dt);
       },

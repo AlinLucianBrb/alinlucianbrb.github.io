@@ -8,6 +8,7 @@
 import { Particles, Lights, P, PF, Rng, rng, clamp, ease, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { flameTongue, hotFirst, noiseFor, LAYERS, BACK_LAYERS } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { FIRE } from './shots.js';
+import { FLOOR } from './floor.js';
 
 const NF = noiseFor(0), H = hotFirst(FIRE), GATHER = 0.1, LEAP = 0.16, BURN = 0.75, DOWN = 0.35;
 
@@ -27,7 +28,7 @@ export const INFERNO_WRAP = {
     return {
       update(dt) {
         t += dt; if (t < 0) return;
-        if (t < GATHER) for (let i = 0; i < 2; i++) { const a = Rg.range(0, TAU), r = 22 * S; ps.spawn(P.EMBER, Math.cos(a) * r, Math.sin(a) * r * 0.4, -Math.cos(a) * r * 8, -Math.sin(a) * r * 3, 0.12, 0, 1); }
+        if (t < GATHER) for (let i = 0; i < 2; i++) { const a = Rg.range(0, TAU), r = 22 * S; ps.spawn(P.EMBER, Math.cos(a) * r, Math.sin(a) * r * FLOOR, -Math.cos(a) * r * 8, -Math.sin(a) * r * 3, 0.12, 0, 1); }
         if (!lit && t >= GATHER) {
           lit = true;
           lights.add(0, -14 * S, 40 * S, FIRE[4], 0.8, LEAP + BURN); lights.add(0, -10 * S, 18 * S, WHITE, 0.6, 0.08);

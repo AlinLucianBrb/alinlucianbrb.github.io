@@ -4,6 +4,7 @@
    kicked out flat along the ground with specks (squash, follow-through). Options: mode, from ([x, y] px from the landing
    spot to where it left), h (its height, px), palette. Origin at its feet; the board's own pixel (size 'small'). */
 import { fit, ease, seg, Rng, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { WRAP } from './floor.js';
 
 export const meta = {
   name: 'Blink', size: [320, 240], origin: [160, 200], duration: 0.6, loop: false,
@@ -16,9 +17,9 @@ export function create(o) {
   return {
     draw(p, t) {
       if (o.mode === 'out') {   /* pulled in, the smudge pinching shut */
-        for (const s of specks) { const u = ease.inCubic(seg(t, 0, 0.2)), r = s.r * (1 - u); if (u < 1) p.dot(Math.round(Math.cos(s.an) * r), Math.round(s.y * (1 - u * 0.5) + Math.sin(s.an) * r * 0.3), u > 0.6 ? C[6] : C[3], 0.4 + 0.6 * u); }
+        for (const s of specks) { const u = ease.inCubic(seg(t, 0, 0.2)), r = s.r * (1 - u); if (u < 1) p.dot(Math.round(Math.cos(s.an) * r), Math.round(s.y * (1 - u * 0.5) + Math.sin(s.an) * r * WRAP), u > 0.6 ? C[6] : C[3], 0.4 + 0.6 * u); }
         const w = Math.round(24 * (1 - ease.inQuad(seg(t, 0.1, 0.3))));
-        if (w > 0) { p.ellipse(0, -2, w, Math.max(1, w * 0.25), C[1], 0.8); p.ellipse(0, -2, w * 0.5, Math.max(1, w * 0.12), C[4], 0.8); }
+        if (w > 0) { p.ellipse(0, -2, w, Math.max(1, w * WRAP), C[1], 0.8); p.ellipse(0, -2, w * 0.5, Math.max(1, w * 0.5 * WRAP), C[4], 0.8); }
         return;
       }
       const s = seg(t, 0, 0.16), back = ease.inQuad(seg(t, 0.04, 0.2));   /* the streak: its back end catches up */

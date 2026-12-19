@@ -36,7 +36,7 @@ S = {
     'a04': ['atk_psalm', 'atk_seed', 'atk_shadow', 'atk_smite', 'atk_sword', 'atk_thorns', 'atk_totem', 'atk_twin'],
     'a05': ['atk_wolf', 'ult_ancestral', 'ult_barricade', 'ult_blessing', 'ult_blizzard', None, 'ult_clones', 'ult_consecration'],
     'a06': ['ult_conversion', 'ult_crescendo', 'ult_demongate', 'ult_doom', 'ult_empowered', 'ult_enrage', 'ult_frenzy', 'ult_grasp'],
-    'a07': ['ult_heresy', 'ult_infernal', 'ult_inferno', 'ult_judgement', 'ult_locusts', 'ult_mark', 'ult_moonfall', 'ult_oil'],
+    'a07': ['ult_heresy', 'ult_infernal', 'ult_inferno', 'ult_judgement', 'ult_flies', 'ult_mark', 'ult_moonfall', 'ult_oil'],
     'a08': ['ult_orbit', 'ult_piercing', 'ult_poisonflask', 'ult_purge', 'ult_rally', 'ult_souldrain', 'ult_spikes', 'ult_storm'],
     'a09': ['ult_surge', 'ult_tectonic', 'ult_traps', 'r_arcane_focus', 'r_battle_focus', 'r_blasphemy', 'r_brawn', None],
     'r01': ['r_compound_interest', 'r_cruelty', 'r_dark_pact', 'r_duration', 'r_feral_haste', 'r_fine_arrows', 'r_finesse', 'r_four_leaf_clover'],

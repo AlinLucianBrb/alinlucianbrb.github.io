@@ -10,6 +10,8 @@
      melting frost and fading sparks (follow-through). o.crit: a critical bomb, bigger and brighter. */
 import { Particles, Lights, P, Rng, rng, bolt, sparkle, ease, clamp, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { FIRE, ICE, SPARK, iceShard } from './shots.js';
+import { softRing } from './wide.js';
+import { FloorParticles } from './floor.js';
 
 const SMOKE = hex('#4a4450');
 const ELEM = [[FIRE[7], FIRE[6], FIRE[5], FIRE[4]], [ICE[7], ICE[6], ICE[5], ICE[4]], [WHITE, SPARK[6], SPARK[5], SPARK[4]]];
@@ -40,7 +42,7 @@ export const FUSION_MARK = {
         }
         const ri = r * (1 - k);   /* the time left: a ring closing in as the bomb comes */
         if (ri > 3) for (let i = 0; i < 60; i++) { const a = i / 60 * TAU - spin * 0.5; if (i % 3 === 2) continue; p.dot(Math.cos(a) * ri, Math.sin(a) * ri, k > 0.8 ? WHITE : ELEM[Math.floor(i / 20)][1], 0.6 + 0.4 * k); p.dot(Math.cos(a) * (ri + 1), Math.sin(a) * (ri + 1), ELEM[Math.floor(i / 20)][2], 0.5); }
-        p.glowRing(0, 0, r, 5, WHITE, 0.15 + 0.25 * k);
+        softRing(p, 0, 0, r, 5, WHITE, 0.15 + 0.25 * k);
       },
       draw(p) { ps.draw(p, 'front'); },
     };
@@ -51,7 +53,7 @@ export const FUSION_BLAST = {
   meta: { name: 'Fusion blast', size: [320, 300], origin: [160, 170], duration: 1.3, loop: false, fps: 30, options: { R: 90, crit: false, seed: 1 } },
   create(o) {
     const Rg = new Rng(o.seed || 1), R0 = o.R || 90, Z = o.crit ? 1.3 : 1, N = o.crit ? 1.6 : 1, PINCH = 0.06;
-    const ps = new Particles({ rng: Rg, ground: () => 0, sparks: ['#ffffff', '#ece0ff', '#b08af0', '#5a3a8a'] }), lights = new Lights();
+    const ps = new FloorParticles({ rng: Rg, ground: () => 0, sparks: ['#ffffff', '#ece0ff', '#b08af0', '#5a3a8a'] }), lights = new Lights();
     const shards = Array.from({ length: Math.round(12 * N) }, () => { const a = Rg.range(0, TAU), d = Rg.range(0.7, 1) * R0; return { a, d, T: Rg.range(0.25, 0.4), h: Rg.range(20, 40), spin: Rg.range(-12, 12) }; });
     const spikes = Array.from({ length: 24 }, (_, i) => ({ a: i / 24 * TAU + Rg.range(-0.1, 0.1), l: Rg.range(8, 16) * Z }));
     let t = 0, blown = false;
@@ -75,7 +77,7 @@ export const FUSION_BLAST = {
           if (u <= 0 || al <= 0) return;
           const n = Math.max(40, Math.round(r * 2));
           for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.cos(a) * r, y = Math.sin(a) * r; for (let k = 0; k < w; k++) p.dot(x * (1 - k * 0.03), y * (1 - k * 0.03), cols[Math.min(3, k + (u < 0.5 ? 0 : 1))], al); }
-          p.glowRing(0, 0, r, 6, cols[2], 0.35 * al);
+          softRing(p, 0, 0, r, 6, cols[2], 0.35 * al);
         };
         ring(0, ELEM[0], 3); ring(0.05, ELEM[1], 2);
         p.glow(0, 0, R0 * 1.1, FIRE[3], 0.4 * (1 - clamp(b / 1)));   /* the ground lit by it */

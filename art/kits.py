@@ -95,7 +95,7 @@ ICONS = {
     'atk_totem': (TOTEMG, '#3a2a18', WOOD),
     'atk_fissure': (CRACK, '#3a2c1e', WOOD),
     'ult_ancestral': (MASK, '#1e3438', WOOD),
-    'ult_locusts': (LOCUST, '#2a3420', {'t': '#c8ff70'}),
+    'ult_flies': (LOCUST, '#2a3420', {'t': '#c8ff70'}),
     'ult_surge': (TOTEMG, '#2a4048', dict(WOOD, y='#ffffff', o='#7ad0e0')),
     'ult_tectonic': (QUAKE, '#2a2016', WOOD),
 }

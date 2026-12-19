@@ -35,6 +35,7 @@ import { relicHelps } from './relic-book.js';
 import { LAND as LEGEND_LAND, STYLE as LEGEND_LOOK } from './fx/legend-pop.js';
 import { BURST as EVOLVE_BURST } from './fx/evolve-burst.js';
 import { HOLD as CRIT_HOLD } from './fx/crit.js';
+import { cutBox } from './fx/warrior.js';
 import { PX } from './pixels.js';
 import { createCamera, fitCamera, clampCamera, zoomAt, panBy, toWorld, toScreen, scaleAt } from './camera.js';
 import * as ui from './ui.js';
@@ -79,12 +80,12 @@ let last = -1, acc = 0, active = false, raf = 0, hooks = {}, uiT = 0, stageN = 1
    False if it could not play. */
 const HIT_STOP = 0.075;   /* real seconds the picture holds as it lands */
 const SHOVE_SPEED = 420;   /* world px a second: an enemy thrown back by the Crusader's great spear, as it is drawn */
-function heavyLands(z, kind) {
+function heavyLands(z, kind, crit) {
   const r = z.r * 2;   /* effect px */
-  if (!pfx.playOn(kind === 'moon' ? 'moonCrater' : 'fireCrater', z.x, z.y, 0, null, { r, box: areaBox(r, 170) })) return false;
+  if (!pfx.playOn(kind === 'moon' ? 'moonCrater' : 'fireCrater', z.x, z.y, 0, null, { r, crit, box: areaBox(r, 170) })) return false;
   pfx.playOn('craterGround', z.x, z.y, 0, null, { r, kind, part: 'back', box: areaBox(r, 20) });
-  juice.shake(0.65, v.speed);
-  if (!hooks.coop) v.hitStop = HIT_STOP / Math.sqrt(Math.max(1, v.speed));
+  juice.shake(crit ? 0.9 : 0.65, v.speed);
+  if (!hooks.coop) v.hitStop = HIT_STOP * (crit ? 1.4 : 1) / Math.sqrt(Math.max(1, v.speed));
   for (const e of w.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= (z.r + 10) ** 2) juice.shove(e, z.x, z.y, 3);
   return true;
 }
@@ -98,8 +99,13 @@ const swingLead = t => { const A = t && !t.echoOf && t.def ? heroAnim(t.def) : n
 /* the enemies a swing just hit (their damage comes just before its slash) give its sparks and cuts; a crit makes it bigger */
 const swingHits = new Map();
 /* a critical swing lands: a short freeze and a small shake as its blade comes down (crits only, Dec 13) */
-const critLands = () => { if (calm()) return; if (!hooks.coop) v.hitStop = Math.max(v.hitStop || 0, HIT_STOP * 0.7 / Math.sqrt(Math.max(1, v.speed))); juice.shake(0.12, v.speed); };
-onSwordCrit(critLands);   /* the Commander's critical throw too, as it reaches its first enemy (Dec 15: "the same rules as a swing") */
+/* the one rule for every critical hit (Dec 19: "not all the crits follow the rules"): the star and the hit-stop on the enemy
+   ('crit' below), a bigger picture, and this: a short freeze and a shake. At most every CRIT_GAP real seconds, so many
+   critical hits at once are one beat, and the game does not stutter. */
+const CRIT_GAP = 0.25, TICK_GAP = 0.6;
+let critAt = -1;
+const critLands = (gap = CRIT_GAP) => { if (calm()) return; const now = performance.now() / 1000; if (now >= critAt && now - critAt < gap) return; critAt = now; if (!hooks.coop) v.hitStop = Math.max(v.hitStop || 0, HIT_STOP * 0.7 / Math.sqrt(Math.max(1, v.speed))); juice.shake(0.12, v.speed); };
+onSwordCrit(() => critLands());   /* the Commander's critical throw too, as it reaches its first enemy (Dec 15: "the same rules as a swing") */
 onSpearLands(crit => { juice.shake(crit ? 0.6 : 0.45, v.speed); if (!calm() && !hooks.coop) v.hitStop = HIT_STOP * (crit ? 1.3 : 0.8) / Math.sqrt(Math.max(1, v.speed)); });   /* the Crusader's great spear lands */
 /* the heroes who attack with a blade (Dec 13: "All swing attacks in the game should work, behave and feel the same"): each swing
    is a band over what it hits, a cut on each enemy hit, a crit bigger with a freeze and a shake, in the hero's own colour
@@ -120,7 +126,7 @@ v.fx = { beam: (...a) => addBeam(v.vfx, ...a), slash: (...a) => { const hits = s
   const sw = swordOf(a[7]); addSlash(v.vfx, a[0], a[1], a[2], a[3], a[4], a[5], sw ? a[7].def.color : a[6], 0, sw, hits, sw ? a[7].def.color : null, sw ? downward(a[2], a[3]) !== sideOf(a[7]) : false);   /* top to bottom; a quick second swing back up */ if (crit) critLands(); if (a[7] && !a[7].echoOf) v.swings.set(a[7].id, { ang: a[2], start: -1, lead: swingLead(a[7]) }); },
   shot: (t, ang) => { if (!t.echoOf) v.swings.set(t.id, { ang, start: -1 }); },
   /* The Lightning Mage's storm: a bolt from the sky onto the enemy (a plain beam while the art is not loaded). */
-  strike: (x, y) => { if (pfx.playOn('strike', x, y)) return; /* pixelfx (fx/lightning.js); the sheet if it can't play */ if (sprite('fx_strike')) addAnim(v.vfx, 'fx_strike', x, y - 34, 72, 0.28, 3); else addBeam(v.vfx, x + 6, y - 70, x, y, 0.12, '#ffe45c', 3); } };
+  strike: (x, y, crit = false) => { if (pfx.playOn('strike', x, y, 0, null, { crit })) return; /* pixelfx (fx/lightning.js); the sheet if it can't play */ if (sprite('fx_strike')) addAnim(v.vfx, 'fx_strike', x, y - 34, 72, 0.28, 3); else addBeam(v.vfx, x + 6, y - 70, x, y, 0.12, '#ffe45c', 3); } };
 
 /* Player setting: keep the game running while the relic choice is open (off by default, remembered on this browser). */
 const playOnPickSaved = () => getPrefs().playOnPick;   /* js/core/prefs.js (also on the Settings screen) */
@@ -177,11 +183,12 @@ function newRun(resumeLog = null) {
     juice.shake(0.45, v.speed, 0.06);
     if (!calm()) for (const e of w.enemies) if (!e.dead && e !== zone.enemy && (e.x - zone.x) ** 2 + (e.y - zone.y) ** 2 <= zone.r * zone.r) pfx.playOn('darkHit', e.x, e.y, bodyOf(e).lift, null, { big: true, dir: [e.x - zone.x, e.y - zone.y] });
   });
-  w.ev.on('explode', ({ zone, crit }) => { if (zone.type === 'doom' || zone.type === 'totem') return; if (zone.type === 'meteor' && !zone.small && w.fx && heavyLands(zone, 'fire')) return; if (w.fx) { if (!pfx.playOn(zone.type === 'meteor' && !zone.small ? 'meteorBlast' : zone.type === 'oil' ? 'oilBlast' : 'explosion', zone.x, zone.y, 0, null, { r: (zone.r ? Math.min(72, zone.r * 1.2) : 40) * (crit ? 1.5 : 1), crit: !!crit })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
+  w.ev.on('explode', ({ zone, crit }) => { if (zone.type === 'doom' || zone.type === 'totem') return; if (zone.type === 'meteor' && !zone.small && w.fx && heavyLands(zone, 'fire', !!crit)) return; if (w.fx) { if (!pfx.playOn(zone.type === 'meteor' && !zone.small ? 'meteorBlast' : zone.type === 'oil' ? 'oilBlast' : 'explosion', zone.x, zone.y, 0, null, { r: (zone.r ? Math.min(72, zone.r * 1.2) : 40) * (crit ? 1.5 : 1), crit: !!crit })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates spread wings of light and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
-  w.ev.on('damage', ({ hero, enemy, kind, type }) => {
+  w.ev.on('damage', ({ hero, enemy, kind, type, crit }) => {
     if (!w.fx || kind === 'ailment' || calm()) return;
+    if (crit && !(isSwinger(hero) && (kind === 'basic' || kind === 'ultimate'))) critLands(kind === 'basic' || kind === 'ultimate' ? CRIT_GAP : TICK_GAP);   /* a swing's: as its blade comes down (v.fx.slash) */
     if (kind === 'other' && hero && hero.def.ultimate === 'souldrain') return;   /* Soul drain hits every step: it would keep them solid white (its streams show it, fx/umbra.js) */
     const blocked = mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share, from = hero ? [hero.x, hero.y] : null;
     const react = () => juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, blocked, from,
@@ -258,7 +265,11 @@ function newRun(resumeLog = null) {
     if (juice.onGroundSlam(hero, r, v.speed, aims, crit) && !hooks.coop) v.hitStop = HIT_STOP * (crit ? 1.3 : 0.6) / Math.sqrt(Math.max(1, v.speed));   /* a short freeze as it lands, longer on a crit */
   }, SLAM_LANDS * 1000 / (v.speed || 1)); });   /* Empower: the Warrior's slam, when his blade comes down */
   w.ev.on('orbBurst', ({ x, y, r, crit }) => { if (w.fx) { if (calm()) addAnim(v.vfx, 'fx_explosion', x, y, r * 2, 0.45, 5); else if (pfx.playOn('fusionBlast', x, y, 0, null, { R: r / pfx.drawScale('fusionBlast'), crit: !!crit })) { juice.shake(0.22, v.speed); if (crit) critLands(); } else juice.onOrb(x, y, r, v.speed); } });   /* the Mage's bomb: the three burst out to its reach (fx/fusion.js); a critical one freezes and shakes */   /* Empower: the Mage's orb, a pixel burst (pixelfx.js; rings and an explosion before it) */
-  w.ev.on('trap', ({ zone }) => { if (fxOn() && !pfx.playOn('poisonBlast', zone.x, zone.y, 0, null, { R: zone.r / pfx.drawScale('poisonBlast') })) juice.onTrap(zone.x, zone.y, v.speed); });   /* the Poacher's boiling pool bursts out to its reach (fx/venom.js) */
+  w.ev.on('wolfBite', ({ hero, enemies, ang, crit, big }) => {   /* the Animalic's wolf: a cut on each, like a swing's */
+    if (!w.fx || calm()) return;
+    for (const e of enemies) { const b = bodyOf(e), len = Math.max(14, b.h * (big ? 0.5 : 0.4) / pfx.drawScale('swordCut')); pfx.playOn('swordCut', e.x, e.y, b.lift, null, { a: ang + (crit ? 0.5 : 0.7), len, crit, tint: hero.def.color, accent: hero.def.color, box: cutBox(len) }); }
+  });
+  w.ev.on('trap', ({ zone, crit }) => { if (fxOn() && !pfx.playOn('poisonBlast', zone.x, zone.y, 0, null, { R: zone.r / pfx.drawScale('poisonBlast'), big: !!crit })) juice.onTrap(zone.x, zone.y, v.speed); });   /* the Poacher's boiling pool bursts out to its reach (fx/venom.js) */
   /* summoned bosses' abilities, relics and the wave's pay */
   const mine = () => (coopInfo ? coopInfo.me : 0);
   w.ev.on('split', ({ enemy, twin }) => { if (fxOn()) { const b = bodyOf(enemy); juice.onSplit(enemy, twin, b.lift, v.speed, b.h); } });
@@ -298,10 +309,9 @@ function newRun(resumeLog = null) {
   w.ev.on('auraTouch', ({ hero, r2 }) => { if (w.fx && !calm() && !hero.echoOf) for (const e of w.enemies) if (!e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r2) pfx.playOn('darkWrap', e.x, e.y, 0, e, { h: Math.round(bodyOf(e).h / PX) }); });
   w.ev.on('psalm', ({ hero, to }) => { if (!w.fx || calm() || hero.echoOf) return; const k = pfx.drawScale('hymnGift'); for (const o of to.slice(0, 6)) pfx.playOn('hymnGift', o.x, o.y + HERO_FEET, 0, null, { from: [(hero.x - o.x) / k, (hero.y - o.y) / k], h: Math.round(56 / k), seed: (o.id || 1) % 31 + 1 }); });
   w.ev.on('convert', ({ enemy }) => { if (w.fx && !calm()) pfx.playOn('convert', enemy.x, enemy.y, 0, null, { h: Math.round(bodyOf(enemy).h / PX) }); });
-  w.ev.on('thornHit', ({ enemy, big }) => { if (w.fx && !calm()) pfx.playOn(big ? 'thornStabBig' : 'thornStab', enemy.x, enemy.y, 0, enemy, { big: !!big }); });   /* the Naturist's thorns (fx/bramble.js) */
-  w.ev.on('rootsUp', ({ enemy }) => { if (w.fx && !calm()) pfx.playOn('rootSnare', enemy.x, enemy.y, 0, enemy, {}); });   /* the Druid's Grasping roots (fx/roots.js) */
+  w.ev.on('thornHit', ({ enemy, big, crit }) => { if (w.fx && !calm()) pfx.playOn(big ? 'thornStabBig' : 'thornStab', enemy.x, enemy.y, 0, enemy, { big: !!big, crit: !!crit }); });   /* the Naturist's thorns (fx/bramble.js) */
+  w.ev.on('rootsUp', ({ enemy, crit }) => { if (w.fx && !calm()) pfx.playOn('rootSnare', enemy.x, enemy.y, 0, enemy, { crit: !!crit }); });   /* the Druid's Grasping roots (fx/roots.js) */
   w.ev.on('shade', ({ hero, x, y }) => { if (w.fx) addShade(hero, x, y); });   /* the Assassin's Shadow clones (render.js) */
-  w.ev.on('chainHit', ({ enemy, crit, dx, dy }) => { if (w.fx && !enemy.dead) pfx.playOn('crackle', enemy.x, enemy.y, bodyOf(enemy).lift, null, { dir: [dx, dy], big: true, crit }); });   /* the Lightning Mage's jump lands (fx/lightning.js) */
   w.ev.on('burst', ({ x, y, r, look, enemy, crit }) => { if (w.fx && look === 'toxic') pfx.playOn('toxicBurst', x, y, 0, null, { r: r * 2, h: enemy ? Math.round(bodyOf(enemy).lift * 2) + 10 : 30, ring: r / pfx.drawScale('toxicBurst'), big: !!crit }); });   /* the Poacher's arrows */
   /* the map's life (pixelfx.js): the zone's weather. The portal where the enemies come in and the torches where they head are
      off for now (Dec 12: "they dont fit the style"); PIXEL-ART-TODO.md keeps the painted options to come back to. */
@@ -314,7 +324,7 @@ function newRun(resumeLog = null) {
   }
   pfx.setWeather(stageDef(stageN).zone, w.mapEffect);
   w.ev.on('effect', () => pfx.setWeather(stageDef(stageN).zone, w.mapEffect));
-  w.ev.on('moonfall', ({ zone }) => { if (w.fx && !heavyLands(zone, 'moon') && !pfx.playOn('moonburst', zone.x, zone.y, 0, null, { r: zone.r * 2, box: groundBox(zone.r * 2, 70) })) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });   /* pixelfx (fx/impact.js); the sheet if it can't play */
+  w.ev.on('moonfall', ({ zone, crit }) => { if (w.fx && !heavyLands(zone, 'moon', !!crit) && !pfx.playOn('moonburst', zone.x, zone.y, 0, null, { r: zone.r * 2, box: groundBox(zone.r * 2, 70) })) addAnim(v.vfx, 'fx_moonburst', zone.x, zone.y, zone.r * 2.3, 0.45, 5); });   /* pixelfx (fx/impact.js); the sheet if it can't play */
   { const c = $('c'), o = $('over'); if (c && c.classList) c.classList.remove('fallen'); if (o && o.classList) o.classList.remove('late'); }
   pend.length = 0; v.selected = v.moving = v.evo = null; ui.hideEvoPick(); resetShop(); pickTile(null); resetVote(); resetBossBar(); v.bossHold = 0; if (v.speed > topSpeed()) v.speed = 1; v.vfx.beams.length = 0; v.vfx.slashes.length = 0; swingHits.clear(); v.vfx.anims.length = 0; juice.clear(); v.swings.clear(); v.needFit = true;
   if (!c && !resumeLog && playOnPickSaved()) apply(world, { type: 'playOnPick', on: true });

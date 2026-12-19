@@ -89,7 +89,7 @@ export const HERO_ANIM = {
 };
 /* Evolved forms (art/pixellab/build_evolutions.py): the same person as the base hero in new or upgraded gear, animated the
    same way (idle loop, attack), drawn a little taller than the base heroes (FORM_TILES) so the evolution reads as
-   progress. base: the hero it evolves from (its muzzle and swing side are reused); foot and height in frame pixels. */
+   progress. base: the hero it evolves from (its muzzle, unless the form has its own, and swing side are reused); foot and height in frame pixels. */
 const FORM_TILES = 1.78;
 const FORMS = {
   alchemist: { focus: 60, base: 'rogue', foot: [65, 139], height: 122, idle: 4, attack: 4 },
@@ -109,7 +109,7 @@ const FORMS = {
   incantation: { focus: 61, base: 'priest', foot: [69, 139], height: 125, idle: 4, attack: 4 },
   infernalist: { focus: 55, base: 'warlock', foot: [81, 140], height: 127, idle: 4, attack: 3 },
   inquisitor: { focus: 62, base: 'paladin', foot: [65, 139], height: 125, idle: 4, attack: 3 },
-  lightningmage: { focus: 42, base: 'mage', foot: [53, 139], height: 125, idle: 4, attack: 4 },
+  lightningmage: { focus: 42, base: 'mage', foot: [53, 139], muzzle: [30, 32], height: 125, idle: 4, attack: 4 },
   lunar: { focus: 60, base: 'druid', foot: [66, 138], height: 124, idle: 4, attack: 4 },
   marksman: { focus: 54, base: 'ranger', foot: [69, 139], height: 124, idle: 4, attack: 4 },
   naturist: { focus: 58, base: 'druid', foot: [90, 139], height: 126, idle: 4, attack: 4 },
@@ -122,7 +122,7 @@ const FORMS = {
 };
 for (const [id, f] of Object.entries(FORMS)) {
   const b = HERO_ANIM[f.base];
-  HERO_ANIM[id] = { frame: 160, focus: f.focus, foot: f.foot, height: f.height, tiles: FORM_TILES, muzzle: b.muzzle, portrait: 'portrait_' + id, form: true,
+  HERO_ANIM[id] = { id, frame: 160, focus: f.focus, foot: f.foot, height: f.height, tiles: FORM_TILES, muzzle: f.muzzle || b.muzzle, portrait: 'portrait_' + id, form: true,
     idle: { name: 'anim_' + id + '_idle', frames: f.idle, fps: 5 },
     /* a hand-timed attack (art/pixellab/build_attacks.py) is drawn on a 256 px frame with the still placed 48 px right and 95 px
        lower than in the idle frame, so its feet sit where the idle's do */

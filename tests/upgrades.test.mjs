@@ -134,9 +134,9 @@ test('Cold Mage: slowed enemies can freeze; Blizzard makes them take 30% more', 
   const t = ({ w, h }) => { const e = onPath(w, h, 0); ult(w, h, 60); const before = e.hp; w.hit(h, e, 100); return before - e.hp; };
   assert.deepEqual(both('coldmage', 1, t).map(Math.round), [100, 130]);
 });
-test('Lightning Mage: bolts jump to 1 more at 50% (3 at 70% with Arc); the storm lasts longer and follows', () => {
-  const j = ({ w, h }) => { const l = [30, 10, -10, -30, -50].map(k => onPath(w, h, k)); once(w, h, 60); return l.map(e => +(dealt(e) / dealt(l[0])).toFixed(2)); };
-  assert.deepEqual(both('lightningmage', 0, j), [[1, 0.5, 0, 0, 0], [1, 0.7, 0.7, 0.7, 0]]);
+test('Lightning Mage: chain lightning leaps to 3 more at 35% (5 at 50% with Arc); the storm lasts longer and follows', () => {
+  const j = ({ w, h }) => { const l = [45, 30, 15, 0, -15, -30, -45].map(k => onPath(w, h, k)); const links = []; w.ev.on('chain', c => links.push(c.links.length)); once(w, h, 1); assert.equal(links[0], l.filter(e => dealt(e) > 0).length, 'it lands at once, and the picture is told every leap'); return l.map(e => +(dealt(e) / dealt(l[0])).toFixed(2)); };
+  assert.deepEqual(both('lightningmage', 0, j), [[1, 0.35, 0.35, 0.35, 0, 0, 0], [1, 0.5, 0.5, 0.5, 0.5, 0.5, 0]]);
   const s = ({ w, h }) => { onPath(w, h, 0); const far = onPath(w, h, 200); full(h); tick(w, h, 1); h.cd = 1e9; const z = w.zones.find(x => x.type === 'storm'), x0 = z.x, y0 = z.y; tick(w, h, 200); return [w.zones.includes(z), Math.hypot(z.x - far.x, z.y - far.y) < Math.hypot(x0 - far.x, y0 - far.y)]; };
   assert.deepEqual(both('lightningmage', 1, s), [[false, false], [true, true]]);
 });

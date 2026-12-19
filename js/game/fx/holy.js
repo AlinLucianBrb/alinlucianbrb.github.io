@@ -25,8 +25,10 @@
    things are quick, the sword and the nova's hold heavy (timing); notes and feathers sway and fly on arcs (arcs).
    The plus signs and feathers are adapted from the library's holy _lib.js (its plus sign's bevel from Sprite Fusion's
    open-source heal, https://www.spritefusion.com/pixel-art-vfx/heal, MIT License, Copyright (c) 2026 Hugo Duprez). */
-import { Particles, Bits, Lights, P, PF, B as BIT, Rng, sparkle, band, bolt, clamp, smooth, seg, lerp, ease, TAU, WHITE, hex, mix, scale } from '../../vendor/pixelfx/core/index.js';
+import { Particles, Lights, P, PF, B as BIT, Rng, sparkle, band, bolt, clamp, smooth, seg, lerp, ease, TAU, WHITE, hex, mix, scale } from '../../vendor/pixelfx/core/index.js';
 import { shape, along, aimOf, bigOf, dirOf, stretchOf, contact, gather, Wake, SHOT_META, HIT_META, GATHER } from './shots.js';
+import { softRing } from './wide.js';
+import { WRAP, FloorParticles, FloorBits } from './floor.js';
 
 /* the library's holy gold (fx/holy/_lib.js GOLD), dark to bright, and its ash */
 export const HOLY = ['#3b1d2a', '#7a3a2c', '#c4652e', '#f0a040', '#ffd25e', '#fff0a0', '#fffbe0', '#ffffff'];
@@ -167,7 +169,7 @@ export const HOLY_FLASH = {
           for (const r of rays) ray(p, r.a + tt * 0.8, 3 * Z, r.L * g, 3 * Z, g);
         }
         const u = (tt - 0.02) / 0.35;
-        if (u > 0 && u < 1) { const rr = (4 + 18 * ease.outCubic(u)) * Z; p.ring(0, 0, rr, Math.max(1, 2 * (1 - u)), u < 0.25 ? WHITE : C[5], 1.1 - u); p.glowRing(0, 0, rr, 4, C[4], 0.3 * (1 - u)); }
+        if (u > 0 && u < 1) { const rr = (4 + 18 * ease.outCubic(u)) * Z; p.ring(0, 0, rr, Math.max(1, 2 * (1 - u)), u < 0.25 ? WHITE : C[5], 1.1 - u); softRing(p, 0, 0, rr, 4, C[4], 0.3 * (1 - u)); }
         for (const q of up) { const k = (tt - q.t0) / 0.55; if (k < 0 || k > 1) continue; const x = q.x + Math.sin(k * 7) * 2 * q.s, y = q.y - k * q.v, a = Math.min(1, (1 - k) * 2); if (o.notes) note(p, x, y, 1, C[6], a, q.s); else plus(p, x, y, 2, 1, a); }   /* plus signs (Gospel: notes) floating up */
         ps.draw(p, 'front'); lights.draw(p);
         if (o.crit && tt < 0.22) { const k = 1 - tt / 0.22; sparkle(p, 0, 0, 18 * k + 4, WHITE, C[6], k); }
@@ -213,7 +215,7 @@ export const HOLY_NOVA = {
           const hot = rolling ? 0.6 : hold ? 1 : f, th = rolling ? 3 : 3 + 3 * hold * (1 - (t - T1) / NOVA_HOLD) + f;
           if (f > 0.01) {
             for (let k = 0; k < th; k++) p.ring(0, 0, Math.max(1, rr - k), 1, k === 0 ? WHITE : k < 2 ? C[6] : C[5], f * (1 - k / (th + 1)));   /* the ring: white at its edge, gold behind */
-            p.glowRing(0, 0, rr, 8 + 10 * hot, C[5], (0.35 + 0.35 * hot) * f);   /* at its reach it glows heavily */
+            softRing(p, 0, 0, rr, 8 + 10 * hot, C[5], (0.35 + 0.35 * hot) * f);   /* at its reach it glows heavily */
             const n = 16;
             for (let i = 0; i < n; i++) { const a = (i / n) * TAU + t * 0.6; ray(p, a, rr - 1, ((i % 2 ? 4 : 8) + 8 * hot) * (rolling ? 1 : f), 2.5, f); }   /* rays pointing out along it */
             if (hold) for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU + t * 2; sparkle(p, Math.cos(a) * rr, Math.sin(a) * rr, 2 + 3 * Math.abs(Math.sin(t * 20 + i)), WHITE, C[6], 0.7); }
@@ -246,7 +248,7 @@ export const HOLY_AURA = {
       drawBack(p) {
         const m = live(), r = m.R, b = m.boost || 0;
         p.disc(0, 0, r, C[4], 0.1 + 0.08 * b);   /* the holy ground */
-        p.glowRing(0, 0, r - 2, 9, C[5], 0.32 + 0.25 * b);
+        softRing(p, 0, 0, r - 2, 9, C[5], 0.32 + 0.25 * b);
         if (m.pulse > 0 && m.pulse < 1) { const k = m.pulse; p.ring(0, 0, Math.max(3, r * ease.outCubic(k)), Math.max(1, 3 * (1 - k)), k < 0.2 ? WHITE : C[5], 0.6 * (1 - k)); }   /* a ripple out on each pulse */
         ps.draw(p, 'back');
       },
@@ -283,7 +285,7 @@ export const AURA_WRAP = {
         ps.update(dt); lights.update(dt);
       },
       drawBack(p) {
-        for (let i = 0; i < N; i++) { const u = clamp((t - i * 0.08) / 0.45); if (u <= 0 || u >= 1) continue; const y = -u * H * 1.05, rx = RX * (1 - 0.55 * u); oval(p, 0, y, rx, rx * 0.35, C[5], 0.6 * (1 - u), g => Math.sin(g) < 0); }   /* the far side of each ring, behind the body */
+        for (let i = 0; i < N; i++) { const u = clamp((t - i * 0.08) / 0.45); if (u <= 0 || u >= 1) continue; const y = -u * H * 1.05, rx = RX * (1 - 0.55 * u); oval(p, 0, y, rx, rx * WRAP, C[5], 0.6 * (1 - u), g => Math.sin(g) < 0); }   /* the far side of each ring, behind the body */
         ps.draw(p, 'back');
       },
       draw(p) {
@@ -292,10 +294,10 @@ export const AURA_WRAP = {
         for (let i = 0; i < N; i++) {   /* rings of light rising up its body, closing as they climb */
           const u = clamp((t - i * 0.08) / 0.45); if (u <= 0 || u >= 1) continue;
           const y = -u * H * 1.05, rx = RX * (1 - 0.55 * u);
-          oval(p, 0, y, rx, rx * 0.35, g => (Math.sin(g * 2 + t * 10) > 0.4 ? WHITE : C[6]), 1 - u * 0.6, g => Math.sin(g) >= 0);
+          oval(p, 0, y, rx, rx * WRAP, g => (Math.sin(g * 2 + t * 10) > 0.4 ? WHITE : C[6]), 1 - u * 0.6, g => Math.sin(g) >= 0);
           p.glow(0, y, rx + 3, C[5], 0.25 * (1 - u));
         }
-        for (const m of motes) { const u = clamp((t - m.t0) / 0.5); if (u <= 0 || u >= 1) continue; const a = m.a + u * 9, r = RX * (1 - u * 0.7), x = Math.cos(a) * r, y = -u * H * 1.1 + Math.sin(a) * r * 0.35; p.dot(x, y, Math.sin(a) > 0 ? WHITE : C[5], 1 - u); }   /* motes spiralling up round it */
+        for (const m of motes) { const u = clamp((t - m.t0) / 0.5); if (u <= 0 || u >= 1) continue; const a = m.a + u * 9, r = RX * (1 - u * 0.7), x = Math.cos(a) * r, y = -u * H * 1.1 + Math.sin(a) * r * WRAP; p.dot(x, y, Math.sin(a) > 0 ? WHITE : C[5], 1 - u); }   /* motes spiralling up round it */
         if (t > 0.42 && t < 0.62) sparkle(p, 0, -H * 1.1, 2 + 5 * Math.sin((t - 0.42) / 0.2 * Math.PI), WHITE, C[6], 0.8);   /* the rings close into a glint over it */
         if (crit && t < 0.45) { const k = 1 - t / 0.45; p.beam(0, -H - 70, 0, 0, 2 + 5 * k, (u, v) => (v < 0.5 ? WHITE : C[6]), u => (0.25 + 0.75 * u) * k); p.glowLine(0, -H - 50, 0, 0, 12, C[5], 0.4 * k); if (t < 0.22) sparkle(p, 0, -H / 2, 16 * (1 - t / 0.22) + 4, WHITE, C[6], 1); }   /* a column of light, a star */
         ps.draw(p, 'front'); lights.draw(p);
@@ -389,7 +391,7 @@ export const HOLY_SWORD = {
   meta: { name: 'Sword of judgement', size: [300, 340], origin: [150, 270], duration: 1.8, loop: false, fps: 30, options: { r: 30, seed: 1 } },
   create(o) {
     const R = new Rng(o.seed), RR = Math.max(16, o.r || 30), stone = hex('#5a5066'), st = [scale(stone, 0.5), scale(stone, 0.75), stone, mix(scale(stone, 1.4), WHITE, 0.1)];
-    const ps = new Particles({ rng: R, ground: () => 0, sparks: [WHITE, C[6], C[5], C[3]] }), chips = new Bits({ ground: () => 0 }), lights = new Lights();
+    const ps = new FloorParticles({ rng: R, ground: () => 0, sparks: [WHITE, C[6], C[5], C[3]] }), chips = new FloorBits({ ground: () => 0 }), lights = new Lights();
     const cracks = Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * TAU + R.range(-0.2, 0.2), L = RR * R.range(0.7, 1.05); return { pts: bolt(R, 0, 0, Math.cos(a) * L, Math.sin(a) * L, { jag: 0.28, depth: 3 }), L, cool: R.range(0.9, 1.3) }; });
     const fl = floaters(R, 10, { w: 10, h0: BLADE, lift: 4, v0: 40, v1: 80, spread: 25, len: 7, life: 1.0, delay: 0.25 });
     let t = 0, hit = false;
@@ -404,7 +406,7 @@ export const HOLY_SWORD = {
           for (let i = 0; i < 50; i++) { const a = -Math.PI / 2 + R.range(-1.3, 1.3), v = R.range(110, 280); ps.spawn(P.SPARK, R.range(-3, 3), -2, Math.cos(a) * v, Math.sin(a) * v, R.range(0.25, 0.7)); }
           for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + R.range(-1, 1), v = R.range(90, 220); chips.add({ kind: BIT.CHUNK, x: R.range(-5, 5), y: -2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 1, drag: 0.4, bounce: 0.35, life: R.range(1, 1.5), a: R.range(0, TAU), va: R.range(-14, 14), s: R.int(1, 3) }); }
           for (let i = 0; i < 26; i++) { const a = -Math.PI / 2 + R.range(-1, 1), v = R.range(60, 200); ps.spawn(P.GRIT, R.range(-4, 4), -1, Math.cos(a) * v, Math.sin(a) * v, R.range(0.8, 1.3), R.pick(st.slice(1)), R.chance(0.4) ? 2 : 1); }
-          for (let i = 0; i < 10; i++) { const s = R.sign(); ps.spawn(P.SMOKE, s * R.range(2, 10), -R.range(1, 4), s * R.range(50, 130), -R.range(2, 12), R.range(0.7, 1.1), mix(st[2], C[4], 0.2), R.range(3.5, 6), R.range(0, 0.06), PF.BIG); }
+          for (let i = 0; i < 10; i++) { const a = R.range(0, TAU), ca = Math.cos(a), sa = Math.sin(a), gap = R.range(2, 10), v = R.range(50, 130); ps.spawn(P.SMOKE, ca * gap, -R.range(1, 4) + sa * gap * 0.6, ca * v, sa * v - R.range(2, 12), R.range(0.7, 1.1), mix(st[2], C[4], 0.2), R.range(3.5, 6), R.range(0, 0.06), PF.BIG); }
         }
         if (t > S_UP && t < S_GONE) {   /* it comes apart from the point up: the light floats back to the sky */
           const cut = 4 - (BLADE + 18) * seg(t, S_UP, S_GONE - 0.1);
@@ -419,7 +421,7 @@ export const HOLY_SWORD = {
         if (k > 0) {
           oval(p, 0, 0, RR, RR, g => (Math.sin(g * 6 + t * 4) > 0.3 || hot ? WHITE : C[5]), k * (t < S_HIT ? 0.6 + 0.4 * Math.sin(t * 40) : 1));
           oval(p, 0, 0, RR - 2, RR - 2, C[4], 0.5 * k);
-          p.glowRing(0, 0, RR, 6, C[5], (hot ? 0.6 : 0.25) * k);
+          softRing(p, 0, 0, RR, 6, C[5], (hot ? 0.6 : 0.25) * k);
           for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + t * 0.5; plus(p, Math.cos(a) * RR, Math.sin(a) * RR, 2, 1, k); }
         }
         if (t >= S_HIT) {   /* cracks glowing out from where it stands, cooling */
@@ -514,7 +516,7 @@ export const CONVERT = {
       draw(p) {
         const pour = seg(t, 0, CV_POUR), fade = clamp(1 - (t - CV_FLASH) / 0.7);
         if (t < CV_FLASH + 0.7) { const w = (1 + 6 * ease.outCubic(pour)) * (t < CV_FLASH ? 1 : fade); p.beam(0, -200, 0, 0, w, (u, v) => (v < 0.3 ? WHITE : v < 0.7 ? C[6] : C[5]), u => (0.1 + 0.55 * u) * Math.min(1, pour * 3)); p.glowLine(0, -150, 0, 0, 16, C[5], 0.35 * Math.min(1, pour * 2) * (t < CV_FLASH ? 1 : fade)); }   /* light pours down on it */
-        for (const m of motes) { const u = clamp((t - m.t0) / (CV_FLASH - m.t0)); if (u <= 0 || u >= 1) continue; const a = m.a + u * 10, r = m.r * (1 - u), y = lerp(m.y0, -H / 2, u) + Math.sin(a) * r * 0.35; p.dot(Math.cos(a) * r, y, Math.sin(a) > 0 ? WHITE : C[6], Math.min(1, u * 4)); }   /* motes spiralling in round it, tightening */
+        for (const m of motes) { const u = clamp((t - m.t0) / (CV_FLASH - m.t0)); if (u <= 0 || u >= 1) continue; const a = m.a + u * 10, r = m.r * (1 - u), y = lerp(m.y0, -H / 2, u) + Math.sin(a) * r * WRAP; p.dot(Math.cos(a) * r, y, Math.sin(a) > 0 ? WHITE : C[6], Math.min(1, u * 4)); }   /* motes spiralling in round it, tightening */
         for (const q of ash) { const u = (t - q.t0) / 0.6; if (u <= 0 || u >= 1) continue; p.dot(q.x, q.y, q.c, 1 - u); if (u < 0.4) p.dot(q.x + 1, q.y, q.c, 1 - u); }   /* the darkness peels off it */
         if (t > CV_FLASH) {
           if (t < CV_FLASH + 0.08) { p.glow(0, -H / 2, 30, WHITE, 0.9); p.ellipse(0, -H / 2, 9, H * 0.6, WHITE); }   /* the flash */

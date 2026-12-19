@@ -7,6 +7,8 @@
    droplets thrown up and falling back (squash and stretch, follow-through); the rain fast, the gusts slower, the edge's
    spray lingering (timing); the gusts sweep round on curves and the rain falls slanted by the wind (arcs). */
 import { Particles, Rng, clamp, TAU, WHITE, hex, P } from '../../vendor/pixelfx/core/index.js';
+import { softRing } from './wide.js';
+import { FLOOR } from './floor.js';
 
 const RAIN = ['#0e1322', '#1a2440', '#283a5e', '#3a5482', '#5674a8', '#84a6d6', '#c0dcf8', '#f2f8ff'].map(hex);
 const WIND = ['#5674a8', '#84a6d6', '#c0dcf8', '#f2f8ff'].map(hex);
@@ -42,12 +44,12 @@ export const STORM_ZONE = {
         const f = fade(), r = R();
         for (const s of splashes) {   /* rings on the puddles, a crown squashed flat */
           const u = s.t / 0.35, rr = 1 + u * 5;
-          p.ellipse(s.x, s.y, rr, rr * 0.4, RAIN[5], (1 - u) * 0.8 * f);
+          p.ellipse(s.x, s.y, rr, rr * FLOOR, RAIN[5], (1 - u) * 0.8 * f);
           if (u < 0.3) { p.dot(s.x - 2, s.y - 1, WHITE, f); p.dot(s.x + 2, s.y - 1, WHITE, f); p.dot(s.x, s.y - 2, RAIN[7], f); }
         }
         const n = Math.max(48, Math.round(r * TAU / 3));   /* the edge: a ring of spray and mist, turning slowly */
         for (let i = 0; i < n; i++) { const a = i / n * TAU + t * 0.4; if ((i + Math.floor(t * 8)) % 4 === 0) continue; p.dot(Math.cos(a) * r, Math.sin(a) * r, i % 3 ? RAIN[6] : WHITE, 0.7 * f); }
-        p.glowRing(0, 0, r, 6, RAIN[5], 0.25 * f);
+        softRing(p, 0, 0, r, 6, RAIN[5], 0.25 * f);
         ps.draw(p, 'back');
       },
       draw(p) {

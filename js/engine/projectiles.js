@@ -22,8 +22,8 @@ export const PROJECTILES = {
       if (len) { p.dx = dx / len; p.dy = dy / len; }
       if (len <= step + 6) {
         p.slowed = !!(e.fx && (e.fx.chill || e.fx.slow));   /* before this hit, which may slow it too */
-        { g.attackRoll = p.attackRoll || (p.attackRoll = {}); g.attack(p.owner, e, p.scale, 1, p.as || null, p.stats || null); g.attackRoll = null; }   /* stats: a minion's bolt (the Summoner's imps) */
-        boltHit(g, p, e);
+        { g.attackRoll = p.attackRoll || (p.attackRoll = {}); g.attack(p.owner, e, p.scale, 1, p.as || null, p.stats || null);   /* stats: a minion's bolt (the Summoner's imps) */
+          boltHit(g, p, e); g.attackRoll = null; }   /* what it does around its target is the same attack: the same roll */
         return false;
       }
       p.x += p.dx * step; p.y += p.dy * step;

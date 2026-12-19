@@ -12,12 +12,13 @@
    Disney's rules: the bottle smashes flat (squash) and its liquid leaps up in a crown (stretch); a beat of stillness,
    then the second burst (anticipation and timing: the smash fast, the burst heavier); the drops and shards fly on arcs
    and fall (arcs); the gas and smoke roll on after it is over, the stain fades last (follow-through). */
-import { Particles, Lights, P, PF, Rng, ease, smooth, sparkle, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { Lights, P, PF, Rng, ease, smooth, sparkle, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { Drops, Gas } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { HIT_META, dirOf, FIRE } from './shots.js';
 import { TOXIC, GLASS, softOval, flames } from './elements.js';
+import { FLOOR, FloorParticles, FloorDrops, stain } from './floor.js';
 
-const BEAT = 0.16, FLOOR = 0;
+const BEAT = 0.16, GROUND = 0;
 const LIQ = {
   fire: ['#3a0e06', '#7a2410', '#c9281f', '#f2561d', '#ff8a2a', '#ffc23d', '#fff3a6'],
   toxic: ['#0a2410', '#123a14', '#2a5e1e', '#3f7a2a', '#7ad04b', '#c8f08a', '#e8ffd0'],
@@ -28,14 +29,14 @@ export const FLASK_HIT = {
   create(o) {
     const R = new Rng(o.seed), d = dirOf(o), toxic = o.kind === 'toxic', Z = o.crit ? 1.45 : 1, N = o.crit ? 2 : 1;
     const L = LIQ[toxic ? 'toxic' : 'fire'].map(hex);
-    const ps = new Particles({ rng: R, ground: () => FLOOR, sparks: toxic ? [TOXIC[4], TOXIC[3], TOXIC[2], TOXIC[1]] : ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f'] });
-    const lights = new Lights(), drops = new Drops(() => FLOOR), gas = new Gas(), stains = [];
+    const ps = new FloorParticles({ rng: R, ground: () => GROUND, sparks: toxic ? [TOXIC[4], TOXIC[3], TOXIC[2], TOXIC[1]] : ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f'] });
+    const lights = new Lights(), drops = new FloorDrops(10), gas = new Gas(), stains = [];
     lights.add(0, -2, 22 * Z, WHITE, 0.6, 0.08);
     lights.add(0, -4, 30 * Z, toxic ? TOXIC[2] : FIRE[4], 0.4, 0.25);
     /* beat 1: the crown of liquid, the glass */
     for (let i = 0; i < 16 * N; i++) { const a = -Math.PI / 2 + R.range(-1.2, 1.2) + Math.cos(d) * 0.3, v = R.range(70, 160) * Z; drops.add(R.range(-3, 3), -1, Math.cos(a) * v, Math.sin(a) * v, R.chance(0.35) ? 2 : 1, R.range(0, 0.04)); }
-    const glass = Array.from({ length: 7 * N }, () => { const a = R.range(Math.PI * 1.05, Math.PI * 1.95), v = R.range(70, 140) * Z; return { x: 0, y: -2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: R.range(0, TAU), life: R.range(0.35, 0.55) }; });
-    const bubbles = toxic ? Array.from({ length: 6 * N }, () => ({ x: R.range(-12, 12) * Z, y: R.range(-2, 2), t0: BEAT + R.range(0, 0.4), r: R.chance(0.5) ? 2 : 1 })) : [];
+    const glass = Array.from({ length: 7 * N }, () => { const a = R.range(Math.PI * 1.05, Math.PI * 1.95), v = R.range(70, 140) * Z; return { x: 0, y: -2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: R.range(0, TAU), life: R.range(0.35, 0.55), f: R.range(-6, 10) }; });
+    const bubbles = toxic ? Array.from({ length: 6 * N }, () => ({ x: R.range(-12, 12) * Z, y: R.range(-9, 9) * Z, t0: BEAT + R.range(0, 0.4), r: R.chance(0.5) ? 2 : 1 })) : [];
     let t = 0, second = false;
     const go = () => {   /* beat 2 */
       second = true;
@@ -55,13 +56,13 @@ export const FLASK_HIT = {
         t += dt;
         if (!second && t >= BEAT) go();
         drops.update(dt, (q, g) => stains.push({ x: q.x, y: g, w: q.s > 1 ? 2 : 1, t }));
-        for (const g of glass) { g.vy += 380 * dt; g.vx -= g.vx * 2 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.a += 14 * dt; if (g.y > 0) { g.y = 0; g.vy *= -0.3; g.vx *= 0.5; } }
+        for (const g of glass) { g.vy += 380 * dt; g.vx -= g.vx * 2 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.a += 14 * dt; if (g.vy > 0 && g.y > g.f) { g.y = g.f; g.vy *= -0.3; g.vx *= 0.5; } }
         gas.prune(t); ps.update(dt); lights.update(dt);
       },
       drawBack(p) {
         const u = t / 0.25, out = 1 - smooth(0.8, 1.25, t);
-        softOval(p, 0, 0, (5 + 15 * ease.outCubic(Math.min(1, u))) * Z, (2 + 6 * ease.outCubic(Math.min(1, u))) * Z, L[2], 0.6 * out);   /* the stain spreading on the ground */
-        if (!toxic && second) softOval(p, 0, 0, 14 * Z, 5 * Z, L[4], 0.35 * (1 - smooth(BEAT, 0.7, t)));   /* lit by the fire */
+        stain(p, (5 + 15 * ease.outCubic(Math.min(1, u))) * Z, L[2], 0.7 * out, o.seed);   /* the stain spreading on the ground */
+        if (!toxic && second) softOval(p, 0, 0, 14 * Z, 14 * Z * FLOOR, L[4], 0.35 * (1 - smooth(BEAT, 0.7, t)));   /* lit by the fire */
         for (const s of stains) { const a = 1 - smooth(0.5, 1.0, t - s.t); for (let x = -s.w; x <= s.w; x++) p.dot(s.x + x, s.y, x === 0 ? L[4] : L[3], a); }
         if (toxic) gas.draw(p, t, L[1], L[3], L[5], L[6], 0.9, L[4]);
         ps.draw(p, 'back');
@@ -71,7 +72,7 @@ export const FLASK_HIT = {
         for (const g of glass) if (tt < g.life) { const a = 1 - tt / g.life; p.dot(g.x, g.y, GLASS[3], a); p.dot(g.x + Math.cos(g.a), g.y + Math.sin(g.a), GLASS[2], a); if (Math.sin(g.a * 3) > 0.7) p.dot(g.x, g.y - 1, WHITE, a); }
         drops.draw(p, L);
         for (const b of bubbles) { const k = (tt - b.t0) / 0.3; if (k < 0 || k > 1) continue; if (k > 0.8) { for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) p.dot(b.x + dx, b.y + dy, L[6]); } else { p.ring(b.x, b.y - b.r, Math.max(1, b.r * ease.outBack(k)), 1, L[5], 0.9); p.dot(b.x - 1, b.y - b.r - 1, L[6]); } }
-        if (!toxic && second && tt < BEAT + 0.3) { const k = (tt - BEAT) / 0.3, r = (6 + 22 * ease.outCubic(k)) * Z; for (let i = 0; i < 32; i++) { const a = (i / 32) * TAU; p.dot(Math.cos(a) * r, Math.sin(a) * r * 0.35, k < 0.3 ? L[6] : L[4], 1 - k); } }   /* the ring of heat rolling out */
+        if (!toxic && second && tt < BEAT + 0.3) { const k = (tt - BEAT) / 0.3, r = (6 + 22 * ease.outCubic(k)) * Z; for (let i = 0; i < 32; i++) { const a = (i / 32) * TAU; p.dot(Math.cos(a) * r, Math.sin(a) * r * FLOOR, k < 0.3 ? L[6] : L[4], 1 - k); } }   /* the ring of heat rolling out */
         if (toxic) gas.draw(p, t, L[1], L[3], L[5], 0, 0.5);
         if (o.crit && second && tt < BEAT + 0.25) { const s = 1 - (tt - BEAT) / 0.25; sparkle(p, 0, -10, 20 * s + 4, WHITE, L[6], s); }
         ps.draw(p, 'front'); lights.draw(p);

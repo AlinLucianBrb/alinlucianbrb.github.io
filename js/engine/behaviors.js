@@ -4,7 +4,7 @@
    Every attack follows the same pattern: strike(g, t) right before it (the ultimate when the energy bar is full, see
    ultimates.js), then charge(g, t) once it has hit something. */
 import { pathPos, knockback } from './enemies.js';
-import { upgradeOf } from './upgrades.js';
+import { upgradeOf, boltHit } from './upgrades.js';
 import { relicOf } from './legend-perks.js';
 import { lasting } from './effects.js';
 import { T } from '../content/data.js';
@@ -134,6 +134,27 @@ registerBehavior('bolt', {
     for (const tg of list) g.projs.push({ type: 'bolt', owner: t, target: tg, x: t.x, y: t.y, scale: mult, color, size: mult > 1 ? 8 : 5,
       look: t.def.projLook || 'orb', speed: t.def.projSpeed || 0, dx: 1, dy: 0 });
     g.fx?.shot?.(t, Math.atan2(list[0].y - t.y, list[0].x - t.x));   /* the screen plays the hero's attack */
+    rearm(t); charge(g, t);
+  }
+});
+
+/* The Lightning Mage (Dec 19: "Lightning mage uses chain lightning"): a bolt that lands at once, then leaps on by the form's
+   burst (kits/upgrades.js lightningmage_attack, which adds each enemy it reaches to p.links). One critical roll for it all. */
+registerBehavior('arc', {
+  update(g, t, dt) {
+    if (!ready(t, dt)) return;
+    const first = pickTarget(g, t, t.s.range);
+    if (!first) return;
+    const n = targetCount(g, t), list = n > 1 ? [...pickTargets(g, t, t.s.range, n)] : [first], mult = strike(g, t, list[0]);
+    if (mult === 0) { rearm(t); charge(g, t); return; }   /* the ultimate replaced this attack */
+    g.fx?.shot?.(t, Math.atan2(list[0].y - t.y, list[0].x - t.x));   /* the screen plays the hero's attack */
+    const crit = rollAttack(g, t);
+    for (const e of list) {
+      if (e.dead) continue;
+      const p = { owner: t, target: e, scale: mult, crit, links: [{ enemy: e, x: e.x, y: e.y }] };
+      g.attack(t, e, mult); boltHit(g, p, e);
+      g.ev?.emit('chain', { hero: t, links: p.links, crit });   /* for the picture (js/game/shaman-fx.js) */
+    }
     rearm(t); charge(g, t);
   }
 });
@@ -318,15 +339,17 @@ registerBehavior('wolf', {
     t.cd = t.s.cooldown / (rateOf(t) * (t.s.minionSpeed || 1));
     if (mult === 0) { charge(g, t); return; }
     const ang = Math.atan2(tg.y - w.y, tg.x - w.x), half = WOLF.arc * Math.PI / 360, r2 = (reach + 6) ** 2, dmg = mult * (big ? (relicOf(t, 'animalic') || { bite: 2 }).bite : 1), scent = upgradeOf(t, 'animalic_attack');
+    const bit = [], crit = rollAttack(g, t, ms);
     for (const e of g.enemies) {
       if (e.dead) continue;
       const ex = e.x - w.x, ey = e.y - w.y;
       if (ex * ex + ey * ey > r2) continue;
       let da = Math.abs(Math.atan2(ey, ex) - ang);
       if (da > Math.PI) da = 2 * Math.PI - da;
-      if (da <= half || ex * ex + ey * ey < 100) g.attack(t, e, dmg * (scent && e.fx && e.fx.bleed ? 1 + scent.more : 1), 1, null, ms);
+      if (da <= half || ex * ex + ey * ey < 100) { bit.push(e); g.attack(t, e, dmg * (scent && e.fx && e.fx.bleed ? 1 + scent.more : 1), 1, null, ms); }
     }
     w.bite = 0.15;
+    g.ev?.emit('wolfBite', { hero: t, enemies: bit, ang, crit, big });   /* for the picture: a cut on each, like a swing's */
     g.fx?.slash(w.x, w.y, ang, half, reach + 6, 0.16, look(t, mult));
     charge(g, t);
   }
@@ -402,11 +425,12 @@ registerBehavior('moonbeam', {
     rearm(t);
     if (mult !== 0) {
       const wax = upgradeOf(t, 'lunar_attack'), gaze = wax ? new Map() : null;
+      const crit = rollAttack(g, t);   /* one roll for all the beams of one cast */
       for (const e of [...pickTargets(g, t, t.s.range, MOONBEAM.max)]) {
         const held = wax ? ((t.gaze && t.gaze.get(e)) || 0) : 0;   /* seconds this enemy has been in the light */
         if (wax) gaze.set(e, held + t.s.cooldown / rateOf(t));
         g.attack(t, e, MOONBEAM.scale * mult * (wax ? 1 + Math.min(wax.max, held * wax.perSecond) : 1));
-        if (g.ev) g.ev.emit('moonbeam', { hero: t, enemy: e, crit: mult > 1 });   /* Dec 15: a beam of moonlight from the sky (game.js, fx/moonbeam.js) */
+        if (g.ev) g.ev.emit('moonbeam', { hero: t, enemy: e, crit });   /* Dec 15: a beam of moonlight from the sky (game.js, fx/moonbeam.js) */
         else g.fx?.beam(t.x, t.y - 6, e.x, e.y, 0.14, mult > 1 ? '#ffffff' : 'rgba(200,220,255,.75)', mult > 1 ? 3 : 2);
       }
       t.gaze = gaze;

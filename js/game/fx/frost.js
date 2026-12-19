@@ -10,6 +10,7 @@
 import { Particles, Lights, P, Rng, crystal, clamp, ease, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { snowflake, flakeDesign } from '../../vendor/pixelfx/fx/ice/_lib.js';
 import { ICE } from './shots.js';
+import { eachBand, softRing } from './wide.js';
 
 const RAMP = ['#2c58aa', '#3a8bd8', '#62c8f4', '#a6ecff', '#dcfbff', '#ffffff'];   /* the library's ice, its two darkest dropped so the crystals read on grass */
 const STAND = 0.45, MELT = 0.5;
@@ -37,18 +38,14 @@ export const FROST_NOVA = {
           /* the frost left on the floor behind the front: dithered crust, thinning further back, fading after */
           const back = Math.min(r, 70), fade = 1 - clamp((t - END) / 0.6);
           const BAND = [WHITE, WHITE, ICE[7], ICE[6], ICE[6], ICE[5], ICE[5], ICE[4]];
-          if (fade > 0 && r < R + 4) for (let k = 0; k < BAND.length; k++) {   /* the wave: a white band, frost blue behind it */
-            const rr = r - k * 1.5, n = Math.max(32, Math.round(rr * TAU / 1.1));
-            if (rr <= 0) continue;
-            for (let i = 0; i < n; i++) { const a = i / n * TAU; p.dot(Math.cos(a) * rr, Math.sin(a) * rr, BAND[k], (1 - k / BAND.length * 0.6) * fade); }
-          }
-          if (fade > 0 && r < R + 4) { p.glowRing(0, 0, Math.min(r, R), 14, ICE[5], 0.6 * fade); p.glowRing(0, 0, Math.min(r, R), 5, WHITE, 0.4 * fade); }
+          if (fade > 0 && r < R + 4) eachBand(p, 0, 0, Math.max(0, r - BAND.length * 1.5), r, (sx, sy, d) => { const k = Math.min(BAND.length - 1, Math.floor((r - d) / 1.5)); p.put(sx, sy, BAND[k], (1 - k / BAND.length * 0.6) * fade); });   /* the wave: a white band, frost blue behind it */
+          if (fade > 0 && r < R + 4) { softRing(p, 0, 0, Math.min(r, R), 14, ICE[5], 0.6 * fade); softRing(p, 0, 0, Math.min(r, R), 5, WHITE, 0.4 * fade); }
           for (const s of shards) {   /* a crust round each crystal's foot */
             const age = (t - WAIT) - s.d / SP; if (age < 0) continue;
             const a = (1 - clamp((age - STAND) / (MELT + 0.4))) * 0.55;
             if (a > 0) p.ellipse(s.x, s.y, s.w * 1.3, s.w * 0.5, ICE[5], a);
           }
-          if (back > 0 && r < R) p.glowRing(0, 0, r - back * 0.5, back * 0.5, ICE[4], 0.12);
+          if (back > 0 && r < R) softRing(p, 0, 0, r - back * 0.5, back * 0.5, ICE[4], 0.12);
         }
         ps.draw(p, 'back');
       },

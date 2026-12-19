@@ -11,8 +11,9 @@
    Disney's rules (the library's own): the seam glows before the thorns come (anticipation); each thorn overshoots as it
    punches up and settles (squash and stretch, follow-through); the chips fly on arcs and bounce (arcs); the punch fast,
    the hold, the slow sink (timing). */
-import { Particles, Lights, P, Rng, fit, clamp, smooth, ease, rand, TAU, WHITE, hex, sparkle } from '../../vendor/pixelfx/core/index.js';
+import { Lights, P, Rng, fit, clamp, smooth, ease, rand, TAU, WHITE, hex, sparkle } from '../../vendor/pixelfx/core/index.js';
 import { drawRock, stoneShape, drawLeaf } from '../../vendor/pixelfx/fx/nature/_lib.js';
+import { FloorParticles } from './floor.js';
 
 const H = s => s.split(' ').map(hex);
 const WOOD = H('#160c0e #2e1418 #4e2224 #743a30 #9a5a3e #c08458 #e2b484 #fbe8c8');
@@ -65,7 +66,7 @@ function thorn(p, s, h, C, opts) {
 /* The library's thorns at given spots, punching up and sinking: list of { x, y (depth: drawn back to front), h, w, lean,
    hook, at, sink, seed }. The bursts are the library's, scaled by k = h / 48. */
 function burst(list, R, opts = {}) {
-  const C = WOOD, G = GLOW, S = SOIL, ps = new Particles({ rng: R, ground: () => 0, sparks: [G[3], G[2], G[1], G[0]] }), lights = new Lights(), chips = [];
+  const C = WOOD, G = GLOW, S = SOIL, ps = new FloorParticles({ rng: R, ground: () => 0, sparks: [G[3], G[2], G[1], G[0]] }), lights = new Lights(), chips = [];
   let t = 0;
   const chip = (x, y, sp, nn) => {
     for (let i = 0; i < nn; i++) {
@@ -90,14 +91,14 @@ function burst(list, R, opts = {}) {
           lights.add(s.x, s.y - s.h * 0.4, 26 + 26 * k, G[2], 0.45, 0.4);
           chip(s.x, s.y, 0.6 + 0.6 * k, 2 + Math.round(5 * k));
           for (let i = 0; i < 6 + 18 * k; i++) { const a = -Math.PI / 2 + R.range(-1, 1), v = R.range(60, 230) * (0.6 + 0.6 * k); ps.spawn(P.GRIT, s.x + R.range(-s.w / 3, s.w / 3), s.y - 1, Math.cos(a) * v, Math.sin(a) * v, R.range(0.4, 0.8), R.pick([S[5], S[4], S[3]]), R.chance(0.3) ? 2 : 1); }
-          for (let i = 0; i < 2 + 5 * k; i++) ps.spawn(P.SMOKE, s.x + R.range(-4, 4), s.y - R.range(1, 4), R.sign() * R.range(20, 80), -R.range(5, 25), R.range(0.5, 0.9), S[5], R.range(3, 5.5) * (0.6 + 0.5 * k), 0, 0);
+          for (let i = 0; i < 2 + 5 * k; i++) { const a = R.range(0, TAU), v = R.range(20, 80); ps.spawn(P.SMOKE, s.x + R.range(-4, 4), s.y - R.range(1, 4), Math.cos(a) * v, Math.sin(a) * v - R.range(5, 25), R.range(0.5, 0.9), S[5], R.range(3, 5.5) * (0.6 + 0.5 * k), 0, 0); }
           for (let i = 0; i < 1 + 3 * k; i++) ps.spawn(P.STAR, s.x + s.hook * 0.8 + R.range(-3, 3), s.y - s.h * R.range(0.5, 1), R.range(-10, 10), -R.range(5, 20), R.range(0.3, 0.6), G[3], R.range(0.8, 2), R.range(0, 0.12));
           for (let i = 0; i < 3; i++) ps.spawn(P.MOTE, s.x + R.range(-3, 3), s.y - R.range(2, s.h * 0.6), R.range(-20, 20), -R.range(30, 70), R.range(0.4, 0.8), G[3], 0.7);
         }
         if (!s.down && t >= s.sink) {
           s.down = true;
           chip(s.x, s.y, 0.35, 1 + Math.round(2 * k));
-          for (let i = 0; i < 2 + 3 * k; i++) ps.spawn(P.DUST, s.x + R.range(-s.w / 2, s.w / 2), s.y - R.range(0, 3), R.sign() * R.range(15, 50), -R.range(2, 10), R.range(0.4, 0.6), S[5], R.range(2, 4));
+          for (let i = 0; i < 2 + 3 * k; i++) { const a = R.range(0, TAU), v = R.range(15, 50); ps.spawn(P.DUST, s.x + R.range(-s.w / 2, s.w / 2), s.y - R.range(0, 3), Math.cos(a) * v, Math.sin(a) * v - R.range(2, 10), R.range(0.4, 0.6), S[5], R.range(2, 4)); }
         }
         if (s.up && !s.down && t > s.at + 0.2 && R.chance(0.05 * f)) ps.spawn(P.STAR, s.x + s.lean * 0.5 - s.w * 0.15, s.y - s.h * R.range(0.3, 0.8), 0, -3, R.range(0.25, 0.45), C[7], R.range(0.8, 1.8));
       }

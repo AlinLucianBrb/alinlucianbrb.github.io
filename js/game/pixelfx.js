@@ -93,6 +93,7 @@ import { MOONBEAM_FX } from './fx/moonbeam.js';
 import { FLASK_HIT } from './fx/flasks.js';
 import { HOLY_MOTE, HOLY_FLASH, HOLY_NOVA, HOLY_AURA, AURA_WRAP, HOLY_ARROW, HOLY_RISE, HOLY_SWORD, HYMN_GIFT, CONVERT } from './fx/holy.js';
 import { CONSECRATE, HOLY_BURN, VERDICT, PURGE_WAVE, PURGE_MIST, SENTENCE, HOLY_SPEAR, SPEAR_FADE, FLAME_SPEAR, SPEAR_BLAST, SPEAR_WAVE, SKID, WALL_SLAM, CREED } from './fx/oath.js';
+import { AURA_OF_FORM } from './fx/presence.js';
 import { DARK_SHOT, DARK_HIT, CORRUPT, CORRUPT_T, DRAIN_FX, DARK_AURA, DARK_WRAP, BOMB, BOMB_BLAST, RED_SHOT, RED_HIT, SUMMON } from './fx/umbra.js';
 import { afterglow } from './fx/afterglow.js';   /* Dec 12: light, sparks, stars and embers on top of a big moment */
 
@@ -120,7 +121,7 @@ export const MODS = {
   'game/totem-plant': PLANT, 'game/fire-jet': FIRE_JET, 'game/frost-breath': FROST_RING, 'game/surge': SURGE, 'game/fissure': FISSURE, 'game/stone-hit': STONE_HIT, 'game/upheaval': UPHEAVAL,
   'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
   'game/sweep': SWEEP, 'game/quake-star': QUAKE_STAR, 'game/sword-cut': SWORD_CUT,
-  'game/strike': STRIKE, 'game/crackle': CRACKLE, 'game/beam': BEAM,
+  'game/strike': afterglow(STRIKE, { at: 0.1, pal: PAL.holy, up: 2, k: 0.8, only: true }), 'game/crackle': CRACKLE, 'game/beam': BEAM,
   'game/explosion': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 0.45 }),   /* also every Fire Mage shot: a smaller afterglow */
   'game/meteor-blast': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),   /* the Infernal's meteor landing: the full afterglow */
   'game/moon': MOON,
@@ -130,13 +131,13 @@ export const MODS = {
   'game/impact-mark': IMPACT_MARK, 'game/crater': CRATER, 'game/hell-ground': HELL_GROUND,
   'game/moon-crater': afterglow(together(MOONBURST, CRATER, { kind: 'moon', part: 'front' }), { at: 0, pal: PAL.ice, up: 4, k: 1.2 }),
   'game/fire-crater': afterglow(together(EXPLOSION, CRATER, { kind: 'fire', part: 'front' }), { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),
-  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF, 'game/rage-aura': RAGE_AURA, 'game/buff-mark': BUFF_MARK, 'game/stone-pillar': STONE_PILLAR, 'game/gale-arrow': GALE_ARROW, 'game/wind-burst': WIND_BURST, 'game/wind-ring': WIND_RING, 'game/wind-push': WIND_PUSH, 'game/wind-spin': WIND_SPIN, 'game/poison-pool': POISON_POOL, 'game/poison-blast': POISON_BLAST, 'game/fusion-mark': FUSION_MARK, 'game/fusion-blast': FUSION_BLAST, 'game/inferno-wrap': INFERNO_WRAP, 'game/frost-nova': FROST_NOVA, 'game/storm-zone': STORM_ZONE, 'game/knife': KNIFE, 'game/poison-hit': POISON_HIT, 'game/toxic-cloud': TOXIC_CLOUD, 'game/oil-blast': OIL_BLAST, 'game/root-snare': rootSnare, 'game/rage-spatter': RAGE_SPATTER, 'game/rage-mote': RAGE_MOTE, 'game/bramble-patch': BRAMBLE_PATCH, 'game/thorn-stab': THORN_STAB, 'game/thorn-erupt': THORN_ERUPT, 'game/moonbeam': MOONBEAM_FX, 'game/flask-hit': FLASK_HIT,
+  'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF, 'game/rage-aura': RAGE_AURA, 'game/buff-mark': BUFF_MARK, 'game/stone-pillar': STONE_PILLAR, 'game/gale-arrow': GALE_ARROW, 'game/wind-burst': WIND_BURST, 'game/wind-ring': WIND_RING, 'game/wind-push': WIND_PUSH, 'game/wind-spin': WIND_SPIN, 'game/poison-pool': POISON_POOL, 'game/poison-blast': POISON_BLAST, 'game/fusion-mark': FUSION_MARK, 'game/fusion-blast': FUSION_BLAST, 'game/inferno-wrap': INFERNO_WRAP, 'game/frost-nova': FROST_NOVA, 'game/storm-zone': STORM_ZONE, 'game/knife': KNIFE, 'game/poison-hit': POISON_HIT, 'game/toxic-cloud': TOXIC_CLOUD, 'game/oil-blast': OIL_BLAST, 'game/root-snare': afterglow(rootSnare, { at: 0.62, pal: PAL.leaf, up: 10, k: 0.6, only: true }), 'game/rage-spatter': RAGE_SPATTER, 'game/rage-mote': RAGE_MOTE, 'game/bramble-patch': BRAMBLE_PATCH, 'game/thorn-stab': THORN_STAB, 'game/thorn-erupt': THORN_ERUPT, 'game/moonbeam': MOONBEAM_FX, 'game/flask-hit': FLASK_HIT,
   'game/consecrate': CONSECRATE, 'game/holy-burn': HOLY_BURN, 'game/verdict': VERDICT, 'game/purge-wave': PURGE_WAVE, 'game/purge-mist': PURGE_MIST, 'game/sentence': SENTENCE,
   'game/holy-spear': HOLY_SPEAR, 'game/spear-fade': SPEAR_FADE, 'game/flame-spear': FLAME_SPEAR, 'game/spear-blast': SPEAR_BLAST, 'game/spear-wave': SPEAR_WAVE, 'game/skid': SKID, 'game/wall-slam': WALL_SLAM,
-  'game/dark-shot': DARK_SHOT, 'game/dark-hit': DARK_HIT, 'game/corrupt': CORRUPT, 'game/drain': DRAIN_FX, 'game/dark-aura': DARK_AURA, 'game/dark-wrap': DARK_WRAP,
+  'game/presence': AURA_OF_FORM, 'game/dark-shot': DARK_SHOT, 'game/dark-hit': DARK_HIT, 'game/corrupt': CORRUPT, 'game/drain': DRAIN_FX, 'game/dark-aura': DARK_AURA, 'game/dark-wrap': DARK_WRAP,
   'game/bomb': BOMB, 'game/bomb-blast': BOMB_BLAST, 'game/red-shot': RED_SHOT, 'game/red-hit': RED_HIT, 'game/summon': SUMMON,
   'game/holy-mote': HOLY_MOTE, 'game/holy-flash': HOLY_FLASH, 'game/holy-nova': HOLY_NOVA, 'game/holy-aura': HOLY_AURA, 'game/aura-wrap': AURA_WRAP,
-  'game/holy-arrow': HOLY_ARROW, 'game/holy-rise': HOLY_RISE, 'game/holy-sword': HOLY_SWORD, 'game/hymn-gift': HYMN_GIFT, 'game/convert': CONVERT, 'game/pillar-crumble': PILLAR_CRUMBLE, 'game/ghost-launch': GHOST_LAUNCH, 'game/ghost-shatter': GHOST_SHATTER
+  'game/holy-arrow': HOLY_ARROW, 'game/holy-rise': HOLY_RISE, 'game/holy-sword': afterglow(HOLY_SWORD, { at: 0.17, pal: PAL.holy, up: 6, only: true }), 'game/hymn-gift': HYMN_GIFT, 'game/convert': CONVERT, 'game/pillar-crumble': PILLAR_CRUMBLE, 'game/ghost-launch': GHOST_LAUNCH, 'game/ghost-shatter': GHOST_SHATTER
 };
 export const SIZE = { small: 0.6, medium: 0.8, large: 1.2 };
 /* World px per effect pixel a use is drawn at on the board: its size, as a whole number of the board's pixels (pixels.js). */
@@ -305,6 +306,7 @@ export const USES = {
   pillarCrumble: { ...C, effect: 'game/pillar-crumble', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* and as it ends */
   buffMark: { ...C, effect: 'game/buff-mark', palette: 'own', speed: 1, size: 'small', fps: 30 },   /* a buff's mark over the head or under the feet (buff-marks.js) */
   rageAura: { ...C, effect: 'game/rage-aura', palette: 'own', speed: 1, size: 'small', fps: 30 },   /* Frenzy's aura round the hero, behind him (render.js rageGlow, drawShot) */   /* Frenzy's aura round the hero, behind him (render.js rageGlow, drawShot) */
+  presence: { ...C, effect: 'game/presence', palette: 'own', speed: 1, size: 'small', fps: 20 },   /* what lives round each evolved form: shards, rocks, embers, notes (render.js presence, drawShot); small: the hero's own pixel size */
   buffAura: { ...C, effect: 'game/buff-aura', palette: 'own', speed: 1, size: 'medium', fps: 30 },   /* medium: 2 art px a dot, so it still reads on a big hero */   /* a timed buff, while it lasts (drawShot) */
   /* boss abilities (Dec 11): the enemy look, things pull in, dark with a bright core */
   bossArrive: { ...C, effect: 'game/boss-arrive', palette: 'own', speed: 1, size: 'small', layer: 'under' },   /* the ground darkens, a stomp */
@@ -393,28 +395,39 @@ function make(use, x, y, extra = {}, opts = {}) {
   const [w, h] = box ? box : mod.meta.size || [320, 180], [ox, oy] = box ? [box[2], box[3]] : mod.meta.origin || [w / 2, h / 2];
   const pal = use.palette === 'auto' ? (color ? rampOf(color) : null) : use.palette !== 'own' && PAL[use.palette] ? PAL[use.palette] : null;
   const fx = createFx(mod, { x: ox, y: oy, flip: !!use.mirror, seed: use.seed || 1, ...(pal ? { palette: pal } : {}), ...own });
+  const old = spare.get(w + 'x' + h);   /* a canvas a finished effect left (making one costs more than drawing in it) */
+  if (old && old.length) return { ...old.pop(), use, fx, ox, oy, x, y, t: 0, phase: (born++ % 4) / 4, ...extra };
   const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : null;
   let c2 = cv && cv.getContext && cv.getContext('2d'), img = c2 && c2.createImageData && c2.createImageData(w, h);
   if (!img || !img.data) c2 = img = null;   /* no real canvas (the tests' stand-in): it plays, unseen */
-  return { use, fx, frame: createFrame(w, h), img, cv, c2, w, h, ox, oy, x, y, t: 0, ...extra };
+  return { use, fx, frame: createFrame(w, h), img, cv, c2, w, h, ox, oy, x, y, t: 0, phase: (born++ % 4) / 4, ...extra };
+}
+/* Canvases of finished effects, by size, for the next ones; given back empty (their last picture is cleared). */
+const spare = new Map(), SPARE = 6, BIG = 40000;   /* BIG: effect px in a frame; a bigger picture changes at most 30 times a second, the rest 60 */
+let born = 0;
+function giveBack(p) {
+  if (!p.c2) return;
+  const key = p.w + 'x' + p.h, l = spare.get(key) || spare.set(key, []).get(key);
+  if (l.length >= SPARE || (p.w * p.h > 4 * BIG && l.length >= 2)) return;
+  p.frame.color.fill(0); p.frame.light.fill(0); p.c2.clearRect(0, 0, p.w, p.h);
+  l.push({ frame: p.frame, img: p.img, cv: p.cv, c2: p.c2, w: p.w, h: p.h });
 }
 /* Steps it and makes its picture; false once it has ended. */
 function step(p, dt) {
   p.t += dt;
   if (p.use.life && p.t >= p.use.life) p.fx.stop();
   p.fx.update(dt * (p.use.speed || 1));
-  if (p.fx.done()) return false;
+  if (p.fx.done()) { giveBack(p); p.c2 = null; return false; }
   if (!p.c2) return true;
-  const fps = p.use.fps !== undefined ? p.use.fps : p.use.many ? PICS : p.fx.meta && p.fx.meta.fps || 0;   /* use.fps: its own rate (0: every frame) */   /* the small common ones change picture PICS times a
+  const own = p.use.fps !== undefined ? p.use.fps : p.use.many ? PICS : p.fx.meta && p.fx.meta.fps || 0, fps = own || (p.w * p.h > BIG ? 30 : 60);   /* use.fps: its own rate (0: up to 60; a 143 Hz screen needs no more) */   /* the small common ones change picture PICS times a
      second (stepped, like the old pieces), a looping one (torch, portal) at the rate it was made for: far cheaper */
-  if (fps) {
-    const pic = Math.floor(p.t * fps);
-    if (pic === p.pic) return true;
-    p.pic = pic;
-  }
+  const pic = Math.floor(p.t * fps + p.phase);   /* phase: the ones born together change their pictures in different frames */
+  if (pic === p.pic) return true;
+  p.pic = pic;
   clearFrame(p.frame); p.fx.draw(p.frame, 'back'); p.fx.draw(p.frame, 'front');
   const was = p.rows; p.rows = toPicture(p.frame, p.img.data);   /* the rows with something in them, or null (picture.js) */
-  if (p.rows || was !== null) p.c2.putImageData(p.img, 0, 0);
+  const a = Math.min(was ? was[0] : p.h, p.rows ? p.rows[0] : p.h), b = Math.max(was ? was[1] : 0, p.rows ? p.rows[1] : 0);   /* the rows that changed */
+  if (b > a) p.c2.putImageData(p.img, 0, 0, 0, a, p.w, b - a);
   return true;
 }
 /* Adds p; when MAX play already, the oldest that does not stay (not the portal or the torches) goes. */

@@ -6,10 +6,11 @@
    Disney's rules: the halo opens before the light falls (anticipation); the shaft pours down fast and lands with a
    flash (timing), widens as it lands and thins as it lifts (squash and stretch); the rings burn in round from the front
    and cool after it is gone, sparks fly up on arcs and fall (follow-through, arcs). */
-import { Particles, Lights, P, Rng, fit, sparkle, clamp, smooth, lerp, ease, rand, TAU, WHITE, hex } from '../../vendor/pixelfx/core/index.js';
+import { Lights, P, Rng, fit, sparkle, clamp, smooth, lerp, ease, rand, TAU, WHITE, hex } from '../../vendor/pixelfx/core/index.js';
+import { FLOOR, FloorParticles } from './floor.js';
 
 const MOON = ['#141a33', '#24305a', '#3a4f86', '#5c78b4', '#8eaadc', '#c0d4f4', '#e8f0ff', '#ffffff'].map(hex);
-const TOP = -150, SKY = TOP + 10, SY = 0.3, RX = 14;
+const TOP = -150, SKY = TOP + 10, SY = FLOOR, RX = 14;
 const OPEN = 0.08, HIT = 0.17, HOLD = 0.32, LIFT = 0.48, END = 0.8;
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 /* the library's oval: dots round an ellipse, coloured and kept by angle */
@@ -22,7 +23,7 @@ function oval(p, cx, cy, rx, ry, c, a = 1, keep = null) {
 export const MOONBEAM_FX = {
   meta: { name: 'Moonbeam', size: [96, 180], origin: [48, 164], duration: END, loop: false, fps: 30, options: { crit: false, seed: 1 } },
   create(o) {
-    const C = MOON, R = new Rng(o.seed), W = o.crit ? 1.6 : 1, ps = new Particles({ rng: R, ground: () => 0, sparks: [WHITE, C[6], C[5], C[3]] }), lights = new Lights();
+    const C = MOON, R = new Rng(o.seed), W = o.crit ? 1.6 : 1, ps = new FloorParticles({ rng: R, ground: () => 0, sparks: [WHITE, C[6], C[5], C[3]] }), lights = new Lights();
     const motes = Array.from({ length: 16 }, () => ({ x: R.range(-6, 6) * W, y: R.range(0, 1), v: R.range(20, 50), ph: R.range(0, TAU) }));
     const D = -TOP;
     let t = 0, hit = false;

@@ -6,12 +6,14 @@
 import { Particles, P, PF, Rng, rng, hex, mix, clamp, ease, noise, sparkle, flare, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { FIRE, GOLD, ICE } from './shots.js';
 import { softOval, flames, flameBall, HELL } from './elements.js';
+import { softRing } from './wide.js';
+import { FLOOR } from './floor.js';
 
 const H = s => s.split(' ').map(hex);
 export const MOONLIGHT = H('#1a2238 #3a4a70 #6f7fa8 #a9b6d6 #d6deef #eef2fa #fbfcff #ffffff');
 const EARTH = H('#2a1c10 #4a3220 #6a5236 #9a8058');
 const THORN = H('#1a2a10 #2e4a1a #4f7a2a #8ab84a #c8e07a');
-const OVAL = 0.5;   /* how flat a ring on the ground is */
+const OVAL = FLOOR;   /* how flat a ring on the ground is */
 
 /* light pushed out over the ground (no rings on the ground: README v0.126.0): a see-through flat oval of light spreading
    and fading, brightest in the middle */
@@ -81,7 +83,7 @@ export const EXPLOSION = {
    motes trailing up behind it ---- */
 export function moonDisc(p, x, y, r, t) {   /* Dec 12: a big moon (r up to ~50), lit from the upper left, round craters */
   if (r < 20) p.glow(x, y, r * 2.4, MOONLIGHT[4], 0.45);
-  else p.glowRing(x, y, r * 1.25, r * 0.45, MOONLIGHT[4], 0.35);   /* a big moon: a halo round it (light over its face would wash the craters out) */
+  else softRing(p, x, y, r * 1.25, r * 0.45, MOONLIGHT[4], 0.35);   /* a big moon: a halo round it (light over its face would wash the craters out) */
   p.shade(x - r - 1, y - r - 1, x + r + 1, y + r + 1, (px, py) => {
     const dx = px - x, dy = py - y, d = Math.hypot(dx, dy) / r;
     if (d > 1) return;
@@ -166,7 +168,7 @@ export const INFERNAL_METEOR = {
         const m = o.aim || {}, r = 11 * sc(), sp = Math.hypot(m.vx || 0, m.vy || 0), a = sp > 1 ? Math.atan2(m.vy, m.vx) : Math.PI / 2;
         if (sp > 1) { const ux = -m.vx / sp, uy = -m.vy / sp; p.glowLine(ux * r, uy * r, ux * r * 4, uy * r * 4, r, HELL[4], 0.35); }
         ps.draw(p, 'front');
-        p.glowRing(0, 0, r * 1.3, r * 0.5, HELL[4], 0.4);
+        softRing(p, 0, 0, r * 1.3, r * 0.5, HELL[4], 0.4);
         flameBall(p, 0, 0, a, r, t, HELL8_DARK, 1.3);   /* the fire wrapped round it, a long flickering tail */
         const rr = r * 0.72, ca = Math.cos(a), sa = Math.sin(a);   /* the rock: dark, lit hot on the side it falls toward */
         p.shade(-rr - 1, -rr - 1, rr + 1, rr + 1, (x, y) => {
@@ -216,7 +218,7 @@ export const MOONBURST = {
 /* ---- Bramble spikes: thorny spikes shoot up out of the ground in a wave from the middle out, then sink back; dirt and
    leaves thrown up ---- */
 export const SPIKES = {
-  meta: { name: 'Bramble spikes', size: [160, 120], origin: [80, 80], duration: 0.6, loop: false, fps: 30, options: { r: 52, seed: 1 } },
+  meta: { name: 'Bramble spikes', size: [160, 152], origin: [80, 80], duration: 0.6, loop: false, fps: 30, options: { r: 52, seed: 1 } },
   create(o) {
     const R = new Rng(o.seed), RR = o.r || 52;
     const spikes = [];
@@ -236,7 +238,7 @@ export const SPIKES = {
           const up = k < 0.07 ? ease.outBack(k / 0.07) : k < 0.26 ? 1 : 1 - ease.inQuad(clamp((k - 0.26) / 0.14));   /* shoots up past its height, settles, sinks back */
           if (up <= 0.02) continue;
           const h = s.h * up, w = 3.2 * (k < 0.05 ? 0.7 : 1);   /* thin as it shoots (stretch), full once up */
-          softOval(p, s.x, s.y, 5, 2, EARTH[0], 0.35);   /* the hole it comes out of */
+          softOval(p, s.x, s.y, 5, 4, EARTH[0], 0.35);   /* the hole it comes out of */
           for (let y = 0; y <= h; y += 0.6) {
             const v = y / h, half = w * (1 - v) + 0.3, cx = s.x + s.lean * y;
             for (let x = -half; x <= half; x += 0.6) p.px(cx + x, s.y - y, x < -half * 0.3 ? THORN[1] : x > half * 0.4 ? THORN[3] : v > 0.75 ? THORN[4] : THORN[2]);
@@ -297,4 +299,4 @@ export const JUDGEMENT = {
 };
 
 /* The frame for something spreading on the ground out to r (effect px) and rising up to `up`: the hero or spot at its origin. */
-export function groundBox(r, up = 60) { const R = Math.ceil(r + 20); return [2 * R, Math.ceil(R * OVAL + up + 10), R, Math.ceil(up)]; }
+export function groundBox(r, up = 60) { const R = Math.ceil(r + 20); const top = Math.max(up, R * OVAL); return [2 * R, Math.ceil(R * OVAL + top + 10), R, Math.ceil(top)]; }

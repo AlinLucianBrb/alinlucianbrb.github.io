@@ -7,6 +7,7 @@
    No column and no ring: those mean a legendary relic and an ultimate. Local px, the origin at the hero's feet. */
 import { fit, ease, seg, Rng, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { keys, settle, text } from './_moves.js';
+import { WRAP } from './floor.js';
 
 export const meta = {
   name: 'Level up', size: [96, 130], origin: [48, 122], duration: 1.55, loop: false,
@@ -32,7 +33,7 @@ export function create(o) {
       if (t < GO + 0.04) {
         for (const m of gather) {
           const u = ease.inQuad(seg(t, m.d, GO)), r = m.r * (1 - u), an = m.an + u * 2.2;
-          p.dot(Math.round(Math.cos(an) * r), Math.round(-4 + Math.sin(an) * r * 0.45 - u * 6), u > 0.7 ? C[7] : C[5], 0.4 + 0.6 * u);
+          p.dot(Math.round(Math.cos(an) * r), Math.round(-4 + Math.sin(an) * r * WRAP - u * 6), u > 0.7 ? C[7] : C[5], 0.4 + 0.6 * u);
         }
         const g = seg(t, 0, GO);
         p.ellipse(0, 0, 6 + 8 * g, 2 + 3 * g, C[4], 0.35 * g);

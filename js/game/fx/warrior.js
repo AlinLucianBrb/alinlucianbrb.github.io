@@ -274,7 +274,7 @@ export const QUAKE_STAR = {
           k.x += k.vx * dt; k.y += k.vy * dt; k.vh -= 760 * dt; k.h += k.vh * dt; k.a += k.va * dt;
           if (k.h <= 0) {
             k.h = 0;
-            if (k.vh < -90) { k.vh = -k.vh * 0.32; k.vx *= 0.5; k.vy *= 0.5; k.va *= 0.6; ps.spawn(P.DUST, k.x, k.y - 0.5, R.sign() * R.range(8, 26), -R.range(2, 10), R.range(0.25, 0.45), DUST2, R.range(1.5, 2.5)); }
+            if (k.vh < -90) { k.vh = -k.vh * 0.32; k.vx *= 0.5; k.vy *= 0.5; k.va *= 0.6; { const a = R.range(0, TAU), v = R.range(8, 26); ps.spawn(P.DUST, k.x, k.y - 0.5, Math.cos(a) * v, Math.sin(a) * v - R.range(2, 10), R.range(0.25, 0.45), DUST2, R.range(1.5, 2.5)); } }
             else { k.rest = true; k.vx = k.vy = k.va = 0; }
           }
         }

@@ -107,7 +107,7 @@ export const KIT_PROJ = {
     ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = big ? 5 : 3;
     ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(p.x + p.dx * 6, p.y + p.dy * 6); ctx.stroke();
   },
-  /* Plague of locusts: a buzzing cloud of specks over the path. */
+  /* Plague of flies: a buzzing cloud of specks over the path. */
   swarm(ctx, p) {
     ctx.fillStyle = 'rgba(40,60,20,.85)';
     for (let i = 0; i < 18; i++) {
@@ -245,7 +245,7 @@ export const KIT_ZONE = {
   drain() {},
   /* Judgement: a giant blade drops from above and flashes where it lands. */
   judgement(ctx, z) {
-    if (!judged.has(z)) judged.set(z, !!(pfxOn('holySword', z.x, z.y, 0, null, { r: z.r * 2 / drawScale('holySword') }) || pfxOn('judgement', z.x, z.y, 0, null, { r: z.r * 2 })));   /* pixelfx: played once (Dec 19: the sword of light, fx/holy.js; else fx/moments.js) */
+    if (!judged.has(z)) judged.set(z, !!(pfxOn('holySword', z.x, z.y, 0, null, { r: z.r * 2 / drawScale('holySword'), crit: !!z.crit }) || pfxOn('judgement', z.x, z.y, 0, null, { r: z.r * 2 })));   /* pixelfx: played once (Dec 19: the sword of light, fx/holy.js; else fx/moments.js) */
     if (judged.get(z)) return;
     const k = 1 - z.t / z.life, drop = Math.min(1, k * 3), y = z.y - 70 * (1 - drop);
     if (!drawSprite(ctx, 'fx_judgement', z.x, y - 18, 56)) {

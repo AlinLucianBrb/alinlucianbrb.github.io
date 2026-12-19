@@ -14,6 +14,7 @@ import { Particles, Lights, P, Rng, rng, hex, mix, clamp, lerp, smooth, ease, sp
 import { gasPuff, bubble } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { shape, snapAng, stretchOf, along, aimOf, dirOf, gather, Wake, SHOT_META, HIT_META, GATHER } from './shots.js';
 import { TAR, ribbon } from './venom.js';
+import { FLOOR, WRAP } from './floor.js';
 
 const BONE = ['#4a3a28', '#b8a480', '#f0e4c4'].map(hex), OUT = hex('#141a10'), FEATHER = ['#2e5a1c', '#6aa82a', '#c8f070'].map(hex);
 const FLY = ['#0a0e06', '#1c240e', '#3a4a1a'].map(hex), WING = hex('#cfe0b0');
@@ -85,9 +86,9 @@ export const LINK_FX = {
         list.forEach((q, i) => {   /* each linked enemy: motes circling it, a ring of light under them */
           const born = i ? smooth(0.15, 0.3, t) : smooth(0, 0.12, t); if (born <= 0) return;
           const n = i ? 4 : 7, rx = clamp(q.h * 0.34, 9, 22), [cx, cy] = mid(q);
-          p.ellipse(q.x, q.y, rx * 1.15, rx * 0.42, TAR[3], 0.5 * f * born); for (let k = 0; k < 40; k++) { const g = k / 40 * TAU; if ((k + Math.floor(t * 10)) % 5) p.dot(q.x + Math.cos(g) * rx * 1.15, q.y + Math.sin(g) * rx * 0.42, TAR[6], 0.9 * f * born); }
+          p.ellipse(q.x, q.y, rx * 1.15, rx * 1.15 * FLOOR, TAR[3], 0.5 * f * born); for (let k = 0; k < 40; k++) { const g = k / 40 * TAU; if ((k + Math.floor(t * 10)) % 5) p.dot(q.x + Math.cos(g) * rx * 1.15, q.y + Math.sin(g) * rx * 1.15 * FLOOR, TAR[6], 0.9 * f * born); }
           for (let k = 0; k < n; k++) {
-            const g = k / n * TAU + t * 2.6 * (i % 2 ? -1 : 1), y = cy + Math.sin(g) * rx * 0.35 + Math.sin(t * 2 + k * 1.9 + i) * q.h * 0.22, x = cx + Math.cos(g) * rx * born;
+            const g = k / n * TAU + t * 2.6 * (i % 2 ? -1 : 1), y = cy + Math.sin(g) * rx * WRAP + Math.sin(t * 2 + k * 1.9 + i) * q.h * 0.22, x = cx + Math.cos(g) * rx * born;
             const far = Math.sin(g) < -0.2; p.glow(x, y, 5, TAR[6], (far ? 0.2 : 0.45) * f); p.dot(x, y, far ? TAR[5] : TAR[7], f); if (!far) { p.dot(x + 1, y, TAR[6], f); p.dot(x, y - 1, TAR[6], f); }
             for (let z = 1; z < 4; z++) p.dot(cx + Math.cos(g - z * 0.16 * (i % 2 ? -1 : 1)) * rx * born, y + 0.4 * z, TAR[5], (1 - z / 4) * f);
           }
@@ -119,7 +120,7 @@ export const FLIES = {
       drawBack(p) { w.ps.draw(p, 'back'); },
       draw(p) {
         const k = K() * ease.outBack(clamp(t / 0.35)), a = aimOf(o), m = o.aim || {}, sp = clamp(Math.hypot(m.vx || 0, m.vy || 0) / 320), cx = Math.cos(a), cy = Math.sin(a), pulse = 1 + 0.06 * Math.sin(t * 7);
-        for (let i = 0; i < 9; i++) { const g = i * 2.4 + t * 0.7, d = (i % 3) * 17 * k; gasPuff(p, Math.cos(g) * d - cx * 10 * i % 22, -22 * k + Math.sin(g) * d * 0.6, (20 + 5 * Math.sin(t * 2 + i)) * k, 0.3, TAR[4], TAR[5], TAR[6]); }   /* the sick haze it flies in */
+        for (let i = 0; i < 9; i++) { const g = i * 2.4 + t * 0.7, d = (i % 3) * 17 * k; gasPuff(p, Math.cos(g) * d - cx * 10 * i % 22, -22 * k + Math.sin(g) * d * FLOOR, (20 + 5 * Math.sin(t * 2 + i)) * k, 0.3, TAR[4], TAR[5], TAR[6]); }   /* the sick haze it flies in */
         p.glow(0, -22 * k, 92 * k, TAR[6], 0.4);
         w.ps.draw(p, 'front');
         for (const b of bugs) {

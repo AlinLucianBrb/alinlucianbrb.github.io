@@ -7,6 +7,7 @@
    squash and stretch, follow-through); the gas is slow and heavy, its specks quick (timing); the plumes twist up and the
    tongues curl over at their tips (arcs). At the end it sinks and thins away. */
 import { Rng, cycle, fit, rng, smooth, clamp, ease, TAU, tileNoise, hex } from '../../vendor/pixelfx/core/index.js';
+import { softRing } from './wide.js';
 
 const PAL = ['#0e0816', '#24123a', '#3e2056', '#5a3a62', '#6a6a3a', '#96aa30', '#cce040', '#f4ffa0'];
 const SEED = 3;
@@ -118,7 +119,7 @@ export const TOXIC_CLOUD = {
         const r = R() * grow(), k = sink();
         if (r < 1) return;
         p.glow(0, 0, r * 1.1, C[2], 0.9 * k); p.glow(0, 0, r * 0.8, C[3], 0.5 * k); p.glow(0, 0, r * 0.6, C[5], 0.3 * k);   /* the stain on the ground, lit from inside */
-        p.glowRing(0, 0, r, 3, C[5], 0.35 * k * (0.8 + 0.2 * Math.sin(t * 3)));   /* its reach, glowing */
+        softRing(p, 0, 0, r, 3, C[5], 0.35 * k * (0.8 + 0.2 * Math.sin(t * 3)));   /* its reach, glowing */
         p.ring(0, 0, r, 1, C[6], 0.9 * k);
         for (const w of rows(r)) {
           const q = at(p, 0, w.y, k), pulse = 0.85 + 0.15 * Math.sin((TAU * (t + w.t0) * 2) / D);

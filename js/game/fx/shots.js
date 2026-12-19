@@ -12,6 +12,7 @@
    Each landing has its own move: the fusion bursts into fire, ice and sparks, the light opens into a star, the skull
    bursts into a dark fire, the leaf scatters into leaves, the shard shatters. Local px at the board's pixel. */
 import { Particles, Lights, P, PF, Rng, rng, fit, hex, mix, bolt, forks, flare, sparkle, noise, clamp, ease, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { softRing } from './wide.js';
 
 const H = s => s.split(' ').map(hex);
 /* the Pixel Lab references' own colours, dark to light */
@@ -414,7 +415,7 @@ export const STARBURST = {
         const g = tt < 0.1 ? ease.outBack(clamp(tt / 0.1)) : tt < 0.18 ? 1 : Math.max(0, 1 - (tt - 0.18) / 0.3);
         if (g > 0.05) { flare(p, 0, 0, 20 * g, g, [C[2], C[4], C[6], C[7]]); p.glow(0, 0, 10 + 10 * g, C[4], 0.45 * g); }
         const u = (tt - 0.02) / 0.35;
-        if (u > 0 && u < 1) { p.ring(0, 0, 4 + 20 * ease.outCubic(u), Math.max(1, 2.5 * (1 - u)), u < 0.25 ? WHITE : C[5], 1.1 - u); p.glowRing(0, 0, 4 + 20 * ease.outCubic(u), 4, C[4], 0.3 * (1 - u)); }
+        if (u > 0 && u < 1) { p.ring(0, 0, 4 + 20 * ease.outCubic(u), Math.max(1, 2.5 * (1 - u)), u < 0.25 ? WHITE : C[5], 1.1 - u); softRing(p, 0, 0, 4 + 20 * ease.outCubic(u), 4, C[4], 0.3 * (1 - u)); }
         ps.draw(p, 'front'); lights.draw(p);
       },
     };
@@ -446,7 +447,7 @@ export const DARKBURST = {
       draw(p, tt) {
         if (tt < 0.07) { p.glow(0, 0, 12, C[4], 0.5); skull(p, 0, 0, C, Math.cos(d) < 0 ? -1 : 1, 1.4, 0.7); return; }   /* the squash before it bursts */
         const u = (tt - 0.07) / 0.35;
-        if (u < 1) { p.ring(0, 0, 3 + 16 * ease.outCubic(u), Math.max(1, 2 * (1 - u)), u < 0.3 ? C[7] : C[5], 1.1 - u); p.glowRing(0, 0, 3 + 16 * ease.outCubic(u), 4, C[4], 0.3 * (1 - u)); }
+        if (u < 1) { p.ring(0, 0, 3 + 16 * ease.outCubic(u), Math.max(1, 2 * (1 - u)), u < 0.3 ? C[7] : C[5], 1.1 - u); softRing(p, 0, 0, 3 + 16 * ease.outCubic(u), 4, C[4], 0.3 * (1 - u)); }
         wisps(p, bits, C);
         if (tt < 0.25) for (const k of cracks) {   /* jagged cracks of pink light, out then gone */
           const L = Math.round(14 * Math.min(1, (tt - 0.07) / 0.05)), c = Math.cos(k.a), s = Math.sin(k.a), r = rng(o.seed, 7, Math.round(k.a * 100));

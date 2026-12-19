@@ -11,6 +11,7 @@
 import { Particles, Lights, P, Rng, hex, sparkle, ease, clamp, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { TAR } from './venom.js';
 import { shape, snapAng, stretchOf, along, aimOf, bigOf, dirOf, Wake, SHOT_META, HIT_META, gather, contact, GATHER } from './shots.js';
+import { softRing } from './wide.js';
 
 const H = s => s.split(' ').map(hex);
 /* the references' colours */
@@ -273,7 +274,7 @@ export const GHOST_LAUNCH = {
       draw(p, tt) {
         contact(p, tt, d, GHOST[4]);
         const u = tt / 0.25;
-        if (u < 1) { const r = (3 + 14 * ease.outCubic(u)) * S; p.ring(0, 0, r, Math.max(1, 2.5 * (1 - u)), u < 0.3 ? WHITE : GHOST[4], 1 - u); p.glowRing(0, 0, r, 4, GHOST[3], 0.35 * (1 - u)); }
+        if (u < 1) { const r = (3 + 14 * ease.outCubic(u)) * S; p.ring(0, 0, r, Math.max(1, 2.5 * (1 - u)), u < 0.3 ? WHITE : GHOST[4], 1 - u); softRing(p, 0, 0, r, 4, GHOST[3], 0.35 * (1 - u)); }
         if (tt < 0.15) p.glow(0, 0, 14 * S, GHOST[3], 0.6 * (1 - tt / 0.15));
         ps.draw(p, 'front');
       },

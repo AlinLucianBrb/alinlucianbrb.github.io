@@ -52,8 +52,7 @@ BOLT_HOOKS.lightningmage_attack = (g, p, e, u) => {
     const o = nearest(g, from.x, from.y, u.reach, seen);
     if (!o) return;
     seen.add(o);
-    g.fx?.beam(from.x, from.y, o.x, o.y, 0.18, '#ffe45c', p.crit ? 7 : 5, from, o);   /* Dec 15: a big jump (thicker on a crit) */
-    g.ev?.emit('chainHit', { enemy: o, crit: !!p.crit, dx: o.x - from.x, dy: o.y - from.y });   /* for the picture: the crackle where it lands */
+    if (p.links) p.links.push({ enemy: o, x: o.x, y: o.y });   /* the 'chain' event's, for the picture (behaviors.js arc) */
     g.attack(p.owner, o, p.scale * u.scale);
     from = o;
   }

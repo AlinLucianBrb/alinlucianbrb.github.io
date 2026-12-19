@@ -402,7 +402,7 @@ for (const [nm, sp] of [['slashes', 1], ['slashes3', 3]]) if (scenes.includes(nm
 
 /* Batch 3 in a match: the Mage's shots and ultimate things fired straight into the world from the heroes (they only come
    with evolved forms and ultimates): fire, cold and lightning bolts, both bottles, Hellfire, the Fusion orb, the lance,
-   the locusts. 'lobs3' at x3. */
+   the flies. 'lobs3' at x3. */
 for (const [nm, sp, only] of [['lobs', 1], ['lobs3', 3], ['flasks', 1, 3]]) if (scenes.includes(nm)) await scene(nm, go('play', { stage: 7 }).replace("lineup: ['warrior']", "lineup: ['mage', 'warlock', 'priest']"), `(async () => {
   const { _debug } = await import('./js/game/game.js'), { apply } = await import('./js/engine/commands.js'), { toScreen, zoomAt, panBy } = await import('./js/game/camera.js');
   const { lob, pulseZone } = await import('./js/engine/kits/common.js');
@@ -439,7 +439,7 @@ const BENCHES = {
     ['boomerangShot', 'physHit', 'boomerang', { spin: true, tilt: 18 }]],
   elementbench: [['fireShot', 'fireHit', 'fire'], ['iceShot', 'iceHit', 'cold'], ['zapShot', 'physHit', 'lightning'], ['flaskShot', 'splashHit', 'Alchemist', { live: { kind: 'fire' }, hit: { kind: 'fire' }, lob: 30 }],
     ['flaskShot', 'splashHit', 'poison flask', { live: { kind: 'toxic' }, hit: { kind: 'toxic', big: true }, lob: 36 }], ['meteorShot', 'splashHit', 'Hellfire', { hit: { kind: 'fire', big: true, glass: false }, lob: 40 }],
-    ['orbShot', 'fusionHit', 'Fusion orb', { live: { scale: 1.8 } }], ['lanceShot', 'lightHit', 'Archangel', { live: { charge: 0, len: 56 } }], ['swarmShot', 'leafHit', 'locusts']]
+    ['orbShot', 'fusionHit', 'Fusion orb', { live: { scale: 1.8 } }], ['lanceShot', 'lightHit', 'Archangel', { live: { charge: 0, len: 56 } }], ['swarmShot', 'leafHit', 'flies']]
 };
 for (const [bench, rows] of Object.entries(BENCHES)) if (scenes.includes(bench)) await scene(bench, go('menu'), `(async () => {
   const { MODS, USES } = await import('./js/game/pixelfx.js'), core = await import('./js/vendor/pixelfx/core/index.js');

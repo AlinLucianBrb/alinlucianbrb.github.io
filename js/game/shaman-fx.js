@@ -3,7 +3,7 @@
    effects themselves: fx/storms.js, fx/voodoo.js, fx/totems.js, fx/tectonic.js; the rules: js/engine/kits/shaman.js. */
 import { COLS, ROWS, T } from '../content/data.js';
 import { calm } from '../core/prefs.js';
-import { LOCUSTS } from '../engine/kits/shaman.js';
+import { FLIES } from '../engine/kits/shaman.js';
 import { relicOf } from '../engine/legend-perks.js';
 import { playOn, drawShot, drawScale } from './pixelfx.js';
 import { at, drawSprite, enemyHeight, unsquash } from './sprites.js';
@@ -14,6 +14,7 @@ import { STORM_TOTEM, PLANT_DROP } from './fx/totems.js';
 import { crackBox, HEAVE } from './fx/tectonic.js';
 
 const MAP_W = COLS * T, MAP_H = ROWS * T, FEET = T * 0.3, TOTEM_FOOT = 14, TOTEM_HEAD = 20;
+const MAGE_VOLT = '#ffd84a';
 const seedOf = e => (e.id || 1) % 97 + 1;
 
 /* ---- what plays when ---- */
@@ -36,14 +37,14 @@ export function shamanCues(w, { v, bodyOf, shotFrom, critLands }) {
   const jolt = (e, opts) => playOn('jolt', e.x, e.y, bodyOf(e).lift, null, { floor: bodyOf(e).lift / drawScale('jolt'), seed: seedOf(e) + (w.tick || 0) % 50, ...opts });
 
   /* the Shaman: the lightning leaps from his staff to each in turn */
-  w.ev.on('chain', ({ hero, links }) => {
+  w.ev.on('chain', ({ hero, links, crit: all }) => {   /* all: the Lightning Mage's: one roll for the whole chain; hers is thicker, in gold */
     if (!w.fx || !links.length) return;
-    const crits = critsOf(hero), s = shotFrom(hero, links[0].x);
+    const mage = hero.def.form === 'lightningmage', tint = mage ? MAGE_VOLT : undefined, W = mage ? 1.5 : 1, crits = critsOf(hero), s = shotFrom(hero, links[0].x);
     let from = { x: s.x, y: s.y, lift: s.lift }, hard = false;
     links.forEach(({ enemy: e }, i) => {
-      const crit = crits.has(e), wait = i * LEAP_GAP, lift = bodyOf(e).lift;
-      if (bolt('chainBolt', from.x, from.y, from.lift, e, { wait, crit, w: i ? 1.6 : 2 })) jolt(e, { wait: wait + 0.05, crit, dir: [e.x - from.x, e.y - lift - from.y + from.lift] });
-      else w.fx.beam(from.x, from.y - from.lift, e.x, e.y - lift, 0.16, '#9fd8ff', crit ? 4 : 2.5);   /* fewer effects: a plain line */
+      const crit = !!all || crits.has(e), wait = i * LEAP_GAP, lift = bodyOf(e).lift;
+      if (bolt('chainBolt', from.x, from.y, from.lift, e, { wait, crit, w: (i ? 1.6 : 2) * W, ...(tint ? { tint } : {}) })) jolt(e, { wait: wait + 0.05, crit, ...(tint ? { tint } : {}), dir: [e.x - from.x, e.y - lift - from.y + from.lift] });
+      else w.fx.beam(from.x, from.y - from.lift, e.x, e.y - lift, 0.16, tint || '#9fd8ff', (crit ? 4 : 2.5) * W);   /* fewer effects: a plain line */
       from = { x: e.x, y: e.y, lift }; hard = hard || crit;
     });
     if (hard) critLands();
@@ -150,7 +151,7 @@ const TOTEM_GLOW = { flame: 'rgba(255,138,61,.3)', frost: 'rgba(143,211,255,.3)'
 
 /* the swarm of flies, as wide as it reaches */
 export function drawFlies(ctx, p) {
-  const f = p.flies ||= {}; f.r = LOCUSTS.reach * wide(p.owner) / drawScale('swarmShot');
+  const f = p.flies ||= {}; f.r = FLIES.reach * wide(p.owner) / drawScale('swarmShot');
   return drawShot(ctx, 'swarmShot', p, p.x, p.y, 0, unsquash, false, f);
 }
 /* over the figures: the tornado itself, and the threads between linked enemies (from the moment the dart lands).

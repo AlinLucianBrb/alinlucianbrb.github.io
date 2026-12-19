@@ -96,7 +96,7 @@ registerBehavior('darts', {
     charge(g, t);
   }
 });
-/* Plague of flies ("locusts" until Dec 19): a swarm flies the whole path, from the gate back to the entrance, poisoning everything it passes (every
+/* Plague of flies: a swarm flies the whole path, from the gate back to the entrance, poisoning everything it passes (every
    enemy within 34 px, five times a second, as if hit for 0.75x by the Witch Doctor). */
 /* Dec 19, "leaving a poisonous trail behind": the path it flew over stays foul for BLIGHT.seconds; every BLIGHT.every s each enemy
    within BLIGHT.reach px of it is poisoned as if hit for BLIGHT.scale of a hit (one zone for a swarm's whole trail, so an enemy
@@ -115,8 +115,8 @@ ZONES.blight = {
     return z.t > 0 || z.marks.length > 0;
   }
 };
-export const LOCUSTS = { speed: 160, reach: 34, every: 0.2, scale: 0.75 };   /* a tick every 32 px: no enemy is skipped */
-registerUltimate('locusts', { name: 'Plague of flies', desc: 'A swarm of flies crosses the whole path, from the gate to the entrance, poisoning every enemy it passes and leaving a poisonous trail for {t:2.5}.', damageMult: 1,
+export const FLIES = { speed: 160, reach: 34, every: 0.2, scale: 0.75 };   /* a tick every 32 px: no enemy is skipped */
+registerUltimate('flies', { name: 'Plague of flies', desc: 'A swarm of flies crosses the whole path, from the gate to the entrance, poisoning every enemy it passes and leaving a poisonous trail for {t:2.5}.', damageMult: 1,
   onFire(w, h) { w.projs.push({ type: 'swarm', owner: h, d: (w.path.length - 1.001) * T, x: 0, y: 0, next: 0 }); } });
 PROJECTILES.swarm = {
   update(g, p, dt) {
@@ -126,18 +126,18 @@ PROJECTILES.swarm = {
       p.back = true;
     }
     p.t = (p.t || 0) + dt;          /* time flying (the drawing's flutter) */
-    p.d = p.back ? Math.min(end, p.d + LOCUSTS.speed * dt) : Math.max(0, p.d - LOCUSTS.speed * dt);
+    p.d = p.back ? Math.min(end, p.d + FLIES.speed * dt) : Math.max(0, p.d - FLIES.speed * dt);
     pathPos(g.path, p.d / T, p);
     if (!p.trail) g.zones.push(p.trail = { type: 'blight', owner: p.owner, x: p.x, y: p.y, t: 0.2, next: BLIGHT.every, marks: [] });
     p.trail.t = 0.2;
     if (p.mark === undefined || Math.abs(p.d - p.mark) >= BLIGHT.gap) { p.mark = p.d; p.trail.marks.push({ x: p.x, y: p.y, t: lasting(p.owner, BLIGHT.seconds) }); }
     if ((p.next -= dt) <= 0) {
-      p.next = LOCUSTS.every;
+      p.next = FLIES.every;
       const black = relicOf(p.owner, 'witchdoctor');   /* Black swarm: wider, and harder */
-      const hits = g.enemies.filter(e => !e.dead && near(e, p, LOCUSTS.reach * (black ? black.wider : 1))), ox = p.ox ?? p.x, oy = p.oy ?? p.y;
+      const hits = g.enemies.filter(e => !e.dead && near(e, p, FLIES.reach * (black ? black.wider : 1))), ox = p.ox ?? p.x, oy = p.oy ?? p.y;
       if (hits.length) g.ev?.emit('flyBite', { hits, dx: p.x - ox, dy: p.y - oy });   /* for the picture, and the way it flies */
       p.ox = p.x; p.oy = p.y;
-      for (const e of hits) inflict(g, p.owner, e, 'poison', p.owner.s.damage * LOCUSTS.scale * (black ? black.poison : 1));
+      for (const e of hits) inflict(g, p.owner, e, 'poison', p.owner.s.damage * FLIES.scale * (black ? black.poison : 1));
     }
     return true;
   }

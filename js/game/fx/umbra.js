@@ -23,6 +23,8 @@
    MIT License, Copyright (c) 2026 Hugo Duprez. */
 import { Particles, Bits, Lights, P, PF, B as BIT, Rng, sparkle, clamp, smooth, lerp, ease, noise, TAU, WHITE, hex, mix } from '../../vendor/pixelfx/core/index.js';
 import { along, aimOf, bigOf, dirOf, stretchOf, contact, gather, Wake, SHOT_META, HIT_META, GATHER } from './shots.js';
+import { softRing, wideDisc } from './wide.js';
+import { FLOOR, WRAP, FloorParticles, FloorBits } from './floor.js';
 
 export const VOID = ['#06040b', '#150c26', '#2a1150', '#461a84', '#6f2cc0', '#9d5cec', '#cfa6ff', '#f6eaff'];
 export const CRIMSON = ['#1a0408', '#4a0a10', '#8a141a', '#d0282a', '#ff4a3a', '#ff8a5a', '#ffd0a0', '#ffffff'];
@@ -69,7 +71,7 @@ const GLYPHS = [
   [[[0, -2], [0, 2]], [[-1.5, -1], [1.5, 1]]], [[[-1.5, 2], [0, -2], [1.5, 2]], [[-0.8, 0.4], [0.8, 0.4]]], [[[-1.5, -2], [-1.5, 2], [1.5, 2]], [[0, -2], [1.5, -0.5]]],
   [[[0, -2], [0, 2]], [[0, -2], [1.6, -0.6], [0, 0.6]]], [[[-1.5, -2], [1.5, 2]], [[1.5, -2], [-1.5, 2]], [[-1.5, 0], [1.5, 0]]], [[[-1.4, -2], [1.4, -2], [-1.4, 2], [1.4, 2]]]
 ];
-function rune(p, i, x, y, a, s, c, al = 1, sy = 1) {
+export function rune(p, i, x, y, a, s, c, al = 1, sy = 1) {
   const ca = Math.cos(a), sa = Math.sin(a), at = ([u, v]) => [x + (-sa * u - ca * v) * s, y + (ca * u - sa * v) * s * sy];   /* u along the ring, v across it */
   for (const l of GLYPHS[i % GLYPHS.length]) for (let k = 1; k < l.length; k++) { const [x0, y0] = at(l[k - 1]), [x1, y1] = at(l[k]); p.line(x0, y0, x1, y1, c, al); }
 }
@@ -139,7 +141,7 @@ export const DARK_HIT = {
         if (tt < IN) { const u = tt / IN; p.ring(0, 0, 12 * Z * (1 - u) + 2, 1, C[5], u); p.disc(0, 0, 3 + 2 * u, C[0], 1); return; }
         cloud(p, bits.filter(b => b.age < b.life).map(b => { const u = b.age / b.life; return [b.x, b.y, b.r * (1 - u * u), u]; }));
         const u = (tt - IN) / 0.3;
-        if (u < 1) { const r = (4 + 17 * ease.outCubic(u)) * Z; p.ring(0, 0, r, Math.max(1, 2.4 * (1 - u)), u < 0.25 ? WHITE : u < 0.6 ? C[6] : C[5], 1.1 - u); p.glowRing(0, 0, r, 5, C[5], 0.35 * (1 - u)); }
+        if (u < 1) { const r = (4 + 17 * ease.outCubic(u)) * Z; p.ring(0, 0, r, Math.max(1, 2.4 * (1 - u)), u < 0.25 ? WHITE : u < 0.6 ? C[6] : C[5], 1.1 - u); softRing(p, 0, 0, r, 5, C[5], 0.35 * (1 - u)); }
         const k = 1 - (tt - IN) / (o.crit ? 0.22 : 0.14); if (k > 0) darkStar(p, 0, 0, (o.crit ? 24 : 15) * Z * ease.outCubic(k), rot + tt * 2);
         ps.draw(p, 'front'); lights.draw(p);
         if (o.crit && tt < 0.25) sparkle(p, 0, 0, 20 * (1 - tt / 0.25) + 3, WHITE, C[6], 0.8);
@@ -204,7 +206,7 @@ export const DRAIN_FX = {
       drawBack(p) {
         const m = live(), r = m.R || 0, k = Math.min(1, t / 0.25) * Math.min(1, (m.left ?? 1) / 0.25);
         if (r) {   /* his reach: a thin ring, ripples closing in on him */
-          oval(p, 0, 0, r, r, g => (Math.sin(g * 18 + t * 5) > 0 ? C[5] : C[3]), 0.75 * k); p.glowRing(0, 0, r, 7, C[4], 0.3 * k);
+          oval(p, 0, 0, r, r, g => (Math.sin(g * 18 + t * 5) > 0 ? C[5] : C[3]), 0.75 * k); softRing(p, 0, 0, r, 7, C[4], 0.3 * k);
           for (let i = 0; i < 3; i++) { const u = (t * 0.9 + i / 3) % 1; p.ring(0, 0, r * (1 - u * 0.85), 1, C[4], 0.28 * k * Math.sin(u * Math.PI)); }
         }
         for (const s of on.values()) {
@@ -260,8 +262,8 @@ export const DARK_AURA = {
       },
       drawBack(p) {
         const m = live(), r = m.R;
-        p.disc(0, 0, r, C[1], 0.3); p.disc(0, 0, r, C[4], 0.08);   /* the dark ground */
-        p.glowRing(0, 0, r - 2, 9, C[4], 0.45);
+        wideDisc(p, 0, 0, r, C[1], 0.3); wideDisc(p, 0, 0, r, C[4], 0.08);   /* the dark ground */
+        softRing(p, 0, 0, r - 2, 9, C[4], 0.45);
         for (let i = 0; i < 5; i++) { const a = -t * 0.5 + i * TAU / 5; for (let s = 0; s < 22; s++) { const u = s / 22, d = r * (0.96 - 0.5 * u), g = a + u * 1.1; p.dot(Math.cos(g) * d, Math.sin(g) * d, u < 0.5 ? C[4] : C[3], 0.6 * (1 - u)); } }   /* slow arms winding in (Void orb's vortex) */
         if (m.pulse > 0 && m.pulse < 1) { const k = m.pulse; p.ring(0, 0, Math.max(3, r * (1 - ease.inCubic(k) * 0.9)), Math.max(1, 3 * (1 - k)), k < 0.25 ? C[6] : C[5], 0.65 * (1 - k * 0.7)); }   /* each pulse is drawn in to him */
         ps.draw(p, 'back');
@@ -285,7 +287,7 @@ export const DARK_WRAP = {
       for (let i = 0; i < 2; i++) {
         const u = clamp((t - i * 0.1) / 0.5); if (u <= 0 || u >= 1) continue;
         const q = u * u * (3 - 2 * u), y = -H * 1.05 * (1 - q), rx = RX * (1.15 - 0.45 * u), keep = a => (Math.sin(a) >= 0) === front, a = 1 - u * 0.4;
-        oval(p, 0, y + 2, rx - 1, rx * 0.36, C[4], a, keep); oval(p, 0, y + 1, rx, rx * 0.36, C[0], a, keep); oval(p, 0, y, rx, rx * 0.36, g => (Math.sin(g * 3 - t * 12) > 0.2 ? C[7] : C[5]), a, keep);
+        oval(p, 0, y + 2, rx - 1, rx * WRAP, C[4], a, keep); oval(p, 0, y + 1, rx, rx * WRAP, C[0], a, keep); oval(p, 0, y, rx, rx * WRAP, g => (Math.sin(g * 3 - t * 12) > 0.2 ? C[7] : C[5]), a, keep);
         if (front) p.glow(0, y, rx + 3, C[4], 0.35 * (1 - u));
       }
     };
@@ -296,8 +298,8 @@ export const DARK_WRAP = {
       draw(p) {
         const g = clamp(1 - t / 0.55); if (g > 0) p.glow(0, -H * 0.5, H * 0.55, C[4], 0.4 * g);
         rings(p, t, true);
-        for (const m of motes) { const u = (t - m.t0) / 0.55; if (u <= 0 || u >= 1) continue; const a = m.a - u * 8, r = RX * (1.4 - u * 0.8), x = Math.cos(a) * r, y = -H * (1 - u) + Math.sin(a) * r * 0.36; wisp(p, x, y, 1.6 * (1 - u)); p.dot(x, y, C[6], 1 - u); }
-        const u = (t - 0.5) / 0.25; if (u > 0 && u < 1) oval(p, 0, 0, RX * (0.7 + 0.5 * u), RX * 0.36 * (0.7 + 0.5 * u), C[5], 1 - u);   /* it snaps shut at the feet */
+        for (const m of motes) { const u = (t - m.t0) / 0.55; if (u <= 0 || u >= 1) continue; const a = m.a - u * 8, r = RX * (1.4 - u * 0.8), x = Math.cos(a) * r, y = -H * (1 - u) + Math.sin(a) * r * WRAP; wisp(p, x, y, 1.6 * (1 - u)); p.dot(x, y, C[6], 1 - u); }
+        const u = (t - 0.5) / 0.25; if (u > 0 && u < 1) oval(p, 0, 0, RX * (0.7 + 0.5 * u), RX * WRAP * (0.7 + 0.5 * u), C[5], 1 - u);   /* it snaps shut at the feet */
       }
     };
   }
@@ -323,7 +325,7 @@ export const BOMB = {
         const r = (o.aim && o.aim.R) || 0, w = smooth(0.4, 0.75, k);
         if (r && w > 0) {   /* close to going off: its reach on the ground, blinking with the beat */
           const b = 0.55 + 0.45 * Math.pow(Math.max(0, Math.cos(beat * TAU)), 3), n = Math.ceil(r * TAU / 1.2);
-          p.disc(0, 0, r, C[1], 0.3 * w); p.glowRing(0, 0, r, 12, C[5], 0.5 * w * b);
+          wideDisc(p, 0, 0, r, C[1], 0.3 * w); softRing(p, 0, 0, r, 12, C[5], 0.5 * w * b);
           for (let j = 0; j < n; j++) { const g = (j / n) * TAU; if (Math.sin(g * 12 + t * 4) < -0.2) continue; p.dot(Math.cos(g) * r, Math.sin(g) * r, b > 0.8 ? C[7] : C[5], w * b); for (let i = 1; i < 4; i++) p.dot(Math.cos(g) * (r - i), Math.sin(g) * (r - i), C[i === 1 ? 6 : i === 2 ? 5 : 4], w * b); }
         }
         ps.draw(p, 'back');
@@ -365,14 +367,14 @@ export const BOMB_BLAST = {
       drawBack(p) {
         if (t < IN) { p.ring(0, 0, RR * (1 - 0.8 * t / IN), 1, C[6], 0.7); return; }
         const r = RR * ease.outCubic(clamp((t - IN) / (T1 - IN))), f = t < T1 + 0.25 ? 1 : clamp(1 - (t - T1 - 0.25) / 0.6);
-        if (f > 0) { p.disc(0, 0, r, C[0], 0.5 * f); p.disc(0, 0, r, C[4], 0.22 * f); }   /* the ground it caught, left dark a while */
+        if (f > 0) { wideDisc(p, 0, 0, r, C[0], 0.5 * f); wideDisc(p, 0, 0, r, C[4], 0.22 * f); }   /* the ground it caught, left dark a while */
         ps.draw(p, 'back');
       },
       draw(p) {
         if (t < IN) { const u = t / IN; voidBall(p, 0, Y, 15 * (1 - 0.7 * u * u), t, 0.3, 1); return; }   /* it sucks in on itself */
         const out = t >= T1, f = out ? clamp(1 - (t - T1 - 0.2) / 0.5) : 1, r = out ? RR + 2.5 * Math.sin(clamp((t - T1) / 0.14) * Math.PI) : RR * ease.outCubic((t - IN) / (T1 - IN));
         cloud(p, puffs.filter(b => b.age < b.life).map(b => { const q = b.age / b.life; return [b.x, b.y, b.r * (q < 0.15 ? 0.5 + q * 3.3 : 1 - (q - 0.15) / 0.85), q]; }));
-        if (f > 0) { const w = out ? 2 + 2 * f : 4; for (let i = 0; i < w; i++) p.ring(0, 0, Math.max(1, r - i), 1, i === 0 ? WHITE : i === 1 ? C[6] : i === 2 ? C[5] : C[0], f); p.glowRing(0, 0, r, 12, C[5], 0.6 * f); }   /* the shock: out to its reach, and held there */
+        if (f > 0) { const w = out ? 2 + 2 * f : 4; for (let i = 0; i < w; i++) p.ring(0, 0, Math.max(1, r - i), 1, i === 0 ? WHITE : i === 1 ? C[6] : i === 2 ? C[5] : C[0], f); softRing(p, 0, 0, r, 12, C[5], 0.6 * f); }   /* the shock: out to its reach, and held there */
         rocks.draw(p);
         const s = 1 - (t - IN) / 0.24; if (s > 0) p.glow(0, Y, 30, C[6], 0.8 * s);
         ps.draw(p, 'front'); lights.draw(p);
@@ -436,8 +438,8 @@ export const RED_HIT = {
 export const SUMMON = {
   meta: { name: 'Summoning circle', size: [220, 220], origin: [110, 140], duration: 2.3, loop: false, fps: 30, options: { part: 'back', rise: 0.9, r: 52, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), front = o.part === 'front', R0 = o.r || 52, R1 = R0 * 0.72, SY = 0.45, T = o.rise || 0.9, IGN = T * 0.3, BREAK = T * 0.36, FADE = T + 0.35;
-    const ps = new Particles({ rng: R, ground: () => 8, sparks: [WHITE, E[6], E[5], E[4]] }), rocks = new Bits({ ground: () => 6 }), lights = new Lights(), RUB = [ST[0], ST[1], mix(ST[2], E[2], 0.3), mix(ST[3], E[4], 0.3), mix(ST[4], E[5], 0.35)];
+    const R = new Rng(o.seed), front = o.part === 'front', R0 = o.r || 52, R1 = R0 * 0.72, SY = FLOOR, T = o.rise || 0.9, IGN = T * 0.3, BREAK = T * 0.36, FADE = T + 0.35;
+    const ps = new FloorParticles({ rng: R, ground: () => 8, sparks: [WHITE, E[6], E[5], E[4]] }), rocks = new FloorBits({ ground: () => 6 }), lights = new Lights(), RUB = [ST[0], ST[1], mix(ST[2], E[2], 0.3), mix(ST[3], E[4], 0.3), mix(ST[4], E[5], 0.35)];
     const cracks = Array.from({ length: 8 }, (_, i) => { let a = i / 8 * TAU + R.range(-0.25, 0.25), r = 3; const pts = [[0, 0]], len = R.range(R1 * 0.6, R1 * 1.1); while (r < len) { r += R.range(3, 6); a += R.range(-0.3, 0.3); pts.push([Math.cos(a) * r, Math.sin(a) * r * SY]); } return pts; });
     const heat = t => smooth(0, IGN, t) * (1 - smooth(FADE, FADE + 0.8, t)) * (0.85 + 0.15 * noise(t * 9, 3) + 0.5 * Math.exp(-((t - BREAK) ** 2) / 0.01));
     const done = {}, once = (k, at) => !done[k] && t >= at && (done[k] = true);
@@ -452,11 +454,11 @@ export const SUMMON = {
           lights.add(0, -10, 70, E[4], 0.9, 0.5); lights.add(0, -4, 26, E[6], 0.9, 0.12);
           for (let i = 0; i < 18; i++) rocks.add({ kind: BIT.CHUNK, x: R.range(-16, 16), y: -2, vx: R.range(-80, 80), vy: -R.range(120, 230), g: 1, drag: 0.7, bounce: 0.32, life: R.range(0.9, 1.5), a: R.range(0, TAU), va: R.range(-14, 14), s: R.range(1.4, 3.2), ramp: RUB });
           for (let i = 0; i < 34; i++) { const u = R.range(-1, 1), a = -Math.PI / 2 + u * 0.8, v = R.range(70, 190); ps.spawn(P.GRIT, u * 14, -1, Math.cos(a) * v, Math.sin(a) * v, R.range(0.6, 1.1), R.pick([ST[2], ST[3], ST[4]]), R.chance(0.4) ? 2 : 1); }
-          for (let i = 0; i < 14; i++) { const s = R.sign(); ps.spawn(P.SMOKE, s * R.range(4, 18), R.range(-3, 5), s * R.range(30, 85), -R.range(2, 20), R.range(0.7, 1.2), DUST, R.range(3, 5.5), R.range(0, 0.08), PF.BIG); }
+          for (let i = 0; i < 14; i++) { const a = R.range(0, TAU), ca = Math.cos(a), sa = Math.sin(a), gap = R.range(4, 18), v = R.range(30, 85); ps.spawn(P.SMOKE, ca * gap, R.range(-3, 5) + sa * gap * 0.6, ca * v, sa * v - R.range(2, 20), R.range(0.7, 1.2), DUST, R.range(3, 5.5), R.range(0, 0.08), PF.BIG); }
           for (let i = 0; i < 22; i++) { const a = -Math.PI / 2 + R.range(-1.1, 1.1), v = R.range(120, 280); ps.spawn(P.SPARK, R.range(-8, 8), -2, Math.cos(a) * v, Math.sin(a) * v, R.range(0.2, 0.5)); }
         }
-        if (t > BREAK && t < T && R.chance(0.6)) { const s = R.sign(); ps.spawn(R.chance(0.5) ? P.GRIT : P.DUST, s * R.range(8, 24), -R.range(0, 20), s * R.range(10, 50), -R.range(10, 60), R.range(0.4, 0.8), R.pick([ST[2], ST[3], DUST]), R.range(1, 2.2)); }   /* earth sliding off it */
-        if (once('up', T)) { lights.add(0, -20, 50, E[4], 0.6, 0.3); for (let i = 0; i < 12; i++) { const s = R.sign(); ps.spawn(P.DUST, s * R.range(10, 24), 2, s * R.range(40, 100), -R.range(3, 12), R.range(0.4, 0.7), DUST, R.range(1.6, 3)); } }   /* its feet land */
+        if (t > BREAK && t < T && R.chance(0.6)) { const a = R.range(0, TAU), ca = Math.cos(a), sa = Math.sin(a), gap = R.range(8, 24), v = R.range(10, 50); ps.spawn(R.chance(0.5) ? P.GRIT : P.DUST, ca * gap, -R.range(0, 20) + sa * gap * 0.6, ca * v, sa * v - R.range(10, 60), R.range(0.4, 0.8), R.pick([ST[2], ST[3], DUST]), R.range(1, 2.2)); }   /* earth sliding off it */
+        if (once('up', T)) { lights.add(0, -20, 50, E[4], 0.6, 0.3); for (let i = 0; i < 12; i++) { const a = R.range(0, TAU), ca = Math.cos(a), sa = Math.sin(a), gap = R.range(10, 24), v = R.range(40, 100); ps.spawn(P.DUST, ca * gap, 2 + sa * gap * 0.6, ca * v, sa * v - R.range(3, 12), R.range(0.4, 0.7), DUST, R.range(1.6, 3)); } }   /* its feet land */
         rocks.update(dt); ps.update(dt); lights.update(dt);
       },
       drawBack(p) {
@@ -467,7 +469,7 @@ export const SUMMON = {
         for (let k = 0; k < 5 && on > 0; k++) { const a = k / 5 * TAU - Math.PI / 2, b = a + TAU * 2 / 5; p.line(Math.cos(a) * R1, Math.sin(a) * R1 * SY, lerp(Math.cos(a), Math.cos(b), on) * R1, lerp(Math.sin(a), Math.sin(b), on) * R1 * SY, E[4], h1 * 0.8); }   /* the star inside it */
         const ck = smooth(IGN, BREAK, t) * (1 - smooth(FADE, FADE + 0.6, t));
         for (const pts of cracks) for (let i = 1; i < pts.length; i++) { const u = i / pts.length; if (u <= ck * 1.1 && ck > 0) p.line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], E[clamp(Math.round(6 - u * 2 - smooth(BREAK, FADE, t) * 2), 2, 6)], h1); }
-        const hole = smooth(BREAK, BREAK + 0.12, t) * (1 - smooth(T, T + 0.5, t)); if (hole > 0.05) { p.ellipse(0, 0, 25 * hole + 1.5, 12 * hole + 1.5, E[4]); p.ellipse(0, 0, 25 * hole, 12 * hole, E[0]); }   /* the hole it climbs out of */
+        const hole = smooth(BREAK, BREAK + 0.12, t) * (1 - smooth(T, T + 0.5, t)); if (hole > 0.05) { p.ellipse(0, 0, 25 * hole + 1.5, 20 * hole + 1.5, E[4]); p.ellipse(0, 0, 25 * hole, 20 * hole, E[0]); }   /* the hole it climbs out of */
         const n = Math.ceil(R0 * TAU / 1.1), prog = clamp(t / IGN) * Math.PI;
         for (let j = 0; j < n; j++) {   /* two rings burnt in from the front round to the back */
           const a = j / n * TAU, d = Math.abs(((a - Math.PI / 2 + Math.PI * 3) % TAU) - Math.PI); if (d > prog) continue;

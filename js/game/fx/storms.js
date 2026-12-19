@@ -17,6 +17,7 @@ import { drawRock, stoneShape, drawLeaf } from '../../vendor/pixelfx/fx/nature/_
 import { drawBolt, ramp } from './lightning.js';
 import { dirOf } from './shots.js';
 import { softRing, wideDisc } from './wide.js';
+import { FLOOR, FloorParticles } from './floor.js';
 
 export const STORM_TINT = '#5cc8f0';
 /* an arch from (0, 0) to (x, y): a jagged bolt bent upward by bow */
@@ -68,7 +69,7 @@ export const CHAIN_BOLT = {
 export const JOLT = {
   meta: { name: 'Jolt', size: [170, 190], origin: [85, 100], duration: 0.95, loop: false, fps: 30, options: { tint: STORM_TINT, dir: [1, 0], floor: 34, wait: 0, crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), C = ramp(o.tint || STORM_TINT), Z = o.crit ? 1.7 : 1, fl = o.floor || 30, ps = new Particles({ rng: R, ground: () => fl, sparks: [WHITE, C[2], C[1]] }), lights = new Lights(), d = dirOf(o), gx = R.range(-8, 8);
+    const R = new Rng(o.seed), C = ramp(o.tint || STORM_TINT), Z = o.crit ? 1.7 : 1, fl = o.floor || 30, ps = new FloorParticles({ rng: R, ground: () => fl, sparks: [WHITE, C[2], C[1]] }), lights = new Lights(), d = dirOf(o), gx = R.range(-8, 8);
     const HUM = o.crit ? 0.42 : 0.28;
     let t = -(o.wait || 0), hit = false;
     return {
@@ -82,7 +83,7 @@ export const JOLT = {
         }
         ps.update(dt); lights.update(dt);
       },
-      drawBack(p) { if (t > 0 && t < 0.5) { const k = 1 - t / 0.5; p.ellipse(gx, fl, 12 * Z, 3.5 * Z, mix(C[0], 0, 0.6), 0.6 * k); p.ellipse(gx, fl, 7 * Z, 2 * Z, C[1], 0.8 * k); } ps.draw(p, 'back'); },   /* the floor scorched where it grounds */
+      drawBack(p) { if (t > 0 && t < 0.5) { const k = 1 - t / 0.5; p.ellipse(gx, fl, 9 * Z, 9 * Z * FLOOR, mix(C[0], 0, 0.6), 0.35 * k); p.ellipse(gx, fl, 4 * Z, 4 * Z * FLOOR, C[1], 0.7 * k); } ps.draw(p, 'back'); },   /* the floor scorched where it grounds */
       draw(p) {
         if (t < 0) return;
         const f = Math.floor(t * 30);
@@ -104,7 +105,7 @@ export const JOLT = {
 /* ---- the Tornado: aim { part, R (its reach, effect px), left (s), n (ticks so far), zap: [[x, y], ...] what the last tick struck } ---- */
 const SKY = ['#0e1824', '#1a2a3c', '#2b4258', '#47657c', '#6d94a8', '#9cc4d0', '#ccecf2', '#f4ffff'].map(hex);
 const DIRT = ['#2a2018', '#4e3e2e', '#76624a', '#a08a6a', '#cbb894'].map(hex), LEAVES = ['#4a200c', '#a8541c', '#e8962e', '#ffd27a', '#123818', '#2f7a2a', '#6cb83a', '#c8f070'].map(hex);
-const VOLTS = ramp('#8fe4ff'), TURN = 1.6, SY = 0.28, HIGH = 178;
+const VOLTS = ramp('#8fe4ff'), TURN = 1.6, SY = 0.42, HIGH = 178;
 /* its axis snakes, its radius flares at the top; H its height now, k how wide it has opened */
 const geo = (t, H, k) => { const ph = TAU * t / TURN; return { H, k, ax: u => (12 * Math.sin(ph - 2.6 * u) * (0.2 + 0.8 * u) + 4 * Math.sin(2 * ph + 1.3 - 4.5 * u) * u) * k, rad: u => (6 + 34 * Math.pow(u, 1.4) + 24 * Math.pow(smooth(0.78, 1, u), 2)) * k }; };
 function funnel(p, g, t, seed, al) {

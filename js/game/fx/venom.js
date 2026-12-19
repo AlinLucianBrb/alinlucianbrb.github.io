@@ -10,7 +10,9 @@
      ring of poison races out to exactly its reach and holds there a moment (the area it hurt), gas rolls out to it, beads
      fly on arcs and splat, steam curls up after (follow-through).
    - RING: the ring of a burst's reach, also used by the arrow's burst (cues.js TOXIC_BURST). */
-import { Particles, Lights, P, Rng, fit, rand, smooth, ease, clamp, mix, hex, tileNoise, cycle, fly, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { Lights, P, Rng, fit, rand, smooth, ease, clamp, mix, hex, tileNoise, cycle, fly, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { softRing } from './wide.js';
+import { FLOOR, WRAP, FloorParticles } from './floor.js';
 
 /* the library Toxic puddle's colours */
 export const TAR = fit(['#06070a', '#0c100c', '#141a10', '#1e2814', '#2e3c18', '#5a7a1c', '#a6d42a', '#ecff86'], 8);
@@ -46,7 +48,7 @@ export function reachRing(p, r, u, k = 1) {
     const c = u < go * 0.5 ? WHITE : u < hold ? TAR[7] : TAR[6];
     p.dot(x, y, c, al * k); p.dot(x * 0.97, y * 0.97, TAR[6], al * 0.6 * k);
   }
-  p.glowRing(0, 0, rr, 4, TAR[6], 0.35 * al * k);
+  softRing(p, 0, 0, rr, 4, TAR[6], 0.35 * al * k);
 }
 
 /* ---- the library's Toxic puddle, as it is (its shape and look: a heavy lens of tar lying on the ground, seen from our
@@ -110,10 +112,10 @@ function boil(p, C, Sh, W, t, seed, rate) {
     if (e < 0.3) {
       const k = e / 0.3, rr = 2 + 14 * ease.outCubic(k);
       for (let a = 0; a < TAU; a += 0.5 / rr) {
-        const rx2 = x + Math.cos(a) * rr, ry2 = sy + Math.sin(a) * rr * 0.22;
+        const rx2 = x + Math.cos(a) * rr, ry2 = sy + Math.sin(a) * rr * WRAP;
         if (Math.abs(rx2) < W * 0.95) p.dot(rx2, ry2, k < 0.4 ? WHITE : k < 0.7 ? C[7] : C[6], (1 - k) * 1.4);
       }
-      p.glowRing(x, sy, rr, 3, C[6], 0.35 * (1 - k));
+      softRing(p, x, sy, rr, 3, C[6], 0.35 * (1 - k));
       if (e < 0.1) p.glow(x, sy - 2, 18, C[6], 0.7 * (1 - e / 0.1));
     }
     for (let j = 0; j < 7; j++) {
@@ -169,7 +171,7 @@ export const POISON_BLAST = {
   meta: { name: 'Poison blast', size: [260, 240], origin: [130, 150], duration: 1.4, loop: false, fps: 30, options: { R: 57, big: false, seed: 1 } },
   create(o) {
     const Rg = new Rng(o.seed || 1), R0 = o.R || 57, Z = o.big ? 1.3 : 1, HEAVE = 0.08;
-    const ps = new Particles({ rng: Rg, ground: () => 0, sparks: [TAR[7], TAR[6], TAR[5], TAR[4]] }), lights = new Lights();
+    const ps = new FloorParticles({ rng: Rg, ground: () => 0, sparks: [TAR[7], TAR[6], TAR[5], TAR[4]] }), lights = new Lights();
     const spikes = Array.from({ length: 14 }, (_, i) => ({ a: i / 14 * TAU + Rg.range(-0.18, 0.18), h: Rg.range(8, 18) * Z, r: Rg.range(0.85, 1.12) }));
     const beads = Array.from({ length: Math.round(16 * Z) }, () => { const a = Rg.range(0, TAU), d = Rg.range(0.5, 1) * R0, T = Rg.range(0.35, 0.55); return { a, d, T, h: Rg.range(30, 60) * Z, splat: false }; });
     const ribbons = [];
@@ -211,7 +213,7 @@ export const POISON_BLAST = {
             }
             for (const s of spikes) {
               if ((Math.sin(s.a) < 0) !== back) continue;
-              const rr = r * s.r, bx = Math.cos(s.a) * rr, by = Math.sin(s.a) * rr * 0.35 - h, tx = bx + Math.cos(s.a) * s.h * sk * 0.55, ty = by - s.h * sk;
+              const rr = r * s.r, bx = Math.cos(s.a) * rr, by = Math.sin(s.a) * rr * FLOOR - h, tx = bx + Math.cos(s.a) * s.h * sk * 0.55, ty = by - s.h * sk;
               p.line(bx, by, tx, ty, back ? TAR[4] : TAR[6]); p.px(tx, ty - 1, back ? TAR[5] : TAR[7]);
             }
           }

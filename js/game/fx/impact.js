@@ -130,7 +130,7 @@ export const CRATER = {
           k.x += k.vx * dt; k.y += k.vy * dt; k.vh -= 700 * dt; k.h += k.vh * dt; k.a += k.va * dt;
           if (k.h <= 0) {
             k.h = 0;
-            if (k.vh < -90) { k.vh = -k.vh * 0.35; k.vx *= 0.5; k.vy *= 0.5; k.va *= 0.6; for (let i = 0; i < 3; i++) ps.spawn(P.DUST, k.x + R.range(-2, 2), k.y, R.sign() * R.range(8, 30), -R.range(2, 14), R.range(0.3, 0.6), L.dust, R.range(1.3, 2.4)); }
+            if (k.vh < -90) { k.vh = -k.vh * 0.35; k.vx *= 0.5; k.vy *= 0.5; k.va *= 0.6; for (let i = 0; i < 3; i++) { const a = R.range(0, TAU), v = R.range(8, 30); ps.spawn(P.DUST, k.x + R.range(-2, 2), k.y, Math.cos(a) * v, Math.sin(a) * v - R.range(2, 14), R.range(0.3, 0.6), L.dust, R.range(1.3, 2.4)); } }
             else { k.rest = true; k.vx = k.vy = k.va = 0; }
           }
         }

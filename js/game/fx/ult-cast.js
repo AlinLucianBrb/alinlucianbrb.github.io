@@ -26,7 +26,8 @@
      column  a column of light from above round the hero (holy ground; none of the current forms)
    Origin at the hero's feet; options: palette (8, dark to white, from the form's colour), look, part ('back' under the
    hero, 'front' over him, 'all'), seed. */
-import { Particles, Lights, P, PF, Rng, fit, flare, sparkle, bolt, forks, clamp, ease, noise, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { Lights, P, PF, Rng, fit, flare, sparkle, bolt, forks, clamp, ease, noise, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { FloorParticles } from './floor.js';
 
 export const WIND = 0.22;   /* the same wind-up as the wings (juice.js shakes the view, the hero flashes) */
 const CHEST = -40, TOP = -190;   /* drawn at 2 board px a dot (size medium, as the wings): the chest of a 128 px hero */
@@ -42,7 +43,7 @@ export const LOOK = {
   inferno: 'nova', blizzard: 'frost', storm: 'storm', tornado: 'storm',
   doom: 'shadow', demongate: 'shadow',
   spikes: 'grow', tectonic: 'quake', clones: 'vanish', consecration: 'column',
-  spear: 'quick', traps: 'quick', poisonflask: 'quick', oil: 'quick', locusts: 'quick', surge: 'quick', barricade: 'quick',
+  spear: 'quick', traps: 'quick', poisonflask: 'quick', oil: 'quick', flies: 'quick', surge: 'quick', barricade: 'quick',
   orbit: 'quick', ricochet: 'quick'
 };
 export const lookOf = ult => LOOK[ult] || 'column';
@@ -50,14 +51,14 @@ export const lookOf = ult => LOOK[ult] || 'column';
 export function create(o) {
   const C = fit(o.palette, 8), R = new Rng(o.seed || 3), part = o.part || 'all', look = o.look || 'column';
   const B = part !== 'front', F = part !== 'back';   /* played twice in the game: 'back' under the hero, 'front' over him */
-  const ps = new Particles({ rng: R, sparks: [C[7], C[6], C[5], C[4], C[3]], ground: () => 4 }), lights = new Lights();
+  const ps = new FloorParticles({ rng: R, sparks: [C[7], C[6], C[5], C[4], C[3]], ground: () => 4 }), lights = new Lights();
   const quick = look === 'quick' || look === 'vanish';
   /* the sparks drawn in: each on its own spiral from far out to the chest */
   const pull = Array.from({ length: quick ? 16 : 46 }, () => ({ a: R.range(0, TAU), r: R.range(60, 120), d: R.range(0, 0.08), spin: R.range(1.6, 2.6) * (R.chance(0.5) ? 1 : -1), c: R.pick([C[5], C[6], WHITE]) }));
   const strikes = Array.from({ length: 5 }, (_, i) => ({ at: [0, 0.07, 0.16, 0.3, 0.45][i], x: R.range(40, 100) * (i % 2 ? 1 : -1), y: R.range(-14, 14), seed: Math.floor(R.range(1, 9999)) }));
   let t = 0, burst = false;
   const spawnStars = (n, h) => { for (let i = 0; i < n; i++) { const y = R.range(h, -10), x = R.range(-1, 1) * (26 + 40 * (1 - y / TOP)); ps.spawn(P.STAR, x, y, R.range(-12, 12), R.range(-26, -6), R.range(0.9, 1.45), R.pick([WHITE, C[6], C[5], C[5]]), R.range(0.8, 2), R.range(0, 0.35)); } };
-  const ring = (n, kind, v0, v1, life, cols, size, dy = 0, flag = 0) => { for (let i = 0; i < n; i++) { const a = R.range(0, TAU), v = R.range(v0, v1); ps.spawn(kind, Math.cos(a) * 6, CHEST + dy + Math.sin(a) * 4, Math.cos(a) * v, Math.sin(a) * v * 0.55, R.range(life[0], life[1]), R.pick(cols), R.range(size[0], size[1]), 0, flag); } };
+  const ring = (n, kind, v0, v1, life, cols, size, dy = 0, flag = 0) => { for (let i = 0; i < n; i++) { const a = R.range(0, TAU), v = R.range(v0, v1); ps.spawn(kind, Math.cos(a) * 6, CHEST + dy + Math.sin(a) * 4, Math.cos(a) * v, Math.sin(a) * v * 0.85, R.range(life[0], life[1]), R.pick(cols), R.range(size[0], size[1]), 0, flag); } };
   const release = () => {
     burst = true;
     lights.add(0, CHEST, quick ? 70 : 120, C[3], quick ? 0.6 : 0.8, quick ? 0.4 : 0.9);
@@ -71,7 +72,7 @@ export function create(o) {
     } else if (look === 'roar') {
       for (let i = 0; i < 36; i++) { const side = i % 2 ? 1 : -1, a = R.range(-0.35, 0.35), v = R.range(260, 460); ps.spawn(P.STREAK, side * 8, CHEST + R.range(-24, 16), side * Math.cos(a) * v, Math.sin(a) * v * 0.5, R.range(0.12, 0.24), R.pick([WHITE, C[6], C[5]]), 1, R.range(0, 0.06)); }
       for (let i = 0; i < 40; i++) ps.spawn(P.FIRE, R.range(-18, 18), R.range(-60, -4), R.range(-20, 20), R.range(-90, -40), R.range(0.3, 0.6), R.pick([C[6], C[5], C[4]]), R.range(1.5, 2.6), R.range(0, 0.6));
-      for (let i = 0; i < 40; i++) { const a = R.range(0, TAU), v = R.range(90, 180); ps.spawn(P.DUST, Math.cos(a) * 8, 2 + Math.sin(a) * 3, Math.cos(a) * v, Math.sin(a) * v * 0.35, R.range(0.5, 0.9), R.pick([C[2], C[3]]), R.range(3, 5)); }
+      for (let i = 0; i < 40; i++) { const a = R.range(0, TAU), v = R.range(90, 180); ps.spawn(P.DUST, Math.cos(a) * 8, 2 + Math.sin(a) * 3, Math.cos(a) * v, Math.sin(a) * v * 0.85, R.range(0.5, 0.9), R.pick([C[2], C[3]]), R.range(3, 5)); }
       for (let i = 0; i < 30; i++) { const a = -Math.PI / 2 + R.range(-1.4, 1.4), v = R.range(120, 260); ps.spawn(P.SPARK, 0, CHEST, Math.cos(a) * v, Math.sin(a) * v, R.range(0.5, 1), WHITE, 1.2); }
       spawnStars(12, -120);
     } else if (look === 'nova') {
@@ -94,9 +95,9 @@ export function create(o) {
       ring(30, P.STREAK, 200, 380, [0.14, 0.26], [C[6], C[5]], [1, 1]);
       for (let i = 0; i < 20; i++) ps.spawn(P.EMBER, R.range(-40, 40), R.range(-80, -10), R.range(-25, 25), R.range(-60, -20), R.range(0.9, 1.35), R.pick([C[5], C[4]]), R.range(0.8, 1.3), R.range(0, 0.5));
     } else if (look === 'swell') {
-      for (let i = 0; i < 90; i++) { const a = R.range(0, TAU), v = R.range(140, 260); ps.spawn(P.MOTE, Math.cos(a) * 10, Math.sin(a) * 4, Math.cos(a) * v, Math.sin(a) * v * 0.45, R.range(0.35, 0.6), R.pick([WHITE, C[6], C[5]]), R.range(0.8, 1.3), R.range(0, 0.12)); }
-      for (let i = 0; i < 40; i++) { const a = R.range(0, TAU), v = R.range(100, 200); ps.spawn(P.DUST, Math.cos(a) * 10, 2 + Math.sin(a) * 3, Math.cos(a) * v, Math.sin(a) * v * 0.45, R.range(0.5, 0.8), R.pick([C[4], C[5]]), R.range(3, 5)); }
-      for (let i = 0; i < 30; i++) { const a = R.range(0, TAU), d = R.range(30, 120); ps.spawn(P.STAR, Math.cos(a) * d, Math.sin(a) * d * 0.45 - R.range(0, 30), R.range(-6, 6), R.range(-40, -15), R.range(0.8, 1.3), R.pick([WHITE, C[6], C[5]]), R.range(0.8, 1.6), R.range(0.1, 0.45)); }
+      for (let i = 0; i < 90; i++) { const a = R.range(0, TAU), v = R.range(140, 260); ps.spawn(P.MOTE, Math.cos(a) * 10, Math.sin(a) * 4, Math.cos(a) * v, Math.sin(a) * v * 0.85, R.range(0.35, 0.6), R.pick([WHITE, C[6], C[5]]), R.range(0.8, 1.3), R.range(0, 0.12)); }
+      for (let i = 0; i < 40; i++) { const a = R.range(0, TAU), v = R.range(100, 200); ps.spawn(P.DUST, Math.cos(a) * 10, 2 + Math.sin(a) * 3, Math.cos(a) * v, Math.sin(a) * v * 0.85, R.range(0.5, 0.8), R.pick([C[4], C[5]]), R.range(3, 5)); }
+      for (let i = 0; i < 30; i++) { const a = R.range(0, TAU), d = R.range(30, 120); ps.spawn(P.STAR, Math.cos(a) * d, Math.sin(a) * d * 0.85 - R.range(0, 30), R.range(-6, 6), R.range(-40, -15), R.range(0.8, 1.3), R.pick([WHITE, C[6], C[5]]), R.range(0.8, 1.6), R.range(0.1, 0.45)); }
     } else if (look === 'vanish') {
       for (let i = 0; i < 24; i++) ps.spawn(P.SMOKE, R.range(-20, 20), CHEST + R.range(-30, 30), R.range(-60, 60), R.range(-40, 10), R.range(0.6, 1.1), C[1], R.range(3, 5), 0, PF.BIG);
       for (let i = 0; i < 24; i++) { const side = i % 2 ? 1 : -1; ps.spawn(P.STREAK, side * 6, CHEST + R.range(-30, 20), side * R.range(300, 480), R.range(-30, 30), R.range(0.12, 0.22), R.pick([C[6], C[5]]), 1, R.range(0, 0.1)); }
@@ -106,12 +107,12 @@ export function create(o) {
       spawnStars(30, -170);
       ring(24, P.MOTE, 100, 200, [0.3, 0.5], [WHITE, C[6]], [0.8, 1.2]);
     } else if (look === 'grow') {
-      for (let i = 0; i < 50; i++) { const a = R.range(0, TAU), d = R.range(20, 70); ps.spawn(P.FLAKE, Math.cos(a) * d, Math.sin(a) * d * 0.4, -Math.sin(a) * 60, R.range(-120, -60), R.range(0.9, 1.4), R.pick(['#b4e070', '#7cc048', '#4f9a3a', C[5]]), R.range(2, 3), R.range(0, 0.4)); }
+      for (let i = 0; i < 50; i++) { const a = R.range(0, TAU), d = R.range(20, 70); ps.spawn(P.FLAKE, Math.cos(a) * d, Math.sin(a) * d * 0.85, -Math.sin(a) * 60, R.range(-120, -60), R.range(0.9, 1.4), R.pick(['#b4e070', '#7cc048', '#4f9a3a', C[5]]), R.range(2, 3), R.range(0, 0.4)); }
       for (let i = 0; i < 30; i++) ps.spawn(P.MOTE, R.range(-50, 50), R.range(-10, 0), R.range(-10, 10), R.range(-120, -60), R.range(0.6, 1.1), R.pick([WHITE, '#e4ffb0', C[5]]), 1, R.range(0, 0.4));
       spawnStars(14, -130);
     } else if (look === 'quake') {
       for (let i = 0; i < 40; i++) { const a = -Math.PI / 2 + R.range(-1.3, 1.3), v = R.range(140, 300); ps.spawn(P.GRIT, R.range(-30, 30), 0, Math.cos(a) * v, Math.sin(a) * v, R.range(0.8, 1.3), R.pick(['#69492a', '#8e6638', '#b88a52', '#47321e']), R.range(2, 3.5)); }
-      for (let i = 0; i < 46; i++) { const a = R.range(0, TAU), v = R.range(90, 200); ps.spawn(P.DUST, Math.cos(a) * 10, 2 + Math.sin(a) * 3, Math.cos(a) * v, Math.sin(a) * v * 0.35, R.range(0.6, 1.1), R.pick(['#927a58', '#b89f78', C[3]]), R.range(3, 5.5)); }
+      for (let i = 0; i < 46; i++) { const a = R.range(0, TAU), v = R.range(90, 200); ps.spawn(P.DUST, Math.cos(a) * 10, 2 + Math.sin(a) * 3, Math.cos(a) * v, Math.sin(a) * v * 0.85, R.range(0.6, 1.1), R.pick(['#927a58', '#b89f78', C[3]]), R.range(3, 5.5)); }
       ring(20, P.SPARK, 140, 260, [0.4, 0.8], [WHITE], [1, 1.4], 30);
     } else {   /* quick */
       ring(14, P.STREAK, 280, 420, [0.1, 0.18], [WHITE, C[6]], [1, 1]);

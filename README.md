@@ -256,6 +256,37 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The evolutions' own effects, live (Dec 19, v0.166.0)
+
+- **What was painted into the evolution sprites is now a live effect round the hero** (`js/game/fx/presence.js`), so new sprites can
+  be clean. 17 forms: Assassin (violet smoke), Cold Mage (circling ice, snow), Earthcaller (circling rocks), Fire Mage and
+  Infernalist (staff fire, burning hem, embers), Gospel (light from the book, notes, crosses), Heretic (violet fire round the flail),
+  Incantation (staff sun, halo, motes), Archangel (staff light, feathers), Lightning Mage (arcs at the staff and hand), Lunar
+  (crescent, stars, falling glints), Naturist (leaves and petals), Occult (runes round the tablet, smoke), Summoner (turning sigil,
+  red sparks), Witch Doctor (ghost fire behind the skull, circling wisps), Toxicologist (dripping blades), Totemist (fire, ice and
+  lightning on the totem). The other forms had nothing painted in.
+- Drawn behind and in front of the figure at its own pixel size, mirrored with it, flaring on each attack and following the staff or
+  hand through the attack's frames. "Fewer effects" turns them off. A new sprite only needs new positions in the `PRESENCE` table.
+- The current sprites still have their painted effects too, until the new ones come.
+- New `tests/presence.test.mjs`. No SQL change, no rules change.
+
+## Chain lightning for the Lightning Mage, one crit rule, our camera's floor, faster effects (Dec 19, v0.165.0)
+
+- **Lightning Mage**: her attack is chain lightning: it strikes at once, then leaps to 3 more enemies within 80 px for 35% of the
+  damage. Her level 30 upgrade Arc: 5 leaps within 95 px for 50%. First-guess numbers. The old beam and its `chainHit` are gone.
+- **Crits**: everything one attack hits shares one roll (`oneAttack` in `js/engine/combat.js`), also what lands later: meteors, the
+  moon, traps, oil, thorns, roots, bursts. Every critical hit freezes and shakes the screen and plays its bigger look; at most once
+  every 0.25 s (0.6 s for hits that tick), so a fast ultimate doesn't stutter (`critLands` in `js/game/game.js`).
+- **The floor** (`js/game/fx/floor.js`): the pixelfx library is made for side-scrollers, so marks on the ground were thin ovals
+  and debris landed on one line. Now a mark on the floor is a true circle, debris lands all over a patch of floor, dust rolls out
+  all round, and rings round a body are rounder. New effects take `FLOOR`, `WRAP`, `FloorParticles`, `FloorBits`, `FloorDrops`,
+  `scorch` and `stain` from there.
+- **Frame rate** (`js/game/pixelfx.js`): effects draw a new picture at most 60 times a second (30 for the big ones), not on every
+  frame of a fast screen; the ones born together take turns; finished effects give their canvas to the next ones; only the
+  rows that changed are sent to the screen. Wide rings and discs and the Frost nova's wave visit only the pixels they colour.
+- The Witch Doctor's ultimate is `flies` in the code too (it was still `locusts`).
+- The rules changed (engine 74); the SQL did not.
+
 ## The Shaman's and his forms' attacks, hits, crits and ultimates (Dec 19, v0.164.0)
 
 - **Shaman**: his lightning leaps from his staff to one enemy after another, striking each (`js/game/fx/storms.js`). His

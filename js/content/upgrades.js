@@ -60,7 +60,7 @@ export const UPGRADES = Object.fromEntries([
     { name: 'Wildfire', short: 'Inferno burns twice as hard, and enemies that die from it explode.', burn: 2, seconds: 4, radius: 50, scale: 1 }),
   pair('coldmage', { name: 'Deep freeze', short: 'Hits on slowed enemies have a 25% chance to freeze them.', chance: 0.25 },
     { name: 'Frostbite', short: 'Enemies hit by Blizzard take 30% more damage for 3 seconds.', seconds: 3 }),
-  pair('lightningmage', { name: 'Arc', short: 'Bolts jump to 3 enemies instead of 1, for 70% damage each.', jumps: 3, reach: 80, scale: 0.7 },
+  pair('lightningmage', { name: 'Arc', short: 'The lightning leaps to 5 enemies instead of 3, for 50% damage each.', jumps: 5, reach: 95, scale: 0.5 },
     { name: 'Chasing storm', short: 'The storm lasts 5 seconds and follows the leading enemy.', seconds: 5, speed: 120 }),
   /* Rogue */
   pair('assassin', { name: 'Killing spree', short: 'A kill strikes the next enemy at once (up to 3 times).', chain: 3 },

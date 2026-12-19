@@ -18,7 +18,7 @@ import { relicOf } from '../legend-perks.js';
 import { upgradeOf } from '../upgrades.js';
 import { stacksOf } from '../synergy.js';
 import { auraRadius } from '../aura.js';
-import { rollAttack } from '../combat.js';
+import { rollAttack, oneAttack } from '../combat.js';
 
 const near = (a, b, r) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= r * r;
 
@@ -130,7 +130,7 @@ function updateDemon(g, t, dt, ms) {
   if ((d.t -= dt) <= 0) {
     const u = upgradeOf(t, 'summoner_ult');   /* Parting fire */
     t.demon = null;
-    if (u) { for (const e of g.enemies) if (!e.dead && near(e, d, u.radius)) g.attack(t, e, u.scale, 1, null, ms); g.ev.emit('explode', { zone: { x: d.x, y: d.y } }); }
+    if (u) oneAttack(g, t, crit => { for (const e of g.enemies) if (!e.dead && near(e, d, u.radius)) g.attack(t, e, u.scale, 1, null, ms); g.ev.emit('explode', { zone: { x: d.x, y: d.y }, crit }); }, ms);
     return;
   }
   if (d.cleave > 0) d.cleave = Math.max(0, d.cleave - dt);
@@ -212,10 +212,11 @@ registerUltimate('infernal', { name: 'Infernal', desc: 'A meteor crashes into th
 ZONES.meteor = {
   update(g, z, dt) {
     if ((z.t -= dt) > 0) return true;
-    for (const e of g.enemies) if (!e.dead && near(e, z, z.r)) { g.attack(z.owner, e, z.scale || INFERNAL.scale); if (!e.dead && !z.small) knockback(g, e, INFERNAL.knock); }
+    let hard = false;
+    oneAttack(g, z.owner, crit => { hard = crit; for (const e of g.enemies) if (!e.dead && near(e, z, z.r)) { g.attack(z.owner, e, z.scale || INFERNAL.scale); if (!e.dead && !z.small) knockback(g, e, INFERNAL.knock); } });
     const u = !z.small && upgradeOf(z.owner, 'infernalist_ult');   /* Molten crater */
     if (u) g.zones.push(pulseZone(z.owner, z.x, z.y, { r: z.r, t: lasting(z.owner, u.seconds), every: u.every, scale: u.scale, look: 'hellfire' }));
-    g.ev.emit('explode', { zone: z });
+    g.ev.emit('explode', { zone: z, crit: hard });
     return false;
   }
 };

@@ -7,8 +7,9 @@
 // The hold-then-break (it closes round the character, holds with glints, cracks, then bursts into tumbling
 // pieces, mist and light) is adapted from Sprite Fusion's open-source ice freeze (https://www.spritefusion.com/pixel-art-vfx/ice),
 // MIT License, Copyright (c) 2026 Hugo Duprez.
-import { Particles, Lights, P, Rng, fit, sparkle, clamp, smooth, ease, lerp, rand, TAU, WHITE } from "../../vendor/pixelfx/core/index.js";
+import { Lights, P, Rng, fit, sparkle, clamp, smooth, ease, lerp, rand, TAU, WHITE } from "../../vendor/pixelfx/core/index.js";
 import { drawRock, stoneShape, drawLeaf, floorCrack } from "../../vendor/pixelfx/fx/nature/_lib.js";
+import { WRAP, FloorParticles } from './floor.js';
 
 export const meta = {
   name: "Root snare",
@@ -28,7 +29,7 @@ export const meta = {
   },
 };
 
-const SY = 0.34, CINCH = 0.62, BREAK = 1.75, NP = 48;
+const SY = WRAP, CINCH = 0.62, BREAK = 1.75, NP = 48;
 
 // one root: from the floor outside the feet it spirals in round the legs and climbs, thinning to its tip
 function path(r, cinch) {
@@ -50,7 +51,7 @@ function root(p, pts, g, C, back, a) {
     const w = (1.4 + 3.6 * Math.pow(1 - A.s, 0.8)) / 2 + 0.35, dim = back ? 1 : 0;
     for (let y = Math.floor(Math.min(A.y, Bp.y) - w - 1); y <= Math.ceil(Math.max(A.y, Bp.y) + w + 1); y++)
       for (let x = Math.floor(Math.min(A.x, Bp.x) - w - 1); x <= Math.ceil(Math.max(A.x, Bp.x) + w + 1); x++) {
-        if (y > 0) continue;
+        if (y > 12) continue;
         const px = x + 0.5 - A.x, py = y + 0.5 - A.y, u = (px * dx + py * dy) / (L * L);
         if (u < -0.2 || u > 1.2) continue;
         const d = px * nx + py * ny;
@@ -67,7 +68,7 @@ function root(p, pts, g, C, back, a) {
 
 export function create(o) {
   const C = fit(o.palette, 8), G = fit(o.glow, 4), R = new Rng(o.seed), floor = () => 0;
-  const ps = new Particles({ rng: R, ground: floor, sparks: [G[3], G[2], G[1], G[0]] });
+  const ps = new FloorParticles({ rng: R, ground: floor, sparks: [G[3], G[2], G[1], G[0]] });
   const lights = new Lights(), chips = [];
   const roots = Array.from({ length: 5 }, (_, i) => ({
     th0: (i / 5) * TAU + R.range(-0.3, 0.3), dir: i % 2 ? 1 : -1, turns: R.range(1.1, 1.6), r0: R.range(14, 19), leg: R.range(8, 10),
@@ -97,7 +98,7 @@ export function create(o) {
         cinched = true;
         lights.add(0, -10, 40, G[3], 0.5, 0.3);
         lights.add(0, -10, 16, WHITE, 0.4, 0.06);
-        for (let i = 0; i < 8; i++) ps.spawn(P.DUST, R.range(-12, 12), -R.range(0, 4), R.sign() * R.range(20, 60), -R.range(4, 14), R.range(0.5, 0.9), C[5], R.range(2, 3.5));
+        for (let i = 0; i < 8; i++) { const a = R.range(0, TAU), v = R.range(20, 60); ps.spawn(P.DUST, R.range(-12, 12), -R.range(0, 4), Math.cos(a) * v, Math.sin(a) * v - R.range(4, 14), R.range(0.5, 0.9), C[5], R.range(2, 3.5)); }
         for (let i = 0; i < 6; i++) ps.spawn(P.STAR, R.range(-9, 9), -R.range(4, 20), 0, -4, R.range(0.25, 0.5), G[3], R.range(0.8, 1.8), R.range(0, 0.1));
       }
       // while it holds, motes of green rise off the roots

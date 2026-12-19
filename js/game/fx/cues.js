@@ -15,6 +15,7 @@ import { groundLight, ovalLight } from './moments.js';
 import { noise2, rand } from '../../vendor/pixelfx/core/index.js';
 import { reachRing } from './venom.js';
 import { darkFlame } from './oath.js';
+import { FLOOR, WRAP } from './floor.js';
 const sparkleStar = (p, x, y, r) => { for (let i = -r; i <= r; i++) { const a = 1 - Math.abs(i) / r; p.dot(x + i, y, i ? TOXIC[4] : WHITE, a); p.dot(x, y + i * 0.6, i ? TOXIC[4] : WHITE, a); } };   /* a four-point glint */
 
 const H = s => s.split(' ').map(hex);
@@ -26,7 +27,7 @@ export const ROYAL = H('#040c26 #0c2460 #1a4ab0 #3a86f0 #8cc4ff #e0f2ff');   /* 
 const PALS = { blood: BLOOD, royal: ROYAL };
 const SMOKES = { blood: ['#2a2224', '#4a3a3c', '#6e5a5a'], royal: ['#1a2440', '#2e4470', '#4a6aa0'] };
 const LEAF = H('#14260c #2e4a1a #4f7a2a #8ab84a #c8e07a');
-const OVAL = 0.5;
+const OVAL = FLOOR;
 
 /* ---- the Poacher's arrow bursts: a green bead squashes flat where it lands (anticipation, squash), pops into a puff of
    gas that rolls out over the ground, drops fly out and fall on arcs, the gas lingers and rises slowly while bubbles pop
@@ -112,7 +113,7 @@ export const SNOW_GUST = {
             const u = ease.inCubic(seg(t0, g.d, GATHER));
             if (u <= 0) continue;
             const r = g.r * (1 - u), an = g.an + u * 2.5;
-            p.dot(-110 + Math.cos(an) * r, g.y + Math.sin(an) * r * 0.4, u > 0.7 ? WHITE : ICE[4], 0.5 + 0.5 * u);
+            p.dot(-110 + Math.cos(an) * r, g.y + Math.sin(an) * r * FLOOR, u > 0.7 ? WHITE : ICE[4], 0.5 + 0.5 * u);
           }
           p.glow(-110, -50, 30 + 20 * L, ICE[4], 0.45 * L);
           return;
@@ -166,7 +167,7 @@ export const DOOM = {
             const u = ease.inCubic(seg(tt, m.d, IN));
             if (u <= 0) continue;
             const r = m.r * (1 - u), an = m.an + u * 3;
-            p.dot(Math.cos(an) * r, m.y * (1 - u) - 24 * u + Math.sin(an) * r * 0.35, u > 0.6 ? SHADOW[5] : SHADOW[4], 0.4 + 0.6 * u);
+            p.dot(Math.cos(an) * r, m.y * (1 - u) - 24 * u + Math.sin(an) * r * WRAP, u > 0.6 ? SHADOW[5] : SHADOW[4], 0.4 + 0.6 * u);
           }
           p.glow(0, -24, 20 + 14 * (tt / IN), SHADOW[4], 0.7 * tt / IN);
           return;

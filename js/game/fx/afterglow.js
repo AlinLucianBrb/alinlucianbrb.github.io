@@ -6,16 +6,19 @@
    Disney's rules: the flare holds on the impact (timing), the sparks fly up and fall on curves (arcs), the stars and
    embers settle and drift long after (follow-through); fast in, slow out.
    afterglow(mod, { at, pal, up, k }): at = the effect's impact time (s), pal = a library ramp (dark to light), up = how high
-   above the origin the impact is (art px), k = how much (1 = an ultimate). The effect's own r option scales it. */
-import { Particles, Lights, P, Rng, fit, flare, sparkle, clamp, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+   above the origin the impact is (art px), k = how much (1 = an ultimate). The effect's own r option scales it.
+   o.crit: a critical one, half as much again. only: plain hits stay as they are, just a critical one gets it. */
+import { Lights, P, Rng, fit, flare, sparkle, clamp, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { FloorParticles } from './floor.js';
 
-export function afterglow(mod, { at = 0, pal, up = 0, k = 1 }) {
-  const meta = { ...mod.meta, duration: Math.max(mod.meta.duration, at + 1.5) };
+export function afterglow(mod, { at = 0, pal, up = 0, k = 1, only = false }) {
+  const meta = { ...mod.meta, duration: Math.max(mod.meta.duration, at + 1.5), options: { ...mod.meta.options, crit: false } };
   return {
     meta,
     create(o) {
-      const inner = mod.create(o), C = fit(pal, 7), R = new Rng((o.seed || 1) + 77), S = clamp((o.r || 50) / 50, 0.7, 1.8) * k;
-      const ps = new Particles({ rng: R, sparks: [C[6], C[5], C[4], C[3]], ground: () => 3 }), lights = new Lights();
+      if (only && !o.crit) return mod.create(o);
+      const inner = mod.create(o), C = fit(pal, 7), R = new Rng((o.seed || 1) + 77), S = clamp((o.r || 50) / 50, 0.7, 1.8) * k * (o.crit ? 1.5 : 1);
+      const ps = new FloorParticles({ rng: R, sparks: [C[6], C[5], C[4], C[3]], ground: () => 3 }), lights = new Lights();
       let t = 0, done = false;
       const land = () => {
         done = true;
@@ -27,7 +30,7 @@ export function afterglow(mod, { at = 0, pal, up = 0, k = 1 }) {
         }
         for (let i = 0; i < Math.round(26 * S); i++) {   /* stars hanging in the air, twinkling */
           const a = R.range(0, TAU), d = R.range(8, 46) * S;
-          ps.spawn(P.STAR, Math.cos(a) * d, -up - R.range(0, 50) * S + Math.sin(a) * d * 0.4, R.range(-10, 10), R.range(-24, -6), R.range(0.7, 1.05), R.pick([WHITE, C[6], C[5], C[5], C[4]]), R.range(0.8, 1.8), R.range(0, 0.4));
+          ps.spawn(P.STAR, Math.cos(a) * d, -up - R.range(0, 50) * S + Math.sin(a) * d * 0.8, R.range(-10, 10), R.range(-24, -6), R.range(0.7, 1.05), R.pick([WHITE, C[6], C[5], C[5], C[4]]), R.range(0.8, 1.8), R.range(0, 0.4));
         }
         for (let i = 0; i < Math.round(18 * S); i++) ps.spawn(P.EMBER, R.range(-24, 24) * S, -up - R.range(0, 20), R.range(-20, 20), R.range(-50, -20), R.range(0.8, 1.05), R.pick([C[6], C[5], C[4]]), R.range(0.8, 1.3), R.range(0, 0.4));   /* all gone by at + 1.45 s */
       };

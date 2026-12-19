@@ -1,11 +1,11 @@
-/* Elemental shots, lobbed things, the Fusion orb, the lance of light and the swarm of locusts (PROJECTILES-SPEC.md batch 3,
+/* Elemental shots, lobbed things, the Fusion orb, the lance of light and the swarm of flies (PROJECTILES-SPEC.md batch 3,
    Dec 12), in the pixelfx library's style like shots.js and weapons.js, after the Pixel Lab sheets (proj_fireball,
    proj_ice_shard, proj_spark, proj_flask_fire, proj_flask_toxic, proj_hellfire).
    A lobbed thing gets its height above the ground (o.aim.h, hmax: frame px): it is drawn up there, its shadow on the
    ground under it, growing as it falls.
    Disney's rules: a gather at the hand (anticipation), the head long as it leaves (stretch), trails that flicker and
    linger (follow-through), the spark quick and jittery, the meteor and the bottles heavy and tumbling slowly (timing),
-   lobbed things on a curve with their shadow below, the locusts circling (arcs). Each landing: the fireball bursts into
+   lobbed things on a curve with their shadow below, the flies circling (arcs). Each landing: the fireball bursts into
    flame, the ice shard shatters into ice, a bottle smashes into fire or a green splash, the meteor lands in flame and
    smoke. Local px at the board's pixel. */
 import { Particles, Lights, P, PF, Rng, rng, hex, bolt, forks, sparkle, noise, ease, TAU, WHITE, FIRE_RAMP } from '../../vendor/pixelfx/core/index.js';
@@ -322,7 +322,7 @@ export const SPLASH = {
       draw(p, tt) {
         contact(p, tt, d, toxic ? TOXIC[3] : FIRE[5]);
         const u = (tt - 0.02) / 0.3;
-        if (u > 0 && u < 1) softOval(p, 0, 0, (4 + 14 * ease.outCubic(u)) * S, (2 + 6 * ease.outCubic(u)) * S, toxic ? TOXIC[1] : FIRE[3], 0.55 * (1 - u));   /* the splash spreading on the ground */
+        if (u > 0 && u < 1) softOval(p, 0, 0, (4 + 14 * ease.outCubic(u)) * S, (4 + 14 * ease.outCubic(u)) * S, toxic ? TOXIC[1] : FIRE[3], 0.55 * (1 - u));   /* the splash spreading on the ground */
         for (const g of glass) if (tt < g.life) { p.px(g.x, g.y, GLASS[3]); p.px(g.x + 1, g.y, GLASS[2]); }
         for (const b of bubbles) { const k = (tt - b.d) / 0.3; if (k < 0 || k > 1) continue; const y = b.y - k * 6; if (k > 0.8) { for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) p.px(b.x + dx, y + dy, TOXIC[3]); } else if (b.r > 1) { p.ring(b.x, y, 2, 1, TOXIC[2]); p.px(b.x - 1, y - 1, TOXIC[4]); } else p.px(b.x, y, TOXIC[3]); }
         ps.draw(p, 'front'); lights.draw(p);

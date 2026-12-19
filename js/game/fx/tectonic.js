@@ -230,7 +230,7 @@ export const UPHEAVAL = {
         ps.draw(p, 'back');
         for (const s of slabs) spike(p, s, t - s.t0, s.h * rise(t - s.t0, s.stand, s.sink), 0.25);
         rocks.draw(p); ps.draw(p, 'front');
-        if (t > W && t < W + 0.16) { const u = (t - W) / 0.16; p.ellipse(0, 0, 60 * Z * (1 - u * 0.4), 12 * Z * (1 - u), u < 0.4 ? WHITE : GLOW[4]); sparkle(p, 0, -6, 44 * Z * (1 - u) + 4, WHITE, GLOW[3], 1); }
+        if (t > W && t < W + 0.16) { const u = (t - W) / 0.16; p.ellipse(0, 0, 60 * Z * (1 - u * 0.4), 44 * Z * (1 - u), u < 0.4 ? WHITE : GLOW[4]); sparkle(p, 0, -6, 44 * Z * (1 - u) + 4, WHITE, GLOW[3], 1); }
         lights.draw(p);
       },
     };

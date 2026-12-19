@@ -8,7 +8,7 @@ import { registerBehavior, ready, rearm, strike, charge, look, pickTarget, pickS
 import { registerUltimate, gainEnergy } from '../ultimates.js';
 import { PROJECTILES } from '../projectiles.js';
 import { ZONES } from '../zones.js';
-import { execute } from '../combat.js';
+import { execute, rollAttack } from '../combat.js';
 import { LEAK_GUARDS, pathPos } from '../enemies.js';
 import { isShielded } from '../enemy-abilities.js';
 import { upgradeOf } from '../upgrades.js';
@@ -82,7 +82,7 @@ registerUltimate('judgement', { name: 'Judgement', desc: 'A giant blade falls on
     for (let k = 0; k <= (u ? u.again : 0); k++) {
       const tg = pickStrongest(w, h, h.s.range);
       if (!tg) return;
-      w.zones.push({ type: 'judgement', owner: h, x: tg.x, y: tg.y, r: 26, t: JUDGEMENT.show, life: JUDGEMENT.show });
+      w.zones.push({ type: 'judgement', owner: h, x: tg.x, y: tg.y, r: 26, t: JUDGEMENT.show, life: JUDGEMENT.show, crit: rollAttack(w, h) });
       w.attack(h, tg, JUDGEMENT.scale * (wrath ? wrath.scale : 1));
       execute(w, h, tg, wrath ? wrath.execute : JUDGEMENT.execute);
       if (!tg.dead) return;

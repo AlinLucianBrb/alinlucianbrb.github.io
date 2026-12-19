@@ -19,10 +19,12 @@
    seals circle, links and chips fall on arcs (arcs).
    The flame tongues are adapted from Sprite Fusion's open-source fire (https://www.spritefusion.com/pixel-art-vfx/fire),
    MIT License, Copyright (c) 2026 Hugo Duprez. */
-import { Particles, Bits, Lights, P, PF, B as BIT, Rng, sparkle, clamp, smooth, lerp, ease, noise, noise2, TAU, WHITE, hex, mix } from '../../vendor/pixelfx/core/index.js';
+import { Particles, Lights, P, PF, B as BIT, Rng, sparkle, clamp, smooth, lerp, ease, noise, noise2, TAU, WHITE, hex, mix } from '../../vendor/pixelfx/core/index.js';
 import { noiseFor, flameTongue, flameBlade } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { shape, along, aimOf, dirOf, stretchOf, gather, Wake, SHOT_META, HIT_META, GATHER } from './shots.js';
 import { HOLY, plus } from './holy.js';
+import { softRing, wideDisc } from './wide.js';
+import { FloorParticles, FloorBits } from './floor.js';
 
 const C = HOLY.map(hex), OUT = hex('#2a1a24'), ST = ['#1a1a24', '#3a3d4a', '#6a7080', '#a0a8b8', '#dde2ea'].map(hex), DUST = hex('#8a7a64');
 /* holy fire, hot first (the library's tongues): white, cream, gold, down to a deep ember, never red like a common fire */
@@ -58,7 +60,7 @@ export const CONSECRATE = {
       drawBack(p) {
         const left = m().left ?? 5, grow = ease.outBack(clamp(t / 0.22)), f = clamp(left / 0.5), r = RR * Math.min(1, grow);
         /* the floor lit from within, hotter toward the middle and at the edge; a sun burned into it, its rays long and short */
-        p.disc(0, 0, r, FIRE[6], (0.26 + 0.14 * surge) * f); p.disc(0, 0, r * 0.62, FIRE[4], (0.12 + 0.12 * surge) * f);
+        wideDisc(p, 0, 0, r, FIRE[6], (0.26 + 0.14 * surge) * f); wideDisc(p, 0, 0, r * 0.62, FIRE[4], (0.12 + 0.12 * surge) * f);
         const turn = t * 0.12, r0 = 0.2;
         p.shade(-r, -r, r, r, (x, y, out) => {
           const d = Math.hypot(x, y) / r; if (d > 1) return;
@@ -68,7 +70,7 @@ export const CONSECRATE = {
           if (d < top && d > r0 && off < w) { out.a = f; return off > w - 0.016 ? FIRE[6] : d < 0.36 || surge > 0.5 ? C[6] : FIRE[4]; }
         });
         ring(p, 0, 0, r * 0.18, r * 0.18, C[5], 0.9 * f); ring(p, 0, 0, r * 0.16, r * 0.16, C[3], 0.8 * f);
-        p.glow(0, 0, r * 0.9, C[4], (0.16 + 0.2 * surge) * f); p.glowRing(0, 0, r, 12, C[4], (0.35 + 0.25 * surge) * f);
+        p.glow(0, 0, r * 0.9, C[4], (0.16 + 0.2 * surge) * f); softRing(p, 0, 0, r, 12, C[4], (0.35 + 0.25 * surge) * f);
         ps.draw(p, 'back');
       },
       draw(p) {
@@ -161,12 +163,12 @@ export const PURGE_WAVE = {
     let t = 0;
     return {
       update(dt) { t += dt; if (t < 0.35) for (let i = 0; i < 3; i++) { const a = R.range(0, TAU), d = RR * ease.outCubic(clamp(t / 0.4)); ps.spawn(P.STAR, Math.cos(a) * d, Math.sin(a) * d, Math.cos(a) * 20, Math.sin(a) * 20 - 14, R.range(0.4, 0.7), R.pick([C[5], WHITE]), 1); } ps.update(dt); },
-      drawBack(p) { const f = 1 - smooth(0.45, 1, t), r = RR * ease.outCubic(clamp(t / 0.4)); p.disc(0, 0, r, C[5], 0.1 * f); },
+      drawBack(p) { const f = 1 - smooth(0.45, 1, t), r = RR * ease.outCubic(clamp(t / 0.4)); wideDisc(p, 0, 0, r, C[5], 0.1 * f); },
       draw(p) {
         const f = 1 - smooth(0.45, 1, t), r = RR * ease.outCubic(clamp(t / 0.4));
         if (f > 0) {
           mist(p, -r, -r, r, r, t * 14, -t * 10, 0.6 * f, (x, y) => { const d = Math.hypot(x, y) / r; return d > 1 ? 0 : clamp((d - 0.35) / 0.45) * clamp((1 - d) / 0.06); });
-          p.ring(0, 0, Math.max(2, r), 2, C[5], 0.75 * f); p.glowRing(0, 0, r, 9, C[5], 0.4 * f);
+          p.ring(0, 0, Math.max(2, r), 2, C[5], 0.75 * f); softRing(p, 0, 0, r, 9, C[5], 0.4 * f);
         }
         if (t < 0.15) p.glow(0, 0, 40, WHITE, 0.7 * (1 - t / 0.15));
         ps.draw(p, 'front');
@@ -196,7 +198,7 @@ const SHOW = 0.1, CRACK = 0.22, APART = 0.6;
 export const PURGE_MIST = {
   meta: { name: 'Purged', size: [170, 210], origin: [85, 170], duration: 60, loop: true, fps: 30, options: { aim: null, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), ps = new Particles({ rng: R, ground: () => 0, sparks: SPARKS }), plates = [];
+    const R = new Rng(o.seed), ps = new FloorParticles({ rng: R, ground: () => 0, sparks: SPARKS }), plates = [];
     let t = 0, next = 0.7, burst = false;
     const plate = (x, y, vx, vy) => plates.push({ x, y, vx, vy, a: R.range(0, TAU), va: R.range(-5, 5), s: R.range(2, 3.4), age: 0 });
     return {
@@ -248,7 +250,7 @@ function flail(p, y, r, a, sy) {   /* his spiked ball on its chain, long as it f
 export const SENTENCE = {
   meta: { name: 'Sentence', size: [200, 300], origin: [100, 250], duration: 1.25, loop: false, fps: 30, options: { h: 60, body: null, foot: [0, 0], K: 1, flip: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), H = o.h || 60, B = o.body, K = Math.max(1, Math.round(o.K || 1)), yb = -H * 0.45, ps = new Particles({ rng: R, ground: () => 0, sparks: SPARKS }), links = new Bits({ ground: () => 0 }), lights = new Lights();
+    const R = new Rng(o.seed), H = o.h || 60, B = o.body, K = Math.max(1, Math.round(o.K || 1)), yb = -H * 0.45, ps = new FloorParticles({ rng: R, ground: () => 0, sparks: SPARKS }), links = new FloorBits({ ground: () => 0 }), lights = new Lights();
     const ends = [[-H * 0.75, 2], [H * 0.75, 2], [-H * 0.45, -H * 0.2 + 10], [H * 0.45, -H * 0.2 + 10]], ball = clamp(H * 0.17, 8, 14);
     for (const [x, y] of ends) for (let i = 0; i < 4; i++) ps.spawn(P.SPARK, x, y, R.range(-40, 40), -R.range(40, 100), R.range(0.15, 0.3), C[6]);
     /* the one it kills stands there, held (its picture as it died): it strains, is pulled tight, goes white under the blow */
@@ -269,7 +271,7 @@ export const SENTENCE = {
           hit = true; lights.add(0, yb, H * 1.3, C[5], 1, 0.45); lights.add(0, yb, H * 0.6, WHITE, 1, 0.12);
           for (let i = 0; i < 20; i++) { const a = R.range(0, TAU), v = R.range(60, 190); links.add({ kind: BIT.CHUNK, x: Math.cos(a) * 6, y: yb + Math.sin(a) * 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, a, va: R.range(-12, 12), s: R.range(1, 2), c: C[5], ramp: [C[2], C[4], C[6]], bounce: 0.4, life: R.range(0.5, 0.8) }); }
           for (let i = 0; i < 24; i++) { const a = R.range(0, TAU), v = R.range(120, 280); ps.spawn(P.SPARK, 0, yb, Math.cos(a) * v, Math.sin(a) * v, R.range(0.15, 0.4), WHITE); }
-          for (let i = 0; i < 12; i++) ps.spawn(P.SMOKE, R.range(-10, 10), -R.range(0, 6), R.sign() * R.range(15, 55), -R.range(4, 16), R.range(0.5, 0.8), DUST, R.range(3, 6), 0, PF.BIG);
+          for (let i = 0; i < 12; i++) { const a = R.range(0, TAU), v = R.range(15, 55); ps.spawn(P.SMOKE, R.range(-10, 10), -R.range(0, 6), Math.cos(a) * v, Math.sin(a) * v - R.range(4, 16), R.range(0.5, 0.8), DUST, R.range(3, 6), 0, PF.BIG); }
           embers(ps, R, 18, 0, yb, 14, 90);
         }
         ps.update(dt); links.update(dt); lights.update(dt);
@@ -377,7 +379,7 @@ export const FLAME_SPEAR = {
 export const SPEAR_BLAST = {
   meta: { name: 'Flaming spear lands', size: [420, 420], origin: [210, 230], duration: 1.4, loop: false, fps: 30, options: { dir: null, crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? 1.3 : 1, ps = new Particles({ rng: R, ground: () => 60, sparks: SPARKS }), lights = new Lights();
+    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? 1.3 : 1, ps = new FloorParticles({ rng: R, ground: () => 60, sparks: SPARKS }), lights = new Lights();
     lights.add(0, -10, 130, C[4], 0.5, 0.6); lights.add(0, -10, 40, WHITE, 0.4, 0.1);
     const licks = Array.from({ length: 26 }, (_, i) => { const a = i < 17 ? d + R.range(-0.75, 0.75) : R.range(0, TAU), v = (i < 17 ? R.range(130, 300) : R.range(60, 130)) * Z; return { vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.9, h: R.range(16, 32) * Z, w: R.range(6, 9.5) * Z, life: R.range(0.45, 0.85), n: i * 17 }; });
     for (let i = 0; i < 46; i++) { const a = i < 30 ? d + R.range(-0.9, 0.9) : R.range(0, TAU), v = R.range(140, 380) * Z; ps.spawn(P.SPARK, 0, -8, Math.cos(a) * v, Math.sin(a) * v - 40, R.range(0.2, 0.55), WHITE); }
@@ -423,7 +425,7 @@ export const SPEAR_WAVE = {
         const u = open(), f = 1 - smooth(0.4, 0.8, t), x = fx * (1 - u), y = fy * (1 - u), r = Math.max(3, RR * u);
         if (f > 0) {
           for (const q of dust) p.disc(x + Math.cos(q.a) * r * 0.95, y + Math.sin(q.a) * r * 0.95, q.r * (0.5 + u * 0.7), DUST, 0.3 * f);
-          p.ring(x, y, r, 1 + 4 * (1 - u) + f, t < 0.1 ? WHITE : C[5], f); p.ring(x, y, r * 0.9, 1, C[4], 0.5 * f); p.glowRing(x, y, r, 12, C[5], 0.5 * f);
+          p.ring(x, y, r, 1 + 4 * (1 - u) + f, t < 0.1 ? WHITE : C[5], f); p.ring(x, y, r * 0.9, 1, C[4], 0.5 * f); softRing(p, x, y, r, 12, C[5], 0.5 * f);
         }
         ps.draw(p);
       },
@@ -456,7 +458,7 @@ export const WALL_SLAM = {
   meta: { name: 'Slammed into the wall', size: [240, 240], origin: [120, 160], duration: 1.4, loop: false, fps: 30, options: { dir: null, h: 60, wait: 0, hard: 1, seed: 1 } },
   create(o) {
     const R = new Rng(o.seed), d = dirOf(o), H = o.h || 60, W = o.wait || 0, Z = 0.75 + 0.35 * (o.hard ?? 1), cx = Math.cos(d) * H * 0.24, cy = -H * 0.45 + Math.sin(d) * H * 0.2, nx = -Math.sin(d), ny = Math.cos(d);
-    const ps = new Particles({ rng: R, ground: () => 4, sparks: SPARKS }), chips = new Bits({ ground: () => 4 }), lights = new Lights();
+    const ps = new FloorParticles({ rng: R, ground: () => 4, sparks: SPARKS }), chips = new FloorBits({ ground: () => 4 }), lights = new Lights();
     const cracks = Array.from({ length: 8 }, (_, i) => { const a = i / 8 * TAU + R.range(-0.25, 0.25), L = R.range(0.25, 0.45) * H * Z, pts = [[0, 0]]; for (let q = 4; q < L; q += 4) { const g = a + R.range(-0.5, 0.5), [x, y] = pts[pts.length - 1]; pts.push([x + Math.cos(g) * 4, y + Math.sin(g) * 4]); } return pts; });
     let t = 0, hit = false;
     return {

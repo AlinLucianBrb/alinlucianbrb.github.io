@@ -119,9 +119,9 @@ export const HEROES = [
       { id: 'coldmage', name: 'Cold Mage', color: '#72c8f0', damageType: 'cold', convert: null, projLook: null, ultimate: 'blizzard', tags: ['cold'],
         applies: { chill: 'chillTime' }, stats: { chillTime: 1.5 }, mods: evolved, burst: { hook: 'coldmage_chill', radius: 35 },
         short: 'Cold bolts that slow the target and the enemies around it to half speed.' },
-      { id: 'lightningmage', name: 'Lightning Mage', color: '#d6a2ff', damageType: 'lightning', convert: null, projLook: null, ultimate: 'storm', tags: ['lightning'],
-        mods: [...evolved, always('shockChance')], burst: { hook: 'lightningmage_attack', jumps: 1, reach: 70, scale: 0.5 },
-        short: 'Lightning bolts that jump to a second enemy and shock enemies, lowering their defenses.' }
+      { id: 'lightningmage', name: 'Lightning Mage', color: '#d6a2ff', kind: 'arc', damageType: 'lightning', convert: null, projLook: null, ultimate: 'storm', tags: ['lightning'],
+        mods: [...evolved, always('shockChance')], burst: { hook: 'lightningmage_attack', jumps: 3, reach: 80, scale: 0.35 },
+        short: 'Chain lightning that leaps to 3 more enemies and shocks them, lowering their defenses.' }
     ] }],
     desc: 'Mage (spell): fires a fusion bolt (fire, cold and lightning in equal parts) at the enemy closest to your gate. Evolves into a Fire, Cold or Lightning Mage.',
     short: 'Fires a fusion bolt, part fire, part cold, part lightning, at the enemy closest to your gate.' },
@@ -223,7 +223,7 @@ export const HEROES = [
     shape: [3, Math.PI / 2], tags: ['spell', 'projectile', 'lightning', 'chain'], rate: 'castSpeed',
     stats: withEnergy({ damage: 15, range: 110, cooldown: 0.9, castSpeed: 1, jumps: 2 }, { strength: 10, dexterity: 3, intellect: 6, shockChance: 0.1 }), ultimate: 'tornado',
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
-      { id: 'witchdoctor', name: 'Witch Doctor', color: '#8ad04b', kind: 'darts', damageType: 'toxic', ultimate: 'locusts', tags: ['projectile', 'toxic', 'curse'],
+      { id: 'witchdoctor', name: 'Witch Doctor', color: '#8ad04b', kind: 'darts', damageType: 'toxic', ultimate: 'flies', tags: ['projectile', 'toxic', 'curse'],
         stats: { damage: 11, cooldown: 0.55 }, mods: [...evolved, always('poisonChance')],
         short: 'Poison darts (always poison) at an unlinked enemy, Voodoo-linking it with 2 near it: 30% of the damage one takes hits the others.' },
       { id: 'totemist', name: 'Totemist', color: '#d9a35a', kind: 'totems', ultimate: 'surge', tags: ['minion', 'totem'], stats: { cooldown: 2 }, mods: evolved,

@@ -53,6 +53,12 @@ export function rollAttack(w, hero, stats = null) {   /* stats: a minion's (the 
   if (st.roll === undefined) st.roll = Math.min(w.rng.combat.next(), s.lucky > 0 ? w.rng.combat.next() : 1);
   return st.roll < Math.min(1, s.critChance);
 }
+/* One attack, one roll (Dec 19: "not all the crits follow the rules"): everything fn hits shares it, and fn is told whether
+   it is critical, for the picture. What lands later than the attack itself uses it: meteors, the moon, traps, oil, thorns. */
+export function oneAttack(w, hero, fn, stats = null) {
+  const own = w.attackRoll; w.attackRoll = {};
+  try { fn(rollAttack(w, hero, stats)); } finally { w.attackRoll = own; }
+}
 export function critMult(w, hero, e, rate = 1, stats = null) {
   const s = stats || hero.s, mark = e.fx && e.fx.mark, chance = (s.critChance || 0) + (mark ? mark.chance : 0);
   if (!(chance > 0)) return 1;

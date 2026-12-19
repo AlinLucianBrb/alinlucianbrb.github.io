@@ -6,15 +6,14 @@
      (Hellfire). The renderer draws it by `look`. */
 import { ZONES } from '../zones.js';
 import { PROJECTILES } from '../projectiles.js';
-import { inflict } from '../combat.js';
+import { inflict, oneAttack } from '../combat.js';
 
 ZONES.pulse = {
   update(g, z, dt) {
     const r2 = z.r * z.r;
     if (z.burst) {
-      for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) g.attack(z.owner, e, z.burst, 1, z.as || null);
+      oneAttack(g, z.owner, crit => { for (const e of g.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) g.attack(z.owner, e, z.burst, 1, z.as || null); if (z.boom) g.ev.emit('explode', { zone: z, crit }); });
       z.burst = 0;
-      if (z.boom) g.ev.emit('explode', { zone: z });
     }
     z.t -= dt; z.next -= dt;
     if (z.next <= 0 && z.t > 0) {

@@ -16,6 +16,7 @@ import { slashBox } from './fx/slash.js';
 import { sweepBox, cutBox, cutAngle, CROSS_AFTER } from './fx/warrior.js';
 import { GHOST8 } from './fx/weapons.js';
 import { markedBuffs, MARKS } from './buff-marks.js';
+import { PRESENCE, hasBack } from './fx/presence.js';
 const cuts = new WeakMap();   /* enemy -> its last cut (the X) */
 import { beamBox } from './fx/lightning.js';
 import { areaBox } from './fx/impact.js';
@@ -302,7 +303,7 @@ const PROJ_DRAW = {
 };
 
 Object.assign(PROJ_DRAW, KIT_PROJ);
-/* batch 3 (fx/elements.js): Hellfire lobbed on its arc, the Archangel's lance, the Witch Doctor's locusts; the kit's drawing if it can't */
+/* batch 3 (fx/elements.js): Hellfire lobbed on its arc, the Archangel's lance, the Witch Doctor's flies; the kit's drawing if it can't */
 const HELLFIRE_SIZE = 3;   /* the Hellfire ball, bigger than a shot (Dec 13: "too small, make it bigger to be visible") */
 PROJ_DRAW.lob = (ctx, p) => { const k = Math.min(1, p.t / p.dur), hw = Math.sin(k * Math.PI) * 40; if (p.look !== 'hellfire' || !drawShot(ctx, 'meteorShot', p, p.x, p.y, Math.atan2(p.ty - p.sy, p.tx - p.sx), unsquash, false, { hw, hmaxw: 40, scale: HELLFIRE_SIZE })) KIT_PROJ.lob(ctx, p); };
 /* Dec 19: the Archangel's arrow of light (fx/holy.js), and the light floating up from each enemy it pierces */
@@ -310,9 +311,9 @@ const ARROW_LIVE = {}, ARROW_CRIT = { crit: true }, PSALM_LIVE = { notes: true }
 function holyRises(p) {
   if (!p.hit) return;
   let seen = RISEN.get(p); if (!seen) RISEN.set(p, seen = new Set());
-  for (const e of p.hit) if (!seen.has(e)) { seen.add(e); pfxOn('holyRise', e.x, e.y, bodyLift(e), null, { dir: [p.dx, p.dy], crit: p.scale > 1 }); if (p.scale > 1 && seen.size === 1) swordCrit(); }
+  for (const e of p.hit) if (!seen.has(e)) { seen.add(e); pfxOn('holyRise', e.x, e.y, bodyLift(e), null, { dir: [p.dx, p.dy], crit: !!p.crit, big: p.scale > 1 }); if (p.crit && seen.size === 1) swordCrit(); }
 }
-PROJ_DRAW.lance = (ctx, p) => { holyRises(p); if (!drawShot(ctx, 'holyArrow', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.scale > 1 ? ARROW_CRIT : ARROW_LIVE) && !drawShot(ctx, 'lanceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.scale > 1 ? LANCE_BIG : LANCE)) KIT_PROJ.lance(ctx, p); };
+PROJ_DRAW.lance = (ctx, p) => { holyRises(p); if (!drawShot(ctx, 'holyArrow', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, p.scale > 1, p.crit ? ARROW_CRIT : ARROW_LIVE) && !drawShot(ctx, 'lanceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.scale > 1 ? LANCE_BIG : LANCE)) KIT_PROJ.lance(ctx, p); };
 PROJ_DRAW.swarm = (ctx, p) => { if (!drawFlies(ctx, p)) KIT_PROJ.swarm(ctx, p); };
 /* Dec 19: the Crusader's throws (fx/oath.js), at the height of a chest: his holy spear, with the swings' own cut across each
    enemy it passes (a critical throw: bigger, and at the first one the freeze and the shake), fading into light where its
@@ -964,6 +965,17 @@ function buffMarks(ctx, t, anim) {
   const top = ((rows ? rows.length : anim.height) * artK) / SLASH_K;   /* his real height (his picture's top row), in their px */
   for (const b of markedBuffs(t.buffs)) drawShot(ctx, 'buffMark', 'mark:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id, pal: MARKS[b.id].pal, k: endFlicker(b), top, more: !!b.paid });
 }
+/* What lives round an evolved form (fx/presence.js): its shards, rocks, embers, notes, behind him and in front, mirrored
+   with him, following his staff or hand through an attack. The sprites need no effects of their own. */
+const POSE = new WeakMap();   /* hero -> how he was last drawn: { flip, frame (of his attack, -1 idle), hit (s since it) } */
+const poseOf = t => { let p = POSE.get(t); if (!p) POSE.set(t, p = { flip: false, frame: -1, hit: 9 }); return p; };
+const LIVES = { back: new WeakMap(), front: new WeakMap() };
+function presence(ctx, t, anim, part) {
+  if (!anim || !anim.form || !PRESENCE[anim.id] || calm() || (part === 'back' && !hasBack(anim.id))) return;
+  let live = LIVES[part].get(t); if (!live) LIVES[part].set(t, live = { part, id: t.id });
+  const p = poseOf(t); live.form = anim.id; live.foot = anim.foot; live.flip = p.flip; live.frame = p.frame; live.hit = p.hit;
+  drawShot(ctx, 'presence', live, t.x, t.y + HERO_FOOT, 0, unsquash, false, live);
+}
 function rageGlow(ctx, t, anim, figure, v) {
   let b = null, g = null;
   if (t.buffs) for (const G of GLOWS) { b = t.buffs.find(x => x.id === G.id && x.t > 0); if (b) { g = G; break; } }
@@ -1475,7 +1487,9 @@ function drawHeroHere(ctx, g, v, t) {
     if ('filter' in ctx) ctx.filter = 'brightness(1.2)';
   }
   rageGlow(ctx, t, anim, figure, v);   /* Frenzy: its aura and a blood-red rim round him, under the figure */
+  presence(ctx, t, anim, 'back');
   figure();
+  presence(ctx, t, anim, 'front');
   buffMarks(ctx, t, anim);   /* the quiet buffs: each its own particles round him (buff-marks.js) */
   if ('filter' in ctx) ctx.filter = 'none';
   const flash = heroFlash(t);   /* an ultimate or an evolution: the figure again, added on top, so it lights up white */
@@ -1520,6 +1534,7 @@ function drawAnimated(ctx, g, v, t, A) {
     const e = aimOf(g, t);
     if (e) swing(lead - t.cd, e.x > t.x);
   }
+  const pose = poseOf(t); pose.flip = face > 0; pose.frame = part === A.idle ? -1 : f; pose.hit = sw ? Math.max(0, (g.tick - sw.start) / 60) : 9;
   return drawAnimFrame(ctx, A, part, f, t.x, t.y + HERO_FOOT - FOOT_DY, face);
 }
 function drawAnimFrame(ctx, A, part, f, x, y, face) {

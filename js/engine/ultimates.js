@@ -2,7 +2,7 @@
    Each has damageMult (for the attack that triggers it) and can do something of its own in onFire(world, hero).
    To add one, register it here and set `ultimate` on a hero or an evolution choice in js/content/data.js. */
 import { PROC } from '../content/effect-stats.js';
-import { inflict, execute } from './combat.js';
+import { inflict, execute, oneAttack } from './combat.js';
 import { applyEffect, lasting } from './effects.js';
 import { T, COLS, ROWS } from '../content/data.js';
 import { pathPos, knockback } from './enemies.js';
@@ -284,8 +284,7 @@ registerUltimate('roots', { name: 'Grasping roots', desc: 'Roots burst up under 
     const r2 = h.s.range * h.s.range;
     for (const e of [...w.enemies]) {
       if (e.dead || (e.x - h.x) ** 2 + (e.y - h.y) ** 2 > r2) continue;
-      w.ev?.emit('rootsUp', { enemy: e, hero: h });
-      const own = w.attackRoll; w.attackRoll = {}; w.attack(h, e, ROOTS.scale); w.attackRoll = own;
+      oneAttack(w, h, crit => { w.ev?.emit('rootsUp', { enemy: e, hero: h, crit }); w.attack(h, e, ROOTS.scale); });
       if (!e.dead) applyEffect(e, 'root', { t: lasting(h, ROOTS.seconds) }, h);
     }
   } });
@@ -310,12 +309,12 @@ registerUltimate('spikes', { name: 'Bramble spikes', desc: 'Every thorn patch er
   onFire(w, h) { h.erupt = true; } });
 export function erupt(w, h) {
   const hit = new Set(), root = upgradeOf(h, 'naturist_ult');
-  for (const z of w.zones) {
+  oneAttack(w, h, crit => { for (const z of w.zones) {
     if (z.type !== 'thorns' || z.owner !== h) continue;
     z.spikeT = SPIKES.show;
     const r2 = (z.r * SPIKES.reach) ** 2;
-    for (const e of w.enemies) if (!e.dead && !hit.has(e) && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) { hit.add(e); w.ev?.emit('thornHit', { enemy: e, big: true }); w.attack(h, e, SPIKES.scale); if (root && !e.dead) { applyEffect(e, 'root', { t: root.seconds }, h); } }
-  }
+    for (const e of w.enemies) if (!e.dead && !hit.has(e) && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= r2) { hit.add(e); w.ev?.emit('thornHit', { enemy: e, big: true, crit }); w.attack(h, e, SPIKES.scale); if (root && !e.dead) { applyEffect(e, 'root', { t: root.seconds }, h); } }
+  } });
 }
 
 /* Lunar Druid: Moonfall, a moon falls where the targeted enemy will be in 0.6 seconds and smashes everything within 70 px
