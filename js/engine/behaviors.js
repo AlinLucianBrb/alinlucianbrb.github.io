@@ -267,7 +267,6 @@ registerBehavior('assassin', {
     if (mult === 0) { rearm(t); charge(g, t); return; }
     const len = Math.hypot(tg.x - t.x, tg.y - t.y) || 1, bx = tg.x + (tg.x - t.x) / len * 16, by = tg.y + (tg.y - t.y) / len * 16;
     t.blink = { x: bx, y: by, t: 0.4 };   /* Dec 15: a shadowy figure there, long enough to be seen */
-    g.fx?.beam(t.x, t.y, bx, by, 0.12, 'rgba(155,107,214,.55)', 2);
     const a = Math.atan2(tg.y - by, tg.x - bx);
     g.attack(t, tg, mult * bane(t, tg));
     g.fx?.slash(bx, by, a - 0.5, Math.PI / 3, 26, 0.18, look(t, mult), t);   /* after its hit: the screen shows them together */

@@ -5,7 +5,8 @@ import { get as sprite, tiles as tileSheet, drawSprite, heroSprite, frameOf, her
 import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { ORBIT_SPIN, ORBIT_MORE } from '../engine/projectiles.js';
-import { TRAP, EMPOWER } from '../engine/ultimates.js';
+import { TRAP, EMPOWER, FAN, OIL } from '../engine/ultimates.js';
+import { dashBox } from './fx/rogues.js';
 import { SPEAR } from '../engine/kits/paladin.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
@@ -113,7 +114,7 @@ export function boltImpacts(g, v) {
     if (Math.hypot(tg.x - p.x, tg.y - p.y) >= 30) continue;
     const sp = boltSprite(p), old = IMPACT[sp], hit = HIT_FX[sp] || (old ? null : 'physHit');   /* any other: the physical hit (fx/weapons.js) */
     if (sp === 'proj_arrow_toxic') pfxOn('windHit', tg.x, tg.y, bodyLift(tg), null, { dir: [p.dx, p.dy], tint: 'venom', tail: 80, h: bodyLift(tg) * 2.6, crit: !!p.crit });   /* the Poacher's: its tail, and fumes left coiling round the enemy */
-    if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow', tail: 80, h: bodyLift(tg) * 2.6, crit: !!p.crit,   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', notes: !!(p.owner && p.owner.def.kind === 'psalm'), tint: sp === 'proj_spark' ? '#b08af0' : ARROW_KIND[sp] ? ARROW_KIND[sp].tint : undefined });
+    if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow', cling: sp === 'proj_dagger_toxic', tail: sp === 'proj_dagger_toxic' ? 66 : 80, h: bodyLift(tg) * 2.6, crit: !!p.crit,   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', notes: !!(p.owner && p.owner.def.kind === 'psalm'), tint: sp === 'proj_spark' ? '#b08af0' : ARROW_KIND[sp] ? ARROW_KIND[sp].tint : undefined });
     else addImpact(v.vfx, old, tg, k);
     if (p.crit && p.look !== 'imp') swordCrit();   /* any critical shot lands (rolled when made, world.js): the freeze and the shake, like a critical swing */
   }
@@ -459,13 +460,14 @@ const BLINKS_SEEN = new WeakSet();
 /* The Assassin's Shadow clones (Dec 15: "treated exactly as the ba"): its shadow behind each enemy struck, for a moment
    (game.js 'shade' event), with the same smoke. */
 const shades = [];
-export function addShade(hero, x, y) { shades.push({ d: hero.def, x, y, t: 0.45 }); if (!calm()) pfxOn('blink', x, y, 0, null, { mode: 'in', color: hero.def.color || '#9b6bd6', h: 40, from: [0, 0] }); }
+export function addShade(hero, x, y) { shades.push({ d: hero.def, x, y, t: 0.8 }); if (!calm()) pfxOn('shadeRise', x, y + HERO_FOOT, 0, null, {}); }
+const SHADE_FILL = '#2c1254', SHADE_RIM = '#c08cff';   /* brighter than the board, so they stand out of it (Dec 19) */
 let shadeClock = 0;
 function drawShades(ctx) {
   const now = performance.now() / 1000, dt = shadeClock ? Math.min(0.1, now - shadeClock) : 0; shadeClock = now;
   for (let i = shades.length - 1; i >= 0; i--) {
     const s = shades[i]; s.t -= dt; if (s.t <= 0) { shades.splice(i, 1); continue; }
-    at(ctx, s.x, s.y, () => { ctx.globalAlpha = Math.min(1, s.t * 6); drawShadow(ctx, heroSprite(s.d), s.x, s.y + HERO_DY, HERO_S, '#140a24', s.d.color || '#9b6bd6'); ctx.globalAlpha = 1; });
+    at(ctx, s.x, s.y, () => { ctx.globalAlpha = Math.min(1, s.t * 4); drawShadow(ctx, heroSprite(s.d), s.x, s.y + HERO_DY, HERO_S, SHADE_FILL, SHADE_RIM); ctx.globalAlpha = 1; });
   }
 }
 const KNIFE_SEEN = new WeakMap(), STEEL_CUT = '#dfe6ee';
@@ -478,12 +480,14 @@ function knifeCuts(p) {
     const b = bodyOf(e), len = Math.max(14, b.h * 0.4 / SLASH_K) * (p.crit ? 1.5 : 1);
     if (p.crit && seen.size === 1) swordCrit();
     pfxOn('swordCut', e.x, e.y, b.lift, null, { a: Math.atan2(p.dy, p.dx), len, crit: !!p.crit, tint: STEEL_CUT, accent: '#ffffff', box: cutBox(len) });
+    pfxOn('scar', e.x, e.y, b.lift, null, { a: Math.atan2(p.dy, p.dx), len, crit: !!p.crit, tint: 'teal' });   /* the wound it leaves (Dec 19) */
   }
 }
 function endSwords(projs) {
   for (const [p, s] of SWORDS) if (!projs.includes(p)) { SWORDS.delete(p); if (!calm()) pfxOn('ghostShatter', s.x, s.y, s.lift, null, { dir: s.dir }); }
 }
 const SLASH_K = snapK(SIZE.small);   /* world px per effect px */
+const SCARS = { rogue: 'teal', assassin: 'shade' };   /* whose cuts leave an open wound, and its colour */
 function slashFx(s) {
   const r = s.r / SLASH_K;
   if (s.sword) {   /* the Warrior's (fx/warrior.js): a low steel sweep over the wedge he hits, sparks on each enemy hit */
@@ -496,6 +500,7 @@ function slashFx(s) {
       const a = cutAngle(Math.atan2(e.y - s.y, e.x - s.x), prev), len = Math.max(18, b.h * 0.55 / SLASH_K);
       cuts.set(e, { at: now, a: prev === undefined ? a : a + Math.PI / 2 });   /* a third cut crosses the second */
       pfxOn('swordCut', e.x, e.y, b.lift, null, { a, len, crit: s.critOn.has(e), tint, accent, box: cutBox(len) });
+      if (SCARS[s.scar]) pfxOn('scar', e.x, e.y, b.lift, null, { a, len, crit: s.critOn.has(e), tint: SCARS[s.scar] });   /* the wound left open (Dec 19, fx/rogues.js) */
     }
     return fx;
   }
@@ -503,9 +508,9 @@ function slashFx(s) {
 }
 /* sword: the Warrior's steel sweep ('own': steel, 'tint': in the colour), else the plain slash; hits: [[dx, dy, crit, enemy]] (world
    px from him) of the enemies the swing hit, for its sparks and cuts; accent: a crit's colour (the form's) */
-export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0, sword = null, hits = null, accent = null, rev = false) {
+export function addSlash(vfx, x, y, ang, half, r, ttl, color, delay = 0, sword = null, hits = null, accent = null, rev = false, scar = null) {
   const s = spool.pop() || {};
-  s.rev = rev; s.fx = undefined; s.delay = delay; s.sword = sword; s.accent = accent; s.crit = !!(hits && hits.some(q => q[2])); s.hits = hits ? hits.map(q => (q[3] ? [(q[3].x - x) / SLASH_K, (q[3].y - y) / SLASH_K, q[2]] : [q[0] / SLASH_K, q[1] / SLASH_K, q[2]])) : [];   /* from the swing's own middle */
+  s.rev = rev; s.scar = scar; s.fx = undefined; s.delay = delay; s.sword = sword; s.accent = accent; s.crit = !!(hits && hits.some(q => q[2])); s.hits = hits ? hits.map(q => (q[3] ? [(q[3].x - x) / SLASH_K, (q[3].y - y) / SLASH_K, q[2]] : [q[0] / SLASH_K, q[1] / SLASH_K, q[2]])) : [];   /* from the swing's own middle */
   s.foes = hits ? hits.map(q => q[3]).filter(Boolean) : []; s.critOn = new Set(hits ? hits.filter(q => q[2]).map(q => q[3]) : []); s.x = x; s.y = y; s.a = ang; s.h = half; s.r = r; s.t = s.ttl = ttl * 1.8; s.c = color;   /* shown a little longer than the hit lasts, so the swing reads */
   vfx.slashes.push(s);
 }
@@ -563,7 +568,7 @@ const ZONE_SPRITE = {
   },
   barrier: (ctx, z) => PILLARS.has(z) || fade(ctx, Math.min(1, z.t * 4), () => drawSprite(ctx, 'zone_barrier', z.x, z.y, T * 1.15)),   /* the stone pillar stands up with the units (drawPillars); this only if it can't play */
   poisonpool: (ctx, z) => drawShot(ctx, 'toxicCloud', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('toxicCloud'), left: z.t }) || fade(ctx, Math.min(1, z.t), () => drawSprite(ctx, 'zone_poison', z.x, z.y, z.r * 2.4)),   /* Dec 15: a cloud of poison gas (fx/miasma.js) */
-  oil: (ctx, z) => fade(ctx, Math.min(1, z.t * 2), () => drawSprite(ctx, 'zone_oil', z.x, z.y, z.r * 2.4)),
+  oil: (ctx, z) => drawShot(ctx, 'oilPool', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('oilPool'), blast: OIL.blast / drawScale('oilPool'), left: z.t }) || fade(ctx, Math.min(1, z.t * 2), () => drawSprite(ctx, 'zone_oil', z.x, z.y, z.r * 2.4)),
   trap: (ctx, z) => drawShot(ctx, 'poisonPool', z, z.x, z.y, 0, null, false, { W: TRAP.trigger * 1.3 / drawScale('poisonPool'), R: z.r / drawScale('poisonPool'), left: z.t }) || drawSprite(ctx, 'zone_trap', z.x, z.y, 30),   /* the Poacher's: a pool of boiling poison (fx/venom.js) */
   /* Naturist Druid: a bramble patch that fades in and out over its 1.5 seconds; when it erupts, spikes burst out of it. */
   thorns: (ctx, z) => {
@@ -596,7 +601,8 @@ const sprung = new WeakSet(), pixelSpikes = new WeakSet(), marked = new WeakSet(
 function fade(ctx, a, fn) { ctx.globalAlpha = Math.max(0, Math.min(1, a)); const ok = fn(); ctx.globalAlpha = 1; return ok; }
 const ZONE_DRAW = {
   nova() {},
-  fan() {},   /* the Rogue's Fan of knives: only its knives show */   /* the Blizzard's wave: drawn by its pixel effect (game.js, fx/frost.js) */
+  fan(ctx, z) { const a = z.a || 0; drawShot(ctx, 'fanReach', z, z.owner.x, z.owner.y, 0, null, false, { R: z.r / drawScale('fanReach'), a, half: FAN.cone / 2 + 0.05, left: z.t, every: FAN.every }); },   /* Dec 19: the ground it covers, lit (fx/rogues.js) */
+  /* the Blizzard's wave: drawn by its pixel effect (game.js, fx/frost.js) */
   /* The Lightning Mage's storm: a flickering circle that fades as it ends. */
   storm(ctx, z) {
     const a = Math.min(1, z.t) * (0.75 + 0.25 * Math.sin(z.t * 40));
@@ -1463,10 +1469,10 @@ function drawHeroHere(ctx, g, v, t) {
   else if (!wingsUp(ctx, t, v)) {          /* ultimate ready: wings of light behind him (fx/ult-wings.js READY), or a soft gold glow */
     ctx.beginPath(); ctx.arc(t.x, t.y, 21, 0, 7); ctx.fillStyle = 'rgba(255,216,74,.28)'; ctx.fill();
   }
-  if (t.blink && !BLINKS_SEEN.has(t.blink)) { BLINKS_SEEN.add(t.blink); if (!calm()) pfxOn('blink', t.blink.x, t.blink.y, 0, null, { mode: 'in', color: d.color || '#9b6bd6', h: 40, from: [Math.round((t.x - t.blink.x) / 2), Math.round((t.y - t.blink.y) / 2)] }); }   /* shadow smoke where it steps out */
+  if (t.blink && !BLINKS_SEEN.has(t.blink)) { BLINKS_SEEN.add(t.blink); if (!calm()) { const dx = t.blink.x - t.x, dy = t.blink.y - t.y, a = Math.atan2(dy, dx), len = Math.min(230, Math.hypot(dx, dy) / drawScale('dash')); pfxOn('dash', t.blink.x, t.blink.y, HERO_S * 0.3, null, { a, len, box: dashBox(a, len) }); pfxOn('shadeRise', t.blink.x, t.blink.y + HERO_FOOT, 0, null, {}); } }   /* shadow smoke where it steps out */
   if (t.blink) at(ctx, t.blink.x, t.blink.y, () => {   /* Assassin: its shadow behind the enemy it just struck (Dec 15: a dark figure with a purple rim, not a faded copy) */
     ctx.globalAlpha = Math.min(1, t.blink.t * 6);
-    if (!drawShadow(ctx, heroSprite(d), t.blink.x, t.blink.y + HERO_DY, HERO_S, '#140a24', d.color || '#9b6bd6') && !drawSprite(ctx, heroSprite(d), t.blink.x, t.blink.y + HERO_DY, HERO_S)) {
+    if (!drawShadow(ctx, heroSprite(d), t.blink.x, t.blink.y + HERO_DY, HERO_S, SHADE_FILL, SHADE_RIM) && !drawSprite(ctx, heroSprite(d), t.blink.x, t.blink.y + HERO_DY, HERO_S)) {
       if (n) poly(ctx, t.blink.x, t.blink.y, 13, n, rot); else { ctx.beginPath(); ctx.arc(t.blink.x, t.blink.y, 11, 0, 7); }
       ctx.fillStyle = d.color; ctx.fill();
     }

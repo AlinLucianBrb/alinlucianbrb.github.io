@@ -189,7 +189,7 @@ export function softOval(p, cx, cy, rx, ry, c, a) {
 function shadow(p, h, hmax, r) { const k = 1 - Math.min(1, h / (hmax || 1)); softOval(p, 0, 0, r * (0.5 + 0.5 * k), r * (0.25 + 0.25 * k), 0xff0a0a0a, 0.2 + 0.25 * k); }
 const LOB_META = (name, kind) => ({ ...SHOT_META(name, FIRE, 192), options: { palette: FIRE, aim: null, seed: 1, kind } });
 function makeFlask(o) {
-  const R = new Rng(o.seed), B = bigOf(o), kind = (o.aim && o.aim.kind) || o.kind || 'fire', toxic = kind === 'toxic';
+  const R = new Rng(o.seed), B = bigOf(o) * 1.6, kind = (o.aim && o.aim.kind) || o.kind || 'fire', toxic = kind === 'toxic';
   const w = new Wake(o, R, toxic ? [TOXIC[4], TOXIC[3], TOXIC[2], TOXIC[1]] : ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f']);
   w.far = 92;
   let t = 0;
@@ -199,8 +199,8 @@ function makeFlask(o) {
       t += dt; w.step(dt);
       if (t < GATHER) return;
       const y = up();
-      if (toxic) for (let i = w.count(dt, 0.12, 8); i > 0; i--) { const [x, yy] = w.on(R.range(-2, 2), y + R.range(-2, 2)); w.bit({ x, y: yy, vx: R.range(-6, 6), vy: R.range(-4, 6), life: R.range(0.3, 0.5), r: R.chance(0.4) ? 2 : 1, move: (b, d) => { b.vy += 60 * d; } }); }
-      else for (let i = w.count(dt, 0.2, 14); i > 0; i--) { const [x, yy] = w.on(R.range(-1, 1), y - 5 * B); w.ps.spawn(P.FIRE, x, yy, R.range(-5, 5), R.range(-14, -4), R.range(0.12, 0.24), 0, R.range(0.9, 1.5), 0, R.chance(0.2) ? PF.SMOKES : 0); }   /* the lit rag in its neck */
+      if (toxic) for (let i = w.count(dt, 0.3, 20); i > 0; i--) { const [x, yy] = w.on(R.range(-4, 4), y + R.range(-4, 4)); w.ps.spawn(P.VAPOUR, x, yy, R.range(-6, 6), -R.range(4, 14), R.range(0.4, 0.7), R.pick([TOXIC[1], TOXIC[2]]), R.range(3, 5)); w.bit({ x, y: yy, vx: R.range(-6, 6), vy: R.range(-4, 6), life: R.range(0.3, 0.5), r: R.chance(0.4) ? 2 : 1, move: (b, d) => { b.vy += 60 * d; } }); }
+      else for (let i = w.count(dt, 0.45, 30); i > 0; i--) { const [x, yy] = w.on(R.range(-2, 2), y - 3 * B); w.ps.spawn(P.FIRE, x, yy, R.range(-5, 5), R.range(-14, -4), R.range(0.2, 0.4), 0, R.range(1.8, 3.2), 0, R.chance(0.25) ? PF.SMOKES : 0); }   /* the lit rag in its neck */
     },
     drawBack(p) { w.ps.draw(p, 'back'); },
     draw(p) {
@@ -209,7 +209,7 @@ function makeFlask(o) {
       if (t < GATHER) { gather(p, t, toxic ? TOXIC[3] : FIRE[6], toxic ? TOXIC[2] : FIRE[4], toxic ? TOXIC[2] : FIRE[4]); return; }
       w.ps.draw(p, 'front');
       for (const b of w.bits) { const u = b.age / b.life; if (u > 0.85) { for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) p.px(b.x + dx, b.y + dy, TOXIC[3]); } else if (b.r > 1) { p.ring(b.x, b.y, 2, 1, TOXIC[2], 0.9); p.px(b.x - 1, b.y - 1, TOXIC[4]); } else p.px(b.x, b.y, TOXIC[2]); }
-      p.glow(0, y, 9 * B, toxic ? TOXIC[2] : FIRE[4], 0.3);
+      p.glow(0, y, 12 * B, toxic ? TOXIC[2] : FIRE[4], 0.55);
       bottle(p, 0, y, snapAng(-Math.PI / 2 + t * 7), kind, B);   /* tumbling slowly: a heavy thing */
     },
   };

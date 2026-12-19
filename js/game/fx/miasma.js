@@ -7,7 +7,7 @@
    squash and stretch, follow-through); the gas is slow and heavy, its specks quick (timing); the plumes twist up and the
    tongues curl over at their tips (arcs). At the end it sinks and thins away. */
 import { Rng, cycle, fit, rng, smooth, clamp, ease, TAU, tileNoise, hex } from '../../vendor/pixelfx/core/index.js';
-import { softRing } from './wide.js';
+import { softRing, wideDisc } from './wide.js';
 
 const PAL = ['#0e0816', '#24123a', '#3e2056', '#5a3a62', '#6a6a3a', '#96aa30', '#cce040', '#f4ffa0'];
 const SEED = 3;
@@ -99,11 +99,12 @@ function specks(p, C, E, t, seed) {
 
 
 /* a painter moved to (ox, oy), fainter by k (the gas thinning at the end), for the library's functions */
-const at = (p, ox, oy, k) => ({ blend: (x, y, c, a) => p.blend(x + ox, y + oy, c, Math.min(1, a * k * THICK)), dot: (x, y, c, a = 1) => p.dot(x + ox, y + oy, c, a * k), glow: (x, y, r, c, a) => p.glow(x + ox, y + oy, r, c, a * k) });
-const THICK = 1.8;   /* thicker than the library's: it must read over the busy board */
+/* E: half the row's width: each row lies along a bow round the circle's front, and thins into the ground at its foot, so from above it is a mound and not a strip (Dec 19) */
+const at = (p, ox, oy, k, E = 1) => ({ blend: (x, y, c, a) => p.blend(x + ox, y + oy - (x / E) ** 2 * E * 0.42, c, Math.min(1, a * k * THICK * (y > -7 ? 0.12 + 0.88 * clamp(-y / 7) : 1))), dot: (x, y, c, a = 1) => p.dot(x + ox, y + oy, c, a * k), glow: (x, y, r, c, a) => p.glow(x + ox, y + oy, r, c, a * k) });
+const THICK = 1.9;   /* thicker than the library's: it must read over the busy board */
 const TALL = SHEETS.map(sh => ({ ...sh, h: sh.h * 1.5 }));   /* the gas half again as tall as the library's: a mound over a whole circle, not a strip */
 /* rows of gas across the circle, back to front: each as wide as the circle there */
-const rows = R => [-0.3, 0.5].map((f, i) => ({ y: f * R, E: Math.sqrt(Math.max(0, 1 - f * f)) * R * 0.95, seed: SEED + i * 13, t0: i * 1.9 }));
+const rows = R => [-0.35, 0.1, 0.62].map((f, i) => ({ y: f * R, E: Math.sqrt(Math.max(0, 1 - f * f)) * R * 0.8, seed: SEED + i * 13, t0: i * 1.9 }));
 
 export const TOXIC_CLOUD = {
   meta: { name: 'Poison gas', size: [400, 360], origin: [200, 200], duration: 30, loop: false, fps: 0, options: { aim: null, seed: 1 } },
@@ -118,11 +119,12 @@ export const TOXIC_CLOUD = {
       drawBack(p) {
         const r = R() * grow(), k = sink();
         if (r < 1) return;
+        wideDisc(p, 0, 0, r, C[2], 0.5 * k); { const b = (t * 0.6) % 1; softRing(p, 0, 0, r * b, 7, C[5], 0.5 * Math.sin(Math.PI * b) * k); }   /* the ground it poisons, a ripple running out to its edge (Dec 19) */
         p.glow(0, 0, r * 1.1, C[2], 0.9 * k); p.glow(0, 0, r * 0.8, C[3], 0.5 * k); p.glow(0, 0, r * 0.6, C[5], 0.3 * k);   /* the stain on the ground, lit from inside */
-        softRing(p, 0, 0, r, 3, C[5], 0.35 * k * (0.8 + 0.2 * Math.sin(t * 3)));   /* its reach, glowing */
-        p.ring(0, 0, r, 1, C[6], 0.9 * k);
+        softRing(p, 0, 0, r, 6, C[6], 0.6 * k * (0.8 + 0.2 * Math.sin(t * 3)));   /* its reach, glowing */
+        p.ring(0, 0, r, 2, C[6], k);
         for (const w of rows(r)) {
-          const q = at(p, 0, w.y, k), pulse = 0.85 + 0.15 * Math.sin((TAU * (t + w.t0) * 2) / D);
+          const q = at(p, 0, w.y, k, w.E), pulse = 0.85 + 0.15 * Math.sin((TAU * (t + w.t0) * 2) / D);
           for (let x = -w.E; x <= w.E; x += 22) q.glow(x, -3, 26, C[5], 0.12 * pulse * k * (1 - Math.abs(x) / (w.E * 1.3 + 1)));
           TALL.forEach((sh, i) => sh.back && sheet(q, C, sh, i, w.E, t + w.t0, w.seed));
         }
@@ -131,7 +133,7 @@ export const TOXIC_CLOUD = {
         const r = R() * grow(), k = sink();
         if (r < 1) return;
         for (const w of rows(r)) {
-          const q = at(p, 0, w.y, k);
+          const q = at(p, 0, w.y, k, w.E);
           plumes(q, C, w.E, t + w.t0, w.seed * 7 + 2);
           TALL.forEach((sh, i) => !sh.back && sheet(q, C, sh, i, w.E, t + w.t0, w.seed));
           specks(q, C, w.E, t + w.t0, w.seed * 11 + 5);

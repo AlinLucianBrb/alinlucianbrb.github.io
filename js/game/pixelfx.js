@@ -77,6 +77,7 @@ import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
 import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT } from './fx/moments.js';
 import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA, BUFF_MARK } from './fx/cues.js';
 import { STONE_PILLAR, PILLAR_CRUMBLE } from './fx/pillar.js';
+import { SCAR, SHADE_RISE, DASH, FAN_REACH, OIL_POOL } from './fx/rogues.js';
 import { WIND_HIT, GALE_RING } from './fx/gust.js';
 import { GALE_ARROW, WIND_BURST, WIND_RING, WIND_PUSH, WIND_SPIN } from './fx/gale.js';
 import { POISON_POOL, POISON_BLAST } from './fx/venom.js';
@@ -115,7 +116,7 @@ export const MODS = {
   'game/shard': SHARD, 'game/light': LIGHT, 'game/skullflame': SKULLFLAME, 'game/whirl': WHIRL,
   'game/shatter': SHATTER, 'game/starburst': STARBURST, 'game/darkburst': DARKBURST, 'game/scatter': SCATTER,
   'game/fusion': FUSION, 'game/fusion-burst': FUSION_BURST,
-  'game/wind-hit': WIND_HIT, 'game/gale-ring': GALE_RING, 'game/arrow': ARROW, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD,
+  'game/scar': SCAR, 'game/shade-rise': SHADE_RISE, 'game/dash': DASH, 'game/fan-reach': FAN_REACH, 'game/oil-pool': OIL_POOL, 'game/wind-hit': WIND_HIT, 'game/gale-ring': GALE_RING, 'game/arrow': ARROW, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD,
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
   'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR,
   'game/chain-bolt': CHAIN_BOLT, 'game/jolt': JOLT, 'game/tornado': TORNADO_FX, 'game/hex-dart': HEX_DART, 'game/voodoo-link': LINK_FX, 'game/flies': FLIES, 'game/foul': FOUL, 'game/fly-bite': FLY_BITE,
@@ -176,6 +177,12 @@ export const USES = {
   pierceShot: { ...C, effect: 'game/gale-arrow', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Hunter's Piercing shot: wind (fx/gale.js) */
   windHit:  { ...C, effect: 'game/wind-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* where the Hunter's and her Ranger form's arrows land (fx/gust.js) */
   galeRing: { ...C, effect: 'game/gale-ring', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the rings the Piercing shot leaves along its way (render.js galeLane) */
+  /* the Rogue and her forms (Dec 19, fx/rogues.js) */
+  scar:     { ...C, effect: 'game/scar', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* the wound left open after her cuts */
+  shadeRise: { ...C, effect: 'game/shade-rise', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* violet fire where the Assassin or a clone steps out */
+  dash:     { ...C, effect: 'game/dash', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* her streak there */
+  fanReach: { ...C, effect: 'game/fan-reach', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },   /* the ground the Fan of knives covers (drawShot) */
+  oilPool:  { ...C, effect: 'game/oil-pool', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 12 },   /* the Alchemist's slick (drawShot) */
   windRing: { ...C, effect: 'game/wind-ring', palette: 'own', speed: 1, size: 'small', fps: 0 },   /* the Ranger form's Ricochet ring (render.js ZONE_DRAW) */
   windPush: { ...C, effect: 'game/wind-push', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* where an arrow bounces off it */
   orbitWind: { ...C, effect: 'game/wind-ring', palette: 'own', speed: 1, size: 'small', fps: 0 },   /* the Boomerang form's Spinning blade: the air turning round him (render.js) */
@@ -232,7 +239,7 @@ export const USES = {
   rageMote: { ...C, effect: 'game/rage-mote', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },
   rootSnare: { ...C, effect: 'game/root-snare', palette: 'own', speed: 2.3, size: 'large', layer: 'over', many: true, fps: 30 },   /* the Druid's Grasping roots, round each enemy's legs */
   oilBlast: { ...C, effect: 'game/oil-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the Alchemist's oil catching fire (game.js explode) */
-  toxicCloud: { ...C, effect: 'game/toxic-cloud', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 0 },   /* the Toxicologist's Poison flask: a cloud of gas over its pool (render.js) */
+  toxicCloud: { ...C, effect: 'game/toxic-cloud', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 20 },   /* the Toxicologist's Poison flask: a cloud of gas over its pool (render.js) */
   stormZone: { ...C, effect: 'game/storm-zone', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 0 },   /* the Storm: rain and wind in its circle (render.js) */
   frostNova: { ...C, effect: 'game/frost-nova', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },   /* the Blizzard: a wave of frost over the whole map (game.js) */
   infernoWrap: { ...C, effect: 'game/inferno-wrap', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, rides: true, fps: 30 },   /* the Inferno: flames wrapping each enemy, riding it (game.js) */

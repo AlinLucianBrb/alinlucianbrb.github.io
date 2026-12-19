@@ -20,6 +20,8 @@ export const WINDS = {
   azure: H('#0c2a66 #1a5cc0 #35a0f4 #8adcff #eafaff'),
   gold: H('#5c2a06 #b8640a #f2a01c #ffd75c #fff8d6'),
   venom: H('#16300a #3f7a14 #7cc422 #c4f04a #f4ffc0'),   /* the Poacher's: not wind but fumes, coiling round whoever she hit */
+  teal: H('#06282c #12707a #2cc0b8 #8cf4e4 #effffc'), steel: H('#2a3440 #66758a #aebccc #e2eaf2 #ffffff'),   /* the Rogue's cuts and her knives */
+  shade: H('#1a0838 #4a1c94 #8c44ec #c89cff #f6ecff'), acid: H('#241040 #5c2a86 #8fc024 #d4f048 #fbffd4'),   /* the Assassin's, the Toxicologist's (violet poison, not the Poacher's green) */
   jade: H('#083a26 #108a50 #2fce78 #98f7b6 #effff2'),
 };
 export const windOf = o => WINDS[(o.aim && o.aim.tint) || o.tint] || WINDS.azure;

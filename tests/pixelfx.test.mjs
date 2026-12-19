@@ -744,3 +744,19 @@ test('Dec 19: the Hunter family: each its own wind, a whirl left round the enemy
   assert.ok(hit('gold', { whirl: false })[3] < go[3] * 0.6, 'no second whirl on an enemy hit again in the Ricochet ring');
   assert.ok(run('galeRing', 0.2, { dir: [1, 0], big: true })[3] > run('galeRing', 0.2, { dir: [1, 0] })[3] * 1.2, 'rings along the lane, bigger for a critical shot');
 });
+/* Dec 19: the Rogue and her forms (fx/rogues.js): wounds left open, shadows that show, the fan's and the oil's whole reach */
+test('Dec 19: the Rogue family: open wounds, the Assassin\'s violet, clinging poison, the fan\'s and the slick\'s reach', () => {
+  const run = (key, t, o = {}, aim = { a: 0, vx: 0, vy: 0 }) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, aim, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const mean = px => [0, 8, 16].map(b => px.reduce((n, q) => n + (q[2] >>> b & 255), 0) / px.length), reach = px => Math.max(...px.map(([x, y]) => Math.hypot(x, y)));
+  const wound = run('scar', 0.4, { a: 0.6, len: 34, tint: 'teal' }), hers = mean(run('scar', 0.4, { a: 0.6, len: 34, tint: 'shade' }));
+  assert.ok(wound.length > 60, 'the wound is still open 0.4 s after the cut'); assert.ok(mean(wound)[1] > mean(wound)[0] * 1.2, 'teal for the Rogue'); assert.ok(hers[2] > hers[1] * 1.2, 'violet for the Assassin');
+  assert.ok(run('scar', 0.4, { a: 0.6, len: 34, crit: true }).length > wound.length * 1.4, 'a critical one is bigger');
+  assert.ok(run('shadeRise', 0.25).length > 400, 'violet fire where a shadow steps out');
+  assert.ok(run('poisonHit', 0.5, { dir: [1, 0], cling: true }).length > run('poisonHit', 0.5, { dir: [1, 0] }).length * 2, 'the Toxicologist\'s fumes stay on the enemy');
+  const fan = run('fanReach', 0.5, {}, { R: 150, a: 0, half: 0.57, left: 1, every: 0.3 });
+  assert.ok(Math.abs(reach(fan) - 150) < 4 && fan.every(([x]) => x > 0), 'a wedge as far as the knives fly, the way they fly');
+  const oil = run('oilPool', 1.2, {}, { R: 34, left: 7, blast: 70 });
+  assert.ok(oil.filter(([x, y]) => Math.hypot(x, y) < 26).length > 1900, 'a full slick'); assert.ok(Math.abs(reach(oil) - 70) < 5, 'and the ring its blast will reach');
+});

@@ -12,8 +12,9 @@
    Disney's rules: the bottle smashes flat (squash) and its liquid leaps up in a crown (stretch); a beat of stillness,
    then the second burst (anticipation and timing: the smash fast, the burst heavier); the drops and shards fly on arcs
    and fall (arcs); the gas and smoke roll on after it is over, the stain fades last (follow-through). */
-import { Lights, P, PF, Rng, ease, smooth, sparkle, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { Lights, P, PF, Rng, clamp, ease, smooth, sparkle, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { Drops, Gas } from '../../vendor/pixelfx/fx/nature/_lib.js';
+import { wideDisc, softRing } from './wide.js';
 import { HIT_META, dirOf, FIRE } from './shots.js';
 import { TOXIC, GLASS, softOval, flames } from './elements.js';
 import { FLOOR, FloorParticles, FloorDrops, stain } from './floor.js';
@@ -25,9 +26,9 @@ const LIQ = {
 };
 
 export const FLASK_HIT = {
-  meta: { ...HIT_META('Bottle bursts', FIRE, 1.3), size: [160, 150], origin: [80, 110], options: { palette: FIRE, dir: null, seed: 1, kind: 'fire', crit: false } },
+  meta: { ...HIT_META('Bottle bursts', FIRE, 1.5), size: [230, 220], origin: [115, 140], options: { palette: FIRE, dir: null, seed: 1, kind: 'fire', crit: false } },
   create(o) {
-    const R = new Rng(o.seed), d = dirOf(o), toxic = o.kind === 'toxic', Z = o.crit ? 1.45 : 1, N = o.crit ? 2 : 1;
+    const R = new Rng(o.seed), d = dirOf(o), toxic = o.kind === 'toxic', Z = o.crit ? 2 : 1.45, N = o.crit ? 2 : 1;
     const L = LIQ[toxic ? 'toxic' : 'fire'].map(hex);
     const ps = new FloorParticles({ rng: R, ground: () => GROUND, sparks: toxic ? [TOXIC[4], TOXIC[3], TOXIC[2], TOXIC[1]] : ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f'] });
     const lights = new Lights(), drops = new FloorDrops(10), gas = new Gas(), stains = [];
@@ -42,12 +43,12 @@ export const FLASK_HIT = {
       second = true;
       if (toxic) {
         lights.add(0, -8, 34 * Z, TOXIC[2], 0.55, 0.5);
-        for (let i = 0; i < 6 * N; i++) gas.add(t, R.range(-6, 6) * Z, -R.range(2, 6), R.range(-40, 40) * Z, -R.range(10, 40) * Z, R.range(3, 5) * Z, R.range(8, 13) * Z, t + R.range(0.8, 1.1), R.range(6, 14));
+        for (let i = 0; i < 11 * N; i++) gas.add(t, R.range(-9, 9) * Z, R.range(-8, 6), R.range(-60, 60) * Z, -R.range(0, 50) * Z, R.range(2, 4) * Z, R.range(4, 8) * Z, t + R.range(0.7, 1.1), R.range(6, 14));
         for (let i = 0; i < 8 * N; i++) { const a = -Math.PI / 2 + R.range(-1, 1), v = R.range(40, 100) * Z; ps.spawn(P.SPARK, R.range(-4, 4), -2, Math.cos(a) * v, Math.sin(a) * v, R.range(0.3, 0.5), TOXIC[3], 1); }
       } else {
         lights.add(0, -16, 44 * Z, FIRE[4], 0.75, 0.55); lights.add(0, -6, 18 * Z, WHITE, 0.6, 0.08);
         flames(ps, R, -Math.PI / 2, Math.round(10 * N * Z), 80 * Z, 1.2 * Z, 0.3);
-        for (let i = 0; i < 5 * N; i++) ps.spawn(P.FIRE, R.range(-4, 4), -R.range(0, 6), R.range(-12, 12), -R.range(110, 180) * Z, R.range(0.35, 0.55), 0, R.range(4, 7) * Z, R.range(0, 0.06), R.chance(0.5) ? PF.SMOKES : 0);   /* the column driven up */
+        for (let i = 0; i < 10 * N; i++) ps.spawn(P.FIRE, R.range(-11, 11) * Z, -R.range(0, 6), R.range(-34, 34), -R.range(40, 150) * Math.min(Z, 1.5), R.range(0.3, 0.6), 0, R.range(3, 7.5), R.range(0, 0.06), R.chance(0.5) ? PF.SMOKES : 0);   /* the column driven up */
         for (let i = 0; i < 12 * N; i++) { const a = R.range(0, TAU), v = R.range(30, 110) * Z; ps.spawn(P.EMBER, Math.cos(a) * 4, -4, Math.cos(a) * v, Math.sin(a) * v - 60, R.range(0.6, 1.1), FIRE[3]); }
       }
     };
@@ -60,11 +61,12 @@ export const FLASK_HIT = {
         gas.prune(t); ps.update(dt); lights.update(dt);
       },
       drawBack(p) {
-        const u = t / 0.25, out = 1 - smooth(0.8, 1.25, t);
+        const u = t / 0.25, out = 1 - smooth(0.95, 1.45, t);
         stain(p, (5 + 15 * ease.outCubic(Math.min(1, u))) * Z, L[2], 0.7 * out, o.seed);   /* the stain spreading on the ground */
+        if (second) { const b = t - BEAT, r = 36 * ease.outCubic(clamp(b / 0.2)), k = 1 - smooth(0.35, 0.9, b); wideDisc(p, 0, 0, r, L[toxic ? 3 : 4], 0.2 * k); softRing(p, 0, 0, r, 3, L[toxic ? 4 : 5], 0.6 * k); }   /* all the ground it splashes (Dec 19) */
         if (!toxic && second) softOval(p, 0, 0, 14 * Z, 14 * Z * FLOOR, L[4], 0.35 * (1 - smooth(BEAT, 0.7, t)));   /* lit by the fire */
         for (const s of stains) { const a = 1 - smooth(0.5, 1.0, t - s.t); for (let x = -s.w; x <= s.w; x++) p.dot(s.x + x, s.y, x === 0 ? L[4] : L[3], a); }
-        if (toxic) gas.draw(p, t, L[1], L[3], L[5], L[6], 0.9, L[4]);
+        if (toxic) gas.draw(p, t, L[1], L[3], L[5], L[6], 0.6, L[4]);
         ps.draw(p, 'back');
       },
       draw(p, tt) {
@@ -73,7 +75,7 @@ export const FLASK_HIT = {
         drops.draw(p, L);
         for (const b of bubbles) { const k = (tt - b.t0) / 0.3; if (k < 0 || k > 1) continue; if (k > 0.8) { for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) p.dot(b.x + dx, b.y + dy, L[6]); } else { p.ring(b.x, b.y - b.r, Math.max(1, b.r * ease.outBack(k)), 1, L[5], 0.9); p.dot(b.x - 1, b.y - b.r - 1, L[6]); } }
         if (!toxic && second && tt < BEAT + 0.3) { const k = (tt - BEAT) / 0.3, r = (6 + 22 * ease.outCubic(k)) * Z; for (let i = 0; i < 32; i++) { const a = (i / 32) * TAU; p.dot(Math.cos(a) * r, Math.sin(a) * r * FLOOR, k < 0.3 ? L[6] : L[4], 1 - k); } }   /* the ring of heat rolling out */
-        if (toxic) gas.draw(p, t, L[1], L[3], L[5], 0, 0.5);
+        if (toxic) gas.draw(p, t, L[1], L[3], L[5], 0, 0.3);
         if (o.crit && second && tt < BEAT + 0.25) { const s = 1 - (tt - BEAT) / 0.25; sparkle(p, 0, -10, 20 * s + 4, WHITE, L[6], s); }
         ps.draw(p, 'front'); lights.draw(p);
       },

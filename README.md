@@ -256,6 +256,25 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Rogue and her forms, brought up to the favourites (Dec 19, v0.168.0)
+
+The second family on the list (27 heroes were left after the Hunter's). Only the drawing changed: no rules, no SQL, engine still 74
+(one drawing call, the Assassin's old white zigzag, was taken out of `js/engine/behaviors.js`). New pieces in `js/game/fx/rogues.js`.
+
+- **Rogue** (teal and steel): each cut leaves an open, glowing wound that snaps shut with a flash about half a second later. Fan of
+  knives: bigger steel knives on silver tails, the ground they cover lit as a wedge with a wave of light for every throw.
+- **Assassin** (violet): a streak from where she stands to where she strikes; her shadow and the clones are brighter, stand in
+  violet fire and stay longer; her two strikes leave a crossed wound.
+- **Toxicologist** (violet and acid, so he no longer looks like the Poacher): bigger knives on a tail of acid; violet fumes and
+  two threads of acid climb the enemy after the hit. The poison cloud was drawn in flat strips seen from the side: it is now a
+  round mound seen from above, with a ripple running out to its edge.
+- **Alchemist** (fire and green): bigger bottles with a thicker trail; each burst marks all the ground it splashes. The oil is live
+  now (it was an old picture): black with a moving sheen, an amber rim, bubbles, and a faint ring where the blast will reach.
+- **Crits**: bigger cuts and wounds, knives, fumes, flames and splashes, with a star flash.
+- Disney's rules: the wound swells before it snaps, the oil gathers before it spreads (anticipation); it overshoots and settles,
+  the dash leaves long and thins (squash and stretch); wounds, fumes and sheen go on after (follow-through); dash and snap fast,
+  oil and gas slow (timing); drops, smoke and threads curve (arcs).
+
 ## The Hunter and her forms, brought up to the favourites (Dec 19, v0.167.0)
 
 "Every hero should have effects as amazing as" the Warlock's, Occult's, Summoner's, Priest's and Incantation's. What those five
