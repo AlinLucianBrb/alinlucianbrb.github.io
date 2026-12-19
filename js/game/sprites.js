@@ -220,7 +220,8 @@ export const SPRITES = [...new Set([
   ...Object.keys(ITEMS).flatMap(id => [0, 1, 2, 3].map(r => 'item_' + id + '_' + r)),
   /* the shots are pixelfx now (js/game/fx/shots.js, weapons.js, elements.js); their Pixel Lab sheets are the reference */
   ...['flame', 'frost', 'storm'].map(n => 'minion_totem_' + n),
-  ...['imp', 'demon', 'golem'].flatMap(n => ['minion_' + n, 'minion_' + n + '_2']),
+  'minion_golem', 'minion_golem_2', 'minion_imp', 'anim_imp_fly', 'anim_imp_cast',
+  'minion_demon', 'anim_demon_idle', 'anim_demon_walk', 'anim_demon_claw',
   ...MATERIALS.map(m => m.icon),
   'fx_judgement', ...RELICS.map(r => relicIcon(r.name)), ...MATCH_RELICS.map(r => r.icon), ...Object.values(LEGENDARIES).map(ultRelicIcon),
   'fx_swing', 'fx_slash2', 'fx_crit',   /* the casters' shots and their impacts are pixelfx now (fx/shots.js) */

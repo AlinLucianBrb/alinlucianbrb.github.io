@@ -47,8 +47,8 @@ const ELEMENT_OF = Object.fromEntries(Object.entries(ELEMENT_AILMENTS).map(([t, 
    either a crit for all or not"): the Commander's sword is thrown already critical or not, so it can look it all the way.
    The same roll critMult would make at the first hit, the same odds; true when it is critical for the hero's chance. Only
    when the hero can crit. */
-export function rollAttack(w, hero) {
-  const st = w.attackRoll, s = hero.s;
+export function rollAttack(w, hero, stats = null) {   /* stats: a minion's (the Summoner's imps) */
+  const st = w.attackRoll, s = stats || hero.s;
   if (!st || !((s.critChance || 0) > 0)) return false;
   if (st.roll === undefined) st.roll = Math.min(w.rng.combat.next(), s.lucky > 0 ? w.rng.combat.next() : 1);
   return st.roll < Math.min(1, s.critChance);

@@ -5,8 +5,7 @@
    - allied heroes inside (any player's) get the form's blessing, refreshed every pulse, so it ends just after they leave.
    The aura comes from the form's `aura` field: { bless: { id, name, mods }, curse: 'hex', harmless: true (no damage) }. Energy comes only from pulses that
    touch an enemy (energy comes over time, like every hero's). The ultimate fires on such a pulse; while it lasts the hero's
-   t.auraBoost = { t, radius, damage } makes the ring wider and the pulses stronger (Crescendo), and t.auraCurse adds a second
-   curse (Doom). t.pulse counts down after each pulse, for the ripple the renderer draws. */
+   t.auraBoost = { t, radius, damage } makes the ring wider and the pulses stronger (Crescendo). t.pulse counts down after each pulse, for the ripple the renderer draws. */
 import { DAMAGE_TYPES } from '../content/combat.js';
 import { registerBehavior, ready, rearm, strike, charge } from './behaviors.js';
 import { applyEffect } from './effects.js';
@@ -42,7 +41,6 @@ registerBehavior('aura', {
       t.auraBoost = null;
       if (last) { for (const e of around(g, t.x, t.y, wide)) g.attack(t, e, last.scale, 1, null, auraStats(t)); g.fx?.slash(t.x, t.y, 0, Math.PI, wide, 0.4, 'rgba(255,240,168,.45)'); }
     }
-    if (t.auraCurse && (t.auraCurse.t -= dt) <= 0) t.auraCurse = null;
     if (t.pulse > 0) t.pulse = Math.max(0, t.pulse - dt);
     if (!ready(t, dt)) return;
     rearm(t);
@@ -59,9 +57,9 @@ registerBehavior('aura', {
     for (const e of g.enemies) {
       if (e.dead || (e.x - t.x) ** 2 + (e.y - t.y) ** 2 > r3) continue;
       if (a.curse) applyEffect(e, a.curse, { t: AURA.curse, src: t, ...(more ? { more } : {}), ...(wither ? { resDown: wither.resDown } : {}) }, t);
-      if (t.auraCurse) applyEffect(e, t.auraCurse.id, { t: AURA.curse, src: t }, t);
       if (s.damage > 0 && !a.harmless) g.attack(t, e, k, 1, null, s);   /* the Occult's aura only curses */
     }
+    if (a.harmless) g.ev.emit('auraTouch', { hero: t, r2: r3 });   /* no hits to show: the screen wraps whoever is inside (the Occult) */
     charge(g, t);
   }
 });

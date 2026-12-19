@@ -93,7 +93,7 @@ registerUltimate('storm', { name: 'Storm', desc: 'A storm around the Mage strike
    does not make its normal attack (the ultimate is the attack, like the Marksman's arrow). */
 export function attackMult(w, h, target) {
   const u = h.energy >= h.s.energyMax ? ULTIMATES[h.def.ultimate] : null;
-  if (!u || buffActive(h, u)) return basicAttack(w, h, target);   /* a buff ultimate waits, bar full, until its buff on the caster runs out */
+  if (!u || buffActive(h, u, w)) return basicAttack(w, h, target);   /* a buff ultimate waits, bar full, until its buff on the caster runs out */
   w.basicNow = null;
   const encore = h.s.encore > 0 && (h.ults + 1) % PROC.encoreEvery === 0;   /* Encore: every 3rd ultimate keeps the bar full, so it comes again at once */
   if (!encore && !(h.s.thrift > 0 && w.rng.combat.next() < h.s.thrift)) h.energy = 0;   /* Second Wind: a chance to keep it */
@@ -134,9 +134,10 @@ export function ultDesc(u, s) {
 }
 
 /* Ultimates that put something lasting on the caster (a buff, or a state like the wolf's rage) are not cast again while it
-   lasts: u.buff names the buff id, or u.active(h) says whether its effect is still on. */
-export function buffActive(h, u) {
-  if (u.active) return !!u.active(h);
+   lasts: u.buff names the buff id, or u.active(h, w) says whether its effect is still on (w: only at the attack;
+   the Occult's Doom waits there while everyone in his aura carries a bomb). */
+export function buffActive(h, u, w = null) {
+  if (u.active) return !!u.active(h, w);
   return !!(u.buff && h.buffs && h.buffs.some(b => b.id === u.buff && b.t > 0));
 }
 

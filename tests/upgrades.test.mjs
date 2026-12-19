@@ -226,13 +226,13 @@ test('Gospel: Psalm gives damage too; Conversion turns two', () => {
 test('Occult: Hex lowers defenses (also on one already hexed); Doom spreads', () => {
   const m = ({ w, h }) => { const e = onPath(w, h); e.armor = 0.5; e.res = { fire: 0.5 }; e.fx = { hex: { t: 1 } }; tick(w, h, 1); return [mitigate(e, 'physical', 100), mitigate(e, 'fire', 100)]; };
   assert.deepEqual(both('occult', 0, m).map(x => x.map(Math.round)), [[50, 50], [65, 65]]);
-  const d = ({ w, h }) => { const e = onPath(w, h, 0, 1000), o = onPath(w, h, 10); full(h); tick(w, h, 1); delete (o.fx ||= {}).doom; w.hit(h, e, 1e9); return !!o.fx.doom; };
+  const d = ({ w, h }) => { const e = onPath(w, h, 0, 1000), o = onPath(w, h, 10, 900); full(h); tick(w, h, 1); delete (o.fx ||= {}).doom; w.hit(h, e, 1e9); return !!o.fx.doom; };
   assert.deepEqual(both('occult', 1, d), [false, true]);
 });
 test('Summoner: five imps; the demon explodes when it leaves', () => {
   const n = ({ w, h }) => { onPath(w, h); for (let k = 0; k < 8; k++) { h.cd = 0; h.energy = 0; BEHAVIORS.imps.update(w, h, STEP); } return h.imps.length; };
   assert.deepEqual(both('summoner', 0, n), [3, 5]);
-  const x = ({ w, h }) => { const e = onPath(w, h); ult(w, h, 1); h.imps.length = 0; h.demon.t = STEP / 2; h.demon.cd = 1e9; const b = dealt(e); tick(w, h, 1); return dealt(e) - b; };
+  const x = ({ w, h }) => { const e = onPath(w, h); ult(w, h, 1); h.imps.length = 0; h.demon.rise = 0; h.demon.t = STEP / 2; h.demon.cd = 1e9; const b = dealt(e); tick(w, h, 1); return dealt(e) - b; };
   const [a, b] = both('summoner', 1, x); assert.equal(a, 0); assert.ok(b > 0);
 });
 test('Infernalist: ground lasts twice as long; the meteor leaves a crater', () => {

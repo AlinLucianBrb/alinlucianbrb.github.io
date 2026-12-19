@@ -656,3 +656,24 @@ test('Dec 15: the Mage: a bigger braided bolt, a hit of all three, a crit bigger
   assert.ok(blast.far > 84 && blast.far < 110, 'the blast reaches its reach: ' + blast.far);
   assert.equal(run(MODS['game/fusion-blast'], { R: 90 }, 1.4).n, 0, 'the blast ends');
 });
+/* The Warlock and his forms (Dec 19, fx/umbra.js). */
+test('the Warlock\'s darkness and the Summoner\'s red: shots gather, then trail behind; hits end; a critical one is bigger', () => {
+  for (const key of ['darkShot', 'impShot']) {
+    const m = MODS[USES[key].effect], fly = (vx, crit) => ink(m, { aim: { a: vx < 0 ? Math.PI : 0, vx, vy: 0, crit } }, 0.4);
+    assert.ok(ink(m, { aim: { a: 0, vx: 500, vy: 0 } }, 0.02).n > 0, key + ': a gather at the hand');
+    assert.ok(fly(500).mx < -3 && fly(-500).mx > 3, key + ': the trail hangs behind'); assert.ok(fly(500, true).n > fly(500).n, key + ': critical, bigger');
+  }
+  for (const key of ['darkHit', 'impHit', 'doomBlast', 'darkWrap', 'corruption', 'summonGround', 'summonBurst']) {
+    const m = MODS[USES[key].effect], o = key === 'summonBurst' ? { part: 'front' } : {};
+    assert.ok(ink(m, o, 0.2).n > 0, key + ' shows'); assert.equal(ink(m, o, m.meta.duration + 0.05).n, 0, key + ' ends');
+  }
+  assert.ok(ink(MODS['game/dark-hit'], { crit: true }, 0.12).n > ink(MODS['game/dark-hit'], {}, 0.12).n);
+  assert.ok(ink(MODS['game/red-hit'], { crit: true }, 0.08).n > ink(MODS['game/red-hit'], {}, 0.08).n);
+});
+test('Doom\'s living bomb grows as its carrier nears death and marks its reach; Soul drain pulls from everyone it holds', () => {
+  const bomb = k => ink(MODS['game/bomb'], { aim: { h: 60, k, R: 140 } }, 1.5).n;
+  assert.ok(bomb(0) > 0 && bomb(0.4) > bomb(0) && bomb(0.95) > bomb(0.4) * 1.5, [bomb(0), bomb(0.4), bomb(0.95)].join(' '));
+  const drain = n => ink(MODS['game/drain'], { aim: { R: 100, left: 1, list: Array.from({ length: n }, (_, i) => ({ id: i + 1, x: 60 - i * 50, y: 40 })) } }, 1).n;
+  assert.ok(drain(1) > drain(0) && drain(3) > drain(1));
+  assert.equal(USES.corruption.every, 1.2, 'back to back while the Corruption lasts');
+});

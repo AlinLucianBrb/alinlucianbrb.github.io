@@ -256,6 +256,31 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Warlock's, the Occult's and the Summoner's attacks, hits, crits and ultimates (Dec 19, v0.162.0)
+From his Dec 19 list. The effects are in `js/game/fx/umbra.js`, built from the pixelfx library's shadow effects (Void orb,
+Soul drain, Dark explosion) and its Summon rise. Rules changed: `ENGINE_VERSION` 71. SQL not changed.
+- **Warlock.** He shoots a ball of darkness that leaves a dark, smoking trail; it bursts into a black star and splashes past
+  the enemy. Curls of shadow pour off a Corrupted enemy for as long as the Corruption lasts.
+- **Soul drain** (rule): drains every enemy in his range for 2.5 seconds (it was the toughest one, for 2), still 5x a hit each
+  in all and +10% for each Corruption or Poison stack. The first that dies gives the heroes nearby 20 energy, once a drain.
+  A stream of darkness runs out of each of them into a black heart that swells over him.
+- **Occult.** The aura is Incantation's in darkness: a dark floor, a ring with runes, smoke off its edge, and rings of
+  darkness that close over everyone each pulse Hexes. It deals no damage, so it has no crit.
+- **Doom** (rule): a living bomb on the toughest enemy in the aura, until it dies (it was everyone in the aura, for 4
+  seconds). Its carrier takes +50% more damage. The bomb grows, beats faster and cracks as the enemy's life runs down, then
+  marks its reach on the ground. The death blows it up for 25% of the enemy's max life within 70 px (it was 10% within 50).
+  While everyone in the aura carries a bomb, the full bar waits. Spreading doom still Dooms those it catches for 2 seconds.
+- **Summoner.** Imps shoot small red bolts with a red trail (rule: real shots that fly, they used to hit at once; each rolls
+  its own crit) and keep a little distance from the target so the shots can be seen.
+- **Demon gate.** A summoning circle burns into the ground, the ground bursts and the Greater Demon climbs out in 0.9
+  seconds (rule: it starts fighting, and its 8 seconds start, once it is out). Its claws have their own red hit.
+- **The Greater Demon has new art** (Pixel Lab, `art/pixellab/build_demon.py`; sources in `art/pixellab/demon/`): charcoal
+  and molten red in the Summoner's own style, half as tall again as a hero, at the heroes' pixel size. He breathes, walks
+  and rakes: the arm goes up just before a hit is due and comes down as it lands.
+- **The imps have new art** to match (`art/pixellab/build_imp.py`): small crimson devils that beat their wings, draw
+  an arm in before a shot and are knocked back by it. Nothing of the Summoner's is blue any more.
+- Critical shots, hits, drain ticks and claws are bigger, with a star. Soul drain no longer keeps its targets solid white.
+
 ## The Priest's and her forms' attacks, hits, crits and ultimates; Holy nova (Dec 19, v0.161.0)
 All new effects are in `fx/holy.js`, built from the library's holy effects (Sunburst's rays, Smite's hammer and shockwave,
 Halo's ring, its plus signs and feathers). Every one has a crit look: bigger, with more light and a star.

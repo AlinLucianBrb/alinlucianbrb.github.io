@@ -1,10 +1,12 @@
 /* How the newer heroes' things look (their kits are in js/engine/kits): auras, projectiles, zones and minions. render.js
    merges these into its tables, so each new hero adds its visuals here instead of growing render.js. Every drawer uses a
    sprite when the art has loaded and a plain shape otherwise. */
-import { drawSprite, frameOf, at, drawEnemyArt, enemyHeight } from './sprites.js';
+import { get as sprite, drawSprite, frameOf, at, drawEnemyArt, enemyHeight, unsquash } from './sprites.js';
 import { T } from '../content/data.js';
+import { snapK } from './pixels.js';
 import { drawShot, playOn as pfxOn, drawScale } from './pixelfx.js';
 import { auraRadius, boostOf, AURA } from '../engine/aura.js';
+import { DOOM, DEMON } from '../engine/kits/warlock.js';
 import { areaBox } from './fx/impact.js';
 const marked = new WeakSet();   /* meteors whose reach has been lit */
 
@@ -15,7 +17,7 @@ const ENEMY_SIZE = { runner: 44, grunt: 48, brute: 56, boss: 68 };
 /* Auras lie on the ground under everything: a soft disc in the hero's colour, a ring at the edge, and a ripple running out
    from the hero on each pulse (t.pulse counts down from AURA.ripple). A boosted aura (Crescendo) is brighter. */
 export function drawAuras(ctx, g) {
-  for (const t of g.heroes) if (t.def.kind === 'aura' && !holyAura(ctx, t)) at(ctx, t.x, t.y, () => drawAura(ctx, t));
+  for (const t of g.heroes) if (t.def.kind === 'aura' && !holyAura(ctx, t) && !darkAura(ctx, t)) at(ctx, t.x, t.y, () => drawAura(ctx, t));
 }
 /* Dec 19: Incantation's aura is the library's holy light (fx/holy.js HOLY_AURA): it grows with Crescendo as the rules do
    (aura.js auraRadius), a ripple on each pulse. */
@@ -27,6 +29,36 @@ function holyAura(ctx, t) {
   live.R = auraRadius(t) / k; live.boost = boostOf(t.auraBoost); live.pulse = t.pulse > 0 ? 1 - t.pulse / AURA.ripple : 0;
   return drawShot(ctx, 'holyAura', t, t.x, t.y, 0, null, false, live);
 }
+/* Dec 19: the Occult's aura, the same in darkness (fx/umbra.js DARK_AURA). */
+function darkAura(ctx, t) {
+  if (!t.def.aura || !t.def.aura.curse) return false;
+  let live = AURA_LIVE.get(t); if (!live) AURA_LIVE.set(t, live = {});
+  live.R = auraRadius(t) / drawScale('darkAura'); live.pulse = t.pulse > 0 ? 1 - t.pulse / AURA.ripple : 0;
+  return drawShot(ctx, 'darkAura', t, t.x, t.y, 0, null, false, live);
+}
+/* Doom's living bomb, on every enemy that carries one: it grows as its life runs down, its blast's reach on the ground. */
+export function drawBombs(ctx, g) {
+  for (const e of g.enemies) {
+    if (e.dead || !e.fx || !e.fx.doom) continue;
+    let live = BOMB_LIVE.get(e.fx.doom); if (!live) BOMB_LIVE.set(e.fx.doom, live = { key: {} });
+    const k = drawScale('doomBomb');
+    live.h = heightOf(e) / k; live.k = 1 - Math.max(0, e.hp) / e.max; live.R = DOOM.blast / k;
+    at(ctx, e.x, e.y, () => drawShot(ctx, 'doomBomb', live.key, e.x, e.y, 0, unsquash, false, live));
+  }
+}
+const BOMB_LIVE = new WeakMap();
+/* Soul drain: darkness out of everyone it has hold of, into the Warlock (z.on, kits/warlock.js). */
+export function drawDrains(ctx, g) {
+  for (const z of g.zones || []) if (z.type === 'drain' && z.on) {
+    const k = drawScale('soulDrain'), y = z.y - CHEST;
+    let live = BOMB_LIVE.get(z); if (!live) BOMB_LIVE.set(z, live = { ids: new WeakMap(), n: 0 });
+    live.R = z.owner.s.range / k; live.left = z.t;
+    live.list = z.on.filter(e => !e.dead).map(e => { if (!live.ids.has(e)) live.ids.set(e, ++live.n); return { id: live.ids.get(e), x: (e.x - z.x) / k, y: (e.y - heightOf(e) * 0.45 - y) / k }; });
+    drawShot(ctx, 'soulDrain', z, z.x, y, 0, null, false, live);
+  }
+}
+const CHEST = 22;   /* where he holds the dark heart, over his tile's middle (world px) */
+const heightOf = e => enemyHeight(e.type, T) || ENEMY_SIZE[e.type] || 48;
 function drawAura(ctx, t) {
   {
     const boosted = t.auraBoost && t.auraBoost.t > 0, r = t.s.range * (boosted ? t.auraBoost.radius : 1), c = t.def.color;
@@ -92,37 +124,68 @@ export const KIT_PROJ = {
   }
 };
 
-/* Minions that are not the wolf: the Summoner's imps and Greater Demon (2-frame flap and stomp, facing where they go). */
+/* Minions that are not the wolf: the Summoner's imps and Greater Demon (facing where they go). */
 export function drawMinions(ctx, g) {
   for (const t of g.heroes) {
     if (t.imps) for (const imp of t.imps) at(ctx, imp.x, imp.y, () => {
-      const fade = Math.min(1, imp.t * 2);
-      ctx.globalAlpha = fade;
-      ctx.beginPath(); ctx.ellipse?.(imp.x, imp.y + 22, 7, 2.5, 0, 0, 7); ctx.fillStyle = 'rgba(122,224,255,.3)'; ctx.fill();   /* an ally's soft glow */
-      if (!flip(ctx, frameOf('minion_imp', ((g.tick + imp.ox * 7) / 8 | 0) % 2 === 1), imp.x, imp.y, 30, imp.face)) {
-        ctx.beginPath(); ctx.arc(imp.x, imp.y, 7, 0, 7); ctx.fillStyle = '#4a62b8'; ctx.fill();
-      }
+      const [name, frame, push] = impPose(imp, g.tick), strip = sprite('anim_imp_' + name), img = strip || sprite('minion_imp'), k = snapK(0.5);
+      ctx.globalAlpha = Math.min(1, imp.t * 2);
+      ctx.beginPath(); ctx.ellipse?.(imp.x, imp.y + 26, 10, 3, 0, 0, 7); ctx.fillStyle = 'rgba(20,4,8,.35)'; ctx.fill();
+      if (img) {
+        ctx.save(); ctx.translate(imp.x, imp.y); ctx.scale(imp.face < 0 ? -1 : 1, 1);
+        ctx.drawImage(img, strip ? frame * 96 : 0, 0, 96, 96, (push - 48) * k, -48 * k, 96 * k, 96 * k);
+        ctx.restore();
+      } else { ctx.beginPath(); ctx.arc(imp.x, imp.y, 7, 0, 7); ctx.fillStyle = '#7a1f2a'; ctx.fill(); }
       ctx.globalAlpha = 1;
     });
     const d = t.demon;
-    if (d) at(ctx, d.x, d.y, () => {
+    if (d && d.rise > 0) {   /* Demon gate: climbing out of the circle: two heaves with a sag between, a little past its height, then settling (the library's Summon rise); what is still in the ground is not drawn */
+      const u = 1 - d.rise / DEMON.rise, q = Math.max(0, (u - 0.36) / 0.64), up = q < 0.45 ? 0.55 * (1 - (1 - q / 0.45) ** 3) : q < 0.6 ? 0.55 - 0.05 * Math.sin((q - 0.45) / 0.15 * Math.PI) : 0.55 + 0.45 * outBack((q - 0.6) / 0.4);
+      if (up > 0) at(ctx, d.x, d.y, () => { ctx.save(); ctx.beginPath(); ctx.rect(d.x - 64, d.y - 130, 128, 144); ctx.clip(); demonFrame(ctx, d, q < 0.75 ? 'claw' : 'idle', 0, 100 * (1 - up)); ctx.restore(); });   /* an arm reaches out first */
+    } else if (d) at(ctx, d.x, d.y, () => {
       ctx.globalAlpha = Math.min(1, d.t * 2);
-      ctx.beginPath(); ctx.ellipse?.(d.x, d.y + 12, 20, 6, 0, 0, 7); ctx.fillStyle = 'rgba(122,224,255,.25)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(122,224,255,.8)'; ctx.lineWidth = 2; ctx.stroke();   /* an ally's ring: summoned demons are spectral blue, never like the enemies */
-      if (!flip(ctx, frameOf('minion_demon', d.cleave > 0 || ((g.tick / 14) | 0) % 2 === 1), d.x, d.y - 14, 64, d.face)) {
-        ctx.beginPath(); ctx.arc(d.x, d.y - 8, 18, 0, 7); ctx.fillStyle = '#3a4a8a'; ctx.fill();
-      }
+      ctx.beginPath(); ctx.ellipse?.(d.x, d.y + 12, 34, 9, 0, 0, 7); ctx.fillStyle = 'rgba(20,4,8,.4)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,90,58,.7)'; ctx.lineWidth = 2; ctx.stroke();   /* an ally's ring: no enemy has one */
+      demonFrame(ctx, d, ...demonPose(d));
       ctx.globalAlpha = 1;
     });
   }
 }
-/* A sprite facing left (face -1) or right. */
-function flip(ctx, name, x, y, s, face) {
-  if (face >= 0) return drawSprite(ctx, name, x, y, s);
-  ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1);
-  const ok = drawSprite(ctx, name, 0, 0, s);
-  ctx.restore(); return ok;
+/* An imp (Dec 19: Pixel Lab art, art/pixellab/build_imp.py): 96x96 frames around its middle, at the heroes' pixel size. Each
+   beats its wings out of step with the others. Before a shot is due it draws its arm in (anticipation), throws it out as the
+   bolt leaves with a small lunge, then is knocked back by it (follow-through). [strip, frame, art px forward] */
+export const IMP_CAST = { wind: 0.22 };   /* seconds before the shot */
+export function impPose(imp, tick) {
+  if (imp.shot > 0) { const u = 1 - Math.min(1, imp.shot / 0.25); return ['cast', 2, u < 0.3 ? 5 : -Math.round(5 * Math.sin((u - 0.3) / 0.7 * Math.PI))]; }
+  if (imp.cd > 0 && imp.cd < IMP_CAST.wind) return ['cast', imp.cd > IMP_CAST.wind * 0.6 ? 0 : 1, -2];
+  return ['fly', Math.abs(Math.floor((tick + imp.ox * 7) / 4)) % 6, 0];
 }
+/* The Greater Demon (Dec 19: Pixel Lab art, art/pixellab/build_demon.py): 256x256 frames, feet at y 240, his middle at x 131,
+   drawn at the heroes' pixel size (1:1 on the board), half as tall again as a hero. He breathes (6 frames), walks (6, by the
+   distance he covers) and rakes: the arm is up for the last moments before a hit is due (anticipation), comes down as the
+   hit lands (fast), and he stays folded into it before he straightens (follow-through). All of it runs on the match's own
+   time (d.t), so it keeps up at x3 and stops on a pause. */
+const DEMON_ART = { size: 256, foot: 240, cx: 131, frames: { idle: 6, walk: 6, claw: 3 } };
+export const DEMON_CLAW = { wind: 0.18, rake: 0.07, hold: 0.26 };   /* seconds */
+export function demonPose(d) {
+  if (d.cleave > (d.lastCleave || 0)) d.clawAt = d.t;
+  d.lastCleave = d.cleave;
+  const moved = Math.hypot(d.x - (d.px ?? d.x), d.y - (d.py ?? d.y)); d.px = d.x; d.py = d.y; d.steps = (d.steps || 0) + moved;
+  const since = d.clawAt === undefined ? Infinity : d.clawAt - d.t;
+  if (since < DEMON_CLAW.rake) return ['claw', 1];
+  if (d.cd > 0 && d.cd < DEMON_CLAW.wind) return ['claw', 0];   /* first: at a high attack speed the hold gives way to the next wind-up */
+  if (since < DEMON_CLAW.rake + DEMON_CLAW.hold) return ['claw', 2];
+  if (moved > 0.05) return ['walk', Math.floor(d.steps / 9) % 6];
+  return ['idle', Math.floor(Math.max(0, d.t) / 0.18) % 6];
+}
+function demonFrame(ctx, d, name, frame, sink = 0) {
+  const A = DEMON_ART, strip = sprite('anim_demon_' + name), img = strip || sprite('minion_demon'), k = snapK(0.5);
+  if (!img) { ctx.beginPath(); ctx.arc(d.x, d.y - 8, 18, 0, 7); ctx.fillStyle = '#7a1f2a'; ctx.fill(); return; }
+  ctx.save(); ctx.translate(d.x, d.y + 14 + Math.round(sink / k) * k); ctx.scale(d.face < 0 ? -1 : 1, 1);
+  ctx.drawImage(img, strip ? (frame % A.frames[name]) * A.size : 0, 0, A.size, A.size, -A.cx * k, -A.foot * k, A.size * k, A.size * k);
+  ctx.restore();
+}
+const outBack = x => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2;
 
 export const KIT_ZONE = {
   /* The Ranger's Ricochet ring: a golden ring on the ground, brightest when new, fading in its last half second. */
@@ -182,7 +245,7 @@ export const KIT_ZONE = {
     }
     ctx.globalAlpha = 1;
   },
-  /* Soul drain: drawn as beams by the engine's fx; nothing on the ground. */
+  /* Soul drain: drawn over the units (drawDrains); nothing on the ground. */
   drain() {},
   /* Judgement: a giant blade drops from above and flashes where it lands. */
   judgement(ctx, z) {

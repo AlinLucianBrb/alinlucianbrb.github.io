@@ -38,7 +38,7 @@ test('the Warlock: a shadow caster with intellect whose bolts Corrupt (50%); thr
   for (const n of ['Dark pact', 'Blasphemy']) assert.deepEqual(RELICS.find(r => r.name === n).lineup, ['warlock'], 'shadow relics only for the shadow hero');
 });
 
-test('his bolts Corrupt; Soul drain drains the toughest enemy for 5x over 2 seconds, and its death gives nearby heroes energy', () => {
+test('his bolts Corrupt; Soul drain drains every enemy in range for 2.5 seconds; the first death gives nearby heroes energy, once', () => {
   const { w, h, free } = setup(['warlock', 'warrior']);
   const e = enemyAt(w, h.x + 40, h.y, 10);
   h.mods.push({ stat: 'corruptionChance', type: 'flat', value: 0.5, scope: ['all'], source: 'test', ri: -2 }); w.statsFor(h);
@@ -47,23 +47,28 @@ test('his bolts Corrupt; Soul drain drains the toughest enemy for 5x over 2 seco
   /* Soul drain */
   w.enemies.length = 0; w.projs.length = 0;
   const ally = place(w, 'warrior', ...free.find(([x, y]) => Math.hypot((x + 0.5) * T - h.x, (y + 0.5) * T - h.y) < DRAIN.radius && (x + 0.5) * T !== h.x));
-  const big = enemyAt(w, h.x + 30, h.y, 10, 1e6), small = enemyAt(w, h.x + 30, h.y, 20, 50);
+  const big = enemyAt(w, h.x + 30, h.y, 10, 1e6), other = enemyAt(w, h.x - 30, h.y, 12, 1e6), far = enemyAt(w, h.x + h.s.range + 50, h.y, 5, 1e6);
   full(h); h.cd = 0; tick(w, h, 1);
   const z = w.zones.find(q => q.type === 'drain');
-  assert.ok(z && z.target === big, 'the toughest');
-  /* a drained enemy that dies gives energy */
-  z.target = small; const before = ally.energy;
-  for (let i = 0; i < 200 && !small.dead; i++) { updateZones(w, 1 / 60); }
-  assert.ok(small.dead); assert.equal(ally.energy, Math.min(ally.s.energyMax, before + DRAIN.energy));
+  assert.ok(z); assert.equal(z.on.length, 2, 'both in range');
+  w.projs.length = 0; const b0 = dealt(big), o0 = dealt(other);
+  for (let i = 0; i < 30; i++) updateZones(w, 1 / 60);
+  assert.ok(dealt(big) > b0 && dealt(other) > o0, 'every one in range is drained'); assert.equal(dealt(far), 0, 'not beyond his range');
+  /* drained enemies that die give energy once */
+  const s1 = enemyAt(w, h.x + 30, h.y, 20, 1), s2 = enemyAt(w, h.x + 30, h.y, 21, 1), before = ally.energy;
+  for (let i = 0; i < 60; i++) updateZones(w, 1 / 60);
+  assert.ok(s1.dead && s2.dead); assert.equal(ally.energy, Math.min(ally.s.energyMax, before + DRAIN.energy));
+  for (let i = 0; i < 61; i++) updateZones(w, 1 / 60);
+  assert.ok(!w.zones.includes(z), 'over after 2.5 seconds');
 });
 
-test('Soul drain drains 10% more for every Corruption stack on its target', () => {
+test('Soul drain drains 10% more for every Corruption stack on an enemy', () => {
   const run = stacks => {
     const { w, h } = setup(['warlock']);
     w.enemies.length = 0;
     const e = enemyAt(w, h.x + 30, h.y, 10, 1e6);
     if (stacks) e.fx = { corruption: { stacks: Array.from({ length: stacks }, () => ({ t: 99, dps: 0, src: h })) } };
-    w.zones.push({ type: 'drain', owner: h, target: e, x: e.x, y: e.y, t: 1 });
+    w.zones.push({ type: 'drain', owner: h, x: h.x, y: h.y, t: 1, on: [] });
     const hp = e.hp; updateZones(w, 1 / 60); return { lost: hp - e.hp, e };
   };
   const none = run(0), five = run(5);
@@ -72,7 +77,7 @@ test('Soul drain drains 10% more for every Corruption stack on its target', () =
   assert.ok(Math.abs(five.lost / none.lost - 1.5) < 0.02, 'five stacks: x1.5 (' + (five.lost / none.lost) + ')');
 });
 
-test('Occult: no attack; the aura Hexes everything inside (+25% damage taken, slower); Doom adds +50% and explosions on death', () => {
+test('Occult: no attack; the aura Hexes everything inside (+25% damage taken, slower); Doom puts a living bomb on the toughest (+50%) that goes off when it dies', () => {
   const { w, h } = setup(['warlock']);
   evolveTo(w, h, 'occult');
   const a = enemyAt(w, h.x + 20, h.y, 10), out = enemyAt(w, h.x + h.s.range + 40, h.y, 5);
@@ -81,22 +86,31 @@ test('Occult: no attack; the aura Hexes everything inside (+25% damage taken, sl
   assert.ok(Math.abs(damageTaken(a) - (1 + EFFECTS.hex.taken)) < 1e-9);
   assert.equal(w.projs.length, 0);
   /* Doom */
+  let touched = 0; w.ev.on('auraTouch', () => touched++);
+  const weak = enemyAt(w, h.x + 25, h.y, 9, 5);
   full(h); h.cd = 0; tick(w, h, 1);
-  assert.ok(h.auraCurse && h.auraCurse.id === 'doom');
-  assert.ok(a.fx.doom, 'doomed'); assert.ok(Math.abs(damageTaken(a) - (1.5 + EFFECTS.hex.taken)) < 1e-9);
+  assert.equal(touched, 1, 'the screen is told of a pulse that curses');
+  assert.ok(a.fx.doom, 'the toughest carries the bomb'); assert.ok(!weak.fx || !weak.fx.doom, 'only one');
+  weak.dead = true; w.enemies.splice(w.enemies.indexOf(weak), 1);
+  tick(w, h, 60 * 12); assert.ok(a.fx.doom, 'it stays until it dies');
+  full(h); tick(w, h, 40); assert.equal(h.energy, h.s.energyMax, 'everyone inside has one: the full bar waits'); assert.ok(Math.abs(damageTaken(a) - (1.5 + EFFECTS.hex.taken)) < 1e-9);
   const neighbour = enemyAt(w, a.x + 10, a.y, 9), nb = dealt(neighbour);
+  let boom = null; w.ev.on('explode', ({ zone }) => { boom = zone; });
   w.hit(h, a, a.hp + 10);
   assert.ok(a.dead);
   assert.ok(dealt(neighbour) - nb >= a.max * DOOM.share * 0.5, 'the explosion hit its neighbour');
+  assert.ok(boom && boom.type === 'doom' && boom.r === DOOM.blast, 'shown over its reach');
 });
 
-test('Summoner: each cast summons an imp (up to 3, 10 s); imps throw bolts with the minion stats; Demon gate brings a demon for 8 s', () => {
+test('Summoner: each cast summons an imp (up to 3, 10 s); imps shoot bolts with the minion stats; a demon climbs out of the ground for 8 s', () => {
   const { w, h } = setup(['warlock']);
   evolveTo(w, h, 'summoner');
   const e = enemyAt(w, h.x + 60, h.y, 10);
   for (let i = 0; i < 4; i++) { h.cd = 0; tick(w, h, 1); }
   assert.equal(h.imps.length, IMP.max, 'never more than 3');
-  tick(w, h, 120);
+  let shot = null; for (let i = 0; i < 25; i++) { tick(w, h, 1); shot ||= w.projs.find(p => p.look === 'imp'); }
+  assert.ok(shot && shot.stats && typeof shot.crit === 'boolean', 'a real bolt, critical or not from the start');
+  tick(w, h, 95);
   assert.ok(dealt(e) > 0, 'the imps hit it'); assert.ok(h.dealt > 0, 'credited to the Warlock');
   tick(w, h, 60 * (IMP.life + 1));
   assert.ok(h.imps.length <= IMP.max);
@@ -113,6 +127,7 @@ test('Summoner: each cast summons an imp (up to 3, 10 s); imps throw bolts with 
   const f = enemyAt(w, h.x + 50, h.y, 10);
   full(h); h.cd = 0; tick(w, h, 1);
   assert.ok(h.demon && h.demon.t > DEMON.seconds - 0.1);
+  const at = [h.demon.x, h.demon.y]; tick(w, h, 30); assert.deepEqual([h.demon.x, h.demon.y], at, 'still climbing out'); assert.equal(h.demon.t, DEMON.seconds);
   h.mods.push({ stat: 'energyPerAttack', type: 'more', value: -1, scope: ['all'], source: 'test', ri: -2 }); w.statsFor(h);   /* no second ultimate */
   tick(w, h, 120); assert.ok(dealt(f) > 0);
   tick(w, h, 60 * DEMON.seconds); assert.equal(h.demon, null, 'gone after 8 s');
@@ -163,4 +178,22 @@ test('a match with each Warlock form replays exactly, and every form uses its ul
     assert.ok(h.ults > 0 || w.phase === 'over', form + ' used its ultimate');
     assert.equal(hashWorld(replay(exportLog(w))), hashWorld(w), form);
   }
+});
+
+test('the Greater Demon raises his arm before a cleave, rakes as it lands, follows through, then breathes or walks', async () => {
+  const { demonPose, DEMON_CLAW } = await import('../js/game/kit-art.js');
+  const d = { x: 0, y: 0, t: 8, cd: 1, cleave: 0 }, at = (t, o = {}) => { Object.assign(d, { t }, o); return demonPose(d).join(); };
+  assert.match(at(8), /^idle/);
+  assert.equal(at(7.2, { cd: DEMON_CLAW.wind / 2 }), 'claw,0');
+  assert.equal(at(7, { cd: 1, cleave: 0.2 }), 'claw,1', 'on the hit');
+  assert.equal(at(7 - DEMON_CLAW.rake - 0.05, { cleave: 0.1 }), 'claw,2');
+  assert.match(at(7 - DEMON_CLAW.rake - DEMON_CLAW.hold - 0.05, { cleave: 0 }), /^idle/);
+  assert.match(at(6, { x: 5 }), /^walk/);
+});
+
+test('an imp draws its arm in before a shot, lunges as it fires, is knocked back, then beats its wings', async () => {
+  const { impPose } = await import('../js/game/kit-art.js'), at = o => impPose({ ox: -30, cd: 1, shot: 0, ...o }, 7);
+  assert.deepEqual([at({ cd: 0.2 }), at({ cd: 0.05 })].map(p => p.slice(0, 2).join()), ['cast,0', 'cast,1']);
+  assert.ok(at({ shot: 0.25 })[2] > 0 && at({ shot: 0.09 })[2] < 0);
+  for (let tick = 0; tick < 60; tick++) { const [n, f] = impPose({ ox: -30, cd: -1, shot: 0 }, tick); assert.ok(n === 'fly' && f >= 0 && f < 6); }
 });

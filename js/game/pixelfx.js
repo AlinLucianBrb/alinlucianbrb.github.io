@@ -87,6 +87,7 @@ import { BRAMBLE_PATCH, THORN_STAB, THORN_ERUPT } from './fx/bramble.js';
 import { MOONBEAM_FX } from './fx/moonbeam.js';
 import { FLASK_HIT } from './fx/flasks.js';
 import { HOLY_MOTE, HOLY_FLASH, HOLY_NOVA, HOLY_AURA, AURA_WRAP, HOLY_ARROW, HOLY_RISE, HOLY_SWORD, HYMN_GIFT, CONVERT } from './fx/holy.js';
+import { DARK_SHOT, DARK_HIT, CORRUPT, CORRUPT_T, DRAIN_FX, DARK_AURA, DARK_WRAP, BOMB, BOMB_BLAST, RED_SHOT, RED_HIT, SUMMON } from './fx/umbra.js';
 import { afterglow } from './fx/afterglow.js';   /* Dec 12: light, sparks, stars and embers on top of a big moment */
 
 export const MODS = {
@@ -123,6 +124,8 @@ export const MODS = {
   'game/moon-crater': afterglow(together(MOONBURST, CRATER, { kind: 'moon', part: 'front' }), { at: 0, pal: PAL.ice, up: 4, k: 1.2 }),
   'game/fire-crater': afterglow(together(EXPLOSION, CRATER, { kind: 'fire', part: 'front' }), { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),
   'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF, 'game/rage-aura': RAGE_AURA, 'game/buff-mark': BUFF_MARK, 'game/stone-pillar': STONE_PILLAR, 'game/gale-arrow': GALE_ARROW, 'game/wind-burst': WIND_BURST, 'game/wind-ring': WIND_RING, 'game/wind-push': WIND_PUSH, 'game/wind-spin': WIND_SPIN, 'game/poison-pool': POISON_POOL, 'game/poison-blast': POISON_BLAST, 'game/fusion-mark': FUSION_MARK, 'game/fusion-blast': FUSION_BLAST, 'game/inferno-wrap': INFERNO_WRAP, 'game/frost-nova': FROST_NOVA, 'game/storm-zone': STORM_ZONE, 'game/knife': KNIFE, 'game/poison-hit': POISON_HIT, 'game/toxic-cloud': TOXIC_CLOUD, 'game/oil-blast': OIL_BLAST, 'game/root-snare': rootSnare, 'game/rage-spatter': RAGE_SPATTER, 'game/rage-mote': RAGE_MOTE, 'game/bramble-patch': BRAMBLE_PATCH, 'game/thorn-stab': THORN_STAB, 'game/thorn-erupt': THORN_ERUPT, 'game/moonbeam': MOONBEAM_FX, 'game/flask-hit': FLASK_HIT,
+  'game/dark-shot': DARK_SHOT, 'game/dark-hit': DARK_HIT, 'game/corrupt': CORRUPT, 'game/drain': DRAIN_FX, 'game/dark-aura': DARK_AURA, 'game/dark-wrap': DARK_WRAP,
+  'game/bomb': BOMB, 'game/bomb-blast': BOMB_BLAST, 'game/red-shot': RED_SHOT, 'game/red-hit': RED_HIT, 'game/summon': SUMMON,
   'game/holy-mote': HOLY_MOTE, 'game/holy-flash': HOLY_FLASH, 'game/holy-nova': HOLY_NOVA, 'game/holy-aura': HOLY_AURA, 'game/aura-wrap': AURA_WRAP,
   'game/holy-arrow': HOLY_ARROW, 'game/holy-rise': HOLY_RISE, 'game/holy-sword': HOLY_SWORD, 'game/hymn-gift': HYMN_GIFT, 'game/convert': CONVERT, 'game/pillar-crumble': PILLAR_CRUMBLE, 'game/ghost-launch': GHOST_LAUNCH, 'game/ghost-shatter': GHOST_SHATTER
 };
@@ -169,6 +172,19 @@ export const USES = {
   poisonBlast: { ...C, effect: 'game/poison-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the trap going off (game.js) */
   poisonHit: { ...C, effect: 'game/poison-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* the Toxicologist's knife lands */
   knifeShot: { ...C, effect: 'game/knife', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Rogue's Fan of knives (render.js knife) */
+  /* the Warlock, the Occult and the Summoner (Dec 19, fx/umbra.js) */
+  darkShot:  { ...C, effect: 'game/dark-shot', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Warlock's bolt of darkness */
+  darkHit:   { ...C, effect: 'game/dark-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  corruption: { ...C, effect: 'game/corrupt', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30, every: CORRUPT_T },   /* shadow pouring off a Corrupted enemy (juice.js ailments), back to back while it lasts */
+  soulDrain: { ...C, effect: 'game/drain', palette: 'own', speed: 1, size: 'medium', layer: 'over', fps: 30 },   /* his ultimate (kit-art.js drawDrains, drawShot) */
+  darkAura:  { ...C, effect: 'game/dark-aura', palette: 'own', speed: 1, size: 'medium', layer: 'under', fps: 30 },   /* the Occult's aura (kit-art.js drawAuras, drawShot) */
+  darkWrap:  { ...C, effect: 'game/dark-wrap', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30, every: 0.9 },   /* a pulse Hexes an enemy */
+  doomBomb:  { ...C, effect: 'game/bomb', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* Doom's living bomb (kit-art.js drawBombs, drawShot) */
+  doomBlast: { ...C, effect: 'game/bomb-blast', palette: 'own', speed: 1, size: 'medium', layer: 'over', many: true, fps: 30 },
+  impShot:   { ...C, effect: 'game/red-shot', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Summoner's imps */
+  impHit:    { ...C, effect: 'game/red-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* big: the demon's claws */
+  summonGround: { ...C, effect: 'game/summon', palette: 'own', speed: 1, size: 'medium', layer: 'under', many: true, fps: 30 },   /* Demon gate's circle; its rubble */
+  summonBurst:  { ...C, effect: 'game/summon', palette: 'own', speed: 1, size: 'medium', layer: 'over', many: true, fps: 30 },
   /* the Priest and her forms (Dec 19, fx/holy.js) */
   holyMote:  { ...C, effect: 'game/holy-mote', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Priest's mote of light; Gospel's dancing notes */
   holyFlash: { ...C, effect: 'game/holy-flash', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* where it lands, the body lights up */

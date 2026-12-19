@@ -21,7 +21,7 @@ import { areaBox } from './fx/impact.js';
 import { groundBox } from './fx/moments.js';
 import { calm } from '../core/prefs.js';
 import { ART_PX, snapK, fitSize, scaleOf } from './pixels.js';
-import { drawAuras, drawMinions, KIT_PROJ, KIT_ZONE, KIT_SKY, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
+import { drawAuras, drawMinions, drawDrains, drawBombs, KIT_PROJ, KIT_ZONE, KIT_SKY, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
 
 const MAP_W = COLS * T, MAP_H = ROWS * T;
 /* Sprite sizes on the map (the art is 64 pixels a tile; the map uses T). Heroes stand on their tile, feet near its bottom. */
@@ -38,6 +38,7 @@ function boltSprite(p) {
   if (p.look === 'flask') return p.as === 'toxic' ? 'proj_flask_toxic' : 'proj_flask_fire';
   if (p.look === 'seed') return 'proj_seed';
   if (p.look === 'dart') return 'proj_dart';
+  if (p.look === 'imp') return 'proj_imp';   /* the Summoner's imps: a small red dart (fx/umbra.js) */
   if (p.look === 'fusion') return 'proj_fusion';   /* the Mage's fusion bolt: drawn as three (PROJ_DRAW.bolt) */
   const type = p.as || (d && d.damageType);
   if (type === 'holy') return 'proj_holy';
@@ -71,9 +72,9 @@ function drawFx(ctx, name, f, x, y, k, a = 0, open = 1) {
   return true;
 }
 /* The base casters' shots (pixelfx, fx/shots.js; their Pixel Lab sheets are the reference), by the old sprite's name: the
-   Mage's fusion bolt, the Priest's bolt of light, the Warlock's skull flame, the Druid's whirling leaf, the crystal shard
+   Mage's fusion bolt, the Priest's bolt of light, the Warlock's bolt of darkness, the Druid's whirling leaf, the crystal shard
    for any other spell bolt without a look of its own, and where each lands. */
-export const SHOT_FX = { proj_fusion: 'fusionShot', proj_bolt_arcane: 'shardShot', proj_holy: 'holyMote', proj_shadow: 'skullShot', proj_seed: 'leafShot',
+export const SHOT_FX = { proj_fusion: 'fusionShot', proj_bolt_arcane: 'shardShot', proj_holy: 'holyMote', proj_shadow: 'darkShot', proj_imp: 'impShot', proj_seed: 'leafShot',
   proj_arrow: 'arrowShot', proj_arrow_gold: 'arrowShot', proj_arrow_toxic: 'arrowShot', proj_dart: 'dartShot', proj_dagger_toxic: 'knifeShot',
   proj_fireball: 'fireShot', proj_ice_shard: 'iceShot', proj_spark: 'zapShot', proj_flask_fire: 'flaskShot', proj_flask_toxic: 'flaskShot' };
 /* each arrow's kind (fletching and light), passed to its shot and to the hit, where it sticks; each bottle's */
@@ -92,7 +93,7 @@ export function flaskArc(p, kind) {
 }
 const ORB_LIVE = { scale: 1.8 }, ORB_CRIT = { scale: 1.8, crit: true }, ORB_FROM = new WeakMap(), clamp01 = x => Math.max(0, Math.min(1, x)), LANCE = { charge: 0, len: 56 }, LANCE_BIG = { charge: 0, len: 72, scale: 1.3 };
 const SHOT_LIVE = { ...ARROW_KIND, proj_flask_fire: { kind: 'fire' }, proj_flask_toxic: { kind: 'toxic' }, proj_dagger_toxic: { toxic: true } };   /* the Toxicologist's: a poisoned knife (fx/knives.js) */
-export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'holyFlash', proj_shadow: 'skullHit', proj_seed: 'leafHit',
+export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'holyFlash', proj_shadow: 'darkHit', proj_imp: 'impHit', proj_seed: 'leafHit',
   proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_dagger_toxic: 'poisonHit', proj_flask_fire: 'flaskHit', proj_flask_toxic: 'flaskHit', proj_spark: 'crackle' };
 /* Which impact plays where a bolt lands. */
 const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_spark: 'fx_impact_lightning' };   /* only if the pixel effects can't play */
@@ -110,7 +111,7 @@ export function boltImpacts(g, v) {
     const sp = boltSprite(p), old = IMPACT[sp], hit = HIT_FX[sp] || (old ? null : 'physHit');   /* any other: the physical hit (fx/weapons.js) */
     if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow', crit: !!p.crit,   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', notes: !!(p.owner && p.owner.def.kind === 'psalm'), tint: sp === 'proj_spark' ? '#b08af0' : undefined });
     else addImpact(v.vfx, old, tg, k);
-    if (p.crit) swordCrit();   /* any critical shot lands (rolled when made, world.js): the freeze and the shake, like a critical swing */
+    if (p.crit && p.look !== 'imp') swordCrit();   /* any critical shot lands (rolled when made, world.js): the freeze and the shake, like a critical swing */
   }
   v.bolts = now;
   /* lobbed things that came down: Hellfire lands in flame and smoke, the poison flask smashes in a green splash */
@@ -1216,6 +1217,8 @@ function drawScene(ctx, g, v) {
   for (const t of g.heroes) if (t.wolf && t.def.kind === 'wolf') at(ctx, t.wolf.x, t.wolf.y, () => drawWolf(ctx, t));
   for (const t of g.heroes) if (t.spirits) for (const s of t.spirits) at(ctx, s.x, s.y, () => { ctx.globalAlpha = 0.55; drawWolf(ctx, { wolf: s, rage: 0 }, 0.9); ctx.globalAlpha = 1; });   /* The pack */
   for (const e of echoes) drawEcho(ctx, g, e);
+  drawBombs(ctx, g);   /* Doom's living bombs on their carriers */
+  drawDrains(ctx, g);   /* Soul drain, over the units */
   drawMinions(ctx, withEchoes);
   /* Co-op guests: heroes placed or moved, still on their way to the host, faded where they will stand. */
   for (const p of v.pending || []) {

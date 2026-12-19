@@ -16,6 +16,7 @@ import { mitigate } from '../engine/combat.js';
 import { DOUBLE_SWING_GAP } from '../engine/behaviors.js';
 import { NOVA_SPEED, NOVA_WAIT } from '../engine/ultimates.js';
 import { HOLY_NOVA } from '../engine/kits/priest.js';
+import { DEMON } from '../engine/kits/warlock.js';
 import { downward } from './fx/warrior.js';
 import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
@@ -153,11 +154,19 @@ function newRun(resumeLog = null) {
   w.ev.on('kill', ({ enemy }) => { if (w.fx && !enemy.escaped && !calm()) { const b = bodyOf(enemy), sp = juice.spiritOf(enemy, b.face), drawn = !!(sp && pfx.playOn('spirit', enemy.x, enemy.y, 0, null, sp));
     if (!drawn) pfx.playOn('physHit', enemy.x, enemy.y, b.lift, null, { big: true });   /* pixelfx (fx/weapons.js) */
     juice.onKill(enemy, b.lift, b.h, b.face, v.speed, drawn); if (!enemy.def.minion && !enemy.def.summoned) juice.onCoin(enemy, b.lift); }   /* minions pay nothing; a summoned boss has its prize */ });
-  w.ev.on('explode', ({ zone, crit }) => { if (zone.type === 'meteor' && !zone.small && w.fx && heavyLands(zone, 'fire')) return; if (w.fx) { if (!pfx.playOn(zone.type === 'meteor' && !zone.small ? 'meteorBlast' : zone.type === 'oil' ? 'oilBlast' : 'explosion', zone.x, zone.y, 0, null, { r: (zone.r ? Math.min(72, zone.r * 1.2) : 40) * (crit ? 1.5 : 1), crit: !!crit })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
+  w.ev.on('explode', ({ zone }) => {   /* Doom's living bomb (fx/umbra.js): out to its reach, and darkness bursting on whoever it catches */
+    if (zone.type !== 'doom' || !w.fx) return;
+    const k = pfx.drawScale('doomBlast');
+    pfx.playOn('doomBlast', zone.x, zone.y, 0, null, { R: zone.r / k, up: bodyOf(zone.enemy).lift / k });
+    juice.shake(0.45, v.speed, 0.06);
+    if (!calm()) for (const e of w.enemies) if (!e.dead && e !== zone.enemy && (e.x - zone.x) ** 2 + (e.y - zone.y) ** 2 <= zone.r * zone.r) pfx.playOn('darkHit', e.x, e.y, bodyOf(e).lift, null, { big: true, dir: [e.x - zone.x, e.y - zone.y] });
+  });
+  w.ev.on('explode', ({ zone, crit }) => { if (zone.type === 'doom') return; if (zone.type === 'meteor' && !zone.small && w.fx && heavyLands(zone, 'fire')) return; if (w.fx) { if (!pfx.playOn(zone.type === 'meteor' && !zone.small ? 'meteorBlast' : zone.type === 'oil' ? 'oilBlast' : 'explosion', zone.x, zone.y, 0, null, { r: (zone.r ? Math.min(72, zone.r * 1.2) : 40) * (crit ? 1.5 : 1), crit: !!crit })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates spread wings of light and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
   w.ev.on('damage', ({ hero, enemy, kind, type }) => {
     if (!w.fx || kind === 'ailment' || calm()) return;
+    if (kind === 'other' && hero && hero.def.ultimate === 'souldrain') return;   /* Soul drain hits every step: it would keep them solid white (its streams show it, fx/umbra.js) */
     const blocked = mitigate(enemy, type, 1, true, hero && hero.s) <= 1 - BLOCKED.share, from = hero ? [hero.x, hero.y] : null;
     const react = () => juice.onHit(enemy, type, () => bodyOf(enemy), v.speed, blocked, from,
       (kind, color, n, dir) => { const lift = bodyOf(enemy).lift; return pfx.playOn('hit', enemy.x, enemy.y, lift, null, { kind, color, n, dir, floor: Math.round(lift / PX) }); });
@@ -249,6 +258,15 @@ function newRun(resumeLog = null) {
     if (u === 'nova' && kind === 'other') pfx.playOn('holyFlash', enemy.x, enemy.y, bodyOf(enemy).lift, null, { big: true, crit: !!crit, dir: [enemy.x - hero.x, enemy.y - hero.y] });
     else if (u === 'crescendo') pfx.playOn('auraWrap', enemy.x, enemy.y, 0, enemy, { h: Math.round(bodyOf(enemy).h / PX), crit: !!crit });
   });
+  /* the Warlock and his forms (Dec 19, fx/umbra.js): a critical tick of Soul drain, the Occult's pulse closing round those it
+     Hexes, the living bomb going off, the circle the demon climbs out of, its claws */
+  w.ev.on('damage', ({ hero, enemy, kind, crit }) => {
+    if (!w.fx || !hero || calm()) return;
+    const u = hero.def.ultimate, d = hero.demon;
+    if (u === 'souldrain' && kind === 'other' && crit) pfx.playOn('darkHit', enemy.x, enemy.y, bodyOf(enemy).lift, null, { crit: true, dir: [hero.x - enemy.x, hero.y - enemy.y] });
+    else if (u === 'demongate' && kind === 'minion' && d && d.cleave === 0.2) pfx.playOn('impHit', enemy.x, enemy.y, bodyOf(enemy).lift, null, { big: true, crit: !!crit, dir: [enemy.x - d.x, enemy.y - d.y] });
+  });
+  w.ev.on('auraTouch', ({ hero, r2 }) => { if (w.fx && !calm() && !hero.echoOf) for (const e of w.enemies) if (!e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r2) pfx.playOn('darkWrap', e.x, e.y, 0, e, { h: Math.round(bodyOf(e).h / PX) }); });
   w.ev.on('psalm', ({ hero, to }) => { if (!w.fx || calm() || hero.echoOf) return; const k = pfx.drawScale('hymnGift'); for (const o of to.slice(0, 6)) pfx.playOn('hymnGift', o.x, o.y + HERO_FEET, 0, null, { from: [(hero.x - o.x) / k, (hero.y - o.y) / k], h: Math.round(56 / k), seed: (o.id || 1) % 31 + 1 }); });
   w.ev.on('convert', ({ enemy }) => { if (w.fx && !calm()) pfx.playOn('convert', enemy.x, enemy.y, 0, null, { h: Math.round(bodyOf(enemy).h / PX) }); });
   w.ev.on('thornHit', ({ enemy, big }) => { if (w.fx && !calm()) pfx.playOn(big ? 'thornStabBig' : 'thornStab', enemy.x, enemy.y, 0, enemy, { big: !!big }); });   /* the Naturist's thorns (fx/bramble.js) */
@@ -432,11 +450,10 @@ function ultCue(hero) {
     const k = pfx.drawScale('holyNova');
     pfx.playOn('holyNova', hero.x, hero.y, 0, null, { R: hero.s.range / k, speed: HOLY_NOVA.speed / k, wait: HOLY_NOVA.wait, seed: hero.id + 1 });
   } else if (u === 'judgement') juice.shake(0.55, v.speed, 0.17 / Math.max(1, v.speed));   /* the sword of light lands (fx/holy.js HOLY_SWORD) */
-  else if (u === 'doom') {
-    const r = hero.s.range;
-    pfx.playOn('doomWave', hero.x, hero.y + HERO_FEET, 0, null, { r: r * 2 });
-    const hit = w.enemies.filter(e => !e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r * r).slice(0, 12);
-    setTimeout(() => { for (const e of hit) if (!e.dead) pfx.playOn('skullHit', e.x, e.y, bodyOf(e).lift, null, {}); }, 650 / Math.max(1, v.speed));
+  else if (u === 'demongate' && hero.demon) {   /* Dec 19: the circle burns in, the ground bursts, the demon climbs out (fx/umbra.js SUMMON) */
+    const d = hero.demon, o = { rise: DEMON.rise, r: 40, seed: hero.id + 1 };
+    pfx.playOn('summonGround', d.x, d.y + 14, 0, null, { ...o, part: 'back' }); pfx.playOn('summonBurst', d.x, d.y + 14, 0, null, { ...o, part: 'front' });
+    juice.shake(0.35, v.speed, DEMON.rise * 0.36 / Math.max(1, v.speed));
   }
 }
 const GATE_ART = false;   /* the portal and the gate's torches (see the map's life in startMatch) */

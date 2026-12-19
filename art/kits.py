@@ -127,43 +127,6 @@ def judgement():
     return render(g.rows(), {'w': '#ffffff', 'g': '#c8d0dc', 'y': '#ffd76a', 'Y': '#b8913e', 'Q': '#8a6a24', 'q': '#5a4818', 'z': '#fff0a8'}, 24, outline=True)
 
 
-def imp(frame=1):
-    up = frame == 1
-    rows = ['................',
-            '..u........u....',
-            '..uu......uu....',
-            '...rRRRRRRr.....',
-            '..rRRRRRRRRr....',
-            '..rRyRRRyRRr....',
-            ('w.rRRRRRRRRr.w..' if up else '..rRRRRRRRRr....'),
-            ('ww.rRRkkRRr.ww..' if up else '...rRRkkRRr.....'),
-            ('wWw.rRRRRr.wWw..' if up else 'w...rRRRRr...w..'),
-            ('.wWwrRRRRrwWw...' if up else 'ww.wrRRRRrw.ww..'),
-            ('..wWrRRRRrWw....' if up else 'wWwWrRRRRrWwWw..'),
-            '....rRRRRr......',
-            '....rr..rr......',
-            '...rr....rr.....']
-    return render(rows, {'r': '#1e2a5a', 'R': '#4a62b8', 'y': '#7ae0ff', 'k': '#0a0e20', 'u': '#e6dcc0', 'w': '#141a3a', 'W': '#3a4a8a'}, 16, outline=True)
-
-
-def demon(frame=1):
-    """The Greater Demon: horns, a lava core, claws; frame 2 raises the arms to cleave."""
-    g = Grid(24)
-    g.disc(12, 15, 7, 'R', 6); g.disc(10.5, 15, 4, 'r', 5)
-    g.disc(12, 7, 4, 'R'); g.disc(11, 7, 2.5, 'r', 3)
-    g.line(9, 4, 7, 0, 'u'); g.line(15, 4, 17, 0, 'u')
-    g.set(10, 7, 'y'); g.set(14, 7, 'y')
-    for x in range(11, 14): g.set(x, 9, 'k')
-    g.disc(12, 15, 2.6, 'O'); g.disc(12, 15, 1.4, 'W')
-    if frame == 1:
-        g.line(5, 12, 3, 18, 'R'); g.line(19, 12, 21, 18, 'R'); g.set(3, 19, 'u'); g.set(21, 19, 'u')
-    else:
-        g.line(5, 12, 3, 6, 'R'); g.line(19, 12, 21, 6, 'R'); g.set(3, 5, 'u'); g.set(21, 5, 'u')
-    for x0 in (8, 14):
-        for y in range(20, 24):
-            for x in range(x0, x0 + 3): g.set(x, y, 'r')
-    return render(g.rows(), {'R': '#3a4a8a', 'r': '#1e2650', 'u': '#e6dcc0', 'y': '#7ae0ff', 'k': '#060a18', 'O': '#7ae0ff', 'W': '#e0f8ff'}, 24, outline=True)
-
 
 def golem(frame=1):
     """The Infernal golem: a body of rock with glowing lava cracks (frame 2: the cracks flare)."""
@@ -211,8 +174,6 @@ SPRITES = {
     'fx_judgement': judgement,
     'proj_shadow': lambda: magic_bolt('#e0c0ff', '#9a5cd6', '#4a1f6a', '#7a3fb0'),
     'proj_hellfire': lambda: magic_bolt('#ffe9a0', '#ff6a3a', '#7a1f2a', '#4a1a1a'),
-    'minion_imp': imp, 'minion_imp_2': lambda: imp(2),
-    'minion_demon': demon, 'minion_demon_2': lambda: demon(2),
     'minion_golem': golem, 'minion_golem_2': lambda: golem(2),
     'minion_totem_flame': lambda: totem('flame'), 'minion_totem_frost': lambda: totem('frost'), 'minion_totem_storm': lambda: totem('storm'),
     'proj_dart': dart,

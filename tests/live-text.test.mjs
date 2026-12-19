@@ -43,7 +43,7 @@ test('the seconds a text names are the seconds the game uses: the duration stat 
   assert.equal(ultDesc(ULTIMATES.frenzy, war.s), '+50% damage and attack speed for 7.5 seconds.');
 });
 
-test('the Duration stat also makes what ultimates leave behind last longer: storms, holy ground, Enrage, the demon, Doom, Crescendo...', () => {
+test('the Duration stat also makes what ultimates leave behind last longer: storms, holy ground, Enrage, the demon, Crescendo...', () => {
   const w = createWorld({ seed: 1, stage: 2, lineup: ['mage', 'druid', 'warlock', 'paladin', 'priest', 'ranger'].slice(0, 3) }); w.gold = 1e6;
   w.mods.push({ stat: 'duration', type: 'flat', value: 0.5, scope: ['all'] }); recalc(w);
   const free = tilesNearPath(w, 12), form = (id, f, k) => { const h = put(w, id, ...free[k]); h.def = evolvedDef(h.def, h.def.evolutions[0].choices.find(c => c.id === f)); w.statsFor(h); return h; };
@@ -52,7 +52,6 @@ test('the Duration stat also makes what ultimates leave behind last longer: stor
   ULTIMATES.storm.onFire(w, mage); assert.equal(w.zones.find(z => z.type === 'storm').t, 4.5); assert.equal(secs('storm', mage), 4.5);
   ULTIMATES.enrage.onFire(w, druid); assert.equal(druid.rage, 9); assert.equal(secs('enrage', druid), 9);
   ULTIMATES.demongate.onFire(w, lock); assert.equal(lock.demon.t, 12); assert.equal(secs('demongate', lock), 12);
-  ULTIMATES.doom.onFire(w, lock); assert.equal(lock.auraCurse.t, 6);
   ULTIMATES.orbit.onFire(w, mage); assert.equal(w.projs.find(p => p.type === 'orbit').t, 9);
 });
 
