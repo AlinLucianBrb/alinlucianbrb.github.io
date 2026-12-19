@@ -68,7 +68,7 @@ function freeze(o) {
   const spike = (p, s, k, a, crack) => {   /* a faceted shard: a lit side, a shaded side, a bright edge */
     const top = s.h * k;
     for (let y = 0; y <= top; y++) { const q = y / Math.max(1, top), hw = s.w * (1 - q), cx = s.x + s.lean * y;
-      for (let x = -hw; x <= hw; x++) p.dot(Math.round(cx + x), -y, x < 0 ? C[5] : x < hw * 0.5 ? C[4] : C[3], a * 0.9);
+      for (let x = -hw; x <= hw; x++) p.dot(Math.round(cx + x), -y, x < 0 ? C[5] : x < hw * 0.5 ? C[4] : C[3], a);
       p.dot(Math.round(cx - hw), -y, C[7], a); }
     if (crack) for (let y = 0; y < top * crack; y += 2) p.dot(Math.round(s.x + s.lean * y + ((y >> 1) % 3 - 1)), -y, WHITE, a);
   };
@@ -78,9 +78,9 @@ function freeze(o) {
       for (const c of chunks) { const [x, y] = spark(p, c, t - 0.15, C[5], 1 - seg(t, 0.45, 0.75), 2); p.dot(Math.round(x) + 1, Math.round(y), C[6], 1 - seg(t, 0.45, 0.75)); }
       return;
     }
-    const a = 1 - seg(t, 0.55, 0.78);
+    const a = 1, down = 1 - ease.inQuad(seg(t, 0.55, 0.78));   /* they sink back, not fade to dots (Dec 20) */
     for (const s of spikes) { const t0 = s.step * 0.08, u = seg(t, t0, t0 + 0.06); if (u <= 0) continue;
-      spike(p, s, u < 1 ? ease.outQuad(u) * 1.12 : 1 + 0.12 * Math.max(0, 1 - (t - t0 - 0.06) / 0.05), a, 0); }   /* each snaps up a little past, then settles */
+      if (down > 0.04) spike(p, s, (u < 1 ? ease.outQuad(u) * 1.12 : 1 + 0.12 * Math.max(0, 1 - (t - t0 - 0.06) / 0.05)) * down, a, 0); }   /* each snaps up a little past, then settles */
     if (t > 0.3 && t < 0.45) { const g = seg(t, 0.3, 0.45), x = Math.round(-W + g * W * 2); p.line(x, -Math.round(H * 0.45), x - 5, -Math.round(H * 0.2), WHITE); }   /* a glint runs over it */
   } };
 }

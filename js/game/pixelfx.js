@@ -78,6 +78,7 @@ import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT } from '
 import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA, BUFF_MARK } from './fx/cues.js';
 import { STONE_PILLAR, PILLAR_CRUMBLE } from './fx/pillar.js';
 import { BOULDER_HIT, PILLAR_LAND, REACH, RALLY_MARK } from './fx/warriors.js';
+import { TRIPLE_MARK, ICE_CRUST, FIRE_WAVE } from './fx/mages.js';
 import { WHIRL, SCATTER, VINE_WRAP, ROOT_RUN, JAWS, RAGE_RING, MOON_MARK } from './fx/druids.js';
 import { SCAR, SHADE_RISE, DASH, FAN_REACH, OIL_POOL } from './fx/rogues.js';
 import { WIND_HIT, GALE_RING } from './fx/gust.js';
@@ -118,6 +119,7 @@ export const MODS = {
   'game/shard': SHARD, 'game/light': LIGHT, 'game/skullflame': SKULLFLAME, 'game/whirl': WHIRL,
   'game/shatter': SHATTER, 'game/starburst': STARBURST, 'game/darkburst': DARKBURST, 'game/scatter': SCATTER,
   'game/fusion': FUSION, 'game/fusion-burst': FUSION_BURST,
+  'game/triple-mark': TRIPLE_MARK, 'game/ice-crust': ICE_CRUST, 'game/fire-wave': FIRE_WAVE,
   'game/vine-wrap': VINE_WRAP, 'game/root-run': ROOT_RUN, 'game/jaws': JAWS, 'game/rage-ring': RAGE_RING, 'game/moon-mark': MOON_MARK,
   'game/boulder-hit': BOULDER_HIT, 'game/pillar-land': PILLAR_LAND, 'game/reach': REACH, 'game/rally-mark': RALLY_MARK, 'game/scar': SCAR, 'game/shade-rise': SHADE_RISE, 'game/dash': DASH, 'game/fan-reach': FAN_REACH, 'game/oil-pool': OIL_POOL, 'game/wind-hit': WIND_HIT, 'game/gale-ring': GALE_RING, 'game/arrow': ARROW, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD,
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
@@ -187,6 +189,10 @@ export const USES = {
   ultReach: { ...C, effect: 'game/reach', palette: 'own', speed: 1, size: 'medium', layer: 'under', fps: 30 },   /* an ultimate's wave out to its reach: Rally, Frenzy, Grasping roots, Enrage, Moonfall (game.js ultCue) */
   rallyMark: { ...C, effect: 'game/rally-mark', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* on each hero the Rally reached */
   /* the Druid and his forms (Dec 19, fx/druids.js) */
+  tripleMark: { ...C, effect: 'game/triple-mark', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },   /* the Mage's, the Cold Mage's: left on whoever they hit (render.js markOn; fx/mages.js) */
+  iceCrust: { ...C, effect: 'game/ice-crust', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },
+  fireRing: { ...C, effect: 'game/fire-wave', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },   /* the Fire Mage's explosion, out to its reach */
+  fireWave: { ...C, effect: 'game/fire-wave', palette: 'own', speed: 1, size: 'medium', layer: 'under', fps: 30 },   /* the Inferno running over the whole map (game.js ultCue) */
   vineWrap: { ...C, effect: 'game/vine-wrap', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },   /* vines left round whoever a leaf or a thorn hit (render.js vinesOn) */
   rootRun:  { ...C, effect: 'game/root-run', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },   /* the Naturist's attack racing over the floor to its patch */
   jaws:     { ...C, effect: 'game/jaws', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* the wolf's bite */
@@ -257,7 +263,7 @@ export const USES = {
   toxicCloud: { ...C, effect: 'game/toxic-cloud', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 20 },   /* the Toxicologist's Poison flask: a cloud of gas over its pool (render.js) */
   stormZone: { ...C, effect: 'game/storm-zone', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 0 },   /* the Storm: rain and wind in its circle (render.js) */
   frostNova: { ...C, effect: 'game/frost-nova', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },   /* the Blizzard: a wave of frost over the whole map (game.js) */
-  infernoWrap: { ...C, effect: 'game/inferno-wrap', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, rides: true, fps: 30 },   /* the Inferno: flames wrapping each enemy, riding it (game.js) */
+  infernoWrap: { ...C, effect: 'game/inferno-wrap', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },   /* the Inferno: flames wrapping each enemy, riding it (game.js) */
   fusionMark: { ...C, effect: 'game/fusion-mark', palette: 'own', speed: 1, size: 'small', fps: 0 },   /* where the Mage's bomb will land (render.js) */
   fusionBlast: { ...C, effect: 'game/fusion-blast', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the bomb going off (game.js) */
   windBurst: { ...C, effect: 'game/wind-burst', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* on each enemy it goes through */   /* the Marksman's ultimate */

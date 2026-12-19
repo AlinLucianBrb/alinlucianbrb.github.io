@@ -1,22 +1,23 @@
 /* The Fire Mage's Inferno (Dec 15: "turns the screen reddish and envelop the enemies on fire igniting them"): on every
-   enemy, a ring of the library's flame tongues (fire/_lib.js flameTongue, as its fire ring and campfire draw them) leaps
+   enemy, a ring of the library's flame tongues as tall as its body (Dec 20: it engulfs it) (fire/_lib.js flameTongue, as its fire ring and campfire draw them) leaps
    up round its body, burns, and dies down into smoke and embers. The red over the board is render.js tintScreen.
    Disney's rules: embers drawn in to its feet and a hot glow first (anticipation); the tongues leap up past their height
    and settle (squash and stretch, overshoot); they burn down a few at a time, smoke curling off and embers rising after
    (follow-through); the leap quick, the burning held (timing); embers and smoke rise on curves (arcs).
+   o.small: what the Fire Mage's fireball leaves burning on its target: lower and shorter. o.h: the body's height.
    o.delay: seconds before it starts (the fire spreads across the map from the Mage). o.big: a boss's, wider and taller. */
 import { Particles, Lights, P, PF, Rng, rng, clamp, ease, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { flameTongue, hotFirst, noiseFor, LAYERS, BACK_LAYERS } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { FIRE } from './shots.js';
 import { FLOOR } from './floor.js';
 
-const NF = noiseFor(0), H = hotFirst(FIRE), GATHER = 0.1, LEAP = 0.16, BURN = 0.75, DOWN = 0.35;
+const NF = noiseFor(0), H = hotFirst(FIRE), GATHER = 0.1, LEAP = 0.16, DOWN = 0.35;
 
 export const INFERNO_WRAP = {
-  meta: { name: 'Inferno wrap', size: [120, 140], origin: [60, 110], duration: 1.9, loop: false, fps: 30, options: { delay: 0, big: false, seed: 1 } },
+  meta: { name: 'Inferno wrap', size: [190, 250], origin: [95, 205], duration: 2.2, loop: false, fps: 30, options: { delay: 0, big: false, small: false, h: 80, crit: false, seed: 1 } },
   create(o) {
-    const Rg = new Rng(o.seed || 1), S = o.big ? 1.8 : 1.35, D = o.delay || 0, ps = new Particles({ rng: Rg, sparks: [WHITE, FIRE[6], FIRE[5], FIRE[4]] }), lights = new Lights();
-    const tongues = Array.from({ length: 7 }, (_, i) => { const a = i / 7 * TAU + Rg.range(-0.2, 0.2); return { a, x: Math.cos(a) * 11 * S, y: Math.sin(a) * 4 * S, h: Rg.range(30, 44) * S, w: Rg.range(6, 8) * S, out: Rg.range(0, 0.25), n: i * 5 + 1 }; });
+    const Rg = new Rng(o.seed || 1), X = o.small ? (o.crit ? 1.6 : 1.3) : o.big ? 2.1 : 1.7, S = X, TALL = Math.min(130, o.h || 80) * (o.small ? (o.crit ? 1.05 : 0.8) : 1.15), BURN = o.small ? 0.5 : 0.95, D = o.delay || 0, ps = new Particles({ rng: Rg, sparks: [WHITE, FIRE[6], FIRE[5], FIRE[4]] }), lights = new Lights();
+    const tongues = Array.from({ length: o.small ? 5 : 8 }, (_, i) => { const a = i / (o.small ? 5 : 8) * TAU + Rg.range(-0.2, 0.2); return { a, x: Math.cos(a) * 11 * S, y: Math.sin(a) * 4 * S, h: TALL * Rg.range(0.45, 1.05), w: Rg.range(6.5, 9) * S, out: Rg.range(0, 0.25), n: i * 5 + 1 }; });
     let t = -D, lit = false;
     const tongue = (p, q, back, tt) => {
       const u = tt - GATHER;

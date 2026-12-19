@@ -642,8 +642,8 @@ test('Dec 15: the Mage: a bigger braided bolt, a hit of all three, a crit bigger
     const [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin, f = createFrame(w, h), aim = { a: 0, vx: 0, vy: 0, ...(aimF ? aimF(0) : {}) }, fx = createFx(mod, { x: ox, y: oy, aim, ...o });
     for (let s = 0; s < t; s += 1 / 60) { if (aimF) Object.assign(aim, aimF(s)); fx.update(1 / 60); }
     clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
-    let n = 0, minx = 0, far = 0; for (let i = 0; i < f.color.length; i++) if (f.color[i]) { n++; const x = i % w - ox, y = Math.floor(i / w) - oy; minx = Math.min(minx, x); far = Math.max(far, Math.hypot(x, y)); }
-    return { n, minx, far };
+    let n = 0, minx = 0, far = 0, side = 0; for (let i = 0; i < f.color.length; i++) if (f.color[i]) { n++; const x = i % w - ox, y = Math.floor(i / w) - oy; minx = Math.min(minx, x); far = Math.max(far, Math.hypot(x, y)); if (Math.abs(y) < 6) side = Math.max(side, Math.abs(x)); }
+    return { n, minx, far, side };   /* side: how far it goes along the ground (what stands on its edge rises above it) */
   };
   const bolt = run(MODS['game/fusion'], {}, 0.3, () => ({ vx: 600 })), critBolt = run(MODS['game/fusion'], {}, 0.3, () => ({ vx: 600, crit: true }));
   assert.ok(bolt.minx < -60, 'the three leave a braided trail behind: ' + bolt.minx);
@@ -654,7 +654,7 @@ test('Dec 15: the Mage: a bigger braided bolt, a hit of all three, a crit bigger
   const mark = run(MODS['game/fusion-mark'], {}, 0.5, () => ({ R: 90, k: 0.5 }));
   assert.ok(mark.far > 84 && mark.far < 106, 'the mark is at the bomb\'s reach (its glow a little past): ' + mark.far);
   const blast = run(MODS['game/fusion-blast'], { R: 90 }, 0.4);
-  assert.ok(blast.far > 84 && blast.far < 110, 'the blast reaches its reach: ' + blast.far);
+  assert.ok(blast.side > 84 && blast.side < 102, 'the blast reaches its reach: ' + blast.side);
   assert.equal(run(MODS['game/fusion-blast'], { R: 90 }, 1.4).n, 0, 'the blast ends');
 });
 /* The Warlock and his forms (Dec 19, fx/umbra.js). */
@@ -782,6 +782,20 @@ test('Dec 19: the Warrior family: bleeding wounds, the floor broken under the en
   const slam = run('groundQuakeRift', 0.5, { r: 150, aims: [0], part: 'back' }, quakeBox(150)); assert.ok(new Set(slam.filter(([x, y]) => Math.hypot(x, y) > 144).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size >= 24, 'the slam lights the whole edge of his reach');
 });
 /* Dec 19: the Druid and his forms (fx/druids.js): what they leave on the enemy, and the whole reach of their ultimates */
+test('Dec 20: the Mage family: marks left on the enemy, bigger crits, and waves and rings out to their whole reach', async () => {
+  const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const mean = px => [0, 8, 16].map(b => px.reduce((n, q) => n + (q[2] >>> b & 255), 0) / px.length), dirs = (px, r) => new Set(px.filter(([x, y]) => Math.hypot(x, y) > r).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size;
+  const bigger = (key, t, o, k) => { const a = run(key, t, o).length, b = run(key, t, { ...o, crit: true }).length; assert.ok(a > 60 && b > a * k, key + ': there, and bigger on a crit (' + a + ', ' + b + ')'); };
+  bigger('tripleMark', 0.5, { h: 80 }, 1.3); bigger('iceCrust', 0.5, { h: 80 }, 1.3); bigger('infernoWrap', 0.5, { h: 80, small: true }, 1.2); bigger('jolt', 0.6, { stay: true, tint: '#ffd84a' }, 1.05); bigger('strike', 0.18, {}, 1.2); bigger('fireRing', 0.3, { R: 70 }, 1.15);
+  assert.ok(run('jolt', 0.6, { stay: true }).length > run('jolt', 0.6, {}).length, 'the Lightning Mage\'s current stays on the enemy');
+  const ice = mean(run('iceCrust', 0.5, { h: 80 })), fire = mean(run('infernoWrap', 0.5, { h: 80 })); assert.ok(ice[2] > ice[0] * 1.15, 'blue ice'); assert.ok(fire[0] > fire[2] * 1.8, 'orange flame');
+  assert.ok(Math.min(...run('infernoWrap', 0.6, { h: 100 }).map(q => q[1])) < -80, 'the Inferno as tall as the enemy');
+  for (const [key, t, o] of [['fireRing', 0.3, { R: 70 }], ['fusionBlast', 0.4, { R: 90 }]]) { const px = run(key, t, o, [300, 300, 150, 150]); assert.ok(dirs(px, o.R - 12) >= 24, key + ': all round its reach'); }
+  const wave = run('frostNova', 0.5, { R: 300, speed: 400, wait: 0.2 }, [400, 400, 200, 200]).filter(([x, y]) => { const d = Math.hypot(x, y); return d > 95 && d < 135; }); assert.ok(wave.length > 6000, 'a thick wave of frost (' + wave.length + ')');
+});
+
 test('Dec 19: the Druid family: vines, fangs and a crescent left on the enemy, thorns and roots to their whole reach', async () => {
   const { reachBox } = await import('../js/game/fx/warriors.js'), { runBox } = await import('../js/game/fx/druids.js');
   const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });

@@ -26,7 +26,7 @@ import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
 import { LEGENDARY_RELIC } from '../content/match-relics.js';
 import { burst as uiBurst, pulse as uiPulse } from './ui-fx.js';
-import { draw, vinesOn, onSwordCrit, onSpearLands, onPillarLands, bodyOf, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
+import { draw, vinesOn, markOn, onSwordCrit, onSpearLands, onPillarLands, bodyOf, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
@@ -187,7 +187,7 @@ function newRun(resumeLog = null) {
     juice.shake(0.45, v.speed, 0.06);
     if (!calm()) for (const e of w.enemies) if (!e.dead && e !== zone.enemy && (e.x - zone.x) ** 2 + (e.y - zone.y) ** 2 <= zone.r * zone.r) pfx.playOn('darkHit', e.x, e.y, bodyOf(e).lift, null, { big: true, dir: [e.x - zone.x, e.y - zone.y] });
   });
-  w.ev.on('explode', ({ zone, crit }) => { if (zone.type === 'doom' || zone.type === 'totem') return; if (zone.type === 'meteor' && !zone.small && w.fx && heavyLands(zone, 'fire', !!crit)) return; if (w.fx) { if (!pfx.playOn(zone.type === 'meteor' && !zone.small ? 'meteorBlast' : zone.type === 'oil' ? 'oilBlast' : 'explosion', zone.x, zone.y, 0, null, { r: (zone.r ? Math.min(72, zone.r * 1.2) : 40) * (crit ? 1.5 : 1), crit: !!crit })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
+  w.ev.on('explode', ({ zone, crit }) => { if (zone.type === 'doom' || zone.type === 'totem') return; if (zone.type === 'meteor' && !zone.small && w.fx && heavyLands(zone, 'fire', !!crit)) return; if (w.fx && !zone.type && zone.r && !calm()) pfx.playOn('fireRing', zone.x, zone.y, 0, null, { R: zone.r / pfx.drawScale('fireRing'), crit: !!crit });   /* the Fire Mage's, out to its reach */ if (w.fx) { if (!pfx.playOn(zone.type === 'meteor' && !zone.small ? 'meteorBlast' : zone.type === 'oil' ? 'oilBlast' : 'explosion', zone.x, zone.y, 0, null, { r: (zone.r ? Math.min(72, zone.r * 1.2) : 40) * (crit ? 1.5 : 1), crit: !!crit })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates spread wings of light and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
   w.ev.on('damage', ({ hero, enemy, kind, type, crit }) => {
@@ -268,7 +268,7 @@ function newRun(resumeLog = null) {
     const aims = w.enemies.filter(e => !e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r * r).map(e => Math.atan2(e.y - hero.y, e.x - hero.x));   /* a rift toward each enemy in reach */
     if (juice.onGroundSlam(hero, r, v.speed, aims, crit) && !hooks.coop) v.hitStop = HIT_STOP * (crit ? 1.3 : 0.6) / Math.sqrt(Math.max(1, v.speed));   /* a short freeze as it lands, longer on a crit */
   }, SLAM_LANDS * 1000 / (v.speed || 1)); });   /* Empower: the Warrior's slam, when his blade comes down */
-  w.ev.on('orbBurst', ({ x, y, r, crit }) => { if (w.fx) { if (calm()) addAnim(v.vfx, 'fx_explosion', x, y, r * 2, 0.45, 5); else if (pfx.playOn('fusionBlast', x, y, 0, null, { R: r / pfx.drawScale('fusionBlast'), crit: !!crit })) { juice.shake(0.22, v.speed); if (crit) critLands(); } else juice.onOrb(x, y, r, v.speed); } });   /* the Mage's bomb: the three burst out to its reach (fx/fusion.js); a critical one freezes and shakes */   /* Empower: the Mage's orb, a pixel burst (pixelfx.js; rings and an explosion before it) */
+  w.ev.on('orbBurst', ({ x, y, r, crit }) => { if (w.fx) { if (calm()) addAnim(v.vfx, 'fx_explosion', x, y, r * 2, 0.45, 5); else if (pfx.playOn('fusionBlast', x, y, 0, null, { R: r / pfx.drawScale('fusionBlast'), crit: !!crit })) { juice.shake(0.22, v.speed); if (crit) critLands(); for (const e of w.enemies) if (!e.dead && Math.hypot(e.x - x, e.y - y) < r + e.def.radius) markOn('tripleMark', e, !!crit, 0.2); } else juice.onOrb(x, y, r, v.speed); } });   /* the Mage's bomb: the three burst out to its reach (fx/fusion.js); a critical one freezes and shakes */   /* Empower: the Mage's orb, a pixel burst (pixelfx.js; rings and an explosion before it) */
   w.ev.on('wolfBite', ({ hero, enemies, ang, crit, big }) => {   /* the Animalic's wolf: a cut on each, like a swing's */
     if (!w.fx || calm()) return;
     for (const e of enemies) {   /* Dec 19: the fangs snap shut on it, and its wounds run (fx/druids.js, fx/rogues.js SCAR) */
@@ -318,7 +318,7 @@ function newRun(resumeLog = null) {
   w.ev.on('auraTouch', ({ hero, r2 }) => { if (w.fx && !calm() && !hero.echoOf) for (const e of w.enemies) if (!e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r2) pfx.playOn('darkWrap', e.x, e.y, 0, e, { h: Math.round(bodyOf(e).h / PX) }); });
   w.ev.on('psalm', ({ hero, to }) => { if (!w.fx || calm() || hero.echoOf) return; const k = pfx.drawScale('hymnGift'); for (const o of to.slice(0, 6)) pfx.playOn('hymnGift', o.x, o.y + HERO_FEET, 0, null, { from: [(hero.x - o.x) / k, (hero.y - o.y) / k], h: Math.round(56 / k), seed: (o.id || 1) % 31 + 1 }); });
   w.ev.on('convert', ({ enemy }) => { if (w.fx && !calm()) pfx.playOn('convert', enemy.x, enemy.y, 0, null, { h: Math.round(bodyOf(enemy).h / PX) }); });
-  w.ev.on('thornHit', ({ enemy, big, crit }) => { if (w.fx && !calm()) { pfx.playOn(big ? 'thornStabBig' : 'thornStab', enemy.x, enemy.y, 0, enemy, { big: !!big, crit: !!crit }); vinesOn(enemy, !!crit, true, v.speed); } });
+  w.ev.on('thornHit', ({ enemy, big, crit }) => { if (w.fx && !calm()) { pfx.playOn(big ? 'thornStabBig' : 'thornStab', enemy.x, enemy.y, 0, enemy, { big: !!big, crit: !!crit }); vinesOn(enemy, !!crit, true); } });
   w.ev.on('spikesUp', ({ zone, crit }) => { zone.spikeCrit = crit; });   /* for the picture: bigger thorns (render.js ZONE_ART.thorns) */   /* the Naturist's thorns (fx/bramble.js) */
   w.ev.on('rootsUp', ({ enemy, crit }) => { if (w.fx && !calm()) pfx.playOn('rootSnare', enemy.x, enemy.y, 0, enemy, { crit: !!crit }); });   /* the Druid's Grasping roots (fx/roots.js) */
   w.ev.on('shade', ({ hero, x, y }) => { if (w.fx) addShade(hero, x, y); });   /* the Assassin's Shadow clones (render.js) */
@@ -482,7 +482,9 @@ const closeMenu = () => { if (hooks.coop) { $('menuConfirm').hidden = true; $('m
    BOSS_HOLD seconds of real time so it can be seen, while its arrival and the screen keep moving (Dec 9 notes). Co-op
    never holds (everyone shares one clock). */
 /* The hero's feet above its tile's middle (render.js HERO_FOOT): where the moments on a hero play from. */
-const HERO_FEET = T * 0.3;
+/* the frame of a wave over the whole map: the map and a tile more above and below it (the view shows a little past its edge) */
+const waveBox = (x, y, k) => [Math.ceil(MAP_W / k), Math.ceil((MAP_H + 2 * T) / k), Math.round(x / k), Math.round((y + T) / k)];
+const HERO_FEET = T * 0.3, FIRE_SPEED = 900;   /* how fast the Inferno's wall of flame runs, px/s */
 /* The ultimates whose effect is on the whole map or an aura, with no shot or zone of their own to show (Dec 12 notes:
    "Ult like blizzard doesn't seem to have any effects"; fx/cues.js). Blizzard: gusts of snow over the map, each a little
    later than the one upwind (left to right), so the storm is seen sweeping across. Doom: a dark wave out of the warlock to
@@ -491,10 +493,12 @@ function ultCue(hero) {
   const u = hero.def.ultimate;
   if (u === 'inferno') {   /* Dec 15: the board turns red and every enemy is wrapped in flame, spreading out from the Mage (fx/pyre.js) */
     tintScreen('#ff5a2a', 1.5 / Math.max(1, v.speed));
-    for (const e of w.enemies) if (!e.dead) pfx.playOn('infernoWrap', e.x, e.y, 0, e, { delay: Math.min(0.5, Math.hypot(e.x - hero.x, e.y - hero.y) / 900), big: !!(e.def && e.def.boss), seed: (e.id || 1) % 97 + 1 });
+    const k = pfx.drawScale('fireWave'), fy = hero.y + HERO_FEET, far = Math.max(...[[0, 0], [MAP_W, 0], [0, MAP_H], [MAP_W, MAP_H]].map(([x, y]) => Math.hypot(x - hero.x, y - fy)));   /* a wall of flame running over the whole map, lighting each enemy as it passes (fx/mages.js) */
+    pfx.playOn('fireWave', hero.x, fy, 0, null, { box: waveBox(hero.x, fy, k), R: far / k, speed: FIRE_SPEED / k, big: true, seed: hero.id + 1 });
+    for (const e of w.enemies) if (!e.dead) pfx.playOn('infernoWrap', e.x, e.y, 0, e, { delay: Math.hypot(e.x - hero.x, e.y - hero.y) / FIRE_SPEED, h: bodyOf(e).lift * 2 / pfx.drawScale('infernoWrap'), big: !!(e.def && e.def.boss), seed: (e.id || 1) % 97 + 1 });
   } else if (u === 'blizzard') {   /* Dec 15: a nova of frost rolling out from her feet over the whole map, at the rules' pace (fx/frost.js) */
     const k = pfx.drawScale('frostNova'), fy = hero.y + HERO_FEET, far = Math.max(...[[0, 0], [MAP_W, 0], [0, MAP_H], [MAP_W, MAP_H]].map(([x, y]) => Math.hypot(x - hero.x, y - fy)));
-    pfx.playOn('frostNova', hero.x, fy, 0, null, { box: [Math.ceil(MAP_W / k), Math.ceil(MAP_H / k), Math.round(hero.x / k), Math.round(fy / k)], R: far / k, speed: NOVA_SPEED / k, wait: NOVA_WAIT, seed: hero.id + 1 });
+    pfx.playOn('frostNova', hero.x, fy, 0, null, { box: waveBox(hero.x, fy, k), R: far / k, speed: NOVA_SPEED / k, wait: NOVA_WAIT, seed: hero.id + 1 });
   } else if (u === 'nova') {   /* Dec 19: the Priest's Holy nova rolls out to her range at the rules' pace (fx/holy.js) */
     const k = pfx.drawScale('holyNova');
     pfx.playOn('holyNova', hero.x, hero.y, 0, null, { R: hero.s.range / k, speed: HOLY_NOVA.speed / k, wait: HOLY_NOVA.wait, seed: hero.id + 1 });

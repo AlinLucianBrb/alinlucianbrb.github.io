@@ -14,7 +14,7 @@ import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
 import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf, ringed } from './juice.js';
 import { swayAt, tickWind, drawWind } from './wind.js';
-import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE, drawScale } from './pixelfx.js';
+import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE, drawScale, board as fxBoard } from './pixelfx.js';
 import { castColor } from './fx/ult-cast.js';
 import { slashBox } from './fx/slash.js';
 import { sweepBox, cutBox, cutAngle, CROSS_AFTER } from './fx/warrior.js';
@@ -118,8 +118,12 @@ export function boltImpacts(g, v) {
     if (sp === 'proj_arrow_toxic') pfxOn('windHit', tg.x, tg.y, bodyLift(tg), null, { dir: [p.dx, p.dy], tint: 'venom', tail: 80, h: bodyLift(tg) * 2.6, crit: !!p.crit });   /* the Poacher's: its tail, and fumes left coiling round the enemy */
     if (sp === 'proj_seed') {   /* Dec 19: the Druid's leaf: green blades of wind torn on through the enemy, vines left round it (fx/druids.js) */
       pfxOn('windHit', tg.x, tg.y, bodyLift(tg), null, { dir: [p.dx, p.dy], tint: 'leaf', tail: p.crit ? 100 : 76, whirl: false, crit: !!p.crit });
-      vinesOn(tg, !!p.crit, false, v.speed || 1);
+      vinesOn(tg, !!p.crit, false);
     }
+    const mage = /mage$/.test(p.owner.def.form || p.owner.def.id);   /* Dec 20: what the Mage's bolts leave on the enemy (fx/mages.js) */
+    if (mage && sp === 'proj_fusion') markOn('tripleMark', tg, !!p.crit, 0.9);
+    if (mage && sp === 'proj_ice_shard') markOn('iceCrust', tg, !!p.crit, 1);
+    if (mage && sp === 'proj_fireball') markOn('infernoWrap', tg, !!p.crit, 1, { small: true }, bodyLift(tg) * 0.4);
     if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow', cling: sp === 'proj_dagger_toxic', tail: sp === 'proj_dagger_toxic' ? 66 : 80, h: bodyLift(tg) * 2.6, crit: !!p.crit,   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', notes: !!(p.owner && p.owner.def.kind === 'psalm'), tint: sp === 'proj_spark' ? '#b08af0' : ARROW_KIND[sp] ? ARROW_KIND[sp].tint : undefined });
     else addImpact(v.vfx, old, tg, k);
     if (p.crit && p.look !== 'imp') swordCrit();   /* any critical shot lands (rolled when made, world.js): the freeze and the shake, like a critical swing */
@@ -608,11 +612,14 @@ const SKY = {
   ...KIT_SKY,
 };
 /* vines left round an enemy (fx/druids.js VINE_WRAP): new ones only once the last have nearly gone, or for a critical hit */
-const vined = new WeakMap();
-export function vinesOn(e, crit, thorny, speed = 1) {
-  const now = performance.now() / 1000, last = vined.get(e);
-  if (last && now - last.t < (crit && !last.crit ? 0.2 : 0.85) / speed) return;
-  vined.set(e, { t: now, crit }); const lift = bodyLift(e); pfxOn('vineWrap', e.x, e.y, lift, e, { h: lift / drawScale('vineWrap') * 2, crit, thorny });
+export const vinesOn = (e, crit, thorny) => markOn('vineWrap', e, crit, 0.85, { thorny });
+/* what a hit leaves on an enemy, riding it: a new one only once the last has played gap seconds (of the match, so
+   it holds at any speed), or sooner for a critical hit */
+const markedBy = new WeakMap();
+export function markOn(key, e, crit, gap = 0.85, opts = {}, lift = bodyLift(e)) {
+  const all = markedBy.get(e) || {}, last = all[key];
+  if (last && last.p && last.p.t < (crit && !last.crit ? 0.2 : gap) && fxBoard.includes(last.p)) return;
+  all[key] = { crit, p: pfxOn(key, e.x, e.y, lift, e, { h: bodyLift(e) / drawScale(key) * 2, crit, ...opts }) }; markedBy.set(e, all);
 }
 function rootsRun(z, big) {
   const h = z.owner; if (!h) return;

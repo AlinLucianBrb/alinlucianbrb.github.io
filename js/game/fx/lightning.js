@@ -17,6 +17,7 @@ export function drawBolt(p, path, R, w, k, heart = true) {
   for (let i = 1; i < path.length; i++) {
     const [x0, y0] = path[i - 1], [x1, y1] = path[i];
     p.glowLine(x0, y0, x1, y1, 3 + w * 2, R[1], 0.32 * k);
+    if (w >= 4) for (const q of [-2, 2]) { p.line(x0 + q, y0, x1 + q, y1, R[1], k); p.line(x0, y0 + q, x1, y1 + q, R[1], k); }   /* a great one: thicker still */
     if (w >= 2.5) { p.line(x0 + 1, y0, x1 + 1, y1, R[1], k); p.line(x0 - 1, y0, x1 - 1, y1, R[1], k); }
     if (w >= 1.5) p.line(x0, y0 + 1, x1, y1 + 1, R[2], k);
     p.line(x0, y0, x1, y1, heart ? R[3] : R[2], k);
@@ -26,9 +27,9 @@ export function drawBolt(p, path, R, w, k, heart = true) {
 const YELLOW = ramp('#ffe45c'), VIOLET_R = [SPARK[1], SPARK[3], SPARK[5], WHITE];
 export const STRIKE_H = 140;   /* how high the bolt starts, effect px (70 world px, as the old one) */
 export const STRIKE = {
-  meta: { name: 'Lightning strike', size: [96, 192], origin: [48, 172], duration: 0.5, loop: false, fps: 30, options: { tint: '#ffe45c', seed: 1 } },
+  meta: { name: 'Lightning strike', size: [130, 210], origin: [65, 172], duration: 0.6, loop: false, fps: 30, options: { tint: '#ffe45c', crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), C = o.tint ? ramp(o.tint) : YELLOW;
+    const R = new Rng(o.seed), C = o.tint ? ramp(o.tint) : YELLOW, Z = o.crit ? 1.6 : 1;   /* o.crit: a critical one, half as big again, with a star where it lands */
     const ps = new Particles({ rng: R, sparks: [WHITE, C[2], C[1]] });
     const STEP1 = 0.06, DOWN = 0.1;   /* the flicker; the first step down; the rest */
     let t = 0, burst = false;
@@ -37,7 +38,7 @@ export const STRIKE = {
         t += dt; ps.update(dt);
         if (!burst && t >= DOWN) {   /* it lands: sparks bounce out on arcs */
           burst = true;
-          for (let i = 0; i < 16; i++) { const b = R.range(Math.PI * 1.05, Math.PI * 1.95), v = R.range(50, 130); ps.spawn(P.SPARK, R.range(-3, 3), -1, Math.cos(b) * v, Math.sin(b) * v, R.range(0.15, 0.35), R.pick([WHITE, C[2], C[1]]), 1); }
+          for (let i = 0; i < 16 * Z; i++) { const b = R.range(Math.PI * 1.05, Math.PI * 1.95), v = R.range(50, 130); ps.spawn(P.SPARK, R.range(-3, 3), -1, Math.cos(b) * v, Math.sin(b) * v, R.range(0.15, 0.35), R.pick([WHITE, C[2], C[1]]), 1); }
           for (let i = 0; i < 6; i++) ps.spawn(P.STAR, R.range(-10, 10), R.range(-20, -2), R.range(-20, 20), R.range(-40, -10), R.range(0.2, 0.35), C[2], 1);
         }
       },
@@ -50,16 +51,18 @@ export const STRIKE = {
         const f = Math.floor(tt * 30), r = rng(o.seed, 7, f >> 1);   /* re-forked every other picture */
         const path = bolt(r, 6, top, 0, 0, { jag: 0.18, depth: 5 });
         if (tt < DOWN) {   /* the first step: the upper half */
-          drawBolt(p, path.slice(0, (path.length >> 1) + 1), C, 2.5, 1);
+          drawBolt(p, path.slice(0, (path.length >> 1) + 1), C, 3 * Z, 1);
           return;
         }
-        const after = (tt - DOWN) / (0.5 - DOWN), k = after < 0.25 ? 1 : (1 - after) * (f % 3 ? 1 : 0.45);   /* it flickers out */
-        if (after < 0.55) {
-          drawBolt(p, path, C, after < 0.12 ? 3.5 : 2.5, k);
-          for (const fk of forks(r, path, { count: 3, len: 22, spread: 1 })) drawBolt(p, fk, C, 1, k * 0.8, false);
+        const after = (tt - DOWN) / (0.6 - DOWN), w = 4.4 * Z * (1 - clamp((after - 0.12) / 0.5)), on = after < 0.25 || f % 3;   /* it thins out, flickering (Dec 20: it faded to dots) */
+        if (after < 0.6 && on) {
+          drawBolt(p, path, C, w, 1);
+          for (const fk of forks(r, path, { count: 3, len: 22, spread: 1 })) drawBolt(p, fk, C, Math.min(2, w * 0.5), 1, false);
         }
         const fl = ease.outCubic(clamp(after * 3));   /* the flash on the ground, squashed flat */
-        if (after < 0.4) { p.glow(0, -2, 18 + 10 * fl, C[2], 0.8 * (1 - after * 2.2)); p.ellipse(0, 0, 4 + 14 * fl, 2 + 3 * fl, after < 0.12 ? WHITE : C[2], 1 - after * 2.5); }
+        if (after < 0.4) { p.glow(0, -2, 18 + 10 * fl, C[2], 0.8 * (1 - after * 2.2)); const s = Z * (after < 0.15 ? 1 : 1 - (after - 0.15) / 0.28); for (let i = 0; i < 9; i++) { const b = i / 9 * TAU + (o.seed || 1), L = (i % 2 ? 9 : 17) * fl * s; if (L > 2) { p.tri(Math.cos(b + 1.57) * 2.4 * s, Math.sin(b + 1.57) * 2.4 * s, Math.cos(b - 1.57) * 2.4 * s, Math.sin(b - 1.57) * 2.4 * s, Math.cos(b) * L, Math.sin(b) * L, i % 2 ? C[2] : C[1]); } } p.circle(0, 0, 4 * s, WHITE); }   /* it splashes out in spikes where it lands */
+        if (after < 0.7) { const r2 = (6 + 22 * ease.outCubic(after / 0.7)) * Z; p.ring(0, 0, r2, Math.max(1, 5 * (1 - after / 0.7)), C[after < 0.4 ? 2 : 1], 1); }   /* a ring of light rolling out over the ground */
+        if (o.crit && after < 0.4) sparkle(p, 0, -4, 26 * (1 - after / 0.4) + 4, WHITE, C[2], 1);
         p.glow(0, -4, 14, C[1], 0.35 * (1 - after));   /* the afterglow */
         ps.draw(p, 'front');
       },

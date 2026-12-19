@@ -6,12 +6,14 @@
    Disney's rules: the rain starts as a few drops and thickens (anticipation); a splash is a crown squashed flat, its
    droplets thrown up and falling back (squash and stretch, follow-through); the rain fast, the gusts slower, the edge's
    spray lingering (timing); the gusts sweep round on curves and the rain falls slanted by the wind (arcs). */
-import { Particles, Rng, clamp, TAU, WHITE, hex, P } from '../../vendor/pixelfx/core/index.js';
-import { softRing } from './wide.js';
+import { Particles, Rng, rng, bolt, clamp, TAU, WHITE, hex, P } from '../../vendor/pixelfx/core/index.js';
+import { softRing, eachBand } from './wide.js';
+import { drawBolt, ramp } from './lightning.js';
 import { FLOOR } from './floor.js';
 
 const RAIN = ['#0e1322', '#1a2440', '#283a5e', '#3a5482', '#5674a8', '#84a6d6', '#c0dcf8', '#f2f8ff'].map(hex);
 const WIND = ['#5674a8', '#84a6d6', '#c0dcf8', '#f2f8ff'].map(hex);
+const VOLT = ramp('#ffd84a'), GLOW = hex('#3a5ad0');
 const FALL = 0.28, HIGH = 46, SLANT = 0.35;
 
 export const STORM_ZONE = {
@@ -47,23 +49,33 @@ export const STORM_ZONE = {
           p.ellipse(s.x, s.y, rr, rr * FLOOR, RAIN[5], (1 - u) * 0.8 * f);
           if (u < 0.3) { p.dot(s.x - 2, s.y - 1, WHITE, f); p.dot(s.x + 2, s.y - 1, WHITE, f); p.dot(s.x, s.y - 2, RAIN[7], f); }
         }
-        const n = Math.max(48, Math.round(r * TAU / 3));   /* the edge: a ring of spray and mist, turning slowly */
-        for (let i = 0; i < n; i++) { const a = i / n * TAU + t * 0.4; if ((i + Math.floor(t * 8)) % 4 === 0) continue; p.dot(Math.cos(a) * r, Math.sin(a) * r, i % 3 ? RAIN[6] : WHITE, 0.7 * f); }
-        softRing(p, 0, 0, r, 6, RAIN[5], 0.25 * f);
+        /* Dec 20: its edge a solid band of storm light, springing out from the Mage, and lightning running round it */
+        const open = Math.min(1, t / 0.22), re = r * (1 - (1 - open) ** 3), w = 5 * f;
+        if (w > 0.5 && re > 8) {
+          eachBand(p, 0, 0, re - w, re, (x, y, d) => p.blendPx(x, y, d > re - w * 0.4 ? VOLT[2] : d > re - w * 0.7 ? VOLT[1] : RAIN[4], 1));
+          softRing(p, 0, 0, re, 16, GLOW, 0.5 * f);
+          const g = rng(o.seed || 1, 4, Math.floor(t * 15));
+          for (let i = 0; i < 6; i++) {
+            const a = i / 6 * TAU + t * 1.5, L = 0.3 * f; let was = null;
+            for (let j = 0; j < 4; j++) { const b = a + L * j / 3, q = re + g.range(-6, 6), pt = [Math.cos(b) * q, Math.sin(b) * q]; if (was) drawBolt(p, bolt(g, ...was, ...pt, { jag: 0.3, depth: 2 }), VOLT, 2, 1); was = pt; }
+          }
+        }
         ps.draw(p, 'back');
       },
       draw(p) {
         const f = fade();
         for (const d of drops) {   /* the rain: slanted two-tone streaks falling to where they splash */
           const u = d.t / FALL, h = HIGH * (1 - u), x = d.x + h * SLANT, y = d.y - h;
-          p.line(x, y, x + d.len * SLANT * 0.5, y - d.len, RAIN[d.near ? 5 : 4], (d.near ? 0.9 : 0.55) * f);
-          p.dot(x, y, d.near ? RAIN[7] : RAIN[6], f);
+          const len = d.len * (d.near ? 1.6 : 1.1) * f;
+          p.line(x, y, x + len * SLANT, y - len, RAIN[d.near ? 6 : 5]); if (d.near) p.line(x + 1, y, x + 1 + len * SLANT, y - len, RAIN[5]);
+          p.dot(x, y, RAIN[7]);
         }
         for (const g of gusts) {   /* gusts of wind curling round the zone, a bright head and a fading tail */
-          const u = g.t / g.life, a0 = g.a + g.sp * g.t, al = Math.sin(u * Math.PI) * f, steps = 14;
-          for (let k = 0; k < steps; k++) {
-            const q = k / steps, a = a0 - q * g.len;
-            p.dot(Math.cos(a) * g.r, Math.sin(a) * g.r - 18 - q * 4, WIND[Math.min(3, Math.floor((1 - q) * 4))], al * (1 - q));
+          const u = g.t / g.life, a0 = g.a + g.sp * g.t, th = 4 * Math.sin(u * Math.PI) * f, steps = 16; let was = null;
+          for (let k = 0; k <= steps; k++) {   /* solid strokes, thick at the head and thin at the tail */
+            const q = k / steps, a = a0 - q * g.len, x = Math.cos(a) * g.r, y = Math.sin(a) * g.r - 18 - q * 4, n = Math.round(th * (1 - q));
+            if (was) for (let z = 0; z < n; z++) p.line(was[0], was[1] + z, x, y + z, z ? WIND[q < 0.5 ? 2 : 1] : WIND[q < 0.4 ? 3 : 2]);
+            was = [x, y];
           }
         }
         ps.draw(p, 'front');

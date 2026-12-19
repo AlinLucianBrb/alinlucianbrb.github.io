@@ -10,6 +10,7 @@
    smoke. Local px at the board's pixel. */
 import { Particles, Lights, P, PF, Rng, rng, hex, bolt, forks, sparkle, noise, ease, TAU, WHITE, FIRE_RAMP } from '../../vendor/pixelfx/core/index.js';
 import { flameBlade, hotFirst, noiseFor, LAYERS } from '../../vendor/pixelfx/fx/fire/_lib.js';
+import { gust, WINDS } from './gust.js';
 import { shape, snapAng, stretchOf, along, aimOf, bigOf, dirOf, Wake, SHOT_META, HIT_META, gather, contact, GATHER, FIRE, ICE, SPARK } from './shots.js';
 
 const H = s => s.split(' ').map(hex);
@@ -35,19 +36,20 @@ export function flameBall(p, x, y, a, r, t, C, tail = 2) {
    white-hot heart. */
 const NF = noiseFor(0);
 export const FIREBALL = {
-  meta: SHOT_META('Fireball', FIRE),
+  meta: SHOT_META('Fireball', FIRE, 250),
   create(o) {
     const crit = !!(o.aim && o.aim.crit), more = crit ? 2 : 1;
-    const R = new Rng(o.seed), B = bigOf(o) * 1.5 * (crit ? 1.35 : 1), w = new Wake(o, R, ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f']), H = hotFirst(FIRE);
-    let t = 0;
+    const R = new Rng(o.seed), B = bigOf(o) * 2 * (crit ? 1.3 : 1), w = new Wake(o, R, ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f']), H = hotFirst(FIRE);
+    let t = 0, far = 0; w.far = 120;   /* far: how far it has flown: its tail grows out of the hand (Dec 20) */
     return {
       update(dt) {
         t += dt; w.step(dt);
         if (t < GATHER) return;
+        far += w.flown;
         for (let i = w.count(dt, 0.8 * more, 50 * more); i > 0; i--) { const [x, y] = w.on(R.range(-3, 3), R.range(-3, 3)); w.ps.spawn(P.FIRE, x, y, R.range(-6, 6), R.range(-18, -2), R.range(0.25, 0.45), 0, R.range(1.6, 2.8) * B, 0, R.chance(0.25) ? PF.SMOKES : 0); }
         for (let i = w.count(dt, 0.12 * more, 10 * more); i > 0; i--) { const [x, y] = w.on(0, 0); w.ps.spawn(P.EMBER, x, y, R.range(-30, 30), R.range(-40, 0), R.range(0.35, 0.6), 0, 1); }
       },
-      drawBack(p) { w.ps.draw(p, 'back'); },
+      drawBack(p) { w.ps.draw(p, 'back'); if (t >= GATHER) gust(p, snapAng(aimOf(o)), Math.min(58 * B * 0.9, far), 3.6 * B, WINDS.ember, t); },   /* the flame it drags */
       draw(p) {
         if (t < GATHER) { gather(p, t, FIRE[6], FIRE[4], FIRE[4]); return; }
         w.ps.draw(p, 'front');
@@ -90,16 +92,17 @@ function lanceAt(p, a, L, H, pulse, glint) {
   });
 }
 export const ICESHARD = {
-  meta: SHOT_META('Ice lance', ICE),
+  meta: SHOT_META('Ice lance', ICE, 250),
   create(o) {
     const crit = !!(o.aim && o.aim.crit), more = crit ? 2 : 1;
-    const R = new Rng(o.seed), B = bigOf(o) * 1.3 * (crit ? 1.25 : 1), w = new Wake(o, R, [ICE[7], ICE[6], ICE[4], ICE[2]]), L = Math.min(48, 30 * B), HH = 3.5 * B;
-    w.ps.haze = ICE[4];
+    const R = new Rng(o.seed), B = bigOf(o) * 1.75 * (crit ? 1.3 : 1), w = new Wake(o, R, [ICE[7], ICE[6], ICE[4], ICE[2]]), L = Math.min(49, 26 * B), HH = 3.5 * B; let far = 0;
+    w.ps.haze = ICE[4]; w.far = 120;
     let t = 0;
     return {
       update(dt) {
         t += dt; w.step(dt);
         if (t < GATHER) return;
+        far += w.flown;
         const a = aimOf(o);
         for (let i = w.count(dt, 0.35 * more, 20 * more); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(0, L), R.range(-2.5, 2.5))); w.ps.spawn(P.VAPOUR, x, y, R.range(-6, 6), R.range(-6, 4), R.range(0.35, 0.6), R.pick([ICE[5], ICE[6]]), R.range(1.5, 3) * B); }   /* frost peeling off into puffs */
         for (let i = w.count(dt, 0.25 * more, 14 * more); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(6, L), R.range(-3, 3))), b = R.range(0, TAU), v = R.range(10, 35); w.ps.spawn(P.FLAKE, x, y, Math.cos(b) * v, Math.sin(b) * v + 10, R.range(0.4, 0.6), R.pick([ICE[5], ICE[6], ICE[7]]), R.range(1, 2)); }   /* crystals shed */
@@ -109,6 +112,7 @@ export const ICESHARD = {
         if (t < GATHER) return;
         const a = snapAng(aimOf(o)), [bx, by] = along(a, -L - 50 * B, 0);
         p.glowLine(bx, by, 0, 0, 12 * B, ICE[4], 0.25);   /* the cold light trailing behind */
+        gust(p, a, Math.min(118, far + L * 0.6), 3.2 * B, WINDS.frost, t);   /* and the frost wind it drags (Dec 20) */
       },
       draw(p) {
         if (t < GATHER) { gather(p, t, ICE[6], ICE[4], ICE[4]); return; }
@@ -256,9 +260,9 @@ export function flames(ps, R, d, n, sp, S = 1, smoke = 0.3) {
   for (let i = 0; i < n; i++) { const a = d + R.range(-1.2, 1.2), v = R.range(60, 130); ps.spawn(P.EMBER, 0, 0, Math.cos(a) * v, Math.sin(a) * v - 30, R.range(0.35, 0.6), 0, R.range(1, 2), 0.03); }
 }
 export const FIRE_HIT = {
-  meta: { ...HIT_META('Fireball bursts', FIRE, 0.6) },
+  meta: { ...HIT_META('Fireball bursts', FIRE, 0.6), size: [200, 200], origin: [100, 100] },
   create(o) {
-    const R = new Rng(o.seed), d = dirOf(o), ps = new Particles({ rng: R, sparks: ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f'] }), lights = new Lights(), Z = o.crit ? 1.6 : o.big ? 1.2 : 1;   /* a critical one: bigger, more flame, a star */
+    const R = new Rng(o.seed), d = dirOf(o), ps = new Particles({ rng: R, sparks: ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f'] }), lights = new Lights(), Z = o.crit ? 2 : o.big ? 1.6 : 1.4;   /* a critical one: bigger, more flame, a star */
     lights.add(0, 0, 30 * Z, FIRE[4], 0.6, 0.35);
     flames(ps, R, d, Math.round(8 * Z * Z), 70 * Z, Z, 0);
     return {
@@ -275,11 +279,11 @@ export const FIRE_HIT = {
 };
 /* the ice shard shatters: a flash, shards of ice flying and falling, frost flakes, a puff of cold mist */
 export const ICE_HIT = {
-  meta: HIT_META('Ice shatters', ICE, 0.75),
+  meta: { ...HIT_META('Ice shatters', ICE, 0.75), size: [200, 200], origin: [100, 100] },
   create(o) {
     /* Dec 15: the lance shatters: a white flash, the lance's shards flung out tumbling and falling, frost flakes and a
        puff of cold mist, a ring of frost cracking out. o.crit: much bigger, more shards and a star. */
-    const Z = o.crit ? 1.6 : o.big ? 1.2 : 1, N = o.crit ? 2 : 1;
+    const Z = o.crit ? 2 : o.big ? 1.6 : 1.4, N = o.crit ? 2 : 1;
     const R = new Rng(o.seed), d = dirOf(o), ps = new Particles({ rng: R, haze: ICE[4] }), lights = new Lights();
     lights.add(0, 0, 30 * Z, ICE[4], 0.6, 0.3); lights.add(0, 0, 14 * Z, WHITE, 0.8, 0.08);
     for (let i = 0; i < 18 * N; i++) { const a = R.range(0, TAU), v = R.range(40, 130) * Z; ps.spawn(P.FLAKE, 0, 0, Math.cos(a) * v, Math.sin(a) * v, R.range(0.4, 0.7), R.pick([ICE[5], ICE[6], ICE[7]]), R.range(1, 2.2), 0.03); }
@@ -293,9 +297,9 @@ export const ICE_HIT = {
         contact(p, tt, d, ICE[5]);
         if (tt < 0.08) p.glow(0, 0, 18 * Z, WHITE, 0.8 * (1 - tt / 0.08));
         const u = (tt - 0.03) / 0.3;
-        if (u > 0 && u < 1) { const r = (4 + 16 * ease.outCubic(u)) * Z; for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; if ((i * 7) % 5 === 0) continue; p.dot(Math.cos(a) * r, Math.sin(a) * r, u < 0.3 ? WHITE : ICE[6], 1 - u); } }
+        if (u > 0 && u < 1) { const r = (4 + 16 * ease.outCubic(u)) * Z; p.ring(0, 0, r, Math.max(1, 4 * Z * (1 - u)), ICE[5], 1); p.ring(0, 0, r, Math.max(1, 2 * Z * (1 - u)), u < 0.6 ? WHITE : ICE[6], 1); }   /* a solid ring, thinning out */
         if (o.crit && tt > 0.02 && tt < 0.2) { const k = 1 - (tt - 0.02) / 0.18; sparkle(p, 0, 0, 16 * k + 4, WHITE, ICE[6], k); }
-        for (const b of bits) if (tt > 0.04 && tt - 0.04 < b.life) iceCrystal(p, b.x, b.y, snapAng(b.a), b.s * Math.min(Z, 1.3), 1);
+        for (const b of bits) if (tt > 0.04 && tt - 0.04 < b.life) iceCrystal(p, b.x, b.y, snapAng(b.a), b.s * Math.min(Z, 1.8), 1);
         ps.draw(p, 'front'); lights.draw(p);
       },
     };

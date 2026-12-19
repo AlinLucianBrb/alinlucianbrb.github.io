@@ -52,13 +52,13 @@ export const CHAIN_BOLT = {
           const u = ease.outQuad(t / LEAP), path = at(0), m = Math.max(2, Math.ceil(path.length * u)), [hx, hy] = path[m - 1];
           drawBolt(p, path.slice(0, m), C, W, 1); p.circle(hx, hy, 2 + W * 0.4, WHITE); p.glow(hx, hy, 16, C[2], 0.7);
         } else if (t < end + BREAK) {
-          const b = t - end, hum = t < LEAP + 0.1 ? 1 : 0.75 + 0.25 * Math.sin(t * 61), k = b < 0 ? hum : (1 - b / BREAK) * (Math.floor(b * 60) % 3 === 1 ? 0.4 : 1), path = at(f >> 1);
-          drawBolt(p, path, C, b < 0 ? W : W * 0.5, k);
+          const b = t - end, k = b < 0 ? 1 : 1 - b / BREAK, path = at(f >> 1);
+          drawBolt(p, path, C, b < 0 ? W : W * (0.3 + 0.6 * k), 1);   /* it thins as it breaks, never to dots (Dec 20) */
           if (b < 0) { const r = rng(o.seed, 8, f >> 1), [x, y] = path[1 + Math.floor(r.next() * (path.length - 2))], a = r.range(0, TAU), L = r.range(7, 14) * (o.crit ? 1.5 : 1); drawBolt(p, bolt(r, x, y, x + Math.cos(a) * L, y + Math.sin(a) * L, { jag: 0.4, depth: 2 }), C, 1, 0.8, false); }   /* a fork spat off it */
           p.glow(0, 0, 9 + W * 2, C[2], 0.4 * k);
         } else if (t < end + BREAK + TRACE) {   /* the spent channel cooling */
           const k = 1 - (t - end - BREAK) / TRACE, path = at((Math.floor((end + BREAK) * 30)) >> 1);
-          for (let i = 1; i < path.length; i++) { const [x0, y0] = path[i - 1], [x1, y1] = path[i], L = Math.hypot(x1 - x0, y1 - y0); for (let d = 0; d < L; d += 3) p.dot(lerp(x0, x1, d / L), lerp(y0, y1, d / L), k > 0.5 ? C[1] : C[0], k); }
+          drawBolt(p, path.slice(Math.floor((1 - k) * (path.length - 1))), C, 1, 1, k > 0.6);   /* a thin line drawn in after the bolt, to the one it struck */
         }
         ps.draw(p, 'front');
       },
@@ -67,10 +67,10 @@ export const CHAIN_BOLT = {
 };
 /* where it strikes: o.floor: how far down the ground is */
 export const JOLT = {
-  meta: { name: 'Jolt', size: [170, 190], origin: [85, 100], duration: 0.95, loop: false, fps: 30, options: { tint: STORM_TINT, dir: [1, 0], floor: 34, wait: 0, crit: false, seed: 1 } },
+  meta: { name: 'Jolt', size: [170, 190], origin: [85, 100], duration: 0.95, loop: false, fps: 30, options: { tint: STORM_TINT, dir: [1, 0], floor: 34, wait: 0, crit: false, stay: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), C = ramp(o.tint || STORM_TINT), Z = o.crit ? 1.7 : 1, fl = o.floor || 30, ps = new FloorParticles({ rng: R, ground: () => fl, sparks: [WHITE, C[2], C[1]] }), lights = new Lights(), d = dirOf(o), gx = R.range(-8, 8);
-    const HUM = o.crit ? 0.42 : 0.28;
+    const R = new Rng(o.seed), C = ramp(o.tint || STORM_TINT), Z = (o.crit ? 1.7 : 1) * (o.stay ? 1.15 : 1), fl = o.floor || 30, ps = new FloorParticles({ rng: R, ground: () => fl, sparks: [WHITE, C[2], C[1]] }), lights = new Lights(), d = dirOf(o), gx = R.range(-8, 8);
+    const HUM = o.stay ? (o.crit ? 0.95 : 0.72) : o.crit ? 0.42 : 0.28;   /* o.stay: the Lightning Mage's: the current keeps crawling over it */
     let t = -(o.wait || 0), hit = false;
     return {
       update(dt) {
@@ -90,9 +90,9 @@ export const JOLT = {
         if (t < 0.07) { const q = t / 0.07; p.ellipse(0, 0, (12 - 6 * q) * Z, (6 + 3 * q) * Z, C[2]); p.ellipse(0, 0, (8 - 5 * q) * Z, (4 + q) * Z, WHITE); }
         if (t < 0.16 * Z) sparkle(p, 0, 0, (o.crit ? 24 : 13) * (1 - t / (0.16 * Z)) + 3, WHITE, C[2], 1);
         if (t < HUM && f % 4 !== 3) {   /* arcs crawl over it and down to the floor */
-          const r = rng(o.seed, 11, f), k = 1 - t / HUM * 0.6;
-          for (let i = 0; i < (o.crit ? 4 : 2); i++) { const a0 = r.range(0, TAU), a1 = a0 + r.sign() * r.range(0.8, 1.6), q = r.range(9, 15) * Z; drawBolt(p, bolt(r, Math.cos(a0) * q * 0.7, Math.sin(a0) * q, Math.cos(a1) * q * 0.8, Math.sin(a1) * q * 1.2, { jag: 0.4, depth: 3 }), C, 1, k, i === 0); }
-          if (f % 2 === 0) { drawBolt(p, bolt(r, r.range(-3, 3), 4, gx + r.range(-5, 5), fl, { jag: 0.3, depth: 4 }), C, o.crit ? 1.6 : 1, k); p.glow(gx, fl, 12, C[2], 0.5 * k); }
+          const r = rng(o.seed, 11, o.stay ? f >> 1 : f), k = o.stay ? 1 : 1 - t / HUM * 0.6, fat = o.stay ? (o.crit ? 3.4 : 2.6) * (1 - t / HUM * 0.6) : o.crit ? 1.6 : 1;   /* o.stay: thick arcs that thin out */
+          for (let i = 0; i < (o.crit ? 4 : o.stay ? 3 : 2); i++) { const a0 = r.range(0, TAU), a1 = a0 + r.sign() * r.range(0.8, 1.6), q = r.range(9, 15) * Z; drawBolt(p, bolt(r, Math.cos(a0) * q * 0.7, Math.sin(a0) * q, Math.cos(a1) * q * 0.8, Math.sin(a1) * q * 1.2, { jag: 0.4, depth: 3 }), C, 1, k, i === 0); }
+          if (f % 2 === 0) { drawBolt(p, bolt(r, r.range(-3, 3), 4, gx + r.range(-5, 5), fl, { jag: 0.3, depth: 4 }), C, fat, k); p.glow(gx, fl, 12, C[2], 0.5 * k); }
         }
         if (o.crit && t < 0.3) { const u = t / 0.3; p.ring(0, 0, 6 + 34 * ease.outCubic(u), Math.max(1, 3 * (1 - u)), u < 0.2 ? WHITE : C[2], 1 - u); }
         p.glow(0, 0, 20 * Z, C[1], 0.5 * Math.max(0, 1 - t / HUM));

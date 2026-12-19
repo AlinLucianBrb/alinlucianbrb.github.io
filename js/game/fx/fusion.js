@@ -8,12 +8,14 @@
      to exactly that reach: a fire ring, a frost ring a beat behind, lightning arcs from the heart to the edge; the edge
      holds a moment (the area it hurt) as flames, frost spikes and sparks stand along it, then it all settles into smoke,
      melting frost and fading sparks (follow-through). o.crit: a critical bomb, bigger and brighter. */
-import { Particles, Lights, P, Rng, rng, bolt, sparkle, ease, clamp, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { Particles, Lights, P, Rng, rng, bolt, sparkle, crystal, ease, clamp, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { FIRE, ICE, SPARK, iceShard } from './shots.js';
-import { softRing } from './wide.js';
+import { flameTongue, hotFirst, noiseFor, LAYERS } from '../../vendor/pixelfx/fx/fire/_lib.js';
+import { softRing, eachBand } from './wide.js';
 import { FloorParticles } from './floor.js';
 
-const SMOKE = hex('#4a4450');
+const SMOKE = hex('#4a4450'), NF = noiseFor(0), HOT = hotFirst(FIRE), COLD = ['#2c58aa', '#3a8bd8', '#62c8f4', '#a6ecff', '#dcfbff', '#ffffff'];
+const GROUND = [[WHITE, FIRE[5], FIRE[4]], [WHITE, ICE[4], ICE[3]], [WHITE, SPARK[4], SPARK[3]]];   /* the same three, strong enough to read on grass */
 const ELEM = [[FIRE[7], FIRE[6], FIRE[5], FIRE[4]], [ICE[7], ICE[6], ICE[5], ICE[4]], [WHITE, SPARK[6], SPARK[5], SPARK[4]]];
 
 export const FUSION_MARK = {
@@ -34,14 +36,14 @@ export const FUSION_MARK = {
       drawBack(p) {
         const R = aim.R || 90, k = clamp(aim.k || 0), open = ease.outBack(clamp(t / 0.25), 1.8), r = R * open;
         p.glow(0, 0, r, [FIRE[4], ICE[4], SPARK[4]][Math.floor(t * 6) % 3], 0.12 + 0.2 * k);   /* the ground lit, brighter as it comes */
-        const n = Math.max(48, Math.round(r * 2.2)), spin = t * (2 + 6 * k);
-        for (let i = 0; i < n; i++) {   /* the edge: three arcs of the three colours chasing round */
-          const f = i / n, a = f * TAU + spin, e = Math.floor(f * 3), g = (f * 3) % 1, x = Math.cos(a) * r, y = Math.sin(a) * r;
-          if (g > 0.85) continue;   /* a gap between the colours */
-          for (let w = 0; w < 3; w++) p.dot(x * (1 - w * 0.025), y * (1 - w * 0.025), ELEM[e][Math.min(3, w + (g < 0.15 ? 0 : 1))], 1 - w * 0.2);
-        }
+        const spin = t * (2 + 6 * k), cx = p.toX(0, 0), cy = p.toY(0, 0), W = 7;
+        const turn = (x, y, s) => (((Math.atan2(y - cy, x - cx) - s) / TAU) % 1 + 1) % 1 * 3;   /* 0..3: which colour, and how far along its arc */
+        eachBand(p, 0, 0, Math.max(0, r - W), r, (x, y, d) => {   /* the edge: three thick arcs of the three colours chasing round, each a comet: full at its head, thin at its tail */
+          const q = turn(x, y, spin), e = Math.floor(q) % 3, g = q % 1, v = Math.abs((r - d) / W * 2 - 1); if (v > 0.25 + 0.75 * g || g < 0.06) return;
+          p.blendPx(x, y, GROUND[e][g > 0.94 ? 0 : v < 0.5 ? 1 : 2], 1);
+        });
         const ri = r * (1 - k);   /* the time left: a ring closing in as the bomb comes */
-        if (ri > 3) for (let i = 0; i < 60; i++) { const a = i / 60 * TAU - spin * 0.5; if (i % 3 === 2) continue; p.dot(Math.cos(a) * ri, Math.sin(a) * ri, k > 0.8 ? WHITE : ELEM[Math.floor(i / 20)][1], 0.6 + 0.4 * k); p.dot(Math.cos(a) * (ri + 1), Math.sin(a) * (ri + 1), ELEM[Math.floor(i / 20)][2], 0.5); }
+        if (ri > 3) eachBand(p, 0, 0, ri, ri + 3, (x, y) => { const q = turn(x, y, -spin * 0.5); if (q % 1 < 0.8) p.blendPx(x, y, k > 0.8 ? WHITE : GROUND[Math.floor(q) % 3][1], 1); });
         softRing(p, 0, 0, r, 5, WHITE, 0.15 + 0.25 * k);
       },
       draw(p) { ps.draw(p, 'front'); },
@@ -72,17 +74,14 @@ export const FUSION_BLAST = {
       drawBack(p) {
         if (t < PINCH) return;
         const b = t - PINCH, go = 0.22, hold = 0.55;
-        const ring = (lag, cols, w) => {   /* a ring racing out to the reach and holding there */
-          const u = clamp((b - lag) / go), r = R0 * ease.outCubic(u), al = b - lag < hold ? 1 : 1 - clamp((b - lag - hold) / 0.4);
-          if (u <= 0 || al <= 0) return;
-          const n = Math.max(40, Math.round(r * 2));
-          for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.cos(a) * r, y = Math.sin(a) * r; for (let k = 0; k < w; k++) p.dot(x * (1 - k * 0.03), y * (1 - k * 0.03), cols[Math.min(3, k + (u < 0.5 ? 0 : 1))], al); }
+        const ring = (lag, cols, w, inn) => {   /* a ring racing out to the reach and holding there */
+          const u = clamp((b - lag) / go), al = b - lag < hold ? 1 : 1 - clamp((b - lag - hold) / 0.4), th = w * (1 + 1.6 * (1 - u)) * al, r = R0 * ease.outCubic(u) - inn;   /* thick as it runs, thinning away at the end */
+          if (u <= 0 || al <= 0 || r < 2) return;
+          eachBand(p, 0, 0, Math.max(0, r - th), r, (x, y, d) => p.blendPx(x, y, cols[Math.min(3, Math.floor((r - d) / th * 4))], 1));
           softRing(p, 0, 0, r, 6, cols[2], 0.35 * al);
         };
-        ring(0, ELEM[0], 3); ring(0.05, ELEM[1], 2);
+        ring(0.05, ELEM[1], 6 * Z, 6 * Z); ring(0, ELEM[0], 7 * Z, 0);
         p.glow(0, 0, R0 * 1.1, FIRE[3], 0.4 * (1 - clamp(b / 1)));   /* the ground lit by it */
-        const su = clamp((b - 0.08) / 0.5);   /* frost spikes standing round the edge, then melting */
-        if (su > 0) for (const s of spikes) { const L = s.l * ease.outBack(Math.min(1, su * 3)), al = su < 0.7 ? 1 : (1 - su) / 0.3; for (let q = 0; q < L; q++) p.dot(Math.cos(s.a) * (R0 - q), Math.sin(s.a) * (R0 - q), q < 2 ? WHITE : q < L * 0.5 ? ICE[6] : ICE[4], al); }
         ps.draw(p, 'back');
       },
       draw(p) {
@@ -94,8 +93,8 @@ export const FUSION_BLAST = {
         }
         const b = t - PINCH;
         if (b < 0.3) {   /* the fireball: a ball of flame swelling and burning out */
-          const k = b / 0.3, r = (14 + 26 * ease.outCubic(k)) * Z;
-          p.circle(0, -8, Math.round(r), FIRE[4], 1 - k); p.circle(0, -8, Math.round(r * 0.7), FIRE[6], 1 - k); p.circle(0, -8, Math.round(r * 0.35), FIRE[7], 1 - k);
+          const k = b / 0.3, r = (14 + 26 * ease.outCubic(k)) * Z * (k < 0.55 ? 1 : 1 - (k - 0.55) / 0.5);   /* swells, then burns in */
+          p.circle(0, -8, Math.round(r), FIRE[4]); p.circle(0, -8, Math.round(r * 0.8), FIRE[5]); p.circle(0, -8, Math.round(r * 0.6), FIRE[6]); p.circle(0, -8, Math.round(r * 0.35), FIRE[7]);
           p.glow(0, -8, r * 2, FIRE[5], 0.7 * (1 - k));
           if (b < 0.06) p.glow(0, -8, 60 * Z, WHITE, 0.9 * (1 - b / 0.06));
         }
@@ -105,6 +104,16 @@ export const FUSION_BLAST = {
             const a = r.range(0, TAU), L = R0 * r.range(0.6, 1) * Math.min(1, b / 0.15 + 0.3), path = bolt(r, 0, -8, Math.cos(a) * L, Math.sin(a) * L, { jag: 0.3, depth: 4 });
             for (let j = 1; j < path.length; j++) { p.glowLine(path[j - 1][0], path[j - 1][1], path[j][0], path[j][1], 5, SPARK[3], 0.3 * left); p.line(path[j - 1][0], path[j - 1][1], path[j][0], path[j][1], j < 3 ? WHITE : SPARK[5], left); }
           }
+        }
+        const su = clamp((b - 0.1) / 0.85);   /* what stands round its edge, one after another: flames, ice crystals, arcs of lightning; they shrink away */
+        if (su > 0) {
+          const g = su < 0.6 ? ease.outBack(Math.min(1, su * 6), 2) : 1 - (su - 0.6) / 0.4, N = (rate, seed, off) => NF(t, rate, seed, off), r = rng(o.seed || 1, 8, Math.floor(b * 20));
+          spikes.forEach((s, i) => {
+            const x = Math.cos(s.a) * R0 * 0.97, y = Math.sin(s.a) * R0 * 0.97, h = s.l * 2 * g; if (h < 2) return;
+            if (i % 3 === 0) flameTongue(p, x, y, h * 1.2, 5.5 * Z * g, 0, N, i * 5, HOT, LAYERS, 0.6, 1.4);
+            else if (i % 3 === 1) crystal(p, x, y, h, 8 * Z * g, s.a > Math.PI / 2 && s.a < Math.PI * 1.5 ? -3 : 3, COLD, {});
+            else { const path = bolt(r, x, y, x + r.range(-6, 6), y - h * 1.3, { jag: 0.35, depth: 3 }); for (let j = 1; j < path.length; j++) { p.line(path[j - 1][0] + 1, path[j - 1][1], path[j][0] + 1, path[j][1], SPARK[3]); p.line(path[j - 1][0], path[j - 1][1], path[j][0], path[j][1], WHITE); } p.glow(x, y - h * 0.5, 10, SPARK[3], 0.4); }
+          });
         }
         if (o.crit && b < 0.25) { const k = 1 - b / 0.25; sparkle(p, 0, -8, 34 * k + 6, WHITE, SPARK[6], k); }
         for (const s of shards) {   /* shards of ice flung out on arcs, landing at the edge */

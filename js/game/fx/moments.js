@@ -35,7 +35,7 @@ function pushOut(ps, R, n, r, cols, kind = P.DUST, life = [0.3, 0.45], size = [1
 
 /* ---- Explosion: a squash-then-burst fireball, flames thrown out, smoke rolling up, a ring on the ground ---- */
 export const EXPLOSION = {
-  meta: { name: 'Explosion', size: [224, 208], origin: [112, 144], duration: 0.9, loop: false, fps: 30, options: { r: 40, seed: 1 } },
+  meta: { name: 'Explosion', size: [280, 260], origin: [140, 165], duration: 0.9, loop: false, fps: 30, options: { r: 40, seed: 1 } },
   create(o) {
     const R = new Rng(o.seed), S = clamp((o.r || 40) / 30, 0.8, 2.4), N = o.crit ? 2 : 1;   /* o.crit: a critical Fire Mage shot's, twice the flames and a star */
     const ps = new Particles({ rng: R, sparks: [WHITE, FIRE[6], FIRE[5], FIRE[4]] });

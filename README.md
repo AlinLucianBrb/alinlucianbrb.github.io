@@ -256,6 +256,26 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Mage and his forms, brought up to the favourites (Dec 20, v0.171.0)
+
+Fourth family on the list, with the same recipe: one strong colour, a shot to follow, something left on the enemy, and an
+ultimate that shows its whole reach. Visuals only: no rules and no SQL changed (the engine stays 74).
+
+- **Mage** (fire, ice and lightning): the three shards fly bigger and drag thick ribbons of their colours. After the hit, the
+  three circle the enemy, then draw in and pop. Fusion orb: a solid ring in the three colours marks where it will land, and it
+  bursts in a ring of fire and a ring of ice, with flames, crystals and arcs standing on the edge. Everyone it catches gets the mark.
+- **Fire Mage** (orange): a big fireball with a long tail of flame. It explodes in a ring of fire that shows how far the
+  explosion reaches, and flames keep burning on the target. Inferno: a wall of flame runs over the whole map, and each enemy
+  it passes is engulfed in flames as tall as its body.
+- **Cold Mage** (ice blue): a bigger lance with a tail of frost. Crystals burst out of the enemy, stand a moment, then crack
+  off and fall. Blizzard: the wave is thick and white, and the crystals it raises are about twice as tall.
+- **Lightning Mage** (gold): thicker chain lightning, and current keeps crawling over every enemy it hit. Storm: a lit edge with
+  lightning running round it, heavier rain, stronger wind, and bolts that splash where they strike.
+- Crits: each of these is bigger and keeps its colour; the Storm's bolts now have a critical version too.
+- Things shrink or thin out instead of fading, because fading turns into scattered dots at this pixel size. That includes the
+  ice spikes on any frozen enemy and the Shaman's chain lightning. A mark's pace now follows the match's speed (`markOn`).
+- New file `js/game/fx/mages.js`: the circling mark, the ice crust and the wave of flame.
+
 ## The Druid and his forms, brought up to the favourites (Dec 19, v0.170.0)
 
 Third family on the list, with the same recipe: one strong colour, a shot to follow, something left on the enemy, and an

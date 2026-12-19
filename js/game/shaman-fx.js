@@ -39,11 +39,11 @@ export function shamanCues(w, { v, bodyOf, shotFrom, critLands }) {
   /* the Shaman: the lightning leaps from his staff to each in turn */
   w.ev.on('chain', ({ hero, links, crit: all }) => {   /* all: the Lightning Mage's: one roll for the whole chain; hers is thicker, in gold */
     if (!w.fx || !links.length) return;
-    const mage = hero.def.form === 'lightningmage', tint = mage ? MAGE_VOLT : undefined, W = mage ? 1.5 : 1, crits = critsOf(hero), s = shotFrom(hero, links[0].x);
+    const mage = hero.def.form === 'lightningmage', tint = mage ? MAGE_VOLT : undefined, W = mage ? 2 : 1, stay = mage, crits = critsOf(hero), s = shotFrom(hero, links[0].x);
     let from = { x: s.x, y: s.y, lift: s.lift }, hard = false;
     links.forEach(({ enemy: e }, i) => {
       const crit = !!all || crits.has(e), wait = i * LEAP_GAP, lift = bodyOf(e).lift;
-      if (bolt('chainBolt', from.x, from.y, from.lift, e, { wait, crit, w: (i ? 1.6 : 2) * W, ...(tint ? { tint } : {}) })) jolt(e, { wait: wait + 0.05, crit, ...(tint ? { tint } : {}), dir: [e.x - from.x, e.y - lift - from.y + from.lift] });
+      if (bolt('chainBolt', from.x, from.y, from.lift, e, { wait, crit, w: (i ? 1.6 : 2) * W, ...(tint ? { tint } : {}) })) jolt(e, { wait: wait + 0.05, crit, stay, ...(tint ? { tint } : {}), dir: [e.x - from.x, e.y - lift - from.y + from.lift] });
       else w.fx.beam(from.x, from.y - from.lift, e.x, e.y - lift, 0.16, tint || '#9fd8ff', (crit ? 4 : 2.5) * W);   /* fewer effects: a plain line */
       from = { x: e.x, y: e.y, lift }; hard = hard || crit;
     });

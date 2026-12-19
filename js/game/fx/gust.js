@@ -23,6 +23,7 @@ export const WINDS = {
   teal: H('#06282c #12707a #2cc0b8 #8cf4e4 #effffc'), steel: H('#2a3440 #66758a #aebccc #e2eaf2 #ffffff'),   /* the Rogue's cuts and her knives */
   shade: H('#1a0838 #4a1c94 #8c44ec #c89cff #f6ecff'), acid: H('#241040 #5c2a86 #8fc024 #d4f048 #fbffd4'),   /* the Assassin's, the Toxicologist's (violet poison, not the Poacher's green) */
   blood: H('#3a0408 #9a1420 #e8303a #ff8a78 #ffe6dc'), sand: H('#3e2608 #9a661a #f0b434 #ffe07a #fff8dc'), royal: H('#081c5c #1a4ad0 #3a8cff #98d0ff #f0f8ff'),   /* the Berserker's, the Sentinel's, the Commander's */
+  ember: H('#5c1404 #c2361f #ff7a2a #ffc35a #fffbe8'), frost: H('#123a6a #2f86cc #62c8f4 #bfeeff #ffffff'),   /* the Fire Mage's, the Cold Mage's */
   jade: H('#083a26 #108a50 #2fce78 #98f7b6 #effff2'),
   leaf: H('#0e3a10 #2a8c1c #6fe034 #c8ff6a #f8ffdc'), amber: H('#3a1404 #a04a08 #f2821c #ffbc5c #fff0d0'), moon: H('#101c54 #2a50bc #5f94fc #b0d2ff #f2f8ff'),   /* the Druid's and the Naturist's, the Animalic's, the Lunar's */
 };

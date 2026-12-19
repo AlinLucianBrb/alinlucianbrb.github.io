@@ -106,29 +106,29 @@ export function spark(p, x, y, a, t, seed, B) {   /* a little arc of lightning r
   }
 }
 export const FUSION = {
-  meta: SHOT_META('Fusion bolt', FIRE),
+  meta: SHOT_META('Fusion bolt', FIRE, 280),
   create(o) {
     /* Dec 15: "bigger and more flashy, more particles. The three elements spinning around each other leaving a trail
        behind": half again as big, twice the embers, flakes and sparks, and each element draws a ribbon of its colour
        behind it, the three braided where they twisted round each other. A critical bolt (aim.crit, known when cast) is a
        third bigger again, with more of everything and a white glint (same colours, like a critical swing). */
     const crit = !!(o.aim && o.aim.crit), more = crit ? 3 : 2;
-    const R = new Rng(o.seed), B = bigOf(o) * 1.5 * (crit ? 1.35 : 1), w = new Wake(o, R, ['#ffffff', '#ece0ff', '#b08af0', '#5a3a8a']);
-    let t = 0;
+    const R = new Rng(o.seed), B = bigOf(o) * 1.9 * (crit ? 1.3 : 1), w = new Wake(o, R, ['#ffffff', '#ece0ff', '#b08af0', '#5a3a8a']);
+    let t = 0, far = 0; w.far = 135;   /* far: how far it has flown: the braid grows out of the hand (Dec 20) */
     const pos = (k, a, at = t) => { const q = at / TWIST * TAU + k * TAU / 3; return { side: Math.sin(q) * 5 * B, depth: Math.cos(q), at: along(a, 0, Math.sin(q) * 5 * B) }; };
     const RIB = [[FIRE[7], FIRE[6], FIRE[5], FIRE[4]], [ICE[7], ICE[6], ICE[5], ICE[4]], [WHITE, SPARK[6], SPARK[5], SPARK[4]]];
     /* the braid: where each of the three was a moment ago, left behind on the path it flew (its twist at that time) */
     const braid = (p, a, front) => {
       const v = Math.hypot((o.aim && o.aim.vx) || 0, (o.aim && o.aim.vy) || 0);
       if (v < 30) return;
-      const L = Math.min(90 * B, v * 0.3);
+      const L = Math.min(46 * B, v * 0.3, 130, far);
       for (let k = 0; k < 3; k++) {
         let prev = null;
         for (let s = 1; s <= L; s += 1.5) {
-          const q = (t - s / v) / TWIST * TAU + k * TAU / 3, f = s / L, side = Math.sin(q) * 5 * B * (1 + 0.5 * f), [x, y] = along(a, -s, side);
+          const q = (t - s / v) / TWIST * TAU + k * TAU / 3, f = s / L, th = Math.max(1, Math.round(2.6 * B * (1 - f))), side = Math.sin(q) * 5 * B * (1 + 0.5 * f), [x, y] = along(a, -s, side);
           if ((Math.cos(q) > 0) !== front) { prev = null; continue; }
-          const c = RIB[k][Math.min(3, Math.floor(f * 4))], al = (1 - f) * (front ? 1 : 0.6);
-          if (prev) { p.line(prev[0], prev[1], x, y, c, al); if (f < 0.5) p.line(prev[0], prev[1] + 1, x, y + 1, RIB[k][2], al * 0.6); }
+          const c = Math.min(3, Math.floor(f * 3) + (front ? 0 : 1));   /* thick ribbons that thin to a point (they were 1 px and faded to dots) */
+          if (prev) for (let q = 0; q < th; q++) { const e = q === 0 || q === th - 1 ? Math.min(3, c + 1) : c, n = q - th / 2; Math.abs(Math.cos(a)) > 0.7 ? p.line(prev[0], prev[1] + n, x, y + n, RIB[k][e]) : p.line(prev[0] + n, prev[1], x + n, y, RIB[k][e]); }
           prev = [x, y];
         }
       }
@@ -138,6 +138,7 @@ export const FUSION = {
         t += dt; w.step(dt);
         if (t < GATHER) return;
         const a = aimOf(o);
+        far += w.flown;
         /* each of the three sheds its own: embers and puffs of fire, frost flakes, sparks: a braided trail */
         for (let i = w.count(dt, 0.35 * more, 20 * more); i > 0; i--) { const [x, y] = w.on(...pos(0, a).at); w.ps.spawn(P.FIRE, x, y, R.range(-8, 8), R.range(-10, 4), R.range(0.14, 0.26), 0, R.range(1, 1.7) * B, 0, R.chance(0.25) ? PF.SMOKES : 0); }
         for (let i = w.count(dt, 0.25 * more, 12 * more); i > 0; i--) { const [x, y] = w.on(...pos(1, a).at); w.ps.spawn(P.FLAKE, x, y, R.range(-14, 14), R.range(-14, 14), R.range(0.3, 0.5), R.pick([ICE[4], ICE[5], ICE[6]]), R.range(0.8, 1.6)); }
@@ -300,7 +301,7 @@ export function contact(p, t, d, c) {
 export const FUSION_BURST = {
   meta: { ...HIT_META('Fusion bursts', FIRE, 0.8), size: [200, 200], origin: [100, 100], options: { palette: FIRE, dir: null, seed: 1, big: false, crit: false } },
   create(o) {
-    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? 1.7 : o.big ? 1.2 : 1, N = o.crit ? 2 : 1, ps = new Particles({ rng: R, sparks: ['#ffffff', '#ece0ff', '#b08af0', '#5a3a8a'] }), lights = new Lights();
+    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? 2 : o.big ? 1.5 : 1.35, N = o.crit ? 2 : 1, ps = new Particles({ rng: R, sparks: ['#ffffff', '#ece0ff', '#b08af0', '#5a3a8a'] }), lights = new Lights();
     lights.add(0, 0, 34 * Z, FIRE[4], 0.7, 0.3); lights.add(0, 0, 24 * Z, ICE[4], 0.5, 0.4); lights.add(0, 0, 14 * Z, WHITE, 0.7, 0.08);
     for (let i = 0; i < 16 * N; i++) { const a = d + R.range(-1.8, 1.8), sp = R.range(30, 100) * Z; ps.spawn(P.FIRE, Math.cos(a) * 2, Math.sin(a) * 2, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.25, 0.45), 0, R.range(1.8, 3) * Z, 0.03); }
     for (let i = 0; i < 6 * N; i++) ps.spawn(P.SMOKE, R.range(-4, 4), R.range(-4, 2), R.range(-10, 10), -R.range(10, 25), R.range(0.35, 0.5), FIRE[2], R.range(3, 5) * Z, R.range(0.06, 0.15));   /* smoke rising after */
@@ -316,14 +317,14 @@ export const FUSION_BURST = {
       },
       drawBack(p, tt) {
         const u = (tt - 0.03) / 0.35;   /* the ice: a ring of frost spikes growing out flat, then melting away */
-        if (u > 0 && u < 1) for (const f of frost) { const L = 18 * Z * f.l * ease.outCubic(Math.min(1, u * 2.5)), al = u < 0.6 ? 1 : (1 - u) / 0.4; for (let s = 4; s < L; s++) p.dot(Math.cos(f.a) * s, Math.sin(f.a) * s * 0.9, s > L - 2 ? WHITE : s > L * 0.6 ? ICE[6] : ICE[4], al); }
+        if (u > 0 && u < 1) for (const f of frost) { const L = 22 * Z * f.l * ease.outCubic(Math.min(1, u * 2.5)) * (u < 0.6 ? 1 : (1 - u) / 0.4); for (let s = 4; s < L; s++) p.circle(Math.cos(f.a) * s, Math.sin(f.a) * s * 0.9, Math.max(0.5, 2.2 * Z * (1 - s / L)), s > L - 4 ? WHITE : s > L * 0.5 ? ICE[6] : ICE[4]); }
         ps.draw(p, 'back');
       },
       draw(p, tt) {
         contact(p, tt, d, FIRE[5]);
         if (tt > 0.03 && tt < 0.2) {   /* the fire: a ball of flame swelling and burning out */
-          const k = (tt - 0.03) / 0.17, r = (5 + 9 * ease.outCubic(k)) * Z;
-          p.circle(0, 0, Math.round(r), FIRE[4], 1 - k); p.circle(0, 0, Math.round(r * 0.65), FIRE[6], 1 - k); p.circle(0, 0, Math.round(r * 0.3), FIRE[7], 1 - k);
+          const k = (tt - 0.03) / 0.17, r = (5 + 9 * ease.outCubic(k)) * Z * (k < 0.6 ? 1 : 1 - (k - 0.6) / 0.5);   /* swells, then burns in */
+          p.circle(0, 0, Math.round(r), FIRE[4]); p.circle(0, 0, Math.round(r * 0.75), FIRE[5]); p.circle(0, 0, Math.round(r * 0.55), FIRE[6]); p.circle(0, 0, Math.round(r * 0.3), FIRE[7]);
           p.glow(0, 0, r * 2.2, FIRE[4], 0.6 * (1 - k));
         }
         if (tt > 0.03 && tt < 0.38) {   /* the lightning: arcs crackling out of the heart, re-struck every picture, shorter as it dies */
@@ -336,7 +337,7 @@ export const FUSION_BURST = {
         }
         if (o.crit && tt > 0.03 && tt < 0.22) { const k = 1 - (tt - 0.03) / 0.19; sparkle(p, 0, 0, 18 * k + 4, WHITE, SPARK[6], k); }   /* a critical bolt's star */
         const u = (tt - 0.03) / 0.3;
-        if (u > 0 && u < 1) p.ring(0, 0, (3 + 18 * ease.outCubic(u)) * Z, Math.max(1, 2 * (1 - u)), u < 0.3 ? WHITE : FIRE[5], 1.1 - u);
+        if (u > 0 && u < 1) p.ring(0, 0, (3 + 18 * ease.outCubic(u)) * Z, Math.max(1, 5 * (1 - u)), u < 0.3 ? WHITE : FIRE[5], 1);
         if (tt > 0.03) for (const b of bits) if (tt < 0.65) iceShard(p, b.x, b.y, snapAng(b.a), 0.9 * Math.min(Z, 1.3));
         ps.draw(p, 'front'); lights.draw(p);
       },
