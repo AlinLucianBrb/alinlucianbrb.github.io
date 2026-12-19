@@ -222,7 +222,7 @@ test('elemental and lobbed shots: a gather, a trail behind; a lobbed one is up i
     assert.ok(up > 10, key + ' ' + kind + ': drawn up in the air');
     assert.ok(ground > 5, key + ' ' + kind + ': its shadow on the ground');
   }
-  assert.ok(ink(MODS[USES.swarmShot.effect], {}, 0.5).n > 20, 'the swarm: a cloud of locusts');
+  assert.ok(ink(MODS[USES.swarmShot.effect], {}, 0.5).n > 20, 'the swarm: a cloud of flies');
   const orb = ink(MODS[USES.orbShot.effect], { aim: { a: 0, scale: 1.8 } }, 0.3).n, bolt = ink(MODS[USES.fusionShot.effect], { aim: { a: 0 } }, 0.3).n;
   assert.ok(orb > bolt, 'the Fusion orb is the fusion bolt, bigger');
   for (const [key, o] of [['fireHit', {}], ['iceHit', {}], ['splashHit', { kind: 'fire' }], ['splashHit', { kind: 'toxic', big: true }], ['splashHit', { kind: 'fire', big: true, glass: false }]]) {
@@ -698,4 +698,34 @@ test('Verdict shows a seal for every stack; Purge\'s mist and the holy ground la
   const mist = left => ink(MODS['game/purge-mist'], { aim: { h: 80, left } }, 2).n;
   assert.ok(mist(4) > mist(0)); assert.ok(ink(MODS['game/consecrate'], { aim: { r: 140, left: 3, next: 0.3 } }, 1).n > 2000);
   assert.ok(ink(MODS['game/buff-mark'], { aim: { kind: 'heresy', pal: 'blood', top: 140, more: true } }, 3).n > ink(MODS['game/buff-mark'], { aim: { kind: 'heresy', pal: 'blood', top: 140 } }, 3).n, 'a paid Heresy burns stronger');
+});
+
+/* Dec 19: the Shaman and his forms (fx/storms.js, voodoo.js, totems.js, tectonic.js). */
+test('the Shaman and his forms: every effect shows, ends, and a critical one is bigger', () => {
+  const crits = [['chainBolt', { x2: 60, y2: 10 }, 0.1], ['jolt', { dir: [1, 0] }, 0.08], ['fireJet', { x2: 60, y2: 10 }, 0.1], ['stoneHit', {}, 0.15], ['fissureCrack', { part: 'back' }, 0.2], ['fissureBurst', { part: 'front' }, 0.2], ['fireHit', { dir: [1, 0] }, 0.12],
+    ...['flame', 'frost', 'storm'].map(kind => ['surgeBurst', { kind, part: 'front', R: 100 }, 0.3])];
+  for (const [key, o, t] of crits) {
+    const m = MODS[USES[key].effect], a = ink(m, o, t).n, b = ink(m, { ...o, crit: true }, t).n;
+    assert.ok(a > 10, key + ' shows'); assert.ok(b > a, key + ' ' + (o.kind || '') + ': a critical one is bigger (' + a + ', ' + b + ')');
+    assert.equal(ink(m, o, m.meta.duration + 0.05).n, 0, key + ' ends');
+  }
+  for (const [key, o, t] of [['flyBite', { dir: [1, 0] }, 0.1], ['totemPlant', { kind: 'frost' }, 0.25], ['frostBreath', { R: 140 }, 0.2], ['surgeGround', { kind: 'storm', part: 'back', R: 100 }, 0.2], ['upheavalGround', { part: 'back' }, 0.3], ['upheavalBurst', { part: 'front' }, 0.3]]) {
+    const m = MODS[USES[key].effect]; assert.ok(ink(m, o, t).n > 10, key + ' shows'); assert.equal(ink(m, o, m.meta.duration + 0.05).n, 0, key + ' ends');
+  }
+  const list = [{ x: 0, y: 0, h: 60 }, { x: 100, y: 20, h: 60 }];
+  for (const [key, aim] of [['tornado', { part: 'sky', left: 2, R: 110 }], ['tornadoGround', { part: 'ground', left: 2, R: 110 }], ['voodooLink', { list, left: 3 }], ['foulTrail', { left: 2 }]]) {
+    const m = MODS[USES[key].effect]; assert.ok(ink(m, { aim }, 0.5).n > 20, key + ' shows'); assert.ok(ink(m, { aim: { ...aim, left: 0 } }, 0.5).n < 10, key + ' has faded by its end');   /* a last spark or two may still fly */
+  }
+});
+
+test('toPicture makes the same picture as the library composite, and tells which rows have something in them', async () => {
+  const { toPicture } = await import('../js/game/picture.js'), { composite } = await import('../js/vendor/pixelfx/core/index.js');
+  const m = MODS['game/surge'], f = createFrame(380, 450), fx = createFx(m, { x: 190, y: 260, kind: 'storm', R: 120 });
+  for (let i = 0; i < 8; i++) fx.update(1 / 30);
+  clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+  const a = new Uint8ClampedArray(380 * 450 * 4), b = new Uint8ClampedArray(380 * 450 * 4); composite(f, a, null); const rows = toPicture(f, b);
+  let off = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1) off++;
+  assert.equal(off, 0); assert.ok(rows[0] > 0 && rows[1] > rows[0] && rows[1] <= 450);
+  for (let i = 0; i < rows[0] * 380 * 4; i++) if (a[i]) assert.fail('something above the first row');
+  clearFrame(f); assert.equal(toPicture(f, b), null); assert.ok(b.every(v => v === 0), 'emptied');
 });

@@ -249,28 +249,6 @@ export const METEOR = {
 /* ---- the Mage's Fusion orb: the fusion bolt big, in a glow that pulses through its three colours ---- */
 export const ORB_TINTS = [FIRE[4], ICE[4], SPARK[4]];
 
-/* ---- the swarm of locusts: a buzzing cloud of little bodies circling over the path, wings flickering, a sickly haze ---- */
-const LOCUST = H('#1a240c #3a4a14 #6a8a2a #a8c84a');
-export const SWARM = {
-  meta: { ...SHOT_META('Swarm of locusts', LOCUST, 96), loop: true, duration: 2 },
-  create(o) {
-    const R = new Rng(o.seed), bugs = Array.from({ length: 26 }, () => ({ r: R.range(4, 22), ph: R.range(0, TAU), sp: R.range(3, 7) * R.sign(), y: R.range(-14, 4), wob: R.range(0, TAU) }));
-    let t = 0;
-    return {
-      update(dt) { t += dt; },
-      draw(p) {
-        p.glow(0, -6, 26, LOCUST[2], 0.18);
-        for (const b of bugs) {
-          const a = b.ph + t * b.sp, x = Math.cos(a) * b.r + Math.sin(t * 9 + b.wob) * 1.5, y = -6 + b.y * 0.6 + Math.sin(a * 1.3) * b.r * 0.45;
-          const wing = Math.floor(t * 30 + b.wob * 3) % 2;   /* the wings, a blur every other picture */
-          p.px(x, y, LOCUST[0]); p.px(x + (Math.cos(a) > 0 ? -1 : 1), y, LOCUST[1]);
-          if (wing) { p.px(x, y - 1, LOCUST[3]); p.px(x + (Math.cos(a) > 0 ? -1 : 1), y - 1, LOCUST[3]); }
-        }
-      },
-    };
-  },
-};
-
 /* ---- the landings ---- */
 /* the fireball bursts into flame: a flash, a ball of fire puffs, embers flying with the blow, smoke rising */
 export function flames(ps, R, d, n, sp, S = 1, smoke = 0.3) {
@@ -280,15 +258,16 @@ export function flames(ps, R, d, n, sp, S = 1, smoke = 0.3) {
 export const FIRE_HIT = {
   meta: { ...HIT_META('Fireball bursts', FIRE, 0.6) },
   create(o) {
-    const R = new Rng(o.seed), d = dirOf(o), ps = new Particles({ rng: R, sparks: ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f'] }), lights = new Lights();
-    lights.add(0, 0, 30, FIRE[4], 0.6, 0.35);
-    flames(ps, R, d, 8, 70, 1, 0);
+    const R = new Rng(o.seed), d = dirOf(o), ps = new Particles({ rng: R, sparks: ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f'] }), lights = new Lights(), Z = o.crit ? 1.6 : o.big ? 1.2 : 1;   /* a critical one: bigger, more flame, a star */
+    lights.add(0, 0, 30 * Z, FIRE[4], 0.6, 0.35);
+    flames(ps, R, d, Math.round(8 * Z * Z), 70 * Z, Z, 0);
     return {
       update(dt) { ps.update(dt); lights.update(dt); },
       draw(p, tt) {
         contact(p, tt, d, FIRE[5]);
         const u = (tt - 0.02) / 0.28;
-        if (u > 0 && u < 1) p.ring(0, 0, 3 + 13 * ease.outCubic(u), Math.max(1, 2 * (1 - u)), u < 0.3 ? FIRE[7] : FIRE[4], 1.1 - u);
+        if (u > 0 && u < 1) p.ring(0, 0, (3 + 13 * ease.outCubic(u)) * Z, Math.max(1, 2 * Z * (1 - u)), u < 0.3 ? FIRE[7] : FIRE[4], 1.1 - u);
+        if (o.crit && tt < 0.18) sparkle(p, 0, 0, 20 * (1 - tt / 0.18) + 3, WHITE, FIRE[6], 1);
         ps.draw(p, 'front'); lights.draw(p);
       },
     };

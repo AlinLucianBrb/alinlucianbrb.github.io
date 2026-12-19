@@ -256,6 +256,21 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Shaman's and his forms' attacks, hits, crits and ultimates (Dec 19, v0.164.0)
+
+- **Shaman**: his lightning leaps from his staff to one enemy after another, striking each (`js/game/fx/storms.js`). His
+  ultimate is now an attack, **Tornado**: it follows the first enemy for 3 s and hits everyone in it every 0.3 s.
+- **Witch Doctor**: a poisoned blowdart with a trail; green threads and motes show who is linked. Plague of flies is a big
+  swarm that leaves a poisonous trail (it really poisons, for 2.5 s) (`fx/voodoo.js`).
+- **Totemist**: totems drop in and attack with fire, frost or lightning; Totem surge has its own pulse for each element
+  (`fx/totems.js`).
+- **Earthcaller**: the fissure tears open with light, stone teeth and rocks; Tectonic shift crosses the whole map, and enemies
+  are thrown back as its wave reaches them (`fx/tectonic.js`).
+- Critical hits are bigger in all of them. What plays when: `js/game/shaman-fx.js`.
+- Every effect on the board is cheaper to draw: only the rows with something in them, unlit pixels copied as they are
+  (`js/game/picture.js`); wide rings and discs visit only the pixels they colour (`fx/wide.js`).
+- The rules changed (engine 73); the SQL did not.
+
 ## The Paladin's and his forms' attacks, hits, crits and ultimates (Dec 19, v0.163.0)
 From his Dec 19 list. The effects are in `js/game/fx/oath.js`, built from the pixelfx library's holy and fire effects.
 Rules changed: `ENGINE_VERSION` 72. SQL not changed.

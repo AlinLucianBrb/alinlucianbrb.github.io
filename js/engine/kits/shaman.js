@@ -1,7 +1,9 @@
-/* The Shaman: chain lightning (the chain behavior in behaviors.js) and Ancestral call (heroes nearby attack and cast faster).
+/* The Shaman: chain lightning (the chain behavior in behaviors.js) and Tornado (Dec 19: an attack, was Ancestral call): a
+   whirlwind that follows the first enemy and strikes everything in it.
    At level 15:
    - Witch Doctor: fast poison darts; each one Voodoo-links its target with up to 2 enemies near it for 4 seconds, and 30% of
-     the damage any linked enemy takes is dealt to the others; Plague of locusts sends a swarm down the path;
+     the damage any linked enemy takes is dealt to the others; Plague of flies sends a swarm down the path,
+     leaving a poisonous trail;
    - Totemist: each cast plants a totem on the path near him (up to 3, 12 s each), in turn Flame, Frost and Storm;
      totems stand among the enemies and take no tile, and fight with his minion stats; Totem surge makes them all pulse;
    - Earthcaller: Fissure, a crack along the path behind the leading enemy that hits everyone on it and stuns them for a
@@ -20,6 +22,36 @@ import { relicOf } from '../legend-perks.js';
 const near = (a, b, r) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= r * r;
 
 /* ---- Shaman ---- */
+/* Tornado (Dec 19: "a tornado spawns and follows the first target gradually over 3 sec and then fades, in this time it attacks
+   all enemies every 0.3s"): it rises where the target stands, drifts after it at TORNADO.speed px/s (when that one is gone,
+   after the enemy nearest to it), and every TORNADO.every s each enemy within TORNADO.radius takes TORNADO.scale of a hit. */
+export const TORNADO = { seconds: 3, every: 0.3, radius: 55, scale: 0.4, speed: 70 };
+registerUltimate('tornado', { name: 'Tornado', desc: 'A tornado follows the first enemy for {t:3}, dealing {0.4} to every enemy in it every 0.3 seconds.', damageMult: 1,
+  onFire(w, h, target) {
+    if (!target) return;
+    w.zones.push({ type: 'tornado', owner: h, x: target.x, y: target.y, r: TORNADO.radius, t: lasting(h, TORNADO.seconds), next: TORNADO.every / 2, target });
+  } });
+ZONES.tornado = {
+  update(g, z, dt) {
+    if ((z.t -= dt) <= 0) return false;
+    if (!z.target || z.target.dead) {
+      z.target = null; let best = Infinity;
+      for (const e of g.enemies) { const d = e.dead ? Infinity : (e.x - z.x) ** 2 + (e.y - z.y) ** 2; if (d < best) { best = d; z.target = e; } }
+    }
+    if (z.target) {
+      const dx = z.target.x - z.x, dy = z.target.y - z.y, d = Math.hypot(dx, dy), s = Math.min(d, TORNADO.speed * dt);
+      if (d > 0) { z.x += dx / d * s; z.y += dy / d * s; }
+    }
+    if ((z.next -= dt) <= 0) {
+      z.next += TORNADO.every;
+      const hits = g.enemies.filter(e => !e.dead && near(e, z, z.r));
+      for (const e of hits) g.attack(z.owner, e, TORNADO.scale);
+      if (hits.length) g.ev?.emit('tornadoHit', { zone: z, hits });   /* for the picture */
+    }
+    return true;
+  }
+};
+/* Ancestral call: his ultimate until Dec 19 (kept for tools and old saves). */
 export const ANCESTRAL = { seconds: 6, mods: [{ stat: 'speed', type: 'inc', value: 0.25 }, { stat: 'castSpeed', type: 'inc', value: 0.25 }] };
 registerUltimate('ancestral', { buff: 'ancestral', name: 'Ancestral call', desc: 'For {t:6}, heroes within the Shaman\'s range (the Shaman too) attack and cast 25% faster.', damageMult: 1,
   onFire(w, h) {
@@ -64,10 +96,27 @@ registerBehavior('darts', {
     charge(g, t);
   }
 });
-/* Plague of locusts: a swarm flies the whole path, from the gate back to the entrance, poisoning everything it passes (every
+/* Plague of flies ("locusts" until Dec 19): a swarm flies the whole path, from the gate back to the entrance, poisoning everything it passes (every
    enemy within 34 px, five times a second, as if hit for 0.75x by the Witch Doctor). */
+/* Dec 19, "leaving a poisonous trail behind": the path it flew over stays foul for BLIGHT.seconds; every BLIGHT.every s each enemy
+   within BLIGHT.reach px of it is poisoned as if hit for BLIGHT.scale of a hit (one zone for a swarm's whole trail, so an enemy
+   is never poisoned twice by it at once). */
+export const BLIGHT = { seconds: 2.5, gap: 20, every: 0.5, reach: 20, scale: 0.25 };
+ZONES.blight = {
+  update(g, z, dt) {
+    z.t -= dt;
+    let j = 0; for (const m of z.marks) if ((m.t -= dt) > 0) z.marks[j++] = m;
+    z.marks.length = j;
+    if ((z.next -= dt) <= 0) {
+      z.next += BLIGHT.every;
+      const black = relicOf(z.owner, 'witchdoctor');
+      for (const e of g.enemies) if (!e.dead && z.marks.some(m => near(e, m, BLIGHT.reach))) inflict(g, z.owner, e, 'poison', z.owner.s.damage * BLIGHT.scale * (black ? black.poison : 1));
+    }
+    return z.t > 0 || z.marks.length > 0;
+  }
+};
 export const LOCUSTS = { speed: 160, reach: 34, every: 0.2, scale: 0.75 };   /* a tick every 32 px: no enemy is skipped */
-registerUltimate('locusts', { name: 'Plague of locusts', desc: 'A swarm flies the whole path, from the gate to the entrance, poisoning every enemy it passes.', damageMult: 1,
+registerUltimate('locusts', { name: 'Plague of flies', desc: 'A swarm of flies crosses the whole path, from the gate to the entrance, poisoning every enemy it passes and leaving a poisonous trail for {t:2.5}.', damageMult: 1,
   onFire(w, h) { w.projs.push({ type: 'swarm', owner: h, d: (w.path.length - 1.001) * T, x: 0, y: 0, next: 0 }); } });
 PROJECTILES.swarm = {
   update(g, p, dt) {
@@ -79,10 +128,16 @@ PROJECTILES.swarm = {
     p.t = (p.t || 0) + dt;          /* time flying (the drawing's flutter) */
     p.d = p.back ? Math.min(end, p.d + LOCUSTS.speed * dt) : Math.max(0, p.d - LOCUSTS.speed * dt);
     pathPos(g.path, p.d / T, p);
+    if (!p.trail) g.zones.push(p.trail = { type: 'blight', owner: p.owner, x: p.x, y: p.y, t: 0.2, next: BLIGHT.every, marks: [] });
+    p.trail.t = 0.2;
+    if (p.mark === undefined || Math.abs(p.d - p.mark) >= BLIGHT.gap) { p.mark = p.d; p.trail.marks.push({ x: p.x, y: p.y, t: lasting(p.owner, BLIGHT.seconds) }); }
     if ((p.next -= dt) <= 0) {
       p.next = LOCUSTS.every;
       const black = relicOf(p.owner, 'witchdoctor');   /* Black swarm: wider, and harder */
-      for (const e of g.enemies) if (!e.dead && near(e, p, LOCUSTS.reach * (black ? black.wider : 1))) inflict(g, p.owner, e, 'poison', p.owner.s.damage * LOCUSTS.scale * (black ? black.poison : 1));
+      const hits = g.enemies.filter(e => !e.dead && near(e, p, LOCUSTS.reach * (black ? black.wider : 1))), ox = p.ox ?? p.x, oy = p.oy ?? p.y;
+      if (hits.length) g.ev?.emit('flyBite', { hits, dx: p.x - ox, dy: p.y - oy });   /* for the picture, and the way it flies */
+      p.ox = p.x; p.oy = p.y;
+      for (const e of hits) inflict(g, p.owner, e, 'poison', p.owner.s.damage * LOCUSTS.scale * (black ? black.poison : 1));
     }
     return true;
   }
@@ -122,7 +177,8 @@ registerBehavior('totems', {
         const turn = Array.from({ length: n }, (_, i) => TOTEM.kinds[(from + i) % n]);
         const kind = turn.find(k => !mine.some(z => z.kind === k)) || turn[0];
         t.lastTotem = TOTEM.kinds.indexOf(kind);
-        g.zones.push({ type: 'totem', owner: t, kind, cx: spot.cx, cy: spot.cy, x: (spot.cx + 0.5) * T, y: (spot.cy + 0.5) * T, t: lasting(t, TOTEM.life), cd: 0.2, flash: 0 });
+        const z = { type: 'totem', owner: t, kind, cx: spot.cx, cy: spot.cy, x: (spot.cx + 0.5) * T, y: (spot.cy + 0.5) * T, t: lasting(t, TOTEM.life), cd: 0.2, flash: 0 };
+        g.zones.push(z); g.ev?.emit('totem', { zone: z });
       }
     }
     charge(g, t);
@@ -133,7 +189,7 @@ ZONES.totem = {
     if (z.fast > 0) z.fast -= dt;
     if ((z.t -= dt) <= 0) {
       const u = upgradeOf(z.owner, 'totemist_attack');   /* Bursting totems */
-      if (u) { for (const e of around(g, z.x, z.y, u.radius)) g.attack(z.owner, e, u.scale, 1, ELEMENT[z.kind], z.owner.ms || z.owner.s); g.ev.emit('explode', { zone: z }); }
+      if (u) { for (const e of around(g, z.x, z.y, u.radius)) g.attack(z.owner, e, u.scale, 1, ELEMENT[z.kind], z.owner.ms || z.owner.s); g.ev.emit('explode', { zone: z, r: u.radius }); }
       return false;
     }
     if (z.flash > 0) z.flash = Math.max(0, z.flash - dt);
@@ -147,19 +203,19 @@ ZONES.totem = {
     const h = z.owner, ms = h.ms || h.s, rate = ms.castSpeed || 1, k = TOTEM[z.kind], bk = h.basicK ?? 1;   /* basic-attack relics (Rhythm, Steady aim, Battery) */
     z.cd = k.every / rate / (z.fast > 0 ? 1 + (upgradeOf(h, 'totemist_ult') || { faster: 0 }).faster : 1);
     if (z.kind === 'frost') {
-      for (const e of g.enemies) if (!e.dead && near(e, z, k.radius)) { applyEffect(e, 'chill', { t: 0.6 }, h); g.attack(h, e, k.scale * bk, 1, 'cold', ms); chillFreeze(g, h, e, ms.damage * k.scale * bk); }
+      const hits = g.enemies.filter(e => !e.dead && near(e, z, k.radius));
+      for (const e of hits) { applyEffect(e, 'chill', { t: 0.6 }, h); g.attack(h, e, k.scale * bk, 1, 'cold', ms); chillFreeze(g, h, e, ms.damage * k.scale * bk); }
+      if (hits.length) { z.flash = 0.15; g.ev?.emit('totemFire', { zone: z, hits }); }   /* for the picture, with each kind's element (js/game/fx/totems.js) */
       return true;
     }
     const list = g.enemies.filter(e => !e.dead && near(e, z, TOTEM.reach)).sort((a, b) => ((a.x - z.x) ** 2 + (a.y - z.y) ** 2) - ((b.x - z.x) ** 2 + (b.y - z.y) ** 2) || b.d - a.d);
     if (!list.length) { z.cd = 0.1; return true; }
+    const hits = list.slice(0, k.targets || 1);
     if (z.kind === 'flame') {
       const e = list[0];
       g.attack(h, e, k.scale * bk, 1, 'fire', ms); if (!e.dead) inflict(g, h, e, 'burn', ms.damage * k.scale * bk);
-      g.fx?.beam(z.x, z.y - 14, e.x, e.y, 0.1, '#ff8a3d', 3);
-    } else {
-      for (const e of list.slice(0, k.targets)) { g.attack(h, e, k.scale * bk, 1, 'lightning', ms); g.fx?.beam(z.x, z.y - 16, e.x, e.y, 0.1, '#ffe45c', 2); }
-    }
-    z.flash = 0.15;
+    } else for (const e of hits) g.attack(h, e, k.scale * bk, 1, 'lightning', ms);
+    z.flash = 0.15; g.ev?.emit('totemFire', { zone: z, hits });
     return true;
   }
 };
@@ -169,9 +225,10 @@ export const SURGE = { scale: 4, radius: 80, pulses: 3, gap: 0.35 };
 const ELEMENT = { flame: 'fire', frost: 'cold', storm: 'lightning' };
 function surgePulse(g, z) {
   const h = z.owner;
-  for (const e of g.enemies) if (!e.dead && near(e, z, SURGE.radius)) g.attack(h, e, SURGE.scale, 1, ELEMENT[z.kind], h.ms || h.s);
+  const hits = g.enemies.filter(e => !e.dead && near(e, z, SURGE.radius));
+  for (const e of hits) g.attack(h, e, SURGE.scale, 1, ELEMENT[z.kind], h.ms || h.s);
   z.surge--; z.surgeT = SURGE.gap; z.flash = 0.3;
-  g.fx?.slash(z.x, z.y, 0, Math.PI, SURGE.radius, 0.3, 'rgba(122,208,224,.35)');
+  g.ev?.emit('surge', { zone: z, hits, r: SURGE.radius, n: SURGE.pulses - 1 - z.surge });   /* n: 0, 1, 2 */
 }
 const SPIRIT = { every: 0.25, seconds: 0.6 };   /* Spirit totems: refreshed while a hero stays near */
 registerUltimate('surge', { name: 'Totem surge', desc: 'Every totem stands its full time again and pulses 3 times around itself, {4} each.', damageMult: 1,
@@ -201,18 +258,23 @@ registerBehavior('fissure', {
       const pts = [], q = { x: 0, y: 0 };
       for (let d = d0, i = 0; d <= d1; d += 6, i++) { pathPos(g.path, d / T, q); pts.push([q.x + Math.sin(i * 2.1) * 3, q.y + Math.cos(i * 1.7) * 3]); }
       const after = upgradeOf(t, 'earthcaller_attack'), show = FISSURE.show + (after ? after.delay : 0);
-      g.zones.push({ type: 'fissure', owner: t, d0, d1, x: lead.x, y: lead.y, t: show, life: show, pts, ...(after ? { after: after.delay, scale: mult * after.scale } : {}) });
-      for (const e of g.enemies) {
-        if (e.dead || e.d < d0 || e.d > d1) continue;
+      const z = { type: 'fissure', owner: t, d0, d1, x: lead.x, y: lead.y, t: show, life: show, pts, ...(after ? { after: after.delay, scale: mult * after.scale } : {}) }, hits = g.enemies.filter(e => !e.dead && e.d >= d0 && e.d <= d1);
+      g.zones.push(z);
+      for (const e of hits) {
         g.attack(t, e, mult);
         if (!e.dead) applyEffect(e, 'stun', { t: FISSURE.stun }, t);
       }
+      g.ev?.emit('fissure', { zone: z, hits });   /* for the picture (js/game/fx/tectonic.js) */
     }
     charge(g, t);
   }
 });
 ZONES.fissure = { update(g, z, dt) {   /* only drawn, unless an aftershock is coming */
-  if (z.after > 0 && (z.after -= dt) <= 0) for (const e of g.enemies) if (!e.dead && e.d >= z.d0 && e.d <= z.d1) g.attack(z.owner, e, z.scale);
+  if (z.after > 0 && (z.after -= dt) <= 0) {
+    const hits = g.enemies.filter(e => !e.dead && e.d >= z.d0 && e.d <= z.d1);
+    for (const e of hits) g.attack(z.owner, e, z.scale);
+    g.ev?.emit('fissure', { zone: z, hits, again: true });
+  }
   return (z.t -= dt) > 0;
 } };
 /* Tectonic shift: every enemy on the map takes 2x a hit and is pushed back 2.25 tiles (bosses 35% of it; no enemy more
@@ -224,11 +286,13 @@ registerUltimate('tectonic', { name: 'Tectonic shift', desc: 'The ground heaves:
   } });
 function heave(w, h) {
   const slow = upgradeOf(h, 'earthcaller_ult'), quake = relicOf(h, 'earthcaller');   /* Quake: it also stuns */
+  const moved = [];   /* where each one stood before the push: the screen slides it from there */
   for (const e of [...w.enemies]) {
     if (e.dead) continue;
+    moved.push({ enemy: e, x: e.x, y: e.y, d: e.d });
     w.attack(h, e, TECTONIC.scale); knockback(w, e, TECTONIC.knock);
     if (slow && !e.dead) applyEffect(e, 'slow', { t: slow.seconds }, h);   /* a slow, not a chill: not cold */
     if (quake && !e.dead) applyEffect(e, 'stun', { t: quake.stun }, h);
   }
-  w.ev.emit('tectonic', { hero: h });
+  w.ev.emit('tectonic', { hero: h, moved });
 }

@@ -32,7 +32,7 @@ export const ATTACK_ICON = {
 };
 export const attackIcon = def => 'ability_' + (ATTACK_ICON[def.form || def.id] || 'atk_sword');
 /* an ultimate without a picture of its own yet borrows one (Dec 15: the Rogue's Fan of knives shows the crossed daggers) */
-const ULT_ICON = { fan: 'atk_daggers', roots: 'ult_grasp', nova: 'ult_blessing' };
+const ULT_ICON = { fan: 'atk_daggers', roots: 'ult_grasp', nova: 'ult_blessing', tornado: 'ult_storm' };
 export const ultimateIcon = def => 'ability_' + (ULT_ICON[def.ultimate] || 'ult_' + def.ultimate);
 /* An ultimate relic's icon (js/content/legendaries.js): the picture of its form's basic attack or ultimate, the one it powers
    up, alone like every relic icon (relicu_: no slot, no rim; build_icons.py). */

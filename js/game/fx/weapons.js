@@ -142,7 +142,6 @@ function makeBlade(o) {
     },
   };
 }
-export const DART = { meta: DART_META('Dart', false), create: makeBlade };
 export const DAGGER = { meta: DART_META('Toxic dagger', true), create: makeBlade };
 
 /* ---- the Marksman's piercing shot: light gathering on the bow for the whole wind-up, then a long white-gold streak ---- */

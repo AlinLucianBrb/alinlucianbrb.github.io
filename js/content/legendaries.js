@@ -26,7 +26,7 @@ const L = {
   infernalist: { role: 'damage', name: 'Meteor shower', slot: 'ultimate', meteors: 3, gap: 0.3, scale: 0.5, text: l => l.meteors + ' smaller meteors follow the first, for half its damage each' },
   heretic:   { role: 'damage', name: 'Zealotry', slot: 'ultimate', more: 1, paid: 1.5, text: l => 'Heresy gives every hero +' + pc(l.more) + ' damage without paying a life, or +' + pc(l.paid) + ' when he pays one' },
   inquisitor: { role: 'damage', name: 'Final verdict', slot: 'attack', max: 15, execute: 0.25, text: l => 'Verdict stacks up to ' + l.max + ', and at ' + l.max + ' stacks a non-boss under ' + pc(l.execute) + ' life dies' },
-  witchdoctor: { role: 'damage', name: 'Black swarm', slot: 'ultimate', poison: 3, wider: 2, text: () => 'Plague of locusts poisons three times as hard, and the swarm is twice as wide' },
+  witchdoctor: { role: 'damage', name: 'Black swarm', slot: 'ultimate', poison: 3, wider: 2, text: () => 'Plague of flies poisons three times as hard, and the swarm is twice as wide' },
   /* Support forms: their buffs are stronger and reach further. */
   commander: { role: 'support', name: 'Battle standard', slot: 'ultimate', wider: 2, speed: 0.2, text: l => 'Rally reaches twice as far, and the heroes in it also attack ' + pc(l.speed) + ' faster' },
   incantation: { role: 'support', name: 'Choir', slot: 'attack', wider: 0.5, speed: 0.15, text: l => 'The aura is ' + pc(l.wider) + ' wider, and heroes inside attack and cast 30% faster instead of 15%' },

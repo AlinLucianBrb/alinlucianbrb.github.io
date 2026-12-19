@@ -216,12 +216,12 @@ export const HEROES = [
     ] }],
     desc: 'Paladin (melee): a heavy hammer, part of it holy, and Consecration. Evolves into a Heretic, Inquisitor or Crusader.',
     short: 'A heavy hammer swing at close range, 30% of it holy.' },
-  /* The Shaman: chain lightning that hits several enemies, and Ancestral call (heroes nearby attack faster). The second
+  /* The Shaman: chain lightning that hits several enemies, and Tornado (Dec 19: an attack, was the Ancestral call buff). The second
      strength hero. His forms: poison darts that link enemies so they share damage (Witch Doctor), totems that fight on their
      own (Totemist), and cracks in the path plus a quake that pushes every enemy back (Earthcaller). Kit: js/engine/kits/shaman.js. */
   { id: 'shaman', name: 'Shaman', archetype: 'spell', attribute: 'strength', kind: 'chain', damageType: 'lightning', color: '#7ad0e0',
     shape: [3, Math.PI / 2], tags: ['spell', 'projectile', 'lightning', 'chain'], rate: 'castSpeed',
-    stats: withEnergy({ damage: 15, range: 110, cooldown: 0.9, castSpeed: 1, jumps: 2 }, { strength: 10, dexterity: 3, intellect: 6, shockChance: 0.1 }), ultimate: 'ancestral',
+    stats: withEnergy({ damage: 15, range: 110, cooldown: 0.9, castSpeed: 1, jumps: 2 }, { strength: 10, dexterity: 3, intellect: 6, shockChance: 0.1 }), ultimate: 'tornado',
     evolutions: [{ level: EVOLVE_LEVEL, cost: EVOLVE_COST, choices: [
       { id: 'witchdoctor', name: 'Witch Doctor', color: '#8ad04b', kind: 'darts', damageType: 'toxic', ultimate: 'locusts', tags: ['projectile', 'toxic', 'curse'],
         stats: { damage: 11, cooldown: 0.55 }, mods: [...evolved, always('poisonChance')],
@@ -232,7 +232,7 @@ export const HEROES = [
         stats: { range: 120, damage: 20, cooldown: 1.15 }, mods: evolved,   /* slower casts than the Shaman's 0.9 (Nov 12) */
         short: 'Fissure: cracks the path behind the leading enemy, hitting and briefly stunning everyone on it.' }
     ] }],
-    desc: 'Shaman (spell): chain lightning that jumps to 2 more enemies, and Ancestral call. Evolves into a Witch Doctor, Totemist or Earthcaller.',
+    desc: 'Shaman (spell): chain lightning that jumps to 2 more enemies, and a Tornado that follows the first. Evolves into a Witch Doctor, Totemist or Earthcaller.',
     short: 'Chain lightning that jumps to {s:jumps} more enemies.' }
 ];
 HEROES.forEach(h => h.tags.push(h.id));

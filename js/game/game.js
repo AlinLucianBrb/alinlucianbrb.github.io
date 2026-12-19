@@ -19,12 +19,13 @@ import { HOLY_NOVA } from '../engine/kits/priest.js';
 import { DEMON } from '../engine/kits/warlock.js';
 import { SPEAR } from '../engine/kits/paladin.js';
 import { FALL } from './fx/oath.js';
+import { shamanCues } from './shaman-fx.js';
 import { downward } from './fx/warrior.js';
 import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
 import { LEGENDARY_RELIC } from '../content/match-relics.js';
 import { burst as uiBurst, pulse as uiPulse } from './ui-fx.js';
-import { draw, onSwordCrit, onSpearLands, bodyOf, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
+import { draw, onSwordCrit, onSpearLands, bodyOf, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
@@ -176,7 +177,7 @@ function newRun(resumeLog = null) {
     juice.shake(0.45, v.speed, 0.06);
     if (!calm()) for (const e of w.enemies) if (!e.dead && e !== zone.enemy && (e.x - zone.x) ** 2 + (e.y - zone.y) ** 2 <= zone.r * zone.r) pfx.playOn('darkHit', e.x, e.y, bodyOf(e).lift, null, { big: true, dir: [e.x - zone.x, e.y - zone.y] });
   });
-  w.ev.on('explode', ({ zone, crit }) => { if (zone.type === 'doom') return; if (zone.type === 'meteor' && !zone.small && w.fx && heavyLands(zone, 'fire')) return; if (w.fx) { if (!pfx.playOn(zone.type === 'meteor' && !zone.small ? 'meteorBlast' : zone.type === 'oil' ? 'oilBlast' : 'explosion', zone.x, zone.y, 0, null, { r: (zone.r ? Math.min(72, zone.r * 1.2) : 40) * (crit ? 1.5 : 1), crit: !!crit })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
+  w.ev.on('explode', ({ zone, crit }) => { if (zone.type === 'doom' || zone.type === 'totem') return; if (zone.type === 'meteor' && !zone.small && w.fx && heavyLands(zone, 'fire')) return; if (w.fx) { if (!pfx.playOn(zone.type === 'meteor' && !zone.small ? 'meteorBlast' : zone.type === 'oil' ? 'oilBlast' : 'explosion', zone.x, zone.y, 0, null, { r: (zone.r ? Math.min(72, zone.r * 1.2) : 40) * (crit ? 1.5 : 1), crit: !!crit })) addAnim(v.vfx, 'fx_explosion', zone.x, zone.y, 96, 0.45, 5); if (!calm()) juice.onExplode(zone.x, zone.y, v.speed); } });
   /* game feel (juice.js): enemies flash when a hit lands (not from damage over time); ultimates spread wings of light and shake */
   /* blocked: armour or the resistance would stop half or more of a hit of this type from this hero (a grey clink instead) */
   w.ev.on('damage', ({ hero, enemy, kind, type }) => {
@@ -247,7 +248,7 @@ function newRun(resumeLog = null) {
   });
   w.ev.on('sanctuary', ({ enemy }) => { if (fxOn()) { const s = w.path[0]; juice.onSanctuary(enemy.x, enemy.y, (s[0] + 0.5) * T, (s[1] + 0.5) * T, v.speed); } });
   w.ev.on('heresy', ({ paid }) => { if (fxOn()) juice.onHeresy(w.heroes, paid, v.speed); });
-  w.ev.on('tectonic', ({ hero }) => { if (fxOn()) juice.onTectonic(hero, hero.s.range || 90, v.speed); });
+  shamanCues(w, { v, bodyOf, shotFrom, critLands });   /* the Shaman and his forms (shaman-fx.js) */
   w.ev.on('damage', ({ hero, enemy, kind, crit }) => { if (kind !== 'ailment' && isSwinger(hero) && !(kind === 'other' && hero.def.ultimate === 'consecration')) {   /* not his holy ground's ticks */ const l = swingHits.get(hero) || []; if (l.length < 16) l.push([enemy.x - hero.x, enemy.y - hero.y, !!crit, enemy]); swingHits.set(hero, l); } });   /* the sweep's sparks (above) */
   w.ev.on('groundSlam', ({ hero, r }) => {
     const hits = swingHits.get(hero); swingHits.delete(hero);   /* its hits are the slam's, not his next swing's */

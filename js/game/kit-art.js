@@ -241,26 +241,6 @@ export const KIT_ZONE = {
     const k = 1 - z.t / z.life;
     ctx.beginPath(); ctx.ellipse?.(z.x, z.y, z.r * k, z.r * 0.4 * k, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill();   /* its shadow on the ground; the meteor itself is in the sky (KIT_SKY) */
   },
-  /* Totems (Totemist): the carved pole for its kind, a flash when it fires, fading in its last half second. */
-  totem(ctx, z) {
-    ctx.globalAlpha = Math.min(1, z.t * 2);
-    ctx.beginPath(); ctx.ellipse?.(z.x, z.y + 14, 13, 4, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill();
-    if (z.flash > 0) { ctx.beginPath(); ctx.arc(z.x, z.y - 6, 18 + 20 * z.flash, 0, 7); ctx.fillStyle = TOTEM_GLOW[z.kind]; ctx.fill(); }
-    if (!drawSprite(ctx, 'minion_totem_' + z.kind, z.x, z.y - 8, 48)) { ctx.fillStyle = '#7a4b26'; ctx.fillRect(z.x - 5, z.y - 22, 10, 34); }
-    ctx.globalAlpha = 1;
-  },
-  /* Fissure (Earthcaller): a jagged crack along the path (z.pts, from the engine), closing as it fades. */
-  fissure(ctx, z) {
-    const k = z.t / z.life, pts = z.pts || [];
-    if (pts.length < 2) return;
-    ctx.globalAlpha = Math.min(1, k * 2); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for (const [w, c] of [[7 * k + 2, 'rgba(110,75,40,.9)'], [3 * k + 1, '#1a120a']]) {
-      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-      ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  },
   /* Soul drain: drawn over the units (drawDrains); nothing on the ground. */
   drain() {},
   /* Judgement: a giant blade drops from above and flashes where it lands. */
@@ -297,7 +277,6 @@ export const KIT_SKY = {
   },
 };
 export const BUFF_COLOR = { blessing: 'rgba(255,233,160,.85)', hymn: 'rgba(255,215,106,.55)', heresy: 'rgba(255,106,58,.8)', ancestral: 'rgba(122,208,224,.8)' };
-const TOTEM_GLOW = { flame: 'rgba(255,138,61,.3)', frost: 'rgba(143,211,255,.3)', storm: 'rgba(255,228,92,.3)' };
 /* Effect icons over enemies for the newer heroes' ailment and curses (render.js merges them into its list). */
 export const KIT_AIL_ICON = { corruption: 'ail_corruption', hex: 'ail_hex', doom: 'ail_doom', verdict: 'ail_verdict', purge: 'ail_purge', link: 'ail_link', stun: 'ail_stun' };
 export { T };

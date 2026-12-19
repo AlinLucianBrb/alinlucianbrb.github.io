@@ -276,10 +276,10 @@ export const holdOf = e => holds.get(e) || slideOf(e);
 /* Shoved back for real (the Crusader's great spear): the rules move it at once; it is drawn sliding there from (x, y), dur
    game seconds: at full speed into a wall, or slowing to a stop. */
 const slides = new Map();
-export function slide(e, x, y, d, dur, wall) { slides.set(e, { x, y, d, t: 0, dur, wall }); }
+export function slide(e, x, y, d, dur, wall, wait = 0) { slides.set(e, { x, y, d, t: -wait, dur, wall }); }   /* wait: game seconds before it goes (Tectonic shift's wave has to reach it) */
 export function slideOf(e) {
   const s = slides.get(e); if (!s) return null;
-  const u = Math.min(1, s.t / s.dur), k = s.wall ? u : 1 - (1 - u) ** 3;
+  const u = Math.max(0, Math.min(1, s.t / s.dur)), k = s.wall ? u : 1 - (1 - u) ** 3;
   return { x: s.x + (e.x - s.x) * k, y: s.y + (e.y - s.y) * k, d: s.d + (e.d - s.d) * k };
 }
 /* Thrown back from (x, y) by something heavy landing (Moonfall, the Infernal's meteor): drawn m times as far as a hit's push

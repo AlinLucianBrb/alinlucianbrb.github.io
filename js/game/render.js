@@ -21,6 +21,7 @@ import { beamBox } from './fx/lightning.js';
 import { areaBox } from './fx/impact.js';
 import { calm } from '../core/prefs.js';
 import { ART_PX, snapK, fitSize, scaleOf } from './pixels.js';
+import { SHAMAN_ZONE, drawFlies, drawShamans } from './shaman-fx.js';
 import { drawAuras, drawMinions, drawDrains, drawBombs, drawOaths, KIT_PROJ, KIT_ZONE, KIT_SKY, KIT_AIL_ICON, BUFF_COLOR } from './kit-art.js';
 
 const MAP_W = COLS * T, MAP_H = ROWS * T;
@@ -94,7 +95,7 @@ export function flaskArc(p, kind) {
 const ORB_LIVE = { scale: 1.8 }, ORB_CRIT = { scale: 1.8, crit: true }, ORB_FROM = new WeakMap(), clamp01 = x => Math.max(0, Math.min(1, x)), LANCE = { charge: 0, len: 56 }, LANCE_BIG = { charge: 0, len: 72, scale: 1.3 };
 const SHOT_LIVE = { ...ARROW_KIND, proj_flask_fire: { kind: 'fire' }, proj_flask_toxic: { kind: 'toxic' }, proj_dagger_toxic: { toxic: true } };   /* the Toxicologist's: a poisoned knife (fx/knives.js) */
 export const HIT_FX = { proj_fusion: 'fusionHit', proj_bolt_arcane: 'shardHit', proj_holy: 'holyFlash', proj_shadow: 'darkHit', proj_imp: 'impHit', proj_seed: 'leafHit',
-  proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_dagger_toxic: 'poisonHit', proj_flask_fire: 'flaskHit', proj_flask_toxic: 'flaskHit', proj_spark: 'crackle' };
+  proj_fireball: 'fireHit', proj_ice_shard: 'iceHit', proj_dagger_toxic: 'poisonHit', proj_dart: 'poisonHit', proj_flask_fire: 'flaskHit', proj_flask_toxic: 'flaskHit', proj_spark: 'crackle' };
 /* Which impact plays where a bolt lands. */
 const IMPACT = { proj_fusion: 'fx_impact_lightning', proj_spark: 'fx_impact_lightning' };   /* only if the pixel effects can't play */
 /* Old sheets that show their whole shape on frame 1: a faint flicker first, for this many seconds. */
@@ -312,7 +313,7 @@ function holyRises(p) {
   for (const e of p.hit) if (!seen.has(e)) { seen.add(e); pfxOn('holyRise', e.x, e.y, bodyLift(e), null, { dir: [p.dx, p.dy], crit: p.scale > 1 }); if (p.scale > 1 && seen.size === 1) swordCrit(); }
 }
 PROJ_DRAW.lance = (ctx, p) => { holyRises(p); if (!drawShot(ctx, 'holyArrow', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.scale > 1 ? ARROW_CRIT : ARROW_LIVE) && !drawShot(ctx, 'lanceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.scale > 1 ? LANCE_BIG : LANCE)) KIT_PROJ.lance(ctx, p); };
-PROJ_DRAW.swarm = (ctx, p) => { if (!drawShot(ctx, 'swarmShot', p, p.x, p.y, 0, unsquash)) KIT_PROJ.swarm(ctx, p); };
+PROJ_DRAW.swarm = (ctx, p) => { if (!drawFlies(ctx, p)) KIT_PROJ.swarm(ctx, p); };
 /* Dec 19: the Crusader's throws (fx/oath.js), at the height of a chest: his holy spear, with the swings' own cut across each
    enemy it passes (a critical throw: bigger, and at the first one the freeze and the shake), fading into light where its
    flight ends (endSpears); and his ultimate's, huge and burning. */
@@ -372,7 +373,7 @@ export function addBeam(vfx, x1, y1, x2, y2, ttl, color, w = 3, from = null, to 
 /* Where a hero's shots leave it, aimed at world x toX: the tip of its staff, its bow or its hand (HERO_ANIM muzzle, a
    point on its first attack frame), mirrored like the attack art; heroes without that art shoot from their chest. Returns
    the ground point under it and its height above that point (upright units). Enemies: the middle of their body. */
-function shotFrom(u, toX) {
+export function shotFrom(u, toX) {
   if (!u.def || !u.def.archetype) return { x: u.x, y: u.y, lift: bodyLift(u) };
   const A = heroAnim(u.def);
   if (!A || !A.muzzle) return { x: u.x, y: u.y + HERO_FOOT, lift: HERO_S * 0.44 };
@@ -627,7 +628,7 @@ const ZONE_DRAW = {
   }
 };
 
-Object.assign(ZONE_DRAW, KIT_ZONE);
+Object.assign(ZONE_DRAW, KIT_ZONE, SHAMAN_ZONE);
 ZONE_DRAW.holynova = () => {};   /* the Priest's Holy nova: played when she casts it (game.js ultCue, fx/holy.js) */
 /* the Ranger form's Ricochet ring: a ring of spinning wind (fx/gale.js); the flat gold ring only if it can't play */
 ZONE_DRAW.ricochet = (ctx, z) => { if (!drawShot(ctx, 'windRing', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('windRing'), left: z.t, life: z.life })) KIT_ZONE.ricochet(ctx, z); };
@@ -1242,6 +1243,7 @@ function drawScene(ctx, g, v) {
   drawOaths(ctx, g, holdOf);   /* the Inquisitor's mist and seals */
   drawBombs(ctx, g);   /* Doom's living bombs on their carriers */
   drawDrains(ctx, g);   /* Soul drain, over the units */
+  drawShamans(ctx, g, holdOf);   /* the Shaman's tornado, the Witch Doctor's links */
   drawMinions(ctx, withEchoes);
   /* Co-op guests: heroes placed or moved, still on their way to the host, faded where they will stand. */
   for (const p of v.pending || []) {

@@ -64,9 +64,14 @@ import { BURN, SHOCK, CHILL, FREEZE, POISON } from './fx/ailments.js';
 import * as pinata from './fx/pinata.js';
 import { FORGE, SPIRAL, CLINK, CRUMBLE, FILL } from './fx/screen.js';
 import { SHARD, LIGHT, SKULLFLAME, WHIRL, FUSION, SHATTER, STARBURST, DARKBURST, SCATTER, FUSION_BURST } from './fx/shots.js';
-import { ARROW, DART, DAGGER, PIERCE, SWORD, BOOMERANG, PHYS_HIT, GHOST_LAUNCH, GHOST_SHATTER } from './fx/weapons.js';
-import { FIREBALL, ICESHARD, ZAP, FLASK, METEOR, SWARM, FIRE_HIT, ICE_HIT, SPLASH } from './fx/elements.js';
+import { ARROW, DAGGER, PIERCE, SWORD, BOOMERANG, PHYS_HIT, GHOST_LAUNCH, GHOST_SHATTER } from './fx/weapons.js';
+import { FIREBALL, ICESHARD, ZAP, FLASK, METEOR, FIRE_HIT, ICE_HIT, SPLASH } from './fx/elements.js';
+import { toPicture } from './picture.js';
 import { SLASH } from './fx/slash.js';
+import { CHAIN_BOLT, JOLT, TORNADO_FX } from './fx/storms.js';
+import { HEX_DART, LINK_FX, FLIES, FOUL, FLY_BITE } from './fx/voodoo.js';
+import { PLANT, FIRE_JET, FROST_RING, SURGE } from './fx/totems.js';
+import { FISSURE, STONE_HIT, UPHEAVAL } from './fx/tectonic.js';
 import { SWEEP, QUAKE_STAR, SWORD_CUT } from './fx/warrior.js';
 import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
 import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT } from './fx/moments.js';
@@ -108,9 +113,11 @@ export const MODS = {
   'game/shard': SHARD, 'game/light': LIGHT, 'game/skullflame': SKULLFLAME, 'game/whirl': WHIRL,
   'game/shatter': SHATTER, 'game/starburst': STARBURST, 'game/darkburst': DARKBURST, 'game/scatter': SCATTER,
   'game/fusion': FUSION, 'game/fusion-burst': FUSION_BURST,
-  'game/arrow': ARROW, 'game/dart': DART, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD,
+  'game/arrow': ARROW, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD,
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
-  'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR, 'game/swarm': SWARM,
+  'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR,
+  'game/chain-bolt': CHAIN_BOLT, 'game/jolt': JOLT, 'game/tornado': TORNADO_FX, 'game/hex-dart': HEX_DART, 'game/voodoo-link': LINK_FX, 'game/flies': FLIES, 'game/foul': FOUL, 'game/fly-bite': FLY_BITE,
+  'game/totem-plant': PLANT, 'game/fire-jet': FIRE_JET, 'game/frost-breath': FROST_RING, 'game/surge': SURGE, 'game/fissure': FISSURE, 'game/stone-hit': STONE_HIT, 'game/upheaval': UPHEAVAL,
   'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
   'game/sweep': SWEEP, 'game/quake-star': QUAKE_STAR, 'game/sword-cut': SWORD_CUT,
   'game/strike': STRIKE, 'game/crackle': CRACKLE, 'game/beam': BEAM,
@@ -162,7 +169,7 @@ export const USES = {
   fusionHit: { ...C, effect: 'game/fusion-burst', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   /* arrows and thrown weapons and the physical hit (PROJECTILES-SPEC.md batch 2; js/game/fx/weapons.js) */
   arrowShot: { ...C, effect: 'game/arrow', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
-  dartShot: { ...C, effect: 'game/dart', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
+  dartShot: { ...C, effect: 'game/hex-dart', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
   daggerShot: { ...C, effect: 'game/dagger', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },
   pierceShot: { ...C, effect: 'game/gale-arrow', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Hunter's Piercing shot: wind (fx/gale.js) */
   windRing: { ...C, effect: 'game/wind-ring', palette: 'own', speed: 1, size: 'small', fps: 0 },   /* the Ranger form's Ricochet ring (render.js ZONE_DRAW) */
@@ -241,7 +248,25 @@ export const USES = {
   meteorShot: { ...C, effect: 'game/meteor', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Infernalist's Hellfire */
   orbShot: { ...C, effect: 'game/fusion', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Mage's Fusion orb: the fusion bolt, big */
   lanceShot: { ...C, effect: 'game/pierce', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Archangel's lance: the piercing streak, shorter */
-  swarmShot: { ...C, effect: 'game/swarm', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Witch Doctor's locusts */
+  swarmShot: { ...C, effect: 'game/flies', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Witch Doctor's flies (shaman-fx.js drawFlies) */
+  /* the Shaman and his forms (Dec 19; fx/storms.js, voodoo.js, totems.js, tectonic.js; played by shaman-fx.js) */
+  chainBolt: { ...C, effect: 'game/chain-bolt', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  jolt: { ...C, effect: 'game/jolt', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  tornado: { ...C, effect: 'game/tornado', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* drawShot, over the figures; its reach on the floor: */
+  tornadoGround: { ...C, effect: 'game/tornado', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },
+  voodooLink: { ...C, effect: 'game/voodoo-link', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  foulTrail: { ...C, effect: 'game/foul', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 15 },
+  flyBite: { ...C, effect: 'game/fly-bite', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  totemPlant: { ...C, effect: 'game/totem-plant', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  fireJet: { ...C, effect: 'game/fire-jet', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  frostBreath: { ...C, effect: 'game/frost-breath', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 24 },
+  surgeGround: { ...C, effect: 'game/surge', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 20 },
+  surgeBurst: { ...C, effect: 'game/surge', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  fissureCrack: { ...C, effect: 'game/fissure', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },
+  fissureBurst: { ...C, effect: 'game/fissure', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  stoneHit: { ...C, effect: 'game/stone-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  upheavalGround: { ...C, effect: 'game/upheaval', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 20 },
+  upheavalBurst: { ...C, effect: 'game/upheaval', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },
   fireHit: { ...C, effect: 'game/fire-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   iceHit: { ...C, effect: 'game/ice-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   splashHit: { ...C, effect: 'game/splash', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
@@ -388,7 +413,8 @@ function step(p, dt) {
     p.pic = pic;
   }
   clearFrame(p.frame); p.fx.draw(p.frame, 'back'); p.fx.draw(p.frame, 'front');
-  composite(p.frame, p.img.data, null); p.c2.putImageData(p.img, 0, 0);
+  const was = p.rows; p.rows = toPicture(p.frame, p.img.data);   /* the rows with something in them, or null (picture.js) */
+  if (p.rows || was !== null) p.c2.putImageData(p.img, 0, 0);
   return true;
 }
 /* Adds p; when MAX play already, the oldest that does not stay (not the portal or the torches) goes. */
@@ -440,7 +466,7 @@ export function drawShot(ctx, key, who, x, y, ang, unsquash, big = false, live =
   s.px = sx; s.py = sy; s.aim.a = ang; s.seen = now;
   if (live) { Object.assign(s.aim, live); if (live.hw !== undefined) { s.aim.h = live.hw / k; s.aim.hmax = (live.hmaxw || live.hw) / k; } }   /* hw: its height above the ground, world px */
   if (!step(s, dt)) { shots.delete(who); return false; }
-  if (!s.c2) return true;
+  if (!s.c2 || !s.rows) return true;
   ctx.save(); ctx.translate(x, y); ctx.scale(1, unsquash ? unsquash() : 1);
   /* whole pixels of the board (pixels.js) */
   ctx.drawImage(s.cv, -s.ox * k, -s.oy * k, s.w * k, s.h * k);
@@ -463,12 +489,12 @@ export function tickBoard(dt) {
    the ground; standing up (unsquash) unless the use is flat (a tile's glow). */
 export function drawBoard(ctx, layer, at, unsquash) {
   for (const p of board) {
-    if ((p.use.layer || 'over') !== layer || !p.c2) continue;
+    if ((p.use.layer || 'over') !== layer || !p.c2 || !p.rows) continue;
     const up = p.use.flat ? 1 : unsquash();
     at(ctx, p.x, p.y, () => {
       ctx.save(); ctx.translate(p.x, p.y - p.lift * up); ctx.scale(1, up);
       const k = snapK(p.k);   /* whole pixels of the board (pixels.js) */
-      ctx.drawImage(p.cv, -p.ox * k, -p.oy * k, p.w * k, p.h * k);
+      const [a, b] = p.rows; ctx.drawImage(p.cv, 0, a, p.w, b - a, -p.ox * k, (a - p.oy) * k, p.w * k, (b - a) * k);
       ctx.restore();
     });
   }
