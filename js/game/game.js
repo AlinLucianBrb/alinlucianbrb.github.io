@@ -87,6 +87,7 @@ function heavyLands(z, kind, crit) {
   if (!pfx.playOn(kind === 'moon' ? 'moonCrater' : 'fireCrater', z.x, z.y, 0, null, { r, crit, box: areaBox(r, 170) })) return false;
   pfx.playOn('craterGround', z.x, z.y, 0, null, { r, kind, part: 'back', box: areaBox(r, 20) });
   if (kind === 'moon') { const R = z.r / pfx.drawScale('ultReach'); pfx.playOn('ultReach', z.x, z.y, 0, null, { R, box: reachBox(R), tint: 'moon', marks: false }); }   /* Dec 19: a wave of moonlight to its edge */
+  else { const R = z.r / pfx.drawScale('fireRing'); pfx.playOn('fireRing', z.x, z.y, 0, null, { R, box: reachBox(R), crit, hell: true }); }   /* Dec 20: a wall of hellfire out to its edge */
   juice.shake(crit ? 0.9 : 0.65, v.speed);
   if (!hooks.coop) v.hitStop = HIT_STOP * (crit ? 1.4 : 1) / Math.sqrt(Math.max(1, v.speed));
   for (const e of w.enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= (z.r + 10) ** 2) juice.shove(e, z.x, z.y, 3);
@@ -308,6 +309,7 @@ function newRun(resumeLog = null) {
     if (!w.fx || !hero || kind === 'ailment' || calm() || enemy.dead) return;
     const u = hero.def.ultimate;
     if (u === 'nova' && kind === 'other') pfx.playOn('holyFlash', enemy.x, enemy.y, bodyOf(enemy).lift, null, { big: true, crit: !!crit, dir: [enemy.x - hero.x, enemy.y - hero.y] });
+    else if (u === 'infernal') markOn('infernoWrap', enemy, !!crit, 1.5, { small: true, hell: true }, bodyOf(enemy).lift * 0.4);   /* Dec 20: his fire stays on them */
     else if (u === 'crescendo') pfx.playOn('auraWrap', enemy.x, enemy.y, 0, enemy, { h: Math.round(bodyOf(enemy).h / PX), crit: !!crit });
   });
   /* the Warlock and his forms (Dec 19, fx/umbra.js): a critical tick of Soul drain, the Occult's pulse closing round those it

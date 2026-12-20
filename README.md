@@ -256,6 +256,24 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Gospel, the Archangel and the Infernalist, brought up to the favourites (Dec 20, v0.174.0)
+
+The last of the list: every hero has now had the same pass (one strong colour, a shot to follow from the hand, something
+that stays on the enemy, an ultimate that shows its full reach). Art only: no rules and no SQL changed.
+
+- **Gospel**: her notes are big and edged, and fly with golden light streaming behind. The song stays on the enemy: a
+  golden staff winds round it with the notes riding on it (`fx/saints.js` SONG_MARK). Bigger notes fly to the heroes she
+  gives energy to. Conversion: a solid shaft of light, large feathers, a ring thrown out; the converted enemy keeps a
+  turning pixel halo and leaves notes behind as it walks back (SPIRIT_LIGHT; it was a plain drawn circle).
+- **Archangel**: a bigger arrow of light with two pairs of feathers and a golden tail. It stays standing in the enemy with
+  light streaming up to the sky, then goes up in feathers (LIGHT_STUCK). Judgement: its reach is a solid band that thins
+  away instead of breaking into dots, with thicker cracks.
+- **Infernalist**: whoever his fire hits burns in dark red hellfire (the Inferno's flames in his own colours). The
+  Infernal lands with a thick wall of fire out to the edge of its reach.
+- **Speed**: the burnt ground under Hellfire and craters is worked out once and kept, not again every frame (about a third
+  cheaper), and the Infernal throws up less dust. That pays for his new flames: his ultimate costs about what it did.
+- Critical hits are bigger for all of these.
+
 ## The Shaman and his forms, brought up to the favourites (Dec 20, v0.173.0)
 
 Sixth family on the list, with the same recipe: one strong colour, an attack to follow, something left on the enemy, and an

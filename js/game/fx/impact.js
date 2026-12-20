@@ -42,14 +42,22 @@ function groundCracks(R, n, len, from = 3) {
   });
 }
 /* scorched ground: dark blotches, solid in the middle, broken up toward the edge (dithered, never a clean disc) */
+const burnt = new Map();
 function scorch(p, r, k, seed, c = SOOT) {
   if (k <= 0.01) return;
-  for (let y = -r; y <= r; y += 1) for (let x = -r; x <= r; x += 1) {
-    const d = Math.hypot(x, y) / r; if (d >= 1) continue;
-    const n = rand(Math.floor(x / 5), Math.floor(y / 5), seed) * 0.6 + rand(Math.floor(x / 2), Math.floor(y / 2), seed + 1) * 0.4;
-    if (n < d * d * 1.2 - 0.1) continue;   /* whole blotches, more of them toward the middle */
-    p.blend(x, y, c, k * (0.75 - 0.3 * d));
+  const key = r + ':' + seed; let L = burnt.get(key);
+  if (!L) {   /* worked out once and kept: which pixels are burnt does not change while it lies there */
+    L = [];
+    for (let y = -r; y <= r; y += 1) for (let x = -r; x <= r; x += 1) {
+      const d = Math.hypot(x, y) / r; if (d >= 1) continue;
+      const n = rand(Math.floor(x / 5), Math.floor(y / 5), seed) * 0.6 + rand(Math.floor(x / 2), Math.floor(y / 2), seed + 1) * 0.4;
+      if (n < d * d * 1.2 - 0.1) continue;   /* whole blotches, more of them toward the middle */
+      L.push(x, y, 0.75 - 0.3 * d);
+    }
+    if (burnt.size >= 24) burnt.delete(burnt.keys().next().value);
+    burnt.set(key, L);
   }
+  for (let i = 0; i < L.length; i += 3) p.blend(L[i], L[i + 1], c, k * L[i + 2]);
 }
 
 /* ---- while it falls: its shadow grows, dust lifts off all round the edge of its reach ---- */
@@ -107,9 +115,9 @@ export const CRATER = {
     if (front) {
       lights.add(0, -8, r * 1.1, L.glow, 0.75, 0.7);
       lights.add(0, -4, r * 0.5, WHITE, 0.9, 0.14);
-      for (let i = 0; i < Math.round(40 * S); i++) { const a = -Math.PI / 2 + R.range(-1.2, 1.2), v = R.range(160, 420); ps.spawn(P.SPARK, R.range(-4, 4), -2, Math.cos(a) * v, Math.sin(a) * v, R.range(0.25, 0.6), WHITE, 1, R.range(0, 0.04)); }
-      for (let i = 0; i < 22; i++) {   /* the dust column: shoots up and spreads, lit on top */
-        const core = i < 11, s = R.sign();
+      for (let i = 0; i < Math.round((fire ? 26 : 40) * S); i++) { const a = -Math.PI / 2 + R.range(-1.2, 1.2), v = R.range(160, 420); ps.spawn(P.SPARK, R.range(-4, 4), -2, Math.cos(a) * v, Math.sin(a) * v, R.range(0.25, 0.6), WHITE, 1, R.range(0, 0.04)); }
+      for (let i = 0; i < (fire ? 12 : 22); i++) {   /* the dust column: shoots up and spreads, lit on top (the Infernal's: less, its wall of fire covers the ground) */
+        const core = i < (fire ? 6 : 11), s = R.sign();
         ps.spawn(P.SMOKE, core ? R.range(-6, 6) : s * R.range(6, 16), -R.range(2, 10), core ? R.range(-12, 12) : s * R.range(14, 40), -R.range(50, 120) * (core ? 1 : R.range(0.3, 0.6)), R.range(1.4, 2), R.chance(0.35) ? dustLit : L.dust, (core ? R.range(5, 9) : R.range(4, 7)) * S, R.range(0.02, 0.2), PF.BIG);
       }
       for (let i = 0; i < 18; i++) ps.spawn(P.FLAKE, R.range(-30, 30) * S, -R.range(14, 70), R.range(-12, 12), R.range(-10, 4), R.range(1, 1.6), R.chance(0.5) ? st.lip : (fire ? HELL[5] : ICE[6]), R.range(0.5, 1.2), R.range(0.25, 0.5));
@@ -120,7 +128,7 @@ export const CRATER = {
       update(dt) {
         t += dt;
         const u = clamp(t / 0.45);
-        if (front && u < 1) for (acc += dt * 260 * (1 - u * 0.6); acc > 1; acc--) {   /* dust kicked up along the bank as it rolls out */
+        if (front && u < 1) for (acc += dt * (fire ? 110 : 260) * (1 - u * 0.6); acc > 1; acc--) {   /* dust kicked up along the bank as it rolls out */
           const a = R.range(0, TAU), d = bank(t) - R.range(0, 8);
           ps.spawn(P.SMOKE, Math.cos(a) * d, Math.sin(a) * d - 1, Math.cos(a) * R.range(10, 40) * (1 - u), -R.range(4, 16), R.range(0.9, 1.5), R.chance(0.3) ? dustLit : L.dust, R.range(3, 6) * S * (1 - 0.3 * u), 0, PF.BIG);
           if (R.chance(0.3)) ps.spawn(P.GRIT, Math.cos(a) * d, Math.sin(a) * d - 1, Math.cos(a) * R.range(10, 40), -R.range(30, 90), R.range(0.3, 0.6), R.pick([st.light, st.body, st.lip]), 1);
@@ -196,7 +204,7 @@ export const HELL_GROUND = {
     const embers = [];
     for (const c of cracks) for (const [x, y, d] of c.pts) if (d > 4 && R.chance(0.35)) embers.push({ x, y, ph: R.range(0, TAU) });
     /* fires all over it, more toward the middle, some right at the edge so its reach shows */
-    const spots = Array.from({ length: 16 }, (_, i) => { const a = R.range(0, TAU), d = r * (i < 6 ? R.range(0.78, 0.95) : Math.sqrt(R.next()) * 0.7); return [Math.cos(a) * d, Math.sin(a) * d]; });
+    const spots = Array.from({ length: 13 }, (_, i) => { const a = R.range(0, TAU), d = r * (i < 6 ? R.range(0.78, 0.95) : Math.sqrt(R.next()) * 0.7); return [Math.cos(a) * d, Math.sin(a) * d]; });
     let t = 0, lastNext = null, lit = false, surge = 0;
     return {
       update(dt) {
@@ -221,7 +229,7 @@ export const HELL_GROUND = {
         const a = m(), left = a.left ?? 2, fade = clamp(left / 0.45) * clamp(t / 0.06), H = (0.55 + 0.25 * Math.sin(t * 9) + 0.45 * surge) * fade;
         scorch(p, r, 0.85 * fade, seed);   /* scorched earth over its reach, in blotches */
         drawCracks(p, cracks, c => c.len * ease.outCubic(clamp((t - c.t0) / 0.12)), d => H * clamp(1.1 - d / (r * 1.1)), HOT, SOOT, st.light, fade);
-        for (const e of embers) { const f = 0.55 + 0.45 * Math.sin(t * 17 + e.ph); p.px(e.x, e.y, f * fade > 0.6 ? HELL[6] : HELL[5]); p.glow(e.x, e.y, 4, HELL[4], 0.3 * f * fade); }
+        for (const e of embers) { const f = 0.55 + 0.45 * Math.sin(t * 17 + e.ph); p.px(e.x, e.y, f * fade > 0.6 ? HELL[6] : HELL[5]); }   /* no glow of their own: the cracks they lie in already shine */
         p.glow(0, -4, r * 0.85, HELL[4], (0.22 + 0.18 * surge) * fade);   /* the fire's light on the ground */
         ps.draw(p, 'back'); blazes.drawBack(p);
       },

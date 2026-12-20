@@ -131,10 +131,11 @@ export const KIT_PROJ = {
   spirit(ctx, p) {
     const s = ENEMY_SIZE[p.enemy] || 48;
     ctx.beginPath(); ctx.ellipse?.(p.x, p.y + 6, s * 0.32, s * 0.12, 0, 0, 7); ctx.fillStyle = 'rgba(255,233,160,.35)'; ctx.fill();
-    ctx.globalAlpha = 0.6;
+    ctx.globalAlpha = 0.85;
     const ok = drawEnemyArt(ctx, p.enemy, p.d, p.x, p.y + s * 0.25, 1, T) || drawSprite(ctx, frameOf('enemy_' + p.enemy, ((p.d / 9) | 0) % 2 === 1), p.x, p.y - s * 0.2, s);
     ctx.globalAlpha = 1;
     if (!ok) { ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 7); ctx.fillStyle = 'rgba(255,233,160,.7)'; ctx.fill(); }
+    if (drawShot(ctx, 'spiritLight', p, p.x, p.y + s * 0.25, 0, null, false, { h: (enemyHeight(p.enemy, T) || s * 0.8) / drawScale('spiritLight') })) return;   /* its halo, light and song (fx/saints.js) */
     ctx.beginPath(); ctx.arc(p.x, enemyHeight(p.enemy, T) ? p.y + s * 0.25 - enemyHeight(p.enemy, T) - 4 : p.y - s * 0.55, 6, 0, 7); ctx.strokeStyle = '#ffe9a0'; ctx.lineWidth = 2; ctx.stroke();   /* a halo */
   }
 };

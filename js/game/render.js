@@ -122,6 +122,7 @@ export function boltImpacts(g, v) {
     }
     const mage = /mage$/.test(p.owner.def.form || p.owner.def.id);   /* Dec 20: what the Mage's bolts leave on the enemy (fx/mages.js) */
     if (mage && sp === 'proj_fusion') markOn('tripleMark', tg, !!p.crit, 0.9);
+    if (sp === 'proj_holy' && p.owner.def.kind === 'psalm') markOn('songMark', tg, !!p.crit, 1);   /* Gospel's (fx/saints.js) */
     if (sp === 'proj_dart') markOn('hexSkull', tg, !!p.crit, 1);   /* the Witch Doctor's (fx/shamans.js) */
     if (mage && sp === 'proj_ice_shard') markOn('iceCrust', tg, !!p.crit, 1);
     if (mage && sp === 'proj_fireball') markOn('infernoWrap', tg, !!p.crit, 1, { small: true }, bodyLift(tg) * 0.4);
@@ -333,7 +334,7 @@ const ARROW_LIVE = {}, ARROW_CRIT = { crit: true }, PSALM_LIVE = { notes: true }
 function holyRises(p) {
   if (!p.hit) return;
   let seen = RISEN.get(p); if (!seen) RISEN.set(p, seen = new Set());
-  for (const e of p.hit) if (!seen.has(e)) { seen.add(e); pfxOn('holyRise', e.x, e.y, bodyLift(e), null, { dir: [p.dx, p.dy], crit: !!p.crit, big: p.scale > 1 }); if (p.crit && seen.size === 1) swordCrit(); }
+  for (const e of p.hit) if (!seen.has(e)) { seen.add(e); pfxOn('holyRise', e.x, e.y, bodyLift(e), null, { dir: [p.dx, p.dy], crit: !!p.crit, big: p.scale > 1 }); if (!e.dead) markOn('lightStuck', e, !!p.crit, 1, { dir: [p.dx, p.dy] }); if (p.crit && seen.size === 1) swordCrit(); }
 }
 PROJ_DRAW.lance = (ctx, p) => { holyRises(p); if (!drawShot(ctx, 'holyArrow', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, p.scale > 1, p.crit ? ARROW_CRIT : ARROW_LIVE) && !drawShot(ctx, 'lanceShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.scale > 1 ? LANCE_BIG : LANCE)) KIT_PROJ.lance(ctx, p); };
 PROJ_DRAW.swarm = (ctx, p) => { if (!drawFlies(ctx, p)) KIT_PROJ.swarm(ctx, p); };

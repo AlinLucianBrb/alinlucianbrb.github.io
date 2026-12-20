@@ -6,25 +6,25 @@
    (follow-through); the leap quick, the burning held (timing); embers and smoke rise on curves (arcs).
    o.small: what the Fire Mage's fireball leaves burning on its target: lower and shorter. o.h: the body's height.
    o.delay: seconds before it starts (the fire spreads across the map from the Mage). o.big: a boss's, wider and taller. */
-import { Particles, Lights, P, PF, Rng, rng, clamp, ease, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { hex, Particles, Lights, P, PF, Rng, rng, clamp, ease, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { flameTongue, hotFirst, noiseFor, LAYERS, BACK_LAYERS } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { FIRE } from './shots.js';
 import { FLOOR } from './floor.js';
 
-const NF = noiseFor(0), H = hotFirst(FIRE), GATHER = 0.1, LEAP = 0.16, DOWN = 0.35;
+const NF = noiseFor(0), H = hotFirst(FIRE), H_HELL = ['#fff0b0', '#ffc060', '#ff8a3a', '#ff5a2a', '#e03420', '#a81c1c', '#6a0e18', '#3a0810'].map(hex), L_HELL = [[1, 1, 6], [0.78, 0.88, 4], [0.54, 0.7, 3], [0.32, 0.48, 1]], GATHER = 0.1, LEAP = 0.16, DOWN = 0.35;
 
 export const INFERNO_WRAP = {
-  meta: { name: 'Inferno wrap', size: [190, 250], origin: [95, 205], duration: 2.2, loop: false, fps: 30, options: { delay: 0, big: false, small: false, h: 80, crit: false, seed: 1 } },
+  meta: { name: 'Inferno wrap', size: [190, 250], origin: [95, 205], duration: 2.2, loop: false, fps: 30, options: { delay: 0, big: false, small: false, hell: false, h: 80, crit: false, seed: 1 } },
   create(o) {
     const Rg = new Rng(o.seed || 1), X = o.small ? (o.crit ? 1.6 : 1.3) : o.big ? 2.1 : 1.7, S = X, TALL = Math.min(130, o.h || 80) * (o.small ? (o.crit ? 1.05 : 0.8) : 1.15), BURN = o.small ? 0.5 : 0.95, D = o.delay || 0, ps = new Particles({ rng: Rg, sparks: [WHITE, FIRE[6], FIRE[5], FIRE[4]] }), lights = new Lights();
-    const tongues = Array.from({ length: o.small ? 5 : 8 }, (_, i) => { const a = i / (o.small ? 5 : 8) * TAU + Rg.range(-0.2, 0.2); return { a, x: Math.cos(a) * 11 * S, y: Math.sin(a) * 4 * S, h: TALL * Rg.range(0.45, 1.05), w: Rg.range(6.5, 9) * S, out: Rg.range(0, 0.25), n: i * 5 + 1 }; });
+    const n = o.hell ? 4 : o.small ? 5 : 8, tongues = Array.from({ length: n }, (_, i) => { const a = i / n * TAU + Rg.range(-0.2, 0.2); return { a, x: Math.cos(a) * 11 * S, y: Math.sin(a) * 4 * S, h: TALL * Rg.range(0.45, 1.05), w: Rg.range(6.5, 9) * S * (o.hell ? 0.8 : 1), out: Rg.range(0, 0.25), n: i * 5 + 1 }; });
     let t = -D, lit = false;
     const tongue = (p, q, back, tt) => {
       const u = tt - GATHER;
       if (u < 0) return;
       const up = u < LEAP ? ease.outBack(u / LEAP, 2.2) : 1, down = clamp((u - LEAP - BURN - q.out * DOWN) / DOWN), h = q.h * up * (1 - down) * (0.9 + 0.1 * Math.sin(tt * 17 + q.n));
       const N = (rate, seed, off) => NF(tt, rate, seed, off);
-      flameTongue(p, q.x, q.y, h, q.w * (1 - down * 0.5), Math.cos(q.a) * 3 * S, N, q.n, H, back ? BACK_LAYERS : LAYERS, 0.6, 1.4);
+      flameTongue(p, q.x, q.y, h, q.w * (1 - down * 0.5), Math.cos(q.a) * 3 * S, N, q.n, o.hell ? H_HELL : H, o.hell ? L_HELL : back ? BACK_LAYERS : LAYERS, 0.6, 1.4);
     };
     return {
       update(dt) {

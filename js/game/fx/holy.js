@@ -27,12 +27,13 @@
    open-source heal, https://www.spritefusion.com/pixel-art-vfx/heal, MIT License, Copyright (c) 2026 Hugo Duprez). */
 import { Particles, Lights, P, PF, B as BIT, Rng, sparkle, band, bolt, clamp, smooth, seg, lerp, ease, TAU, WHITE, hex, mix, scale } from '../../vendor/pixelfx/core/index.js';
 import { shape, along, aimOf, bigOf, dirOf, stretchOf, contact, gather, Wake, SHOT_META, HIT_META, GATHER } from './shots.js';
-import { softRing } from './wide.js';
+import { softRing, eachBand } from './wide.js';
+import { gust, WINDS } from './gust.js';
 import { WRAP, FloorParticles, FloorBits } from './floor.js';
 
 /* the library's holy gold (fx/holy/_lib.js GOLD), dark to bright, and its ash */
 export const HOLY = ['#3b1d2a', '#7a3a2c', '#c4652e', '#f0a040', '#ffd25e', '#fff0a0', '#fffbe0', '#ffffff'];
-const C = HOLY.map(hex), ASH = ['#16131c', '#26222f', '#3a3546', '#524c5e', '#6e6878'].map(hex), OUT = hex('#2a1a24');
+const C = HOLY.map(hex), ASH = ['#16131c', '#26222f', '#3a3546', '#524c5e', '#6e6878'].map(hex), OUT = hex('#2a1a24'), RIM = hex('#5a2a06');
 
 /* ---- pieces, from the library ---- */
 /* one tapered ray from radius r0 out to r0 + L at angle a: white at the root, cooling to gold (Sunburst) */
@@ -96,6 +97,23 @@ export function note(p, x, y, s, c, a = 1, flip = 1) {
   at(flip, -4, c); at(flip * 2, -3, c);   /* the flag */
   p.glow(X, Y - 1, 4 * s, C[5], 0.3 * a);
 }
+/* a note of light with a dark edge; s px a block */
+export function bigNote(p, x, y, s, flip = 1, c = C[4]) {
+  if (s < 1) return;
+  const edge = { dot: (i, j) => p.dot(i, j, RIM), glow: () => {} };
+  for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) note(edge, x + i, y + j, s, RIM, 1, flip);
+  note(p, x, y, s, c, 1, flip);
+}
+/* an arrow of light, its point at (x, y), flying along a: B its size, k how long it is drawn (0 to 1 and past it) */
+export function lightArrow(p, x, y, a, B, k = 1) {
+  const L = 17 * B * k, at = (u, v) => { const [i, j] = along(a, u, v); return [x + i, y + j]; };
+  if (L < 2) return;
+  for (const s of [1, -1]) for (const q of [0, 1]) feather(p, ...at(-L + 2 + q * 3.5 * B, 0), a + Math.PI + s * (0.5 - q * 0.08), (8 - q) * B, 2.4 * B, 1, s);
+  const w = Math.max(1, 0.9 * B);
+  for (const [half, c] of [[w + 1, RIM], [w, C[4]], [w * 0.5, WHITE]]) for (let v = -half; v <= half; v += 0.7) p.line(...at(-L, v), ...at(0, v), c);
+  shape(p, x, y, a, [-3 * B, 6 * B, -4 * B, 4 * B], (u, v) => { const hw = u < -1 * B ? (u + 3 * B) * 1.7 : (6 * B - u) * 0.5; if (Math.abs(v) > hw) return 0; return Math.abs(v) < 0.9 ? WHITE : v < 0 ? C[6] : C[4]; }, RIM);
+}
+
 /* a little feather floating up: swaying from side to side as it climbs, turning with each swing */
 function floaters(R, n, opts) {
   return Array.from({ length: n }, () => ({ x: R.range(-opts.w, opts.w), y: R.range(-opts.h0, 0) - opts.lift, vy: -R.range(opts.v0, opts.v1), vx: R.range(-opts.spread, opts.spread),
@@ -129,12 +147,13 @@ export const HOLY_MOTE = {
       draw(p) {
         if (t < GATHER) { gather(p, t, WHITE, C[6], C[5]); return; }
         const a = aimOf(o);
-        p.glowLine(0, 0, ...along(a, -10 * Bk * stretchOf(t), 0), 4 * Bk, C[5], 0.3);   /* a faint streak behind it */
+        if (notes) gust(p, a, Math.min(62, 400 * (t - GATHER)) * (crit ? 1.3 : 1), 4.4 * Bk, WINDS.gold, t);   /* Dec 20: Gospel's song streams behind it */
+        else p.glowLine(0, 0, ...along(a, -10 * Bk * stretchOf(t), 0), 4 * Bk, C[5], 0.3);   /* a faint streak behind it */
         w.ps.draw(p, 'front');
         for (const b of w.bits) { const u = b.age / b.life; note(p, b.x + Math.sin(b.age * 9) * 1.5 * b.s, b.y, 1, u < 0.6 ? C[6] : C[5], 1 - u, b.s); }   /* notes left singing in the air */
         if (notes) for (let i = 0; i < 2; i++) {   /* two notes dancing round the heart, bobbing */
-          const g = t * 7 + i * Math.PI, x = Math.cos(g) * 7 * Bk, y = Math.sin(g * 2) * 3 * Bk - Math.abs(Math.sin(t * 6 + i)) * 2;
-          note(p, x, y + 3, 2, i === 0 ? WHITE : C[6], 1, i % 2 ? 1 : -1);
+          const g = t * 7 + i * Math.PI, x = Math.cos(g) * 9 * Bk, y = Math.sin(g * 2) * 5 * Bk - Math.abs(Math.sin(t * 6 + i)) * 2;
+          bigNote(p, x, y + 3, crit ? 3 : 2, i % 2 ? 1 : -1, C[5]);
         }
         const tw = 0.75 + 0.25 * Math.sin(t * 28);
         sparkle(p, 0, 0, (notes ? 3 : 4.5) * Bk * tw, WHITE, C[5], 0.9);   /* the twinkle */
@@ -310,7 +329,7 @@ export const AURA_WRAP = {
 export const HOLY_ARROW = {
   meta: { ...SHOT_META('Arrow of light', HOLY, 200), options: { aim: null, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), Bk = bigOf(o) * 2.2 * (crit ? 1.3 : 1), w = new Wake(o, R, [WHITE, C[6], C[5], C[4]]);
+    const R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), Bk = bigOf(o) * 2.2 * (crit ? 1.3 : 1) * 1.2, w = new Wake(o, R, [WHITE, C[6], C[5], C[4]]);
     w.far = 90;
     let t = 0;
     return {
@@ -323,15 +342,12 @@ export const HOLY_ARROW = {
       drawBack(p) { w.ps.draw(p, 'back'); },
       draw(p) {
         if (t < GATHER) { gather(p, t, WHITE, C[6], C[5]); return; }
-        const a = aimOf(o), st = stretchOf(t), L = 16 * Bk, [tx, ty] = along(a, -L, 0);
-        p.glowLine(0, 0, ...along(a, -L - 18 * Bk * st, 0), 6 * Bk, C[4], 0.3);   /* its streak */
-        p.line(...along(a, -L - 10 * Bk * st, 0), tx, ty, C[5], 0.5);
+        const a = aimOf(o), st = stretchOf(t);
+        gust(p, a, Math.min(112, 520 * (t - GATHER)) * (crit ? 1.25 : 1), 3 * Bk, WINDS.gold, t);   /* Dec 20: golden light streaming off it, so the eye follows it from the hand */
         w.ps.draw(p, 'front');
-        for (const s of [1, -1]) feather(p, ...along(a, -L + 1, 0), a + Math.PI + s * 0.42, 6 * Bk, 1.8 * Bk, 1, s);   /* fletched with two feathers of light */
-        p.line(tx, ty, ...along(a, -2, 0), C[6]); p.line(...along(a, -L * 0.6, 0), ...along(a, -2, 0), WHITE);   /* the shaft */
-        shape(p, 0, 0, a, [-1, 5 * Bk, -2.6 * Bk, 2.6 * Bk], (u, v) => { const hw = (5 * Bk - u) * 0.52; if (Math.abs(v) > hw) return 0; return Math.abs(v) < 0.7 ? WHITE : v < 0 ? C[6] : C[5]; }, C[3]);   /* the head, white hot */
+        lightArrow(p, 0, 0, a, Bk, 1 + 0.25 * st);   /* a shaft of light, two pairs of feathers, the head white hot */
         p.glow(0, 0, 9 * Bk, C[5], 0.45); p.glow(...along(a, 2 * Bk, 0), 4 * Bk, WHITE, 0.4);
-        if (crit) sparkle(p, ...along(a, 3 * Bk, 0), 4 + 2 * Math.sin(t * 30), WHITE, C[6], 0.75);
+        if (crit) sparkle(p, ...along(a, 3 * Bk, 0), 11 + 4 * Math.sin(t * 30), WHITE, C[6], 1);
       },
     };
   },
@@ -353,8 +369,6 @@ export const HOLY_RISE = {
         contact(p, tt, d, C[6]);
         const g = tt < 0.07 ? tt / 0.07 : Math.max(0, 1 - (tt - 0.07) / 0.3);
         if (g > 0.02) { for (let i = 0; i < 4; i++) ray(p, (i / 4) * TAU + Math.PI / 4, 2, 10 * Z * g, 2.5, g); p.glow(0, 0, 16 * Z, C[5], 0.5 * g); }
-        const b = clamp(1 - tt / 0.6);
-        if (b > 0) { p.beam(0, -90, 0, -2, 1 + 3 * b * Z, (u, v) => (v < 0.5 ? WHITE : C[6]), u => u * b * 0.8); p.glowLine(0, -60, 0, 0, 8, C[5], 0.3 * b); }   /* a thread of light up to the sky */
         drawFloaters(p, fl, t);
         ps.draw(p, 'front'); lights.draw(p);
         if (o.crit && tt < 0.2) sparkle(p, 0, 0, 16 * (1 - tt / 0.2) + 4, WHITE, C[6], 1);
@@ -419,14 +433,14 @@ export const HOLY_SWORD = {
         /* its reach on the ground: marked before it falls, burning after, cooling */
         const k = t < S_HIT ? smooth(0, S_MARK, t) : clamp(1 - (t - S_HIT - 0.5) / 0.8), hot = t >= S_HIT && t < S_HIT + 0.3;
         if (k > 0) {
-          oval(p, 0, 0, RR, RR, g => (Math.sin(g * 6 + t * 4) > 0.3 || hot ? WHITE : C[5]), k * (t < S_HIT ? 0.6 + 0.4 * Math.sin(t * 40) : 1));
-          oval(p, 0, 0, RR - 2, RR - 2, C[4], 0.5 * k);
+          const th = (t < S_HIT ? 3 : hot ? 8 : 5) * k;   /* a solid band that thins away */
+          if (th > 0.4) eachBand(p, 0, 0, RR - th, RR, (x, y, d) => { const q = (RR - d) / th; p.blendPx(x, y, hot || q < 0.3 ? WHITE : q < 0.65 ? C[5] : C[4], 1); });
           softRing(p, 0, 0, RR, 6, C[5], (hot ? 0.6 : 0.25) * k);
-          for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + t * 0.5; plus(p, Math.cos(a) * RR, Math.sin(a) * RR, 2, 1, k); }
+          for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + t * 0.5; plus(p, Math.cos(a) * RR, Math.sin(a) * RR, Math.max(1, Math.round(4 * k)), 1, 1); }
         }
         if (t >= S_HIT) {   /* cracks glowing out from where it stands, cooling */
           const grow = ease.outCubic(seg(t, S_HIT, S_HIT + 0.1));
-          for (const c of cracks) { const n = Math.max(1, Math.round((c.pts.length - 1) * grow)); for (let i = 0; i < n; i++) { const [x0, y0] = c.pts[i], [x1, y1] = c.pts[i + 1], dd = Math.hypot(x0, y0) / c.L, heat = clamp(1 - (t - S_HIT) / c.cool - dd * 0.5); if (heat <= 0) continue; p.line(x0, y0, x1, y1, heat > 0.8 ? WHITE : heat > 0.55 ? C[6] : heat > 0.35 ? C[5] : C[3], heat < 0.12 ? heat / 0.12 : 1); if (i % 2 === 0) p.glow(x0, y0, 8, C[4], 0.4 * heat); } }
+          for (const c of cracks) { const n = Math.max(1, Math.round((c.pts.length - 1) * grow)); for (let i = 0; i < n; i++) { const [x0, y0] = c.pts[i], [x1, y1] = c.pts[i + 1], dd = Math.hypot(x0, y0) / c.L, heat = clamp(1 - (t - S_HIT) / c.cool - dd * 0.5); if (heat <= 0) continue; for (let v = 0, w = heat > 0.5 ? 3 : heat > 0.2 ? 2 : 1; v < w; v++) p.line(x0, y0 + v, x1, y1 + v, v === 1 && heat > 0.5 ? WHITE : heat > 0.7 ? C[6] : heat > 0.35 ? C[5] : C[4]); if (i % 2 === 0) p.glow(x0, y0, 8, C[4], 0.4 * heat); } }
           const sk = seg(t, S_HIT, S_HIT + 0.4);
           if (sk < 1) band(p, 0, 0, 6 + (RR + 24) * ease.outCubic(sk), 1, Math.max(1, 5 * (1 - sk)), 1.15 - sk, HOLY.slice(3), () => true, sk < 0.12);   /* the shockwave over its reach */
         }
@@ -479,12 +493,12 @@ export const HYMN_GIFT = {
       },
       draw(p) {
         ps.draw(p, 'front');
-        for (const n of notes) { const u = (t - n.t0) / FLY; if (u <= 0 || u >= 1) continue; const [x, y] = at(n, ease.inOutCubic(u)); note(p, x + Math.sin(u * 12) * 2 * n.s, y, 1, C[6], 1, n.s); }   /* notes on an arc, dancing as they go */
+        for (const n of notes) { const u = (t - n.t0) / FLY; if (u <= 0 || u >= 1) continue; const [x, y] = at(n, ease.inOutCubic(u)); bigNote(p, x + Math.sin(u * 12) * 4 * n.s, y, 2, n.s, C[5]); p.glow(x, y, 12, C[4], 0.5); }   /* notes on an arc, dancing as they go */
         const u = (t - FLY - 0.12) / 0.45;
         if (u > 0 && u < 1) {   /* they burst at the hero: a ring, plus signs rising */
-          p.ring(0, cy, 3 + 12 * ease.outCubic(u), Math.max(1, 2 * (1 - u)), u < 0.2 ? WHITE : C[5], 1 - u);
+          p.ring(0, cy, 5 + 24 * ease.outCubic(u), Math.max(0.6, 5 * (1 - u)), u < 0.2 ? WHITE : u < 0.6 ? C[5] : C[4]);
           p.glow(0, cy, 14, C[5], 0.5 * (1 - u));
-          for (let i = 0; i < 2; i++) plus(p, (i ? 6 : -5), cy - 4 - u * 16 - i * 4, 2, 1, 1 - u);
+          for (let i = 0; i < 2; i++) plus(p, (i ? 13 : -12), cy - 6 - u * 24 - i * 6, u < 0.7 ? 5 : 3, u < 0.7 ? 3 : 1, 1);
         }
         lights.draw(p);
       },
@@ -493,13 +507,13 @@ export const HYMN_GIFT = {
 };
 
 /* ---- Conversion: the enemy is turned to the light. o.h its height (effect px) ---- */
-const CV_POUR = 0.35, CV_FLASH = 0.6, CV_END = 1.5;
+const CV_POUR = 0.35, CV_FLASH = 0.6;
 export const CONVERT = {
   meta: { name: 'Conversion', size: [200, 260], origin: [100, 200], duration: 1.6, loop: false, fps: 30, options: { h: 26, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), H = o.h || 26, HY = -H - 7;
+    const R = new Rng(o.seed), H = o.h || 26;
     const ps = new Particles({ rng: R, sparks: [WHITE, C[6], C[5], C[4]] }), lights = new Lights();
-    const motes = Array.from({ length: 14 }, (_, i) => ({ a: (i / 14) * TAU, r: R.range(18, 26), t0: R.range(0, 0.15), y0: R.range(-H, 0) }));
+    const motes = Array.from({ length: 14 }, (_, i) => ({ a: (i / 14) * TAU, r: R.range(34, 48), t0: R.range(0, 0.15), y0: R.range(-H, 0) }));
     const ash = Array.from({ length: 16 }, () => ({ x: R.range(-7, 7), y: -R.range(2, H), vx: R.range(-30, 30), vy: R.range(-20, 10), t0: R.range(0.15, 0.55), c: R.pick(ASH.slice(1)) }));
     const fl = Array.from({ length: 8 }, (_, i) => { const a = -Math.PI / 2 + (i / 7 - 0.5) * 2.6; return { x: 0, y: -H * 0.6, vx: Math.cos(a) * R.range(60, 110), vy: Math.sin(a) * R.range(60, 110), ang: a, va: R.range(-3, 3), side: R.sign() }; });
     let t = 0, flashed = false;
@@ -512,20 +526,19 @@ export const CONVERT = {
         if (t < CV_FLASH && R.chance(0.7)) ps.spawn(P.STAR, R.range(-10, 10), -R.range(0, H), 0, -R.range(10, 26), R.range(0.3, 0.5), R.pick([C[6], WHITE]), 0.8);
         ps.update(dt); lights.update(dt);
       },
-      drawBack(p) { ps.draw(p, 'back'); const k = clamp(1 - Math.abs(t - CV_FLASH) / 0.6); if (k > 0) oval(p, 0, 0, 14, 5, C[5], k * 0.8); },
+      drawBack(p) { ps.draw(p, 'back'); const k = clamp(1 - Math.abs(t - CV_FLASH) / 0.6); if (k > 0) softRing(p, 0, 0, 24, 10, C[5], k * 0.8); },
       draw(p) {
         const pour = seg(t, 0, CV_POUR), fade = clamp(1 - (t - CV_FLASH) / 0.7);
-        if (t < CV_FLASH + 0.7) { const w = (1 + 6 * ease.outCubic(pour)) * (t < CV_FLASH ? 1 : fade); p.beam(0, -200, 0, 0, w, (u, v) => (v < 0.3 ? WHITE : v < 0.7 ? C[6] : C[5]), u => (0.1 + 0.55 * u) * Math.min(1, pour * 3)); p.glowLine(0, -150, 0, 0, 16, C[5], 0.35 * Math.min(1, pour * 2) * (t < CV_FLASH ? 1 : fade)); }   /* light pours down on it */
-        for (const m of motes) { const u = clamp((t - m.t0) / (CV_FLASH - m.t0)); if (u <= 0 || u >= 1) continue; const a = m.a + u * 10, r = m.r * (1 - u), y = lerp(m.y0, -H / 2, u) + Math.sin(a) * r * WRAP; p.dot(Math.cos(a) * r, y, Math.sin(a) > 0 ? WHITE : C[6], Math.min(1, u * 4)); }   /* motes spiralling in round it, tightening */
+        if (t < CV_FLASH + 0.7) { const w = (2 + 12 * ease.outCubic(pour)) * (t < CV_FLASH ? 1 : fade), rise = t < CV_FLASH ? 0 : 150 * (1 - fade);
+          for (let y = -195; y <= -rise; y++) { const e = w * (0.55 + 0.45 * (1 + y / 195)) + Math.sin(y * 0.15 - t * 24) * 0.9; if (e < 0.6) continue; for (let x = -Math.ceil(e); x <= Math.ceil(e); x++) { const q = Math.abs(x) / e; if (q <= 1) p.blend(x, y, q < 0.3 ? WHITE : q < 0.65 ? C[5] : C[4], q < 0.65 ? 0.8 : 0.6); } }   /* a solid shaft, its edge alive; it lifts off the ground as it ends */
+          p.glowLine(0, -150, 0, 0, 24, C[4], 0.45 * Math.min(1, pour * 2) * (t < CV_FLASH ? 1 : fade)); }   /* light pours down on it */
+        for (const m of motes) { const u = clamp((t - m.t0) / (CV_FLASH - m.t0)); if (u <= 0 || u >= 1) continue; const a = m.a + u * 10, r = 5 + (m.r - 5) * (1 - u), y = lerp(m.y0, -H / 2, u) + Math.sin(a) * r * WRAP; p.circle(Math.cos(a) * r, y, 1.8, Math.sin(a) > 0 ? WHITE : C[5]); }   /* motes spiralling in round it, tightening */
         for (const q of ash) { const u = (t - q.t0) / 0.6; if (u <= 0 || u >= 1) continue; p.dot(q.x, q.y, q.c, 1 - u); if (u < 0.4) p.dot(q.x + 1, q.y, q.c, 1 - u); }   /* the darkness peels off it */
         if (t > CV_FLASH) {
           if (t < CV_FLASH + 0.08) { p.glow(0, -H / 2, 30, WHITE, 0.9); p.ellipse(0, -H / 2, 9, H * 0.6, WHITE); }   /* the flash */
-          for (const f of fl) feather(p, f.x, f.y, f.ang, 8, 2.4, fade, f.side, t < CV_FLASH + 0.06 ? 1 : 0);   /* feathers of light burst out */
-          const hk = Math.min(1, (t - CV_FLASH) / 0.15) * clamp((CV_END - t) / 0.4), gl = Math.PI / 2 + t * 5;   /* a halo forms over it (the library's Halo) */
-          if (hk > 0) {
-            for (let j = 0, n = 60; j < n; j++) { const g = (j / n) * TAU, x = Math.cos(g) * 8, y = HY + Math.sin(g) * 2.4, near = Math.sin(g) >= 0, hot = Math.abs(((g - gl + Math.PI) % TAU + TAU) % TAU - Math.PI) < 0.3; if (near) { p.dot(x, y, hot ? WHITE : C[6], hk); p.dot(x, y + 1, C[4], hk); } else p.dot(x, y, hot ? WHITE : C[5], 0.9 * hk); }
-            p.glow(0, HY, 16, C[4], 0.4 * hk);
-          }
+          for (const f of fl) feather(p, f.x, f.y, f.ang, 15 * Math.min(1, fade * 1.8), 4.4 * Math.min(1, fade * 1.8), 1, f.side, t < CV_FLASH + 0.06 ? 1 : 0);   /* feathers of light burst out */
+          const u = (t - CV_FLASH) / 0.4;   /* a ring of light thrown out; the halo goes with the soul (fx/saints.js SPIRIT_LIGHT) */
+          if (u < 1) p.ring(0, -H / 2, 12 + 46 * ease.outCubic(clamp(u)), Math.max(0.6, 7 * (1 - u)), u < 0.25 ? WHITE : u < 0.7 ? C[5] : C[4]);
         }
         ps.draw(p, 'front'); lights.draw(p);
       },

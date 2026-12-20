@@ -782,6 +782,23 @@ test('Dec 19: the Warrior family: bleeding wounds, the floor broken under the en
   const slam = run('groundQuakeRift', 0.5, { r: 150, aims: [0], part: 'back' }, quakeBox(150)); assert.ok(new Set(slam.filter(([x, y]) => Math.hypot(x, y) > 144).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size >= 24, 'the slam lights the whole edge of his reach');
 });
 /* Dec 19: the Druid and his forms (fx/druids.js): what they leave on the enemy, and the whole reach of their ultimates */
+test('Dec 20: Gospel, the Archangel, the Infernalist: a song, an arrow, hellfire left on the enemy; reaches as solid bands', () => {
+  const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const mean = px => [0, 8, 16].map(b => px.reduce((n, q) => n + (q[2] >>> b & 255), 0) / px.length), dirs = (px, r) => new Set(px.filter(([x, y]) => Math.hypot(x, y) > r).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size;
+  for (const [key, o] of [['songMark', { h: 80 }], ['lightStuck', { h: 80, dir: [1, 0.5] }], ['infernoWrap', { h: 80, small: true, hell: true }]]) {
+    const a = run(key, 0.5, o).length, b = run(key, 0.5, { ...o, crit: true }).length; assert.ok(a > 200 && b > a * 1.2, key + ': there, and bigger on a crit (' + a + ', ' + b + ')');
+    assert.ok(USES[key].rides, key + ' stays on the enemy as it walks'); assert.ok(run(key, MODS[USES[key].effect].meta.duration - 0.02, o).length < a * 0.1, key + ': gone by its end, not cut off');
+  }
+  const gold = mean(run('songMark', 0.5)), hell = mean(run('infernoWrap', 0.4, { small: true, hell: true })), fire = mean(run('infernoWrap', 0.4, { small: true }));
+  assert.ok(gold[0] > gold[2] * 1.4 && gold[1] > gold[2] * 1.2, 'a golden song'); assert.ok(hell[1] / hell[0] < fire[1] / fire[0], 'hellfire is redder than the Fire Mage\'s');
+  const shot = { aim: { a: 0, vx: 300, vy: 0 } }; for (const [key, o] of [['holyArrow', shot], ['holyMote', { aim: { ...shot.aim, notes: true } }]]) { const a = run(key, 0.3, o), b = run(key, 0.3, { aim: { ...o.aim, crit: true } }); assert.ok(a.filter(q => q[0] < -30).length > 40, key + ': a tail the eye can follow'); assert.ok(b.length > a.length * 1.15, key + ': bigger on a crit'); }
+  const ring = [320, 320, 160, 160]; assert.ok(run('fireRing', 0.3, { R: 120, hell: true }, ring).length > run('fireRing', 0.3, { R: 120 }, ring).length * 1.3, 'the Infernal\'s wave is thicker'); assert.ok(dirs(run('fireRing', 0.3, { R: 120, hell: true }, ring), 108) >= 24, 'all round its reach');
+  assert.ok(dirs(run('holySword', 0.5, { r: 80 }, [300, 400, 150, 280]), 76) >= 24, 'Judgement: all round its reach');
+  const soul = run('spiritLight', 1, { aim: { h: 90, vx: 0, vy: 0 } }).filter(q => q[1] < -88 && q[1] > -110); assert.ok(soul.length > 100, 'a converted soul keeps its halo');
+});
+
 test('Dec 20: the Shaman family: a skull and stones left on the enemy, thick links, solid waves to their whole reach', () => {
   const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
     for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');

@@ -79,6 +79,7 @@ import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA, BUFF_MAR
 import { STONE_PILLAR, PILLAR_CRUMBLE } from './fx/pillar.js';
 import { BOULDER_HIT, PILLAR_LAND, REACH, RALLY_MARK } from './fx/warriors.js';
 import { HEX_SKULL, STONE_GRIP } from './fx/shamans.js';
+import { SONG_MARK, LIGHT_STUCK, SPIRIT_LIGHT } from './fx/saints.js';
 import { SUN_BRAND, BLACK_FIRE, SPEAR_STUCK } from './fx/paladins.js';
 import { TRIPLE_MARK, ICE_CRUST, FIRE_WAVE } from './fx/mages.js';
 import { WHIRL, SCATTER, VINE_WRAP, ROOT_RUN, JAWS, RAGE_RING, MOON_MARK } from './fx/druids.js';
@@ -136,6 +137,7 @@ export const MODS = {
   'game/explosion': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 0.45 }),   /* also every Fire Mage shot: a smaller afterglow */
   'game/meteor-blast': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),   /* the Infernal's meteor landing: the full afterglow */
   'game/moon': MOON,
+  'game/song-mark': SONG_MARK, 'game/light-stuck': LIGHT_STUCK, 'game/spirit-light': SPIRIT_LIGHT,
   'game/infernal-meteor': INFERNAL_METEOR, 'game/moonburst': afterglow(MOONBURST, { at: 0, pal: PAL.ice, up: 4 }),
   'game/spikes': afterglow(SPIKES, { at: 0.05, pal: PAL.leaf, up: 6, k: 0.8 }), 'game/judgement': afterglow(JUDGEMENT, { at: 0.16, pal: PAL.holy, up: 4 }),
   /* weight and reach (Dec 13; fx/impact.js): the reach lit while it falls, the crater, the Hellfire ground, the moonbeam's hit */
@@ -254,6 +256,9 @@ export const USES = {
   auraWrap:  { ...C, effect: 'game/aura-wrap', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30, every: 0.45 },   /* an aura hit wraps the enemy in light */
   holyArrow: { ...C, effect: 'game/holy-arrow', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Archangel's arrow of light */
   holyRise:  { ...C, effect: 'game/holy-rise', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* where it pierces, light floats up */
+  songMark: { ...C, effect: 'game/song-mark', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },   /* left on whoever Gospel and the Archangel hit (fx/saints.js; markOn) */
+  lightStuck: { ...C, effect: 'game/light-stuck', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },
+  spiritLight: { ...C, effect: 'game/spirit-light', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* over a converted enemy walking back (kit-art.js spirit, drawShot) */
   holySword: { ...C, effect: 'game/holy-sword', palette: 'own', speed: 1, size: 'large', layer: 'over', many: true, fps: 30 },   /* Judgement */
   hymnGift:  { ...C, effect: 'game/hymn-gift', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* Gospel's energy to a hero */
   convert:   { ...C, effect: 'game/convert', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* Conversion */
