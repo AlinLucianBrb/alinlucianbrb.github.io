@@ -782,6 +782,21 @@ test('Dec 19: the Warrior family: bleeding wounds, the floor broken under the en
   const slam = run('groundQuakeRift', 0.5, { r: 150, aims: [0], part: 'back' }, quakeBox(150)); assert.ok(new Set(slam.filter(([x, y]) => Math.hypot(x, y) > 144).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size >= 24, 'the slam lights the whole edge of his reach');
 });
 /* Dec 19: the Druid and his forms (fx/druids.js): what they leave on the enemy, and the whole reach of their ultimates */
+test('Dec 20: the Paladin family: a sun, black fire and a spear left on the enemy, golden waves to their whole reach', () => {
+  const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const mean = px => [0, 8, 16].map(b => px.reduce((n, q) => n + (q[2] >>> b & 255), 0) / px.length), dirs = (px, r) => new Set(px.filter(([x, y]) => Math.hypot(x, y) > r).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size;
+  for (const [key, o] of [['sunBrand', { h: 80 }], ['blackFire', { h: 80 }], ['spearStuck', { h: 80, dir: [-1, 0] }]]) {
+    const a = run(key, 0.5, o).length, b = run(key, 0.5, { ...o, crit: true }).length; assert.ok(a > 200 && b > a * 1.2, key + ': there, and bigger on a crit (' + a + ', ' + b + ')');
+    assert.ok(USES[key].rides, key + ' stays on the enemy as it walks'); assert.ok(run(key, MODS[USES[key].effect].meta.duration - 0.02, o).length < a * 0.1, key + ': gone by its end, not cut off');
+  }
+  const sun = mean(run('sunBrand', 0.5)), dark = mean(run('blackFire', 0.5, { h: 80 })); assert.ok(sun[0] > sun[2] * 1.5 && sun[1] > sun[2] * 1.3, 'a golden sun'); assert.ok(dark[0] > dark[1] * 1.8 && dark[0] > dark[2] * 1.8, 'crimson fire');
+  const purge = run('purgeWave', 0.4, { R: 100 }); assert.ok(dirs(purge, 88) >= 24, 'Purge: all round its reach');
+  const big = [400, 400, 200, 200], wave = run('fireWave', 0.5, { R: 300, speed: 300, big: true, dark: true }, big), c = mean(wave); assert.ok(wave.length > 6000 && c[0] > c[1] * 1.5 && c[0] > c[2] * 1.5, 'Heresy: a thick dark red wave');
+  assert.equal(run('heresy', 0.3, { delay: 0.5 }).length, 0, 'a hero waits for the wave'); assert.ok(run('heresy', 0.9, { delay: 0.5 }).length > 300, 'then burns');
+});
+
 test('Dec 20: the Mage family: marks left on the enemy, bigger crits, and waves and rings out to their whole reach', async () => {
   const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
     for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');

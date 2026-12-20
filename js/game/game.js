@@ -258,7 +258,12 @@ function newRun(resumeLog = null) {
     if (slammed !== world.tick) { slammed = world.tick; setTimeout(() => { if (!hooks.coop) v.hitStop = Math.max(v.hitStop || 0, HIT_STOP * 1.2 / Math.sqrt(Math.max(1, v.speed))); }, dur * 1000 / Math.max(1, v.speed)); }
   });
   w.ev.on('sanctuary', ({ enemy }) => { if (fxOn()) { const s = w.path[0]; juice.onSanctuary(enemy.x, enemy.y, (s[0] + 0.5) * T, (s[1] + 0.5) * T, v.speed); } });
-  w.ev.on('heresy', ({ paid }) => { if (fxOn()) juice.onHeresy(w.heroes, paid, v.speed); });
+  w.ev.on('heresy', ({ hero, paid }) => {   /* Dec 20: black fire runs out from him over the whole map and takes hold of each hero as it passes */
+    if (!fxOn()) return;
+    const k = pfx.drawScale('fireWave'), fy = hero.y + HERO_FEET, far = Math.max(...[[0, 0], [MAP_W, 0], [0, MAP_H], [MAP_W, MAP_H]].map(([x, y]) => Math.hypot(x - hero.x, y - fy)));
+    pfx.playOn('fireWave', hero.x, fy, 0, null, { box: waveBox(hero.x, fy, k), R: far / k, speed: FIRE_SPEED / k, big: true, dark: true, seed: hero.id + 1 });
+    juice.onHeresy(w.heroes, paid, v.speed, h => Math.hypot(h.x - hero.x, h.y - hero.y) / FIRE_SPEED);
+  });
   shamanCues(w, { v, bodyOf, shotFrom, critLands });   /* the Shaman and his forms (shaman-fx.js) */
   w.ev.on('damage', ({ hero, enemy, kind, crit }) => { if (kind !== 'ailment' && isSwinger(hero) && !(kind === 'other' && hero.def.ultimate === 'consecration')) {   /* not his holy ground's ticks */ const l = swingHits.get(hero) || []; if (l.length < 16) l.push([enemy.x - hero.x, enemy.y - hero.y, !!crit, enemy]); swingHits.set(hero, l); } });   /* the sweep's sparks (above) */
   w.ev.on('groundSlam', ({ hero, r }) => {

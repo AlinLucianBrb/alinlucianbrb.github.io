@@ -349,6 +349,7 @@ PROJ_DRAW.holyspear = (ctx, p) => {
     if (crit && s.seen.size === 1) swordCrit();
     pfxOn('swordCut', e.x, e.y, b.lift, null, { a: Math.atan2(p.dy, p.dx), len, crit, tint: SPEAR_GOLD, accent: SPEAR_GOLD, box: cutBox(len) });
     pfxOn('holyFlash', e.x, e.y, b.lift, null, { dir: s.dir, crit });
+    markOn('spearStuck', e, crit, 0.9, { dir: s.dir });   /* Dec 20: a spear of light left standing in it */
   }
   if (!drawShot(ctx, 'holySpear', p, p.x, p.y - SPEAR_UP, Math.atan2(p.dy, p.dx), unsquash, false, s.live)) KIT_PROJ.spear(ctx, p);
 };
@@ -499,11 +500,12 @@ function endSwords(projs) {
   for (const [p, s] of SWORDS) if (!projs.includes(p)) { SWORDS.delete(p); if (!calm()) pfxOn('ghostShatter', s.x, s.y, s.lift, null, { dir: s.dir }); }
 }
 const SLASH_K = snapK(SIZE.small);   /* world px per effect px */
-const SCARS = { rogue: 'teal', assassin: 'shade', warrior: 'steel', sentinel: 'sand', berserker: 'blood' };   /* whose cuts leave an open wound, and its colour */
+const SCARS = { rogue: 'teal', assassin: 'shade', warrior: 'steel', sentinel: 'sand', berserker: 'blood', inquisitor: 'gold' };   /* whose cuts leave an open wound, and its colour */
+const SWING = { paladin: '#ffb41e', heretic: '#e0202c', inquisitor: '#ffc22a' }, SWING_LEFT = { paladin: 'sunBrand', heretic: 'blackFire' };   /* the Paladin's kin (Dec 20): their own colours are too pale for a swing on grass; what their blow leaves on the enemy (fx/paladins.js) */
 function slashFx(s) {
   const r = s.r / SLASH_K;
   if (s.sword) {   /* the Warrior's (fx/warrior.js): a low steel sweep over the wedge he hits, sparks on each enemy hit */
-    const tint = s.sword === 'own' ? null : cssHex(s.c), accent = s.accent ? cssHex(s.accent) : null;
+    const tint = s.sword === 'own' ? null : SWING[s.scar] || cssHex(s.c), accent = s.accent ? SWING[s.scar] || cssHex(s.accent) : null;
     const fx = pfxOn('sweep', s.x, s.y, 0, null, { a: s.a, h: s.h, r, tint, accent, crit: s.crit, rev: s.rev, hits: s.hits, box: sweepBox(r, s.a, s.h) });   /* one effect: the band and its sparks, both over the figures */
     const now = performance.now() / 1000;
     for (const e of s.foes) {   /* a cut across each enemy it hit, on its body, along the swing (an X on a quick second cut) */
@@ -513,6 +515,7 @@ function slashFx(s) {
       cuts.set(e, { at: now, a: prev === undefined ? a : a + Math.PI / 2 });   /* a third cut crosses the second */
       pfxOn('swordCut', e.x, e.y, b.lift, null, { a, len, crit: s.critOn.has(e), tint, accent, box: cutBox(len) });
       if (SCARS[s.scar]) pfxOn('scar', e.x, e.y, b.lift, null, { a, len, crit: s.critOn.has(e), tint: SCARS[s.scar], bleed: s.scar === 'berserker' ? Math.round(b.lift / SLASH_K) : 0 });   /* the wound left open (Dec 19, fx/rogues.js) */
+      if (SWING_LEFT[s.scar]) markOn(SWING_LEFT[s.scar], e, s.critOn.has(e), 0.9);
       if (s.scar === 'sentinel') for (const part of ['back', 'front']) pfxOn(part === 'back' ? 'boulderCrack' : 'boulderHit', e.x, e.y, 0, null, { crit: s.critOn.has(e), seed: (e.id || 1) % 31 + 1, part });   /* the floor breaks under it (fx/warriors.js) */
     }
     return fx;

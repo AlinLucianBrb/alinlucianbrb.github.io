@@ -514,8 +514,8 @@ export function onSanctuary(x, y, sx, sy, speed) {
   playOn('sanctuary', sx, sy, 0, null, { mode: 'down', h: 60 });
 }
 /* Heresy takes hold of every hero: black fire bursts up round each (fx/oath.js CREED), taller when a life was paid. */
-export function onHeresy(heroes, paid, speed) {
-  for (const h of heroes) playOn('heresy', h.x, h.y + HERO_FEET, 0, null, { h: 100, paid, seed: (h.id || 1) % 31 + 1 });
+export function onHeresy(heroes, paid, speed, delay = () => 0) {   /* delay(hero): s until the wave of black fire reaches him */
+  for (const h of heroes) playOn('heresy', h.x, h.y + HERO_FEET, 0, null, { h: 100, paid, delay: delay(h), seed: (h.id || 1) % 31 + 1 });
   shake(paid ? 0.3 : 0.15, speed, 0.16 / Math.max(1, speed));
 }
 /* Tectonic: the ground round the Earthcaller heaves: a brown ring, rocks thrown up, a shake. */

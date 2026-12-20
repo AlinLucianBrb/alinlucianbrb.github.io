@@ -23,7 +23,8 @@ import { Particles, Lights, P, PF, B as BIT, Rng, sparkle, clamp, smooth, lerp, 
 import { noiseFor, flameTongue, flameBlade } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { shape, along, aimOf, dirOf, stretchOf, gather, Wake, SHOT_META, HIT_META, GATHER } from './shots.js';
 import { HOLY, plus } from './holy.js';
-import { softRing, wideDisc } from './wide.js';
+import { softRing, wideDisc, eachBand } from './wide.js';
+import { gust, WINDS } from './gust.js';
 import { FloorParticles, FloorBits } from './floor.js';
 
 const C = HOLY.map(hex), OUT = hex('#2a1a24'), ST = ['#1a1a24', '#3a3d4a', '#6a7080', '#a0a8b8', '#dde2ea'].map(hex), DUST = hex('#8a7a64');
@@ -64,8 +65,8 @@ export const CONSECRATE = {
         const turn = t * 0.12, r0 = 0.2;
         p.shade(-r, -r, r, r, (x, y, out) => {
           const d = Math.hypot(x, y) / r; if (d > 1) return;
-          if (d > 0.975) { out.a = f; return C[6]; }
-          if (d > 0.945) { out.a = f; return FIRE[5]; }
+          if (d > 0.965) { out.a = f; return C[6]; }
+          if (d > 0.925) { out.a = f; return FIRE[5]; }
           const g = (Math.atan2(y, x) - turn) / TAU * 12, k = Math.round(g), long = !(k & 1), top = long ? 0.72 : 0.48, w = (long ? 0.075 : 0.05) * (1 - d / top), off = Math.abs(g - k) / 12 * TAU * d;
           if (d < top && d > r0 && off < w) { out.a = f; return off > w - 0.016 ? FIRE[6] : d < 0.36 || surge > 0.5 ? C[6] : FIRE[4]; }
         });
@@ -128,13 +129,13 @@ export const VERDICT = {
       draw(p) {
         const a = o.aim || {}, H = a.h || 60, n = born.length, full = n >= (a.max || 10), rx = clamp(H * 0.42, 24, 50), ry = rx * 0.38, y0 = -H * 0.52;
         if (!n) return;
-        ring(p, 0, y0, rx, ry, C[4], 0.7, g => Math.sin(g) > 0); ring(p, 0, y0 + 1, rx, ry, C[2], 0.6, g => Math.sin(g) > 0);   /* the ring they run on, its near side */
+        for (let w = -1; w <= 2; w++) ring(p, 0, y0 + w, rx, ry, w < 0 ? C[6] : w < 2 ? C[4] : C[2], 1, g => Math.sin(g) > 0.06 * Math.abs(w));   /* the ring they run on, its near side */
         const list = born.map((b, i) => { const g = t * 1.5 + i / n * TAU; return { g, z: Math.sin(g), b }; }).sort((q, s) => q.z - s.z);
         for (const q of list) {
           const age = t - q.b, drop = age < 0.18 ? (1 - ease.inQuad(age / 0.18)) * 26 : age < 0.3 ? -3 * Math.sin((age - 0.18) / 0.12 * Math.PI) : 0;   /* a new one drops in, dips and settles */
           const x = Math.round(Math.cos(q.g) * rx), y = Math.round(y0 + q.z * ry - drop), far = q.z < -0.15;
           p.glow(x, y, far ? 8 : 14, full ? WHITE : C[5], far ? 0.25 : full ? 0.7 : 0.5);
-          seal(p, x, y, far ? 4 : 6, full ? [WHITE, C[6]] : far ? [C[4], C[3]] : [C[6], C[4]], far ? C[1] : OUT, 1);
+          seal(p, x, y, far ? 5 : 8, full ? [WHITE, C[6]] : far ? [C[4], C[3]] : [C[6], C[4]], far ? C[1] : OUT, 1);
           if (age > 0.16 && age < 0.34) sparkle(p, x, y, 12 * Math.sin((age - 0.16) / 0.18 * Math.PI), WHITE, C[6], 0.8);
         }
         ps.draw(p, 'front');
@@ -149,10 +150,10 @@ export const VERDICT = {
 function mist(p, x0, y0, x1, y1, dx, dy, a, within) {
   if (a <= 0.02) return;
   for (let y = Math.floor(y0 / 2) * 2; y < y1; y += 2) for (let x = Math.floor(x0 / 2) * 2; x < x1; x += 2) {
-    const k = within(x, y); if (k <= 0) continue;
+    const k = within(x, y); if (k < 0.22) continue;   /* too thin there to show: no noise to work out */
     const d = k * (0.75 + 0.55 * noise2((x - dx) * 0.06, (y - dy) * 0.09, 5) + 0.25 * noise2((x - dx * 1.7) * 0.15, (y - dy * 1.6) * 0.18, 9));
     if (d < 0.34) continue;
-    const c = d > 0.78 ? WHITE : d > 0.55 ? C[7] : C[6], al = a * (d > 0.78 ? 0.55 : d > 0.55 ? 0.4 : 0.22);
+    const c = d > 0.78 ? C[5] : d > 0.55 ? C[4] : C[3], al = a * (d > 0.78 ? 0.62 : d > 0.55 ? 0.46 : 0.28);   /* golden light (Dec 20: it was a grey fog) */
     p.blend(x, y, c, al); p.blend(x + 1, y, c, al); p.blend(x, y + 1, c, al); p.blend(x + 1, y + 1, c, al);
   }
 }
@@ -163,12 +164,16 @@ export const PURGE_WAVE = {
     let t = 0;
     return {
       update(dt) { t += dt; if (t < 0.35) for (let i = 0; i < 3; i++) { const a = R.range(0, TAU), d = RR * ease.outCubic(clamp(t / 0.4)); ps.spawn(P.STAR, Math.cos(a) * d, Math.sin(a) * d, Math.cos(a) * 20, Math.sin(a) * 20 - 14, R.range(0.4, 0.7), R.pick([C[5], WHITE]), 1); } ps.update(dt); },
-      drawBack(p) { const f = 1 - smooth(0.45, 1, t), r = RR * ease.outCubic(clamp(t / 0.4)); wideDisc(p, 0, 0, r, C[5], 0.1 * f); },
+      drawBack(p) { const f = 1 - smooth(0.45, 1, t), r = RR * ease.outCubic(clamp(t / 0.4)); wideDisc(p, 0, 0, r, C[4], 0.14 * f);
+        const run = 1 - clamp(t / 0.4), th = (5 + RR * 0.1 * run) * f; if (th < 0.6 || r < 4) return;   /* a solid wave of gold out to exactly his reach; it thins away at the end */
+        eachBand(p, 0, 0, Math.max(0, r - th), r, (x, y, d) => { const q = (r - d) / th; p.blendPx(x, y, q < 0.25 ? WHITE : q < 0.5 ? C[6] : q < 0.78 ? C[4] : C[3], 1); });
+        for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + TAU / 24, L = (i % 2 ? 12 : 20) * ease.outBack(clamp((t - 0.22) / 0.2), 2) * f; if (L > 2) p.tri(Math.cos(a - 0.05) * (r - th), Math.sin(a - 0.05) * (r - th), Math.cos(a + 0.05) * (r - th), Math.sin(a + 0.05) * (r - th), Math.cos(a) * (r - th - L), Math.sin(a) * (r - th - L), C[5]); }   /* spikes turned in on them, like the bars of a cell */
+      },
       draw(p) {
         const f = 1 - smooth(0.45, 1, t), r = RR * ease.outCubic(clamp(t / 0.4));
         if (f > 0) {
           mist(p, -r, -r, r, r, t * 14, -t * 10, 0.6 * f, (x, y) => { const d = Math.hypot(x, y) / r; return d > 1 ? 0 : clamp((d - 0.35) / 0.45) * clamp((1 - d) / 0.06); });
-          p.ring(0, 0, Math.max(2, r), 2, C[5], 0.75 * f); softRing(p, 0, 0, r, 9, C[5], 0.4 * f);
+          softRing(p, 0, 0, r, 12, C[4], 0.5 * f);
         }
         if (t < 0.15) p.glow(0, 0, 40, WHITE, 0.7 * (1 - t / 0.15));
         ps.draw(p, 'front');
@@ -212,7 +217,7 @@ export const PURGE_MIST = {
       },
       draw(p) {
         const a = o.aim || {}, H = a.h || 60, left = a.left ?? 6, f = clamp(left / 0.5) * smooth(0.12, 0.6, t), W = H * (0.62 - 0.12 * f);
-        mist(p, -W - 6, -H * 1.02, W + 6, 6, Math.sin(t * 0.7) * 12 + t * 9, -t * 7, f, (x, y) => { const v = (y + H * 0.42) / (H * 0.6), u = x / (W * (1.05 + 0.12 * Math.sin(y * 0.08 + t * 1.6))), d = Math.sqrt(u * u + v * v); return clamp((1 - d) / 0.45) * (y > -H * 0.35 ? 1 : 0.72); });   /* closing round it, drifting, thickest round its legs so its face still shows */
+        mist(p, -W - 6, -H * 1.02, W + 6, 6, Math.sin(t * 0.7) * 12 + t * 9, -t * 7, f, (x, y) => { const v = (y + H * 0.42) / (H * 0.6), u = x / (W * (1.05 + 0.12 * Math.sin(y * 0.08 + t * 1.6))), d = Math.sqrt(u * u + v * v); return clamp((1 - d) / 0.45) * (y > -H * 0.35 ? 1 : 0.5); });   /* closing round it, drifting, thickest round its legs so its face still shows */
         p.glow(0, -H * 0.5, H * 0.7, C[5], 0.22 * f);
         for (const q of plates) shape(p, q.x, q.y, q.a, [-q.s, q.s, -q.s * 0.7, q.s * 0.7], (u, v) => (Math.abs(u) / q.s + Math.abs(v) / (q.s * 0.8) < 1.25 ? (v < 0 ? ST[4] : ST[2]) : 0), OUT, clamp((1 - q.age) * 3));
         if (t < APART) {   /* the shield: shows, cracks, its halves fall apart */
@@ -301,7 +306,7 @@ export const SENTENCE = {
 
 /* ---- the Crusader's spears ---- */
 /* a spear of light, its point at (0, 0) along a; B its size */
-function spear(p, a, L, B) {
+export function spear(p, a, L, B) {
   const half = 0.55 + B * 0.45, ux = Math.cos(a), uy = Math.sin(a);   /* the shaft, its dark edge first, white down the middle */
   for (const edge of [1, 0]) for (let d = 7 * B; d <= L; d += 0.6) for (let v = -half - edge; v <= half + edge; v += 0.5) p.dot(-ux * d - uy * v, -uy * d + ux * v, edge ? C[2] : Math.abs(v) < 0.5 ? WHITE : v < 0 ? C[6] : C[4]);
   const Z = 9 * B;   /* the blade: a leaf, a white ridge down it, two small wings behind */
@@ -314,15 +319,15 @@ function spear(p, a, L, B) {
 export const HOLY_SPEAR = {
   meta: { ...SHOT_META('Holy spear', HOLY, 280), options: { aim: null, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), B = crit ? 2.1 : 1.55, L = crit ? 84 : 62, w = new Wake(o, R, SPARKS);
-    w.far = 125; let t = 0;
+    const R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), B = crit ? 2.6 : 2, L = crit ? 96 : 76, w = new Wake(o, R, SPARKS);
+    w.far = 135; let t = 0, far = 0;   /* far: how far it has flown: its tail of light grows out of the hand (Dec 20) */
     return {
       update(dt) {
-        t += dt; w.step(dt); if (t < GATHER * 0.5) return;
+        t += dt; w.step(dt); if (t < GATHER * 0.5) return; far += w.flown;
         const a = aimOf(o), k = crit ? 2 : 1;
         for (let i = w.count(dt, 0.22 * k, 10 * k); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(0, L), R.range(-4, 4) * B)); w.ps.spawn(P.STAR, x, y, R.range(-8, 8), -R.range(4, 18), R.range(0.25, 0.5), R.pick([C[5], C[6], WHITE]), R.chance(0.3) ? 1.6 : 0.8); }
       },
-      drawBack(p) { w.ps.draw(p, 'back'); },
+      drawBack(p) { w.ps.draw(p, 'back'); if (t >= GATHER * 0.5) gust(p, aimOf(o), Math.min(132, far), 5 * B, WINDS.gold, t); },
       draw(p) {
         if (t < GATHER * 0.5) { gather(p, t * 2, WHITE, C[6], C[5]); return; }
         const a = aimOf(o), s = stretchOf(t), n = noiseAt(t);
@@ -425,7 +430,9 @@ export const SPEAR_WAVE = {
         const u = open(), f = 1 - smooth(0.4, 0.8, t), x = fx * (1 - u), y = fy * (1 - u), r = Math.max(3, RR * u);
         if (f > 0) {
           for (const q of dust) p.disc(x + Math.cos(q.a) * r * 0.95, y + Math.sin(q.a) * r * 0.95, q.r * (0.5 + u * 0.7), DUST, 0.3 * f);
-          p.ring(x, y, r, 1 + 4 * (1 - u) + f, t < 0.1 ? WHITE : C[5], f); p.ring(x, y, r * 0.9, 1, C[4], 0.5 * f); softRing(p, x, y, r, 12, C[5], 0.5 * f);
+          const th = (4 + 14 * (1 - u)) * f;   /* a solid wave of gold, thinning away at the end (Dec 20) */
+          if (th > 0.6) eachBand(p, x, y, Math.max(0, r - th), r, (X, Y, d) => { const q = (r - d) / th; p.blendPx(X, Y, q < 0.25 ? WHITE : q < 0.55 ? C[6] : q < 0.8 ? C[4] : C[3], 1); });
+          softRing(p, x, y, r, 12, C[4], 0.5 * f);
         }
         ps.draw(p);
       },
@@ -490,16 +497,16 @@ export const WALL_SLAM = {
 
 /* ---- the Heretic's Heresy ---- */
 /* black fire: the library's flame tongue turned inside out, a crimson rim round a black heart with an ember deep in it */
-const DARK = ['#ffd0a0', '#ff8a5a', '#ff4a3a', '#d0282a', '#8a141a', '#4a0a18', '#1c0612'].map(hex), BLACK = [[1, 1, 3], [0.74, 0.86, 5], [0.56, 0.7, 6], [0.22, 0.26, 2]];
+export const DARK = ['#ffd0a0', '#ff8a5a', '#ff4a3a', '#d0282a', '#8a141a', '#4a0a18', '#1c0612'].map(hex), BLACK = [[1, 1, 3], [0.74, 0.86, 5], [0.56, 0.7, 6], [0.22, 0.26, 2]];
 export function darkFlame(p, x, y, h, w, sx, t, n, hot = false) { flameTongue(p, x, y, h, w, sx, noiseAt(t), n, DARK, hot ? [[1, 1, 2], ...BLACK.slice(1)] : BLACK, 0.4, 1.2); }
 /* it takes hold of a hero: embers drawn in to the chest, then black fire bursts up round him (o.paid: taller, for a life) */
 export const CREED = {
-  meta: { name: 'Heresy', size: [170, 280], origin: [85, 250], duration: 1.1, loop: false, fps: 30, options: { h: 100, paid: false, seed: 1 } },
+  meta: { name: 'Heresy', size: [170, 280], origin: [85, 250], duration: 2, loop: false, fps: 30, options: { h: 100, paid: false, delay: 0, seed: 1 } },
   create(o) {
     const R = new Rng(o.seed), H = o.h || 100, k = o.paid ? 1.35 : 1, cy = -H * 0.45, ps = new Particles({ rng: R, sparks: [DARK[0], DARK[1], DARK[2], DARK[3]] }), lights = new Lights(), G = 0.16;
     const pull = Array.from({ length: 12 }, (_, i) => ({ a: i / 12 * TAU + R.range(-0.2, 0.2), r: R.range(30, 52) }));
     const fires = Array.from({ length: 13 }, (_, i) => { const a = i / 13 * TAU; return { x: Math.cos(a) * 25, y: Math.sin(a) * 9, h: R.range(24, 40) * k * (Math.sin(a) > 0.3 ? 0.65 : 1), w: R.range(4, 6) * k, d: R.range(0, 0.1), n: i * 9 + 2 }; }).sort((a, b) => a.y - b.y);
-    let t = 0, lit = false;
+    let t = -(o.delay || 0), lit = false;   /* o.delay: s until the Heretic's wave reaches this one */
     const fire = (p, back) => { for (const f of fires) if (f.y < 0 === back) { const u = (t - G - f.d) / 0.62; if (u > 0 && u < 1) darkFlame(p, f.x * (1 + u * 0.15), f.y - u * 10, f.h * Math.sin(Math.min(1, u * 1.6 + 0.1) * Math.PI * 0.5) * (1 - smooth(0.5, 1, u)), f.w * (1 - u * 0.4), Math.sin(t * 7 + f.n) * 4, t, f.n, o.paid); } };
     return {
       update(dt) {
@@ -507,8 +514,9 @@ export const CREED = {
         if (!lit && t >= G) { lit = true; lights.add(0, cy, 70 * k, DARK[2], 0.8, 0.35); for (let i = 0; i < 18 * k; i++) { const a = -Math.PI / 2 + R.range(-1.3, 1.3), v = R.range(50, 130); ps.spawn(P.STAR, Math.cos(a) * 8, cy + Math.sin(a) * 8, Math.cos(a) * v, Math.sin(a) * v, R.range(0.35, 0.7), R.pick([DARK[1], DARK[2], DARK[3]]), R.chance(0.3) ? 1.6 : 0.9); } }
         ps.update(dt); lights.update(dt);
       },
-      drawBack(p) { fire(p, true); },
+      drawBack(p) { if (t > 0) fire(p, true); },
       draw(p) {
+        if (t < 0) return;
         if (t < G) { const u = t / G, q = 1 - u * u; for (const e of pull) { const a = e.a + u * 1.6; p.dot(Math.cos(a) * e.r * q, cy + Math.sin(a) * e.r * q, u > 0.6 ? DARK[1] : DARK[3]); p.dot(Math.cos(a - 0.1) * e.r * q * 1.1, cy + Math.sin(a - 0.1) * e.r * q * 1.1, DARK[4]); } p.glow(0, cy, 6 + 14 * u, DARK[2], 0.6 * u); }
         fire(p, false); ps.draw(p, 'front'); lights.draw(p);
       },

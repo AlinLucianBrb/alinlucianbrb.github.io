@@ -14,6 +14,7 @@ import { Particles, Lights, P, Rng, sparkle, ease, clamp, noise, TAU, WHITE } fr
 import { flameTongue, hotFirst, noiseFor, LAYERS } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { FIRE, ICE, SPARK, shape, fireball, iceShard, spark } from './shots.js';
 import { eachBand, softRing } from './wide.js';
+import { darkFlame, DARK } from './oath.js';
 
 const meta = (name, duration, w, h, oy, options) => ({ name, size: [w, h], origin: [w / 2, oy], duration, loop: false, fps: 30, options: { ...options, seed: 1 } });
 const RIBBON = [[FIRE[7], FIRE[6], FIRE[5], FIRE[4], FIRE[3]], [ICE[7], ICE[6], ICE[5], ICE[4], ICE[3]], [WHITE, SPARK[6], SPARK[4], SPARK[3], SPARK[2]]];
@@ -100,35 +101,36 @@ export const ICE_CRUST = {
   },
 };
 
-/* (0, 0): where it starts, on the ground. o.speed 0: it runs out in RUN seconds */
+/* (0, 0): where it starts, on the ground. o.speed 0: it runs out in RUN seconds. o.dark: the Heretic's black fire, rimmed in crimson */
 export const FIRE_WAVE = {
-  meta: meta('A wave of flame', 1.6, 200, 220, 120, { R: 70, speed: 0, big: false, crit: false }),
+  meta: meta('A wave of flame', 1.6, 200, 220, 120, { R: 70, speed: 0, big: false, crit: false, dark: false }),
   create(o) {
-    const Rg = new Rng(o.seed || 1), R = o.R || 70, WAIT = 0.05, RUN = o.speed ? R / o.speed : 0.2, HOLD = o.big ? 0 : 0.14, DOWN = 0.36, END = WAIT + RUN + HOLD, TH = (o.big ? 34 : 11) * (o.crit ? 1.3 : 1), ps = new Particles({ rng: Rg, sparks: [WHITE, FIRE[6], FIRE[5], FIRE[4]] });
+    const Rg = new Rng(o.seed || 1), W = o.dark ? [DARK[0], DARK[1], DARK[2], DARK[4], DARK[6]] : [FIRE[7], FIRE[6], FIRE[5], FIRE[4], FIRE[2]], LIT = o.dark ? DARK[2] : FIRE[4], R = o.R || 70, WAIT = 0.05, RUN = o.speed ? R / o.speed : 0.2, HOLD = o.big ? 0 : 0.14, DOWN = 0.36, END = WAIT + RUN + HOLD, TH = (o.big ? 34 : 11) * (o.crit ? 1.3 : 1), ps = new Particles({ rng: Rg, sparks: o.dark ? DARK.slice(0, 4) : [WHITE, FIRE[6], FIRE[5], FIRE[4]] });
     const n = o.big ? 46 : o.crit ? 18 : 13, tongues = Array.from({ length: n }, (_, i) => ({ a: (i + Rg.range(-0.3, 0.3)) / n * TAU, h: Rg.range(16, 30) * (o.big ? 1.5 : 0.9) * (o.crit ? 1.25 : 1), w: Rg.range(4, 6) * (o.big ? 1.5 : 1), out: Rg.range(0, 0.3), n: i * 5 + 1 })).sort((a, b) => Math.sin(a.a) - Math.sin(b.a));
     let t = 0;
     const at = () => R * (o.speed ? clamp((t - WAIT) / RUN) : ease.outCubic(clamp((t - WAIT) / RUN))), away = () => 1 - clamp((t - END) / DOWN);
     return {
       update(dt) {
         t += dt; const r = at();
-        if (t > WAIT && t < END) for (let i = 0; i < (o.big ? 5 : 2); i++) { const a = Rg.range(0, TAU); ps.spawn(P.EMBER, Math.cos(a) * r, Math.sin(a) * r - 4, Math.cos(a) * 40, -Rg.range(40, 90), Rg.range(0.35, 0.7), 0, 1); }
+        if (t > WAIT && t < END) for (let i = 0; i < (o.big ? 5 : 2); i++) { const a = Rg.range(0, TAU); ps.spawn(o.dark ? P.STAR : P.EMBER, Math.cos(a) * r, Math.sin(a) * r - 4, Math.cos(a) * 40, -Rg.range(40, 90), Rg.range(0.35, 0.7), o.dark ? Rg.pick(DARK.slice(0, 4)) : 0, 1); }
         ps.update(dt);
       },
       drawBack(p) {
-        if (t < WAIT) { p.glow(0, 0, 26 * t / WAIT, FIRE[5], 0.8); return; }
+        if (t < WAIT) { p.glow(0, 0, 26 * t / WAIT, LIT, 0.8); return; }
         const r = at(), k = away(), th = TH * Math.min(1, r / 24) * k; if (k <= 0 || r < 3) return;
         const cx = p.toX(0, 0), cy = p.toY(0, 0), boil = Math.floor(t * 20);
         eachBand(p, 0, 0, Math.max(0, r - th * 1.6), r, (x, y, d) => {   /* white at its front, red where it burns out, its back torn into flames */
           const an = Math.atan2(y - cy, x - cx), q = (r - d) / th - Math.abs(noise(an * (o.big ? 34 : 12) + 50, boil)) * 0.55; if (q > 1) return;
-          p.blendPx(x, y, q < 0.12 ? FIRE[7] : q < 0.34 ? FIRE[6] : q < 0.58 ? FIRE[5] : q < 0.8 ? FIRE[4] : FIRE[2], 1);
+          p.blendPx(x, y, q < 0.12 ? W[0] : q < (o.dark ? 0.22 : 0.34) ? W[1] : q < (o.dark ? 0.42 : 0.58) ? W[2] : q < (o.dark ? 0.58 : 0.8) ? W[3] : W[4], 1);
         });
-        softRing(p, 0, 0, r, o.big ? 22 : 12, FIRE[4], 0.5 * k);
+        softRing(p, 0, 0, r, o.big ? 22 : 12, LIT, 0.5 * k);
       },
       draw(p) {
         const r = at(), N = (rate, seed, off) => NF(t, rate, seed, off); if (t < WAIT) return;
         for (const q of tongues) {   /* flames standing on its edge */
           const g = Math.min(1, (t - WAIT) / 0.1) * (1 - clamp((t - END + 0.08 - q.out * 0.4) / DOWN)), x = Math.cos(q.a) * r * 0.97, y = Math.sin(q.a) * r * 0.97;
-          if (g > 0.05) flameTongue(p, x, y, q.h * g * (0.85 + 0.15 * Math.sin(t * 19 + q.n)), q.w * (0.5 + 0.5 * g), Math.cos(q.a) * -5, N, q.n, HOT, LAYERS, 0.6, 1.4);
+          if (g > 0.05 && o.dark) darkFlame(p, x, y, q.h * g * (0.85 + 0.15 * Math.sin(t * 19 + q.n)), q.w * (0.5 + 0.5 * g), Math.cos(q.a) * -5, t, q.n);
+          else if (g > 0.05) flameTongue(p, x, y, q.h * g * (0.85 + 0.15 * Math.sin(t * 19 + q.n)), q.w * (0.5 + 0.5 * g), Math.cos(q.a) * -5, N, q.n, HOT, LAYERS, 0.6, 1.4);
         }
         ps.draw(p, 'front');
       },

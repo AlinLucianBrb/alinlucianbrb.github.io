@@ -78,6 +78,7 @@ import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT } from '
 import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA, BUFF_MARK } from './fx/cues.js';
 import { STONE_PILLAR, PILLAR_CRUMBLE } from './fx/pillar.js';
 import { BOULDER_HIT, PILLAR_LAND, REACH, RALLY_MARK } from './fx/warriors.js';
+import { SUN_BRAND, BLACK_FIRE, SPEAR_STUCK } from './fx/paladins.js';
 import { TRIPLE_MARK, ICE_CRUST, FIRE_WAVE } from './fx/mages.js';
 import { WHIRL, SCATTER, VINE_WRAP, ROOT_RUN, JAWS, RAGE_RING, MOON_MARK } from './fx/druids.js';
 import { SCAR, SHADE_RISE, DASH, FAN_REACH, OIL_POOL } from './fx/rogues.js';
@@ -119,6 +120,7 @@ export const MODS = {
   'game/shard': SHARD, 'game/light': LIGHT, 'game/skullflame': SKULLFLAME, 'game/whirl': WHIRL,
   'game/shatter': SHATTER, 'game/starburst': STARBURST, 'game/darkburst': DARKBURST, 'game/scatter': SCATTER,
   'game/fusion': FUSION, 'game/fusion-burst': FUSION_BURST,
+  'game/sun-brand': SUN_BRAND, 'game/black-fire': BLACK_FIRE, 'game/spear-stuck': SPEAR_STUCK,
   'game/triple-mark': TRIPLE_MARK, 'game/ice-crust': ICE_CRUST, 'game/fire-wave': FIRE_WAVE,
   'game/vine-wrap': VINE_WRAP, 'game/root-run': ROOT_RUN, 'game/jaws': JAWS, 'game/rage-ring': RAGE_RING, 'game/moon-mark': MOON_MARK,
   'game/boulder-hit': BOULDER_HIT, 'game/pillar-land': PILLAR_LAND, 'game/reach': REACH, 'game/rally-mark': RALLY_MARK, 'game/scar': SCAR, 'game/shade-rise': SHADE_RISE, 'game/dash': DASH, 'game/fan-reach': FAN_REACH, 'game/oil-pool': OIL_POOL, 'game/wind-hit': WIND_HIT, 'game/gale-ring': GALE_RING, 'game/arrow': ARROW, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD,
@@ -215,6 +217,9 @@ export const USES = {
   /* the Paladin and his forms (Dec 19, fx/oath.js) */
   holyGround: { ...C, effect: 'game/consecrate', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 20 },   /* Consecration (kit-art.js, drawShot) */
   holyBurn:  { ...C, effect: 'game/holy-burn', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30, rides: true },   /* a tick of it on an enemy */
+  sunBrand:  { ...C, effect: 'game/sun-brand', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },   /* left on whoever they hit (render.js slashFx; fx/paladins.js) */
+  blackFire: { ...C, effect: 'game/black-fire', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },
+  spearStuck: { ...C, effect: 'game/spear-stuck', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },
   seals:     { ...C, effect: 'game/verdict', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* Verdict's stacks (kit-art.js drawOaths, drawShot) */
   purgeWave: { ...C, effect: 'game/purge-wave', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },
   purgeMist: { ...C, effect: 'game/purge-mist', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 20 },   /* while Purge lasts (drawOaths) */

@@ -256,6 +256,23 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Paladin and his forms, brought up to the favourites (Dec 20, v0.172.0)
+
+Fifth family on the list, with the same recipe: one strong colour, a blow to follow, something left on the enemy, and an
+ultimate that shows its whole reach. Visuals only: no rules and no SQL changed (the engine stays 74).
+
+- **Paladin** (gold): a solid golden swing. The hammer burns a sun into each enemy it hits: it bursts open, turns, then folds
+  with a flash. Consecration keeps its look, with a thicker rim.
+- **Heretic** (blood red and black): a deep red swing, and black fire with crimson edges burning on the enemy, licks breaking
+  off the top. Heresy: a wave of black fire runs from him over the whole map, and each hero bursts into flames as it passes.
+- **Inquisitor** (gold): a wide solid sweep and an open golden wound. The Verdict seals and their ring are bigger, so the
+  stacks are easier to count. Purge: a thick golden wave out to his reach, where it closes like the bars of a cell; the mist
+  is gold instead of grey, and thinner over the upper body so the enemy stays visible.
+- **Crusader** (bright gold): a bigger spear with a tail of light from his hand, and a spear of light left standing in each
+  enemy, quivering, then breaking apart. Great spear: its shove is now a thick wave of gold.
+- Crits: the sun, the black fire, the wound and the standing spear are all bigger.
+- New file `js/game/fx/paladins.js`: the sun, the black fire and the standing spear.
+
 ## The Mage and his forms, brought up to the favourites (Dec 20, v0.171.0)
 
 Fourth family on the list, with the same recipe: one strong colour, a shot to follow, something left on the enemy, and an
