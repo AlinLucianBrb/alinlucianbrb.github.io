@@ -17,7 +17,7 @@ import { imageCells, playOn, USES as PFX, CAPS, drawScale } from './pixelfx.js';
 import { STOMP } from './fx/boss-arrive.js';
 import { TEAR } from './fx/split.js';
 import { POP } from './fx/summon.js';
-import { slamBox } from './fx/blades.js';
+import { slamBox, SLAM_TIME } from './fx/slam.js';
 import { BURST } from './fx/pinata.js';
 const HERO_FEET = 12;   /* a hero's feet below its tile's middle (game.js: T * 0.3) */
 import { TYPE_HIT, SPIRIT, AIL_LOOK, FROZEN, STUN_STARS, MOMENT, TRAIL, BLOCKED, REWARD, BOSS_LOOK } from './juice-looks.js';
@@ -525,16 +525,16 @@ export function onTectonic(h, range, speed) {
   for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), d = rnd(range * 0.3, range * 0.9); add({ kind: 'chunk', wx: h.x + Math.cos(a) * d, wy: h.y + Math.sin(a) * d, oz: 2, vx: rnd(-20, 20), vz: rnd(90, 160), g: 520, bounce: 1, ttl: rnd(0.45, 0.65), n: 2 + (i % 2), c: i % 2 ? '#6a5236' : '#9a8058' }); }
   shakeBy(0.25, speed);
 }
-/* The Warrior's Ground slam (fx/blades.js): a giant sword drops behind him while his own comes down, then the blow. r: the reach
+/* The Warrior's Ground slam (fx/slam.js): his blade goes up, then the blow breaks the ground. r: the reach
    (world px); foes: () => the enemies struck, where they are now, from him. */
-const slamOpts = (r, crit) => { const R = Math.round(r / drawScale('slamBack')); return { r: R, crit, box: slamBox(R) }; };
-const falling = new WeakMap();   /* hero -> the falling sword's { down } */
-export function onSlamGather(h, r, crit) { const live = { down: false }; falling.set(h, live); playOn('slamGather', h.x, h.y, 0, null, { ...slamOpts(r, crit), live }); }
-export function onGroundSlam(h, r, speed, foes = () => [], crit = false) {
-  const s = Math.max(1, speed || 1), o = { ...slamOpts(r, crit), foes }, fall = falling.get(h); if (fall) fall.down = true;
+const slamOpts = (r, crit, face) => { const R = Math.round(r / drawScale('slamBack')); return { r: R, crit, face, box: slamBox(R) }; };
+const falling = new WeakMap();   /* hero -> his raised blade's { down } */
+export function onSlamGather(h, r, crit, face) { const live = { down: false }; falling.set(h, live); playOn('slamGather', h.x, h.y, 0, null, { ...slamOpts(r, crit, face), live }); }
+export function onGroundSlam(h, r, speed, foes = () => [], crit = false, face = -1) {
+  const s = Math.max(1, speed || 1), o = { ...slamOpts(r, crit, face), foes }, fall = falling.get(h); if (fall) fall.down = true;
   if (!playOn('slamFront', h.x, h.y, 0, null, { ...o, part: 'front' })) { onTectonic(h, r, speed); return false; }
   playOn('slamBack', h.x, h.y, 0, null, { ...o, part: 'back' });
-  shake(crit ? 0.7 : 0.45, speed); shake(crit ? 0.3 : 0.15, speed, 0.1 / s); if (crit) shake(0.15, speed, 0.22 / s);   /* a crit: harder, and a third aftershock */
+  shake(crit ? 0.7 : 0.45, speed); SLAM_TIME.shocks.forEach((at, i) => shake((crit ? 0.4 : 0.25) / (i + 1), speed, at / s));   /* the aftershocks, each weaker */
   return true;
 }
 /* A shop tile laid down (a ring, dust and glints in its colour) or upgraded (a column of light and a ring, bigger at each

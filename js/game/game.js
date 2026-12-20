@@ -26,7 +26,7 @@ import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
 import { LEGENDARY_RELIC } from '../content/match-relics.js';
 import { burst as uiBurst, pulse as uiPulse } from './ui-fx.js';
-import { draw, vinesOn, markOn, onSwordCrit, onSpearLands, onPillarLands, bodyOf, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
+import { draw, vinesOn, markOn, onSwordCrit, onSpearLands, onPillarLands, bodyOf, slamming, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
@@ -128,8 +128,8 @@ const sideOf = t => {
 const isSwinger = t => !!(t && t.def && !t.echoOf && SWINGERS.has(t.def.form || t.def.id));
 const swordOf = t => (isSwinger(t) ? (t.def.form || t.def.id) === 'warrior' ? 'own' : 'tint' : null);
 v.fx = { beam: (...a) => addBeam(v.vfx, ...a), slash: (...a) => { const hits = swingHits.get(a[7]) || null; swingHits.delete(a[7]); const crit = !!(hits && hits.some(q => q[2]));
-  const sw = swordOf(a[7]); addSlash(v.vfx, a[0], a[1], a[2], a[3], a[4], a[5], sw ? a[7].def.color : a[6], 0, sw, hits, sw ? a[7].def.color : null, sw ? downward(a[2], a[3]) !== sideOf(a[7]) : false, sw ? a[7].def.form || a[7].def.id : null);   /* top to bottom; a quick second swing back up */ if (crit) critLands(); if (a[7] && !a[7].echoOf) v.swings.set(a[7].id, { ang: a[2], start: -1, lead: swingLead(a[7]) }); },
-  shot: (t, ang) => { if (!t.echoOf) v.swings.set(t.id, { ang, start: -1 }); },
+  const sw = swordOf(a[7]); addSlash(v.vfx, a[0], a[1], a[2], a[3], a[4], a[5], sw ? a[7].def.color : a[6], 0, sw, hits, sw ? a[7].def.color : null, sw ? downward(a[2], a[3]) !== sideOf(a[7]) : false, sw ? a[7].def.form || a[7].def.id : null);   /* top to bottom; a quick second swing back up */ if (crit) critLands(); if (a[7] && !a[7].echoOf && !slamming(v.swings.get(a[7].id))) v.swings.set(a[7].id, { ang: a[2], start: -1, lead: swingLead(a[7]) }); },
+  shot: (t, ang) => { if (!t.echoOf && !slamming(v.swings.get(t.id))) v.swings.set(t.id, { ang, start: -1 }); },
   /* The Lightning Mage's storm: a bolt from the sky onto the enemy (a plain beam while the art is not loaded). */
   strike: (x, y, crit = false) => { if (pfx.playOn('strike', x, y, 0, null, { crit })) return; /* pixelfx (fx/lightning.js); the sheet if it can't play */ if (sprite('fx_strike')) addAnim(v.vfx, 'fx_strike', x, y - 34, 72, 0.28, 3); else addBeam(v.vfx, x + 6, y - 70, x, y, 0.12, '#ffe45c', 3); } };
 
@@ -270,11 +270,12 @@ function newRun(resumeLog = null) {
   w.ev.on('groundSlam', ({ hero, r }) => {
     const hits = swingHits.get(hero); swingHits.delete(hero);   /* its hits are the slam's, not his next swing's */
     const crit = !!(hits && hits.some(q => q[2]));   /* one roll for the whole slam (combat.js critMult): a crit slam (Dec 13) */
-    if (fxOn()) juice.onSlamGather(hero, r, crit);
+    const face = heroFace(v, hero) || -1, sw = v.swings.get(hero.id); if (sw && hero.def.id === 'warrior') sw.slam = true;   /* his overhead cut (render.js slamFrame) */
+    if (fxOn()) juice.onSlamGather(hero, r, crit, face);
     if (fxOn()) setTimeout(() => {
-    const k = pfx.drawScale('slamBack'), hit = w.enemies.filter(e => !e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r * r);   /* a rift to each enemy in reach, and a blade through it */
+    const k = pfx.drawScale('slamBack'), hit = w.enemies.filter(e => !e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r * r);   /* a crack to each enemy in reach, and the floor bursts open under it */
     const foes = () => hit.map(e => ({ id: e, x: (e.x - hero.x) / k, y: (e.y - hero.y) / k, h: bodyOf(e).h / k }));
-    if (juice.onGroundSlam(hero, r, v.speed, foes, crit) && !hooks.coop) v.hitStop = HIT_STOP * (crit ? 1.3 : 0.6) / Math.sqrt(Math.max(1, v.speed));   /* a short freeze as it lands, longer on a crit */
+    if (juice.onGroundSlam(hero, r, v.speed, foes, crit, face) && !hooks.coop) v.hitStop = HIT_STOP * (crit ? 1.3 : 0.6) / Math.sqrt(Math.max(1, v.speed));   /* a short freeze as it lands, longer on a crit */
   }, SLAM_LANDS * 1000 / (v.speed || 1)); });   /* Empower: the Warrior's slam, when his blade comes down */
   w.ev.on('orbBurst', ({ x, y, r, crit }) => { if (w.fx) { if (calm()) addAnim(v.vfx, 'fx_explosion', x, y, r * 2, 0.45, 5); else if (pfx.playOn('fusionBlast', x, y, 0, null, { R: r / pfx.drawScale('fusionBlast'), crit: !!crit })) { juice.shake(0.22, v.speed); if (crit) critLands(); for (const e of w.enemies) if (!e.dead && Math.hypot(e.x - x, e.y - y) < r + e.def.radius) markOn('tripleMark', e, !!crit, 0.2); } else juice.onOrb(x, y, r, v.speed); } });   /* the Mage's bomb: the three burst out to its reach (fx/fusion.js); a critical one freezes and shakes */   /* Empower: the Mage's orb, a pixel burst (pixelfx.js; rings and an explosion before it) */
   w.ev.on('wolfBite', ({ hero, enemies, ang, crit, big }) => {   /* the Animalic's wolf: a cut on each, like a swing's */

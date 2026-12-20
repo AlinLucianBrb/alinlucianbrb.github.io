@@ -256,6 +256,17 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Warrior's Ground slam is a ground slam again (Dec 20, v0.177.0)
+
+The giant magic sword of v0.176.0 looked rich, but "the ultimate lost its character". Now his swing and the ground are the
+show (`fx/slam.js`, in place of `fx/blades.js`). Art only: no rules, no SQL.
+
+- He does it himself: his overhead cut (the hand-timed `anim_warrior_attack`) plays for the ultimate, and he stays bent
+  over the blow until the ground settles (`render.js` slamFrame). His basic attack still has no animation (`ATTACK_OFF`).
+- The light runs up his raised blade, pebbles lift; a crescent comes down; great slabs stand up where it lands.
+- The floor caves in as far as he reaches, with a broken rim; cracks lit from below run to each enemy and slabs burst up
+  round it. Two aftershocks, each weaker, then the slabs drop and the cracks shut. A critical slam: everything bigger.
+
 ## The Warrior's Ground slam, a new look (Dec 20, v0.176.0)
 
 The motion of v0.175.0 was right, the look was not: many small pale swords, nothing to look at first. Put next to Soul

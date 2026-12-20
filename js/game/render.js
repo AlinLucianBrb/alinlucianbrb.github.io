@@ -1560,6 +1560,10 @@ function drawHeroHere(ctx, g, v, t) {
    otherwise the idle loop, each hero on its own beat. It faces its last target: the art faces left, so it is mirrored when
    the target was to the right; the attack is mirrored so its swing goes toward the target. Drawn standing on the tile's lower part, scaled smoothly (the art is finer than the map). */
 const FOOT_DY = T * 0.42;
+/* the Ground slam plays the Warrior's overhead cut (Dec 20), though his attacks don't (sprites.js ATTACK_OFF): the blade held up,
+   the blow as it lands (game.js SLAM_LANDS), then he stays bent over it while the ground settles; attacks meanwhile don't break it */
+const slamFrame = sec => (sec < 0.3 ? 0 : sec < 0.37 ? 1 : sec < 1.25 ? 2 : -1);
+export const slamming = sw => !!(sw && sw.slam && sw.at > 0 && sw.at < 1.25);
 /* who a hero's next attack will go for: the enemy in reach furthest along the road (engine behaviors.js pickTarget) */
 function aimOf(g, t) {
   const r2 = t.s.range * t.s.range; let best = null;
@@ -1571,11 +1575,11 @@ function drawAnimated(ctx, g, v, t, A) {
   const right = !!sw && Math.cos(sw.ang) > 0;
   let part = A.idle, f = Math.floor((g.tick + t.id * 17) / 60 * A.idle.fps) % A.idle.frames, face = right ? 1 : -1;
   /* the attack art swings toward A.attack.swings ('right' or 'left'): mirrored when the target is on the other side */
-  const swing = (sec, toRight) => { const af = A.attack.off ? -1 : attackFrame(A.attack, sec, period); if (af < 0) return false;   /* off: idle (sprites.js ATTACK_OFF) */ part = A.attack; f = af; face = toRight === (A.attack.swings === 'right') ? -1 : 1; return true; };
+  const swing = (sec, toRight) => { const af = sw && sw.slam ? slamFrame(sec) : A.attack.off ? -1 : attackFrame(A.attack, sec, period); if (af < 0) return false;   /* off: idle (sprites.js ATTACK_OFF) */ part = A.attack; f = af; face = toRight === (A.attack.swings === 'right') ? -1 : 1; return true; };
   let busy = false;
   if (sw) {
     if (sw.start < 0 || sw.start > g.tick) sw.start = g.tick - (sw.lead || 0) * 60;   /* a hand-timed swing: its blade is down at the hit */
-    busy = swing((g.tick - sw.start) / 60, right);
+    sw.at = (g.tick - sw.start) / 60; busy = swing(sw.at, right);
   }
   /* the wind-up of a hand-timed swing, drawn ahead of its hit (its attack is about to fire at a target in reach), so the blade
      comes down on the hit, like an attack with no wind-up (Dec 13: "make warrior work just like rogue") */

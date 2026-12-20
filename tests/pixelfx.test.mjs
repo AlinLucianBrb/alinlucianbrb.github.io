@@ -746,7 +746,7 @@ test('Dec 19: the Rogue family: open wounds, the Assassin\'s violet, clinging po
 });
 /* Dec 19: the Warrior and his forms (fx/warriors.js): what they leave on the enemy, and the whole reach of their ultimates */
 test('Dec 19: the Warrior family: bleeding wounds, the floor broken under the enemy, the reach of Rally, Frenzy and the slam', async () => {
-  const { reachBox } = await import('../js/game/fx/warriors.js'), { slamBox } = await import('../js/game/fx/blades.js');
+  const { reachBox } = await import('../js/game/fx/warriors.js'), { slamBox } = await import('../js/game/fx/slam.js');
   const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
     for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
     const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
@@ -766,21 +766,19 @@ test('Dec 19: the Warrior family: bleeding wounds, the floor broken under the en
   const slam = [...run('slamBack', 0.75, { r: 150, part: 'back' }, slamBox(150)), ...run('slamFront', 0.75, { r: 150, part: 'front' }, slamBox(150))]; assert.ok(new Set(slam.filter(([x, y]) => Math.hypot(x, y) > 144).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size >= 24, 'the slam lights the whole edge of his reach');
 });
 /* Dec 19: the Druid and his forms (fx/druids.js): what they leave on the enemy, and the whole reach of their ultimates */
-test('Dec 20: the Ground slam: a giant sword behind him, a copy through every enemy wherever it goes, their light flying back into it', async () => {
-  const { slamBox, SLAM_TIME: T } = await import('../js/game/fx/blades.js'), [w, h, ox, oy] = slamBox(95);
-  const run = (part, t, o = {}) => { const f = createFrame(w, h), fx = createFx(MODS[USES[part === 'back' ? 'slamBack' : 'slamFront'].effect], { x: ox, y: oy, r: 95, part, ...o }); for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+test('Dec 20: the Ground slam: his own cut, the floor caves in out to his reach, cracks and slabs at every enemy, two aftershocks', async () => {
+  const { slamBox, SLAM_TIME: T } = await import('../js/game/fx/slam.js'), { slamming } = await import('../js/game/render.js'), [w, h, ox, oy] = slamBox(95);
+  const run = (part, t, o = {}) => { const f = createFrame(w, h), fx = createFx(MODS[USES[part === 'back' ? 'slamBack' : 'slamFront'].effect], { x: ox, y: oy, r: 95, face: -1, part, ...o }); for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
     const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 200) px.push([i % w - ox, Math.floor(i / w) - oy]); return px; };
-  const near = (px, x, y) => px.filter(([a, b]) => Math.abs(a - x) < 8 && b > y - 30 && b < y + 12).length;
-  let e = { id: 1, x: 60, y: 20, h: 45 }; const foes = () => [e];
-  assert.ok(run('back', 0.8, { foes }).filter(([x, y]) => Math.abs(x) < 10 && y < -45 && y > -78).length > 400, 'the giant sword stands over his head');
-  assert.ok(near(run('front', 0.8, { foes }), 60, 20) > 120, 'a copy of it stands in the enemy');
-  let n = 0; const moving = () => { n++; return [{ id: 1, x: 60, y: n > 20 ? -40 : 20, h: 45 }]; };
-  assert.ok(near(run('front', 0.8, { foes: moving }), 60, -40) > 120, 'and follows it');
-  assert.ok(run('front', 0.8, { foes, crit: true }).length > run('front', 0.8, { foes }).length * 1.25, 'a crit: bigger swords');
-  assert.ok(run('front', 0.8).length > 300, 'with nobody in reach it is still a star');
-  const ids = [{}, {}, {}].map((id, i) => ({ id, x: -70 + i * 60, y: 30, h: 45 })), many = run('front', 0.8, { foes: () => ids }); for (const q of ids) assert.ok(near(many, q.x, q.y) > 120, 'each enemy has its own');
-  assert.equal(near(run('front', T.full - 0.02, { foes }), 60, 20), 0, 'they are gone when it has drunk their light');
-  for (const part of ['back', 'front']) assert.ok(run(part, T.end - 0.03, { foes }).length < 200, 'nothing is cut off at its end');
+  const near = (px, x, y) => px.filter(([a, b]) => Math.abs(a - x) < 22 && b > y - 16 && b < y + 14).length;
+  const foes = () => [{ id: 1, x: 60, y: 20, h: 45 }], left = px => px.filter(([x]) => x < 0).length;
+  const cut = run('front', 0.04, { foes }), cutR = run('front', 0.04, { foes, face: 1 }); assert.ok(left(cut) > cut.length * 0.75 && left(cutR) < cutR.length * 0.25, 'his cut falls on the side he faces');
+  const floor = run('back', 0.8, { foes }); assert.ok(near(floor, 60, 20) > 250, 'the floor bursts open under the enemy');
+  assert.ok(new Set(floor.filter(([x, y]) => Math.hypot(x, y) > 90).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size >= 20, 'the hole reaches as far as he does, all round');
+  const broken = px => px.filter(([x, y]) => Math.hypot(x, y) < 88).length; assert.ok(broken(run('back', 0.8, { foes, crit: true })) > broken(floor) * 1.25, 'a crit breaks more of the floor; his reach stays the same'); assert.ok(run('back', 0.8).length > 800, 'with nobody in reach it still breaks all round him');
+  assert.ok(T.shocks.length === 2 && T.shocks.every(b => b < T.drop), 'the aftershocks come before it settles');
+  for (const part of ['back', 'front']) assert.ok(run(part, T.end - 0.03, { foes }).length < 150, 'nothing is cut off at its end');
+  assert.ok(slamming({ slam: true, at: 0.6 }) && !slamming({ slam: true, at: 1.3 }) && !slamming({ at: 0.6 }) && !slamming(undefined), 'attacks do not break his pose while the ground settles');
 });
 
 test('Dec 20: Gospel, the Archangel, the Infernalist: a song, an arrow, hellfire left on the enemy; reaches as solid bands', () => {

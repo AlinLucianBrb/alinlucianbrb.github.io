@@ -3,7 +3,7 @@
    - basic attack: a low sweep on the floor, a band at the edge of his reach over exactly the wedge he hits; only with the
      swing; medium strength; plain steel (a form in its colour); sparks where it crosses each enemy it hits; a critical hit
      brighter and bigger;
-   - Ground slam: its own file since Dec 20 (fx/blades.js).
+   - Ground slam: its own file since Dec 20 (fx/slam.js).
    It uses the pixelfx library's own recipes (its Sword slash's crescent: white rim cooling down the ramp, thickest just
    behind the edge, a dotted trace; its Quake's rift: lit lip, dark walls, light deep inside, opening from the middle; its
    stones and dust), adapted like the library's from Sprite Fusion's open-source slash and explosion

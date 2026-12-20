@@ -40,7 +40,7 @@ export const LOOK = {
   judgement: 'call', infernal: 'call', moonfall: 'moon', conversion: 'swell',
   purge: 'swell', crescendo: 'swell', mark: 'swell', heresy: 'swell',
   frenzy: 'roar', rally: 'roar', enrage: 'roar',
-  slam: 'quick',   /* the Warrior's Ground slam: the giant sword is the show (fx/blades.js); Dec 13: the beam "doesnt fit the idea of warrior" */
+  slam: 'quick',   /* the Warrior's Ground slam: his swing and the ground are the show (fx/slam.js); Dec 13: the beam "doesnt fit the idea of warrior" */
   inferno: 'nova', blizzard: 'frost', storm: 'storm', tornado: 'storm',
   doom: 'shadow', demongate: 'shadow',
   spikes: 'grow', tectonic: 'quake', clones: 'vanish', consecration: 'column',
