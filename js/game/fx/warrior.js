@@ -3,7 +3,7 @@
    - basic attack: a low sweep on the floor, a band at the edge of his reach over exactly the wedge he hits; only with the
      swing; medium strength; plain steel (a form in its colour); sparks where it crosses each enemy it hits; a critical hit
      brighter and bigger;
-   - Ground slam (about 1.2 s): a big slam at his feet; rifts out to the edge of his reach (and since Dec 19 a ring of light over the whole of it), aimed at the enemies in it (and a
+   - Ground slam (about 1.2 s): a big slam at his feet; rifts out to the edge of his reach (and since Dec 20 swords standing along them and round it, fx/blades.js), aimed at the enemies in it (and a
      few more so the circle reads), lit inside with a cold steel-white light; rocks and pebbles, dust puffs, a shake.
    Both use the pixelfx library's own recipes (its Sword slash's crescent: white rim cooling down the ramp, thickest just
    behind the edge, a dotted trace; its Quake's rift: lit lip, dark walls, light deep inside, opening from the middle; its
@@ -244,7 +244,7 @@ export const QUAKE_STAR = {
     const burst = Array.from({ length: 8 }, (_, i) => ({ a: i * TAU / 8 + R.range(-0.15, 0.15), len: R.range(18, 28) * K * CK * (i % 2 ? 0.55 : 1), w: R.range(1.6, 2.2) }));
     const FLASH = [LIGHT[3], LIGHT[4], WHITE, WHITE];
     const open = (f, tt) => ease.outCubic(clamp((tt - f.t0) / 0.14)) * r;   /* the rifts tear out in a few pictures */
-    const gap = dd => (1 - smooth(1.2, 1.65, t)) * (3.2 + 8 * Math.pow(1 - dd / r, 1.1)) * K * (crit ? 1.4 : 1);   /* wide at his feet, narrower at the edge; closing at the end */
+    const gap = dd => (1 - smooth(1.2, 1.65, t)) * (2.4 + 5 * Math.pow(1 - dd / r, 1.1)) * K * (crit ? 1.9 : 1);   /* wide at his feet, narrower at the edge; closing at the end */
     const glowK = () => (1 - smooth(crit ? 1 : 0.8, crit ? 1.55 : 1.4, t)) * (crit ? 1.35 : 1);   /* the light holds, then cools */
     let t = 0, landed = false;
     return {
@@ -287,8 +287,6 @@ export const QUAKE_STAR = {
         /* the dent at his feet: a dark blotch, broken up at its edge */
         const dr = 14 * K;
         for (let y = -dr; y <= dr; y++) for (let x = -dr; x <= dr; x++) { const q = Math.hypot(x, y) / dr; if (q < 1 && rand(x >> 1, y >> 1, 5) > q * q) p.dot(x, y, q < 0.5 ? S[0] : S[1], 0.7 * fade); }
-        const run = ease.outCubic(clamp(t / 0.24)), rim = 1 - smooth(0.7, 1.3, t);   /* the blow runs out to the edge of his reach, which stays lit a moment */
-        if (rim > 0) { const rr = r * run, th = (2 + 12 * (1 - run)) * (crit ? 1.5 : 1); eachBand(p, 0, 0, rr - th, rr, (x, y, dd) => p.blendPx(x, y, dd > rr - th * 0.4 ? LIGHT[4] : LIGHT[3], rim)); softRing(p, 0, 0, rr - 2, 9, LIGHT[2], 0.6 * rim); }
         for (const f of rifts) {
           const L = open(f, t);
           let prev = { x: Math.cos(f.pts[0].ang) * 6, y: Math.sin(f.pts[0].ang) * 6, d: 6 };

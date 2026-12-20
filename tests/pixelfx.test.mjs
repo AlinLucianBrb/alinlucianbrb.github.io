@@ -779,9 +779,20 @@ test('Dec 19: the Warrior family: bleeding wounds, the floor broken under the en
   }
   assert.ok(run('rallyMark', 0.4, { h: 100 }).some(q => q[1] < -100), 'stripes over each hero the Rally reached');
   assert.ok(run('pillarLand', 0.4).length > 400, 'the pillar lands in a ring of dust');
-  const slam = run('groundQuakeRift', 0.5, { r: 150, aims: [0], part: 'back' }, quakeBox(150)); assert.ok(new Set(slam.filter(([x, y]) => Math.hypot(x, y) > 144).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size >= 24, 'the slam lights the whole edge of his reach');
+  const slam = [...run('slamBack', 0.75, { r: 150, aims: [0], part: 'back' }, quakeBox(150)), ...run('slamFront', 0.75, { r: 150, aims: [0], part: 'front' }, quakeBox(150))]; assert.ok(new Set(slam.filter(([x, y]) => Math.hypot(x, y) > 144).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size >= 24, 'the slam lights the whole edge of his reach');
 });
 /* Dec 19: the Druid and his forms (fx/druids.js): what they leave on the enemy, and the whole reach of their ultimates */
+test('Dec 20: the Ground slam: swords burst out to the edge, stand, then break from the edge in and fly back into his sword', async () => {
+  const { quakeBox } = await import('../js/game/fx/warrior.js'), { SLAM_TIME: T } = await import('../js/game/fx/blades.js'), [w, h, ox, oy] = quakeBox(190);
+  const at = (t, o = {}) => ['back', 'front'].flatMap(part => { const f = createFrame(w, h), fx = createFx(MODS[USES[part === 'back' ? 'slamBack' : 'slamFront'].effect], { x: ox, y: oy, r: 190, aims: [0.3, 2.2], face: -1, part, ...o }); for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push(Math.hypot(i % w - ox, Math.floor(i / w) - oy)); return px; });
+  const far = px => px.filter(d => d > 150).length;
+  assert.ok(far(at(0.75)) > 1500, 'they stand out to the edge'); assert.ok(at(0.75, { crit: true }).length > at(0.75).length * 1.25, 'a crit: bigger swords');
+  assert.ok(far(at(T.snap + T.wave)) < far(at(0.75)) * 0.3, 'the outermost break first'); assert.ok(at(T.snap + T.wave + T.fly).every(d => d < 120), 'their splinters end up at his sword');
+  for (const part of ['slamBack', 'slamFront']) assert.equal(MODS[USES[part].effect].meta.duration, T.end);
+  assert.ok(at(T.end - 0.03).length < 300, 'nothing is cut off at its end');
+});
+
 test('Dec 20: Gospel, the Archangel, the Infernalist: a song, an arrow, hellfire left on the enemy; reaches as solid bands', () => {
   const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
     for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');

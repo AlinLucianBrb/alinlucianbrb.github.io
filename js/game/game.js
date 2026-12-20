@@ -270,9 +270,10 @@ function newRun(resumeLog = null) {
   w.ev.on('groundSlam', ({ hero, r }) => {
     const hits = swingHits.get(hero); swingHits.delete(hero);   /* its hits are the slam's, not his next swing's */
     const crit = !!(hits && hits.some(q => q[2]));   /* one roll for the whole slam (combat.js critMult): a crit slam (Dec 13) */
+    const face = heroFace(v, hero) || -1; if (fxOn()) juice.onSlamGather(hero, r, crit, face);
     if (fxOn()) setTimeout(() => {
     const aims = w.enemies.filter(e => !e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r * r).map(e => Math.atan2(e.y - hero.y, e.x - hero.x));   /* a rift toward each enemy in reach */
-    if (juice.onGroundSlam(hero, r, v.speed, aims, crit) && !hooks.coop) v.hitStop = HIT_STOP * (crit ? 1.3 : 0.6) / Math.sqrt(Math.max(1, v.speed));   /* a short freeze as it lands, longer on a crit */
+    if (juice.onGroundSlam(hero, r, v.speed, aims, crit, face) && !hooks.coop) v.hitStop = HIT_STOP * (crit ? 1.3 : 0.6) / Math.sqrt(Math.max(1, v.speed));   /* a short freeze as it lands, longer on a crit */
   }, SLAM_LANDS * 1000 / (v.speed || 1)); });   /* Empower: the Warrior's slam, when his blade comes down */
   w.ev.on('orbBurst', ({ x, y, r, crit }) => { if (w.fx) { if (calm()) addAnim(v.vfx, 'fx_explosion', x, y, r * 2, 0.45, 5); else if (pfx.playOn('fusionBlast', x, y, 0, null, { R: r / pfx.drawScale('fusionBlast'), crit: !!crit })) { juice.shake(0.22, v.speed); if (crit) critLands(); for (const e of w.enemies) if (!e.dead && Math.hypot(e.x - x, e.y - y) < r + e.def.radius) markOn('tripleMark', e, !!crit, 0.2); } else juice.onOrb(x, y, r, v.speed); } });   /* the Mage's bomb: the three burst out to its reach (fx/fusion.js); a critical one freezes and shakes */   /* Empower: the Mage's orb, a pixel burst (pixelfx.js; rings and an explosion before it) */
   w.ev.on('wolfBite', ({ hero, enemies, ang, crit, big }) => {   /* the Animalic's wolf: a cut on each, like a swing's */

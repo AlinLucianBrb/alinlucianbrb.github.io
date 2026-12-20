@@ -256,6 +256,16 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Warrior's Ground slam, animated like Soul drain (Dec 20, v0.175.0)
+
+A trial of the new bar: ultimates as alive as the Warlock's, not one burst that fades. Art only: no rules, no SQL.
+
+- While his blade comes down, steel glints are dragged into it and pebbles shiver up (`fx/blades.js` SLAM_GATHER).
+- The blow runs out along the cracks and swords burst out of the ground as it passes, up to a ring of them at the edge of
+  his reach (SLAM_BLADES; the plain circle is gone). They quiver, and light beats out through them twice.
+- They break from the edge inward; the splinters fly back on bent paths, faster and faster, into his sword, which flares
+  with each and rings out at the last. A critical slam: bigger swords, more light.
+
 ## Gospel, the Archangel and the Infernalist, brought up to the favourites (Dec 20, v0.174.0)
 
 The last of the list: every hero has now had the same pass (one strong colour, a shot to follow from the hand, something

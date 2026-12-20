@@ -73,6 +73,7 @@ import { HEX_DART, LINK_FX, FLIES, FOUL, FLY_BITE } from './fx/voodoo.js';
 import { PLANT, FIRE_JET, FROST_RING, SURGE } from './fx/totems.js';
 import { FISSURE, STONE_HIT, UPHEAVAL } from './fx/tectonic.js';
 import { SWEEP, QUAKE_STAR, SWORD_CUT } from './fx/warrior.js';
+import { SLAM_BLADES, SLAM_GATHER } from './fx/blades.js';
 import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
 import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT } from './fx/moments.js';
 import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA, BUFF_MARK } from './fx/cues.js';
@@ -132,7 +133,7 @@ export const MODS = {
   'game/chain-bolt': CHAIN_BOLT, 'game/jolt': JOLT, 'game/tornado': TORNADO_FX, 'game/hex-dart': HEX_DART, 'game/voodoo-link': LINK_FX, 'game/flies': FLIES, 'game/foul': FOUL, 'game/fly-bite': FLY_BITE,
   'game/totem-plant': PLANT, 'game/fire-jet': FIRE_JET, 'game/frost-breath': FROST_RING, 'game/surge': SURGE, 'game/fissure': FISSURE, 'game/stone-hit': STONE_HIT, 'game/upheaval': UPHEAVAL,
   'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
-  'game/sweep': SWEEP, 'game/quake-star': QUAKE_STAR, 'game/sword-cut': SWORD_CUT,
+  'game/slam-blades': SLAM_BLADES, 'game/slam-gather': SLAM_GATHER, 'game/sweep': SWEEP, 'game/quake-star': QUAKE_STAR, 'game/sword-cut': SWORD_CUT,
   'game/strike': afterglow(STRIKE, { at: 0.1, pal: PAL.holy, up: 2, k: 0.8, only: true }), 'game/crackle': CRACKLE, 'game/beam': BEAM,
   'game/explosion': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 0.45 }),   /* also every Fire Mage shot: a smaller afterglow */
   'game/meteor-blast': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),   /* the Infernal's meteor landing: the full afterglow */
@@ -324,6 +325,9 @@ export const USES = {
   sweep: { ...C, effect: 'game/sweep', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* over the enemies (Dec 13) */
   swordCut: { ...C, effect: 'game/sword-cut', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, lift: 'body', fps: 30 },   /* the cut on each enemy hit */
   groundQuakeRift: { ...C, effect: 'game/quake-star', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },
+  slamBack:  { ...C, effect: 'game/slam-blades', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },   /* Dec 20: the swords out of the ground, under the figures (fx/blades.js) */
+  slamFront: { ...C, effect: 'game/slam-blades', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* the near half of the ring, and the splinters flying back into his sword */
+  slamGather: { ...C, effect: 'game/slam-gather', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* while his blade comes down */
   groundQuake: { ...C, effect: 'game/quake-star', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },
   /* lightning (PROJECTILES-SPEC.md batch 5; js/game/fx/lightning.js): a bolt from the sky, the crackle where a chain lands, every beam */
   strike: { ...C, effect: 'game/strike', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
