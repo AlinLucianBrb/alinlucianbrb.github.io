@@ -256,6 +256,18 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Warrior's Ground slam, a new look (Dec 20, v0.176.0)
+
+The motion of v0.175.0 was right, the look was not: many small pale swords, nothing to look at first. Put next to Soul
+drain and drawn again the same way: one thing in the middle, everything running into it, dark shapes with a strong blue rim
+and a white heart. Art only: no rules, no SQL.
+
+- A giant gold-hilted sword hangs over him, drops and stands at his back. Dark rifts with running light tear out to the
+  enemies, and a small copy of the sword drops through each one and follows it (`fx/blades.js`).
+- The copies break and their light flies back on bent paths into the sword's jewel, which swells with each; the blade fills,
+  goes white and bursts. His reach is a thin turning ring. A critical slam: everything bigger.
+- Gone: the rows of swords, the grey dust over him, the orange embers of his war cry, the old rifts (QUAKE_STAR).
+
 ## The Warrior's Ground slam, animated like Soul drain (Dec 20, v0.175.0)
 
 A trial of the new bar: ultimates as alive as the Warlock's, not one burst that fades. Art only: no rules, no SQL.

@@ -39,7 +39,8 @@ export const meta = {
 export const LOOK = {
   judgement: 'call', infernal: 'call', moonfall: 'moon', conversion: 'swell',
   purge: 'swell', crescendo: 'swell', mark: 'swell', heresy: 'swell',
-  frenzy: 'roar', rally: 'roar', enrage: 'roar', slam: 'roar',   /* slam: the Warrior's Ground slam (Dec 13: the beam "doesnt fit the idea of warrior") */
+  frenzy: 'roar', rally: 'roar', enrage: 'roar',
+  slam: 'quick',   /* the Warrior's Ground slam: the giant sword is the show (fx/blades.js); Dec 13: the beam "doesnt fit the idea of warrior" */
   inferno: 'nova', blizzard: 'frost', storm: 'storm', tornado: 'storm',
   doom: 'shadow', demongate: 'shadow',
   spikes: 'grow', tectonic: 'quake', clones: 'vanish', consecration: 'column',
@@ -47,7 +48,7 @@ export const LOOK = {
   orbit: 'quick', ricochet: 'quick'
 };
 /* the light an ultimate is cast in when the hero's own colour isn't its colour: the Hunter is gold, her gale is blue */
-export const castColor = def => (def.ultimate === 'piercing' ? '#4aacf6' : def.color || '#ffd84a');
+export const castColor = def => (def.ultimate === 'slam' ? '#5a9cff' : def.ultimate === 'piercing' ? '#4aacf6' : def.color || '#ffd84a');
 export const lookOf = ult => LOOK[ult] || 'column';
 
 export function create(o) {
