@@ -256,6 +256,25 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Shaman and his forms, brought up to the favourites (Dec 20, v0.173.0)
+
+Sixth family on the list, with the same recipe: one strong colour, an attack to follow, something left on the enemy, and an
+ultimate that shows its whole reach. Visuals only: no rules and no SQL changed (the engine stays 74).
+
+- **Shaman** (electric blue): thicker chain lightning in a stronger blue, and the current keeps crawling over every enemy it
+  hit. Tornado: thick blades of wind chase each other round the edge of its reach, and its lashes are thicker.
+- **Witch Doctor** (spirit green): a new green of his own, bluer than goblin skin and grass, so it reads on both. The dart is
+  bigger with a glowing tail. A skull in green fire hangs over the enemy it hits, then bursts. The links are thick twisted
+  cords with beads of poison running along them. The flies' trail is a smooth bank of gas instead of scattered dots.
+- **Totemist** (fire, ice and lightning): each totem's element stays on the enemy: flames, ice crystals or crawling current.
+  The flame jet is bigger and the frost ring is solid. The white circle that flashed on every enemy twice a second now comes
+  only with a critical hit or the Surge.
+- **Earthcaller** (molten orange): the cracks are wider and glow longer. Stones with molten rock between them close round the
+  enemy's legs, then crumble and roll away. Tectonic shift: a thick wave of molten rock crosses the map, and the stones
+  catch each enemy as it passes.
+- Crits: all of these marks are bigger.
+- New file `js/game/fx/shamans.js`: the skull and the stones.
+
 ## The Paladin and his forms, brought up to the favourites (Dec 20, v0.172.0)
 
 Fifth family on the list, with the same recipe: one strong colour, a blow to follow, something left on the enemy, and an

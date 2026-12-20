@@ -264,7 +264,7 @@ function newRun(resumeLog = null) {
     pfx.playOn('fireWave', hero.x, fy, 0, null, { box: waveBox(hero.x, fy, k), R: far / k, speed: FIRE_SPEED / k, big: true, dark: true, seed: hero.id + 1 });
     juice.onHeresy(w.heroes, paid, v.speed, h => Math.hypot(h.x - hero.x, h.y - hero.y) / FIRE_SPEED);
   });
-  shamanCues(w, { v, bodyOf, shotFrom, critLands });   /* the Shaman and his forms (shaman-fx.js) */
+  shamanCues(w, { v, bodyOf, shotFrom, markOn, critLands });   /* the Shaman and his forms (shaman-fx.js) */
   w.ev.on('damage', ({ hero, enemy, kind, crit }) => { if (kind !== 'ailment' && isSwinger(hero) && !(kind === 'other' && hero.def.ultimate === 'consecration')) {   /* not his holy ground's ticks */ const l = swingHits.get(hero) || []; if (l.length < 16) l.push([enemy.x - hero.x, enemy.y - hero.y, !!crit, enemy]); swingHits.set(hero, l); } });   /* the sweep's sparks (above) */
   w.ev.on('groundSlam', ({ hero, r }) => {
     const hits = swingHits.get(hero); swingHits.delete(hero);   /* its hits are the slam's, not his next swing's */

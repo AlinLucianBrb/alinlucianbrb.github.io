@@ -16,10 +16,10 @@ import { Particles, Lights, P, Rng, rng, rand, hex, mix, clamp, lerp, smooth, ea
 import { drawRock, stoneShape, drawLeaf } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { drawBolt, ramp } from './lightning.js';
 import { dirOf } from './shots.js';
-import { softRing, wideDisc } from './wide.js';
+import { softRing, wideDisc, eachBand } from './wide.js';
 import { FLOOR, FloorParticles } from './floor.js';
 
-export const STORM_TINT = '#5cc8f0';
+export const STORM_TINT = '#2aa4ff';
 /* an arch from (0, 0) to (x, y): a jagged bolt bent upward by bow */
 export function arch(r, x, y, bow, jag = 0.14) {
   const path = bolt(r, 0, 0, x, y, { jag, depth: Math.max(3, Math.min(6, 2 + Math.round(Math.log2(Math.hypot(x, y) / 8 + 1)))) }), n = path.length - 1;
@@ -105,7 +105,7 @@ export const JOLT = {
 /* ---- the Tornado: aim { part, R (its reach, effect px), left (s), n (ticks so far), zap: [[x, y], ...] what the last tick struck } ---- */
 const SKY = ['#0e1824', '#1a2a3c', '#2b4258', '#47657c', '#6d94a8', '#9cc4d0', '#ccecf2', '#f4ffff'].map(hex);
 const DIRT = ['#2a2018', '#4e3e2e', '#76624a', '#a08a6a', '#cbb894'].map(hex), LEAVES = ['#4a200c', '#a8541c', '#e8962e', '#ffd27a', '#123818', '#2f7a2a', '#6cb83a', '#c8f070'].map(hex);
-const VOLTS = ramp('#8fe4ff'), TURN = 1.6, SY = 0.42, HIGH = 178;
+const VOLTS = ramp('#3cb4ff'), TURN = 1.6, SY = 0.42, HIGH = 178;
 /* its axis snakes, its radius flares at the top; H its height now, k how wide it has opened */
 const geo = (t, H, k) => { const ph = TAU * t / TURN; return { H, k, ax: u => (12 * Math.sin(ph - 2.6 * u) * (0.2 + 0.8 * u) + 4 * Math.sin(2 * ph + 1.3 - 4.5 * u) * u) * k, rad: u => (6 + 34 * Math.pow(u, 1.4) + 24 * Math.pow(smooth(0.78, 1, u), 2)) * k }; };
 function funnel(p, g, t, seed, al) {
@@ -183,8 +183,9 @@ export const TORNADO_FX = {
           const q = rng(S, 70, j), per = q.range(0.5, 0.9), u = (t / per + q.next()) % 1, len = q.range(0.5, 1.1), a0 = q.range(0, TAU) + u * 3.4, fade = Math.sin(Math.PI * u) * a, c = q.next() < 0.35 ? DIRT[4] : q.next() < 0.5 ? SKY[6] : SKY[5];
           for (let s = 0; s < 1; s += 0.04) { const uu = u - s * 0.22, d = r * (1 - 0.78 * Math.max(0, uu)), g = a0 - s * len; p.dot(Math.cos(g) * d, Math.sin(g) * d, c, fade * (1 - s)); if (j % 3 === 0) p.dot(Math.cos(g) * d, Math.sin(g) * d + 1, c, fade * (1 - s) * 0.7); }
         }
-        const N = Math.round(r * TAU / 1.2);
-        for (let i = 0; i < N; i++) { const g = i / N * TAU, w = Math.sin(g * 7 - t * 16); if (w < -0.2) continue; p.dot(Math.cos(g) * r, Math.sin(g) * r, w > 0.75 || hot > 0.4 ? SKY[7] : SKY[5], 0.95 * a); p.dot(Math.cos(g) * (r - 1.2), Math.sin(g) * (r - 1.2), SKY[4], 0.8 * a); }
+        /* the edge: five thick blades of wind chasing each other round it (Dec 20: it was a thin line) */
+        const cx = p.toX(0, 0), cy = p.toY(0, 0), TH = 8 * a;
+        if (TH > 0.6 && r > 10) eachBand(p, 0, 0, r - TH, r, (x, y, d) => { const g = Math.atan2(y + 0.5 - cy, x + 0.5 - cx), u = (((t * 7 - g) / TAU * 5) % 1 + 1) % 1, w = TH * Math.sin(Math.PI * Math.pow(1 - u, 0.6)) * (u < 0.94 ? 1 : 0), q = (r - d) / Math.max(0.1, w); if (q < 1) p.blendPx(x, y, hot > 0.5 || q < 0.22 ? WHITE : q < 0.5 ? VOLTS[2] : q < 0.8 ? VOLTS[1] : VOLTS[0], 1); });
         softRing(p, 0, 0, r, 8, SKY[5], (0.25 + 0.4 * hot) * a);
       },
       draw(p) {
@@ -196,7 +197,7 @@ export const TORNADO_FX = {
         p.glowLine(g.ax(0.1), -H * 0.1, g.ax(1), -H * 0.9, 30, SKY[5], (0.08 + 0.25 * hot) * a);
         if (hot > 0 && zaps.length) {   /* it strikes: lightning lashes out of the funnel at everyone in it */
           const f = Math.floor(t * 30);
-          zaps.slice(0, 8).forEach(([x, y], i) => { const r = rng(S, 40 + i, f >> 1), u = 0.45 + 0.1 * (i % 3), sx = g.ax(u) + Math.sign(x || 1) * g.rad(u) * 0.6, sy = -H * u, path = bolt(r, sx, sy, x, y, { jag: 0.2, depth: 5 }); drawBolt(p, path, VOLTS, 1.6, hot); });
+          zaps.slice(0, 8).forEach(([x, y], i) => { const r = rng(S, 40 + i, f >> 1), u = 0.45 + 0.1 * (i % 3), sx = g.ax(u) + Math.sign(x || 1) * g.rad(u) * 0.6, sy = -H * u, path = bolt(r, sx, sy, x, y, { jag: 0.2, depth: 5 }); drawBolt(p, path, VOLTS, 1 + 2.4 * hot, 1); });
         }
         if (Math.floor(t * 7) % 5 === 0) { const r = rng(S, 99, Math.floor(t * 15)), q = g.rad(1) * 0.8; drawBolt(p, bolt(r, g.ax(1) - q, -H - 8, g.ax(1) + q, -H + 2, { jag: 0.3, depth: 4 }), VOLTS, 1, 0.8 * a); }   /* its crown flickers */
         ps.draw(p, 'front');

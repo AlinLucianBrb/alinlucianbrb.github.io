@@ -18,9 +18,9 @@ const MAGE_VOLT = '#ffd84a';
 const seedOf = e => (e.id || 1) % 97 + 1;
 
 /* ---- what plays when ---- */
-/* ctx: { v (the view: speed), bodyOf, shotFrom (render.js), critLands (the freeze and shake of a critical hit) } */
+/* ctx: { v (the view: speed), bodyOf, shotFrom, markOn (render.js), critLands (the freeze and shake of a critical hit) } */
 const CRITS = new Set(['tornado', 'surge', 'tectonic']);   /* the ultimates of the heroes below */
-export function shamanCues(w, { v, bodyOf, shotFrom, critLands }) {
+export function shamanCues(w, { v, bodyOf, shotFrom, markOn, critLands }) {
   const on = () => w.fx && !calm(), speed = () => Math.max(1, v.speed);
   /* which of a hero's hits were critical: told by 'damage', used by the event that follows in the same moment */
   const rolled = new WeakMap();
@@ -39,7 +39,7 @@ export function shamanCues(w, { v, bodyOf, shotFrom, critLands }) {
   /* the Shaman: the lightning leaps from his staff to each in turn */
   w.ev.on('chain', ({ hero, links, crit: all }) => {   /* all: the Lightning Mage's: one roll for the whole chain; hers is thicker, in gold */
     if (!w.fx || !links.length) return;
-    const mage = hero.def.form === 'lightningmage', tint = mage ? MAGE_VOLT : undefined, W = mage ? 2 : 1, stay = mage, crits = critsOf(hero), s = shotFrom(hero, links[0].x);
+    const mage = hero.def.form === 'lightningmage', tint = mage ? MAGE_VOLT : undefined, W = mage ? 2 : 1.6, stay = true, crits = critsOf(hero), s = shotFrom(hero, links[0].x);
     let from = { x: s.x, y: s.y, lift: s.lift }, hard = false;
     links.forEach(({ enemy: e }, i) => {
       const crit = !!all || crits.has(e), wait = i * LEAP_GAP, lift = bodyOf(e).lift;
@@ -54,7 +54,7 @@ export function shamanCues(w, { v, bodyOf, shotFrom, critLands }) {
     f.sky.n = f.ground.n = (f.sky.n || 0) + 1; f.sky.zap = hits.slice(0, 8).map(e => [(e.x - zone.x) / k, (e.y - bodyOf(e).lift - zone.y) / k]);
     if (!on()) return;
     let hard = false;
-    for (const e of hits.slice(0, 12)) { const crit = crits.has(e); hard = hard || crit; jolt(e, { crit, tint: '#8fe4ff', dir: [e.x - zone.x, e.y - zone.y] }); if (!e.dead) juice.shove(e, 2 * zone.x - e.x, 2 * zone.y - e.y, 1.5); }   /* sucked in a little */
+    for (const e of hits.slice(0, 12)) { const crit = crits.has(e); hard = hard || crit; jolt(e, { crit, dir: [e.x - zone.x, e.y - zone.y] }); if (!e.dead) juice.shove(e, 2 * zone.x - e.x, 2 * zone.y - e.y, 1.5); }   /* sucked in a little */
     juice.shake(hard ? 0.16 : 0.07, v.speed); if (hard) critLands();
   });
 
@@ -65,7 +65,9 @@ export function shamanCues(w, { v, bodyOf, shotFrom, critLands }) {
   w.ev.on('totem', ({ zone: z }) => { if (on()) playOn('totemPlant', z.x, z.y + TOTEM_FOOT, 0, null, { kind: z.kind, seed: z.cx * 7 + z.cy + 1 }); });
   const struck = (z, e, crit, big) => {   /* each element's own hit */
     const b = bodyOf(e), o = { crit, big, dir: [e.x - z.x, e.y - z.y], seed: seedOf(e) + (w.tick || 0) % 50 };
-    if (z.kind === 'storm') jolt(e, { ...o, tint: STORM_TOTEM }); else playOn(z.kind === 'flame' ? 'fireHit' : 'iceHit', e.x, e.y, b.lift, null, o);
+    if (z.kind === 'storm') { jolt(e, { ...o, stay: true, tint: STORM_TOTEM }); return; }
+    const ice = z.kind === 'frost'; if (!ice || big || crit) playOn(ice ? 'iceHit' : 'fireHit', e.x, e.y, b.lift, null, o);   /* the frost breathes twice a second: its burst only on a critical hit */
+    if (ice) markOn('iceCrust', e, crit, 1.1); else markOn('infernoWrap', e, crit, 1, { small: true }, b.lift * 0.4);   /* Dec 20: its element stays on the enemy */
   };
   w.ev.on('totemFire', ({ zone: z, hits }) => {
     if (!on()) return;
@@ -73,7 +75,7 @@ export function shamanCues(w, { v, bodyOf, shotFrom, critLands }) {
     if (z.kind === 'frost') playOn('frostBreath', z.x, z.y, 0, null, { R: 70 / drawScale('frostBreath'), seed: (w.tick || 0) % 97 + 1 });
     for (const e of hits.slice(0, 8)) {
       const crit = crits.has(e);
-      if (z.kind === 'flame') bolt('fireJet', z.x, z.y, TOTEM_HEAD, e, { crit }); else if (z.kind === 'storm') bolt('chainBolt', z.x, z.y, TOTEM_HEAD, e, { crit, w: 1.6, tint: STORM_TOTEM });
+      if (z.kind === 'flame') bolt('fireJet', z.x, z.y, TOTEM_HEAD, e, { crit }); else if (z.kind === 'storm') bolt('chainBolt', z.x, z.y, TOTEM_HEAD, e, { crit, w: 2.6, tint: STORM_TOTEM });
       struck(z, e, crit, false);
     }
     if (hits.some(e => crits.has(e))) critLands();
@@ -97,6 +99,7 @@ export function shamanCues(w, { v, bodyOf, shotFrom, critLands }) {
     if (playOn('fissureCrack', z.x, z.y, 0, null, { ...o, part: 'back' })) torn.add(z);
     playOn('fissureBurst', z.x, z.y, 0, null, { ...o, part: 'front' });
     for (const e of hits.slice(0, 12)) playOn('stoneHit', e.x, e.y + 4, 0, null, { wait: Math.min(0.1, Math.hypot(e.x - z.x, e.y - z.y) / 800), crit: crits.has(e), big: !!(e.def && e.def.boss), seed: seedOf(e) });
+    for (const e of hits.slice(0, 12)) if (!e.dead) markOn('stoneGrip', e, crits.has(e), 1.1, { wait: 0.06, seed: seedOf(e) });   /* Dec 20: the road closes round its legs (fx/shamans.js) */
     if (again) juice.shake(0.14, v.speed); if (crit) critLands();
   });
   w.ev.on('tectonic', ({ hero, moved }) => {   /* the whole map, at the board's own size (like the Blizzard) */
@@ -107,6 +110,7 @@ export function shamanCues(w, { v, bodyOf, shotFrom, critLands }) {
     for (const { enemy: e, x, y, d } of moved) {
       const wait = HEAVE.wait + Math.hypot(x - hero.x, y - y0) / HEAVE.speed;   /* thrown as the wave reaches it */
       playOn('stoneHit', x, y + 4, 0, null, { wait, crit: crits.has(e), big: true, dir: [e.x - x, e.y - y], seed: seedOf(e) });
+      if (!e.dead) markOn('stoneGrip', e, crits.has(e), 1.1, { wait: wait + 0.06, seed: seedOf(e) });
       if (!e.dead && Math.hypot(e.x - x, e.y - y) > 1) juice.slide(e, x, y, d, 0.4, false, wait);
     }
     [[crit ? 0.8 : 0.6, 0], [0.4, 0.14], [0.3, 0.28], [0.15, 0.46]].forEach(([a, t]) => juice.shake(a, v.speed, (HEAVE.wait + t) / s));   /* jolts, each weaker */

@@ -78,6 +78,7 @@ import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT } from '
 import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA, BUFF_MARK } from './fx/cues.js';
 import { STONE_PILLAR, PILLAR_CRUMBLE } from './fx/pillar.js';
 import { BOULDER_HIT, PILLAR_LAND, REACH, RALLY_MARK } from './fx/warriors.js';
+import { HEX_SKULL, STONE_GRIP } from './fx/shamans.js';
 import { SUN_BRAND, BLACK_FIRE, SPEAR_STUCK } from './fx/paladins.js';
 import { TRIPLE_MARK, ICE_CRUST, FIRE_WAVE } from './fx/mages.js';
 import { WHIRL, SCATTER, VINE_WRAP, ROOT_RUN, JAWS, RAGE_RING, MOON_MARK } from './fx/druids.js';
@@ -120,6 +121,7 @@ export const MODS = {
   'game/shard': SHARD, 'game/light': LIGHT, 'game/skullflame': SKULLFLAME, 'game/whirl': WHIRL,
   'game/shatter': SHATTER, 'game/starburst': STARBURST, 'game/darkburst': DARKBURST, 'game/scatter': SCATTER,
   'game/fusion': FUSION, 'game/fusion-burst': FUSION_BURST,
+  'game/hex-skull': HEX_SKULL, 'game/stone-grip': STONE_GRIP,
   'game/sun-brand': SUN_BRAND, 'game/black-fire': BLACK_FIRE, 'game/spear-stuck': SPEAR_STUCK,
   'game/triple-mark': TRIPLE_MARK, 'game/ice-crust': ICE_CRUST, 'game/fire-wave': FIRE_WAVE,
   'game/vine-wrap': VINE_WRAP, 'game/root-run': ROOT_RUN, 'game/jaws': JAWS, 'game/rage-ring': RAGE_RING, 'game/moon-mark': MOON_MARK,
@@ -291,6 +293,8 @@ export const USES = {
   jolt: { ...C, effect: 'game/jolt', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   tornado: { ...C, effect: 'game/tornado', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* drawShot, over the figures; its reach on the floor: */
   tornadoGround: { ...C, effect: 'game/tornado', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },
+  hexSkull: { ...C, effect: 'game/hex-skull', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },   /* left on whoever they hit (fx/shamans.js; markOn) */
+  stoneGrip: { ...C, effect: 'game/stone-grip', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },
   voodooLink: { ...C, effect: 'game/voodoo-link', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   foulTrail: { ...C, effect: 'game/foul', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 15 },
   flyBite: { ...C, effect: 'game/fly-bite', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },

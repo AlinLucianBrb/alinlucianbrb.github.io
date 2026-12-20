@@ -18,7 +18,7 @@ import { stoneShape, drawRock } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { FIRE, ICE } from './shots.js';
 import { drawBolt, ramp } from './lightning.js';
 import { EARTH } from './pillar.js';
-import { softRing, wideDisc } from './wide.js';
+import { softRing, wideDisc, eachBand } from './wide.js';
 
 const HOT = [...FIRE].reverse(), N = noiseFor(0), noiseAt = t => (rate, seed, off) => N(t, rate, seed, off);
 export const STORM_TOTEM = '#ffd84a';
@@ -64,7 +64,7 @@ export const PLANT = {
 export const FIRE_JET = {
   meta: { name: 'Fire jet', size: [64, 64], origin: [32, 32], duration: 0.6, loop: false, fps: 30, options: { x2: 60, y2: 0, crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), ps = new Particles({ rng: R, sparks: [FIRE[7], FIRE[5], FIRE[4]] }), L = Math.hypot(o.x2, o.y2) || 1, ux = o.x2 / L, uy = o.y2 / L, Z = o.crit ? 1.6 : 1, s0 = o.seed % 50, sag = Math.min(14, L * 0.12);
+    const R = new Rng(o.seed), ps = new Particles({ rng: R, sparks: [FIRE[7], FIRE[5], FIRE[4]] }), L = Math.hypot(o.x2, o.y2) || 1, ux = o.x2 / L, uy = o.y2 / L, Z = o.crit ? 2 : 1.4, s0 = o.seed % 50, sag = Math.min(14, L * 0.12);
     const at = u => [o.x2 * u, o.y2 * u - Math.sin(u * Math.PI) * sag];
     let t = 0;
     return {
@@ -97,11 +97,8 @@ export const FROST_RING = {
     return {
       update(dt) { t += dt; ps.update(dt); },
       draw(p) {
-        const u = ease.outCubic(clamp(t / 0.3)), f = 1 - smooth(0.25, 0.55, t), q = 10 + (r - 10) * u, n = Math.round(q * TAU / 1.3);
-        for (let i = 0; i < n; i++) {
-          const a = i / n * TAU, k = rand(Math.floor(a * 14), o.seed); if (k < 0.18) continue;
-          const c = Math.cos(a), s = Math.sin(a); p.dot(c * q, s * q, ICE[6], 0.75 * f); p.dot(c * (q - 1.3), s * (q - 1.3), ICE[4], 0.6 * f); if (k > 0.6) p.dot(c * (q - 3), s * (q - 3), ICE[4], 0.6 * f);
-        }
+        const u = ease.outCubic(clamp(t / 0.3)), f = 1 - smooth(0.25, 0.5, t), q = 10 + (r - 10) * u, th = (5 + 9 * (1 - u)) * f;
+        if (th > 0.6) eachBand(p, 0, 0, q - th, q, (x, y, d) => { const k = (q - d) / th; p.blendPx(x, y, k < 0.25 ? WHITE : k < 0.6 ? ICE[6] : ICE[4], 1); });   /* a solid ring of cold, thinning away (Dec 20) */
         softRing(p, 0, 0, q, 9, ICE[4], 0.22 * f);
         for (const z of tufts) if (q > r * z.q) { const h = z.h * ease.outBack(clamp((t - 0.12) / 0.12)) * f, x = Math.cos(z.a) * r * z.q, y = Math.sin(z.a) * r * z.q; if (h >= 1.5) blade(p, x, y, x + 1.5, y - h, 3, ICE); }
         ps.draw(p, 'back'); ps.draw(p, 'front');

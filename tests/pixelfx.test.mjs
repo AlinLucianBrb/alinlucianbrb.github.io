@@ -782,6 +782,22 @@ test('Dec 19: the Warrior family: bleeding wounds, the floor broken under the en
   const slam = run('groundQuakeRift', 0.5, { r: 150, aims: [0], part: 'back' }, quakeBox(150)); assert.ok(new Set(slam.filter(([x, y]) => Math.hypot(x, y) > 144).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size >= 24, 'the slam lights the whole edge of his reach');
 });
 /* Dec 19: the Druid and his forms (fx/druids.js): what they leave on the enemy, and the whole reach of their ultimates */
+test('Dec 20: the Shaman family: a skull and stones left on the enemy, thick links, solid waves to their whole reach', () => {
+  const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const mean = px => [0, 8, 16].map(b => px.reduce((n, q) => n + (q[2] >>> b & 255), 0) / px.length), dirs = (px, r) => new Set(px.filter(([x, y]) => Math.hypot(x, y) > r).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size;
+  for (const key of ['hexSkull', 'stoneGrip']) {
+    const a = run(key, 0.5, { h: 80 }).length, b = run(key, 0.5, { h: 80, crit: true }).length; assert.ok(a > 200 && b > a * 1.2, key + ': there, and bigger on a crit (' + a + ', ' + b + ')');
+    assert.ok(USES[key].rides, key + ' stays on the enemy as it walks'); assert.ok(run(key, MODS[USES[key].effect].meta.duration - 0.02, { h: 80 }).length < a * 0.1, key + ': gone by its end, not cut off');
+  }
+  assert.ok(Math.min(...run('stoneGrip', 0.5, { h: 80 }).map(q => q[1])) > -10, 'the stones hold the legs and leave the body in sight'); assert.equal(run('stoneGrip', 0.3, { h: 80, wait: 0.5 }).length, 0, 'they come when the wave arrives');
+  const hex = mean(run('hexSkull', 0.5, { h: 80 })), blue = mean(run('jolt', 0.3, { stay: true })); assert.ok(hex[1] > hex[0] * 1.15 && hex[1] > hex[2] * 1.1, 'green fire'); assert.ok(blue[2] > blue[0] * 1.3, 'blue current');
+  const link = run('voodooLink', 0.6, { aim: { left: 3, list: [{ x: 0, y: 0, h: 80 }, { x: 120, y: 0, h: 80 }] } }).filter(q => q[0] > 45 && q[0] < 75); assert.ok(link.length > 30 * 4, 'a thick cord between two linked enemies (' + link.length + ')');
+  assert.ok(dirs(run('frostBreath', 0.25, { R: 140 }), 125) >= 24, 'the frost ring: all round its reach');
+  const twist = run('tornadoGround', 0.6, { aim: { part: 'ground', R: 110, left: 3 } }); assert.ok(twist.filter(([x, y]) => { const d = Math.hypot(x, y); return d > 101 && d < 111; }).length > 900, 'thick wind round the tornado');
+});
+
 test('Dec 20: the Paladin family: a sun, black fire and a spear left on the enemy, golden waves to their whole reach', () => {
   const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
     for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');

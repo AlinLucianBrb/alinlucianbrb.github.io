@@ -13,7 +13,7 @@
 import { Particles, Lights, P, PF, Rng, rand, hex, mix, clamp, ease, smooth, sparkle, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
 import { stoneShape, drawRock, drawSpike, spikeLook } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { EARTH } from './pillar.js';
-import { softRing } from './wide.js';
+import { softRing, eachBand } from './wide.js';
 import { dirOf } from './shots.js';
 
 const GLOW = ['#4a1a0c', '#a8401a', '#ff8a2a', '#ffd27a', '#fff4d0'].map(hex), DUST = [mix(EARTH[6], hex('#9a9690'), 0.3), mix(EARTH[5], hex('#7a7670'), 0.3)];
@@ -90,7 +90,7 @@ export const FISSURE = {
       return { x: q.x - Math.sin(q.ang) * s * off, y: q.y + Math.cos(q.ang) * s * off, t0: TEAR * d / L * 0.9 + R.range(0, 0.02), h: R.range(16, 30) * Z * (1 - 0.35 * d / L), w: R.range(8, 12) * Math.sqrt(Z), lean: -Math.sin(q.ang) * s * R.range(4, 9) + R.range(-3, 3), look: spikeLook(R), stand: R.range(0.22, 0.34) };
     }).sort((a, b) => a.y - b.y);
     let t = 0, next = 0;
-    const gap = d => (1 - smooth(0.5, 0.95, t)) * (5 + 7 * Math.sin(Math.PI * clamp(d / L * 0.8 + 0.12))) * Z * clamp((open(t) - d) / 12 + 0.3);
+    const gap = d => (1 - smooth(0.6, 1.05, t)) * (8 + 8 * Math.sin(Math.PI * clamp(d / L * 0.8 + 0.12))) * Z * clamp((open(t) - d) / 12 + 0.3);
     if (front) {
       lights.add(path[0].x, path[0].y, 40 * Z, GLOW[3], 0.8, 0.2);
       for (let i = 0; i < n * 1.4 * Z; i++) { const d = R.range(0, L), q = at(d); rocks.add(q.x, q.y, R.range(15, 55), R.range(120, 250) * Math.sqrt(Z), R.range(1.8, 4) * Math.sqrt(Z), TEAR * d / L, R.range(0.6, 0.95)); }
@@ -114,7 +114,7 @@ export const FISSURE = {
         if (!back) return;
         const f = 1 - smooth(0.9, 1.12, t);
         for (const q of path) if (q.d < open(t)) p.disc(q.x, q.y, 13 * Z, EARTH[1], 0.12 * f);
-        rift(p, path, open(t), gap, hotK * (1 - smooth(0.2, 0.75, t)), f);
+        rift(p, path, open(t), gap, hotK * 1.25 * (1 - smooth(0.45, 1, t)), f);
       },
       draw(p) {
         if (!front) return;
@@ -213,15 +213,12 @@ export const UPHEAVAL = {
       drawBack(p) {
         if (!back) return;
         if (t < W) { p.glow(0, 0, 30 + 40 * t / W, GLOW[2], 0.6 * t / W); return; }
-        const r = (t - W) * SP, f = 1 - smooth(1.55, 1.88, t), hot = (o.crit ? 1.4 : 1.05) * (1 - smooth(0.45, 1.15, t)), shut = 1 - smooth(0.85, 1.5, t);
+        const r = (t - W) * SP, f = 1 - smooth(1.55, 1.88, t), hot = (o.crit ? 1.6 : 1.3) * (1 - smooth(0.7, 1.45, t)), shut = 1 - smooth(0.85, 1.5, t);
         for (const q of rifts) if (r > q.d0) rift(p, q.path, r - q.d0, d => shut * q.w * (2.6 + 8 * Math.max(0, 1 - (d + q.d0) / 460)) * (0.65 + 0.7 * rand(Math.floor(d / 9), 4)) * (q.w < 1 ? clamp(1.1 - d / q.path[q.path.length - 1].d) : 1) * Z * clamp((r - q.d0 - d) / 30 + 0.2), hot * clamp(1.15 - q.d0 / far), f);
         for (const s of slabs) { const age = t - s.t0; if (age > 0 && age < 1) p.ellipse(s.x, s.y, s.w * 0.95, s.w * 0.34, EARTH[0], (1 - smooth(0.4, 1, age)) * 0.6); }
         if (r < far) {   /* the front: the ground itself rolling, lit on its crest, dark behind */
-          const m = Math.round(Math.max(60, r * TAU / 1.4));
-          for (let i = 0; i < m; i++) {
-            const a = i / m * TAU, c = Math.cos(a), s = Math.sin(a), j = (rand(Math.floor(a * 20), 3) - 0.5) * 7; if (!inside(c * r, s * r)) continue;
-            for (let k = 0; k < 15; k += 1.3) p.dot(c * (r + j - k), s * (r + j - k), k < 1.4 ? GLOW[4] : k < 4 ? EARTH[7] : k < 7 ? EARTH[5] : EARTH[1], k < 7 ? 0.95 : 0.55 * (1 - (k - 7) / 9));
-          }
+          const cx = p.toX(0, 0), cy = p.toY(0, 0), TH = 34 * Z, jag = Float32Array.from({ length: 127 }, (_, i) => (rand(i, 3) - 0.5) * 12);   /* a thick, broken wave of molten rock (Dec 20) */
+          eachBand(p, 0, 0, Math.max(0, r - TH - 6), r + 6, (x, y, d) => { const q = (r + jag[Math.floor((Math.atan2(y - cy, x - cx) + Math.PI) * 20)] - d) / TH; if (q > 0 && q < 1) p.blendPx(x, y, q < 0.1 ? GLOW[4] : q < 0.25 ? GLOW[3] : q < 0.48 ? GLOW[2] : q < 0.68 ? GLOW[1] : EARTH[1], q < 0.68 ? 1 : 0.7 * (1 - q) / 0.32); });
           softRing(p, 0, 0, r, 20, GLOW[2], 0.4);
         }
       },

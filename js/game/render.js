@@ -122,6 +122,7 @@ export function boltImpacts(g, v) {
     }
     const mage = /mage$/.test(p.owner.def.form || p.owner.def.id);   /* Dec 20: what the Mage's bolts leave on the enemy (fx/mages.js) */
     if (mage && sp === 'proj_fusion') markOn('tripleMark', tg, !!p.crit, 0.9);
+    if (sp === 'proj_dart') markOn('hexSkull', tg, !!p.crit, 1);   /* the Witch Doctor's (fx/shamans.js) */
     if (mage && sp === 'proj_ice_shard') markOn('iceCrust', tg, !!p.crit, 1);
     if (mage && sp === 'proj_fireball') markOn('infernoWrap', tg, !!p.crit, 1, { small: true }, bodyLift(tg) * 0.4);
     if (hit) pfxOn(hit, tg.x, tg.y, p.look === 'flask' ? 0 : bodyLift(tg), null,   /* a bottle comes down and smashes on the ground */ { dir: [p.dx, p.dy], big: k > 0.7, stick: ARROW_KIND[sp] && sp !== 'proj_arrow' ? ARROW_KIND[sp].kind : null, wind: sp === 'proj_arrow', cling: sp === 'proj_dagger_toxic', tail: sp === 'proj_dagger_toxic' ? 66 : 80, h: bodyLift(tg) * 2.6, crit: !!p.crit,   /* the Hunter's: no arrow left stuck, the wind going on through */ kind: SHOT_LIVE[sp] ? SHOT_LIVE[sp].kind : 'fire', notes: !!(p.owner && p.owner.def.kind === 'psalm'), tint: sp === 'proj_spark' ? '#b08af0' : ARROW_KIND[sp] ? ARROW_KIND[sp].tint : undefined });
