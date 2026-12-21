@@ -339,7 +339,11 @@ function newRun(resumeLog = null) {
   w.ev.on('damage', ({ hero, enemy, kind, crit, type }) => { if (w.fx && hero && kind === 'other' && type === 'holy' && hero.def.ultimate === 'consecration' && !calm() && !enemy.dead && !hidden(hero)) { pfx.playOn('holyBurn', enemy.x, enemy.y, 0, enemy, { h: Math.round(bodyOf(enemy).h / PX), crit: !!crit, seed: (world.tick + (enemy.id || 1)) % 97 + 1 }); if (crit) critLands(); } });
   w.ev.on('auraTouch', ({ hero, r2 }) => { if (w.fx && !calm() && !hero.echoOf) for (const e of w.enemies) if (!e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r2) pfx.playOn('darkWrap', e.x, e.y, 0, e, { h: Math.round(bodyOf(e).h / PX) }); });
   w.ev.on('psalm', ({ hero, to }) => { if (!w.fx || calm() || hero.echoOf) return; const k = pfx.drawScale('hymnGift'); for (const o of to.slice(0, 6)) pfx.playOn('hymnGift', o.x, o.y + HERO_FEET, 0, null, { from: [(hero.x - o.x) / k, (hero.y - o.y) / k], h: Math.round(56 / k), seed: (o.id || 1) % 31 + 1 }); });
-  w.ev.on('convert', ({ enemy }) => { if (w.fx && !calm()) pfx.playOn('convert', enemy.x, enemy.y, 0, null, { h: Math.round(bodyOf(enemy).h / PX) }); });
+  w.ev.on('convert', ({ hero, enemy }) => {   /* Dec 21: her book blazes and a gold stream runs to the one she converts; the light wraps it as it lands */
+    if (!w.fx || calm()) return;
+    const x = enemy.x, y = enemy.y, h = Math.round(bodyOf(enemy).h / PX), [at] = streamTo(hero, 'conversion', [[x, y - 20]], 'gold');
+    setTimeout(() => pfx.playOn('convert', x, y, 0, null, { h }), at * 1000 / Math.max(0.05, v.speed || 1));
+  });
   w.ev.on('thornHit', ({ enemy, big, crit }) => { if (w.fx && !calm()) { pfx.playOn(big ? 'thornStabBig' : 'thornStab', enemy.x, enemy.y, 0, enemy, { big: !!big, crit: !!crit }); vinesOn(enemy, !!crit, true); } });
   w.ev.on('spikesUp', ({ zone, crit }) => { zone.spikeCrit = crit; });   /* for the picture: bigger thorns (render.js ZONE_ART.thorns) */   /* the Naturist's thorns (fx/bramble.js) */
   w.ev.on('rootsUp', ({ enemy, crit }) => { if (w.fx && !calm()) setTimeout(() => pfx.playOn('rootSnare', enemy.x, enemy.y, 0, enemy, { crit: !!crit }), ROOTS_AT * 1000 / Math.max(0.05, v.speed || 1)); });   /* the Druid's Grasping roots (fx/roots.js); Dec 21: once his roots have raced to it (ultCue) */   /* the Druid's Grasping roots (fx/roots.js) */
@@ -518,7 +522,7 @@ const OIL_SHOTS = [0.16, 0.34, 0.52].map(x => x - 0.04);   /* when the Alchemist
 const TRAP_SHOTS = [0.24, 0.46, 0.8].map(x => x - 0.06);   /* when the Poacher looses each trap's arrow (render.js POSES traps) */
 /* Dec 21: streams from a hero's weapon to each of pts (world points), nearest first (fx/druids-ult.js LINK); returns when
    each lands (game s from now) */
-const WEAPON = { heresy: [13, -24], purge: [12, -19], tornado: [25, -50], flies: [14, -57], surge: [17, -57] };   /* where each one's weapon is, from the feet (facing +x) */
+const WEAPON = { heresy: [13, -24], purge: [12, -19], tornado: [25, -50], flies: [14, -57], surge: [17, -57], judgement: [12, -56], conversion: [12, -50], infernal: [28, -57] };   /* where each one's weapon is, from the feet (facing +x) */
 function streamTo(hero, pose, pts, tint) {
   const face = strike(hero, pose, pts.length ? Math.atan2(pts[0][1] - hero.y, pts[0][0] - hero.x) : undefined), k = pfx.drawScale('link'), fy = hero.y + HERO_FEET, s = Math.max(0.05, v.speed || 1);
   const [wx, wy] = WEAPON[pose] || [12, -30], from = [face * wx / k, wy / k];
@@ -644,8 +648,15 @@ function ultCue(hero) {
     streamTo(hero, 'surge', w.zones.filter(q => q.type === 'totem' && q.owner === hero && q.t > 0).map(q => [q.x, q.y - 24]), 'azure');
   } else if (u === 'tectonic') {   /* Dec 21: he slams his hammer down as the ground heaves (fx/tectonic.js) */
     strike(hero, 'tectonic');
-  } else if (u === 'judgement') juice.shake(0.55, v.speed, 0.17 / Math.max(1, v.speed));   /* the sword of light lands (fx/holy.js HOLY_SWORD) */
-  else if (u === 'demongate' && hero.demon) {   /* Dec 19: the circle burns in, the ground bursts, the demon climbs out (fx/umbra.js SUMMON) */
+  } else if (u === 'judgement') {   /* Dec 21: she raises her staff, light runs from it up over the one she judges, then the sword falls there (fx/holy.js HOLY_SWORD) */
+    const zs = w.zones.filter(q => q.type === 'judgement' && q.owner === hero && !hideUntil.has(q)), s = Math.max(0.05, v.speed || 1);
+    zs.forEach(z => hideUntil.set(z, Infinity));   /* the zone's own picture stays hidden: the sword is played below, when the light arrives */
+    const at = streamTo(hero, 'judgement', zs.map(z => [z.x, z.y - 120]), 'gold');
+    zs.forEach((z, i) => setTimeout(() => { pfx.playOn('holySword', z.x, z.y, 0, null, { r: z.r * 2 / pfx.drawScale('holySword'), crit: !!z.crit }); juice.shake(0.55, v.speed, 0.17 / Math.max(1, v.speed)); }, at[i] * 1000 / s));
+  } else if (u === 'infernal') {   /* Dec 21: he raises his staff's flame and sends a stream of fire up into the sky; the meteor comes down (kit-art.js) */
+    streamTo(hero, 'infernal', [[hero.x - heroFace(v, hero) * 10, hero.y - 190]], 'ember');
+  } else if (u === 'conversion') {   /* the stream to the one she converts is played by the 'convert' event (it knows the enemy) */
+  } else if (u === 'demongate' && hero.demon) {   /* Dec 19: the circle burns in, the ground bursts, the demon climbs out (fx/umbra.js SUMMON) */
     const d = hero.demon, o = { rise: DEMON.rise, r: 40, seed: hero.id + 1 };
     pfx.playOn('summonGround', d.x, d.y + 14, 0, null, { ...o, part: 'back' }); pfx.playOn('summonBurst', d.x, d.y + 14, 0, null, { ...o, part: 'front' });
     juice.shake(0.35, v.speed, DEMON.rise * 0.36 / Math.max(1, v.speed));

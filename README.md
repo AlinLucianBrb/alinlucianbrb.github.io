@@ -256,6 +256,19 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Archangel, Gospel and Infernalist act out their ultimates (Dec 21, v0.185.0)
+
+The last three forms of the pass. The Priest, Incantation, Warlock, Occult and Summoner are your favourites and the
+reference for the others, so they are left as they are. Each of the three now raises her or his own weapon (the attack
+drawings, `render.js` POSES), and a stream runs out of it (`game.js` streamTo). Art only: no rules, no SQL.
+
+- Archangel, Judgement: she raises her staff and a stream of light rises from it to above the one she judges; the sword
+  falls when it arrives (its picture waits, `kit-art.js`). The light sent up from her body ("call") is gone.
+- Gospel, Conversion: her book blazes and a gold stream runs from it to the enemy she converts; the light wraps it as
+  the stream lands. The spreading swell is gone.
+- Infernalist, Infernal: he raises his staff's flame and sends a stream of fire up into the sky, then the meteor comes
+  down on the biggest group.
+
 ## The Shaman's family acts out their ultimates (Dec 21, v0.184.0)
 
 The same way as the other families: his own staff or hammer first (his attack drawings, `render.js` POSES), then a stream

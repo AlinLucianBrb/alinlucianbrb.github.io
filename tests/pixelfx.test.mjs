@@ -813,6 +813,14 @@ test('Dec 21: the Warrior\'s forms play their ultimates: the Berserker\'s roar s
   assert.equal(LOOK.frenzy, 'quick'); assert.equal(LOOK.rally, 'quick');
 });
 
+test('Dec 21: the Archangel, Gospel and Infernalist act out their ultimates; the favourites keep theirs', async () => {
+  const { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js'), fs = await import('node:fs');
+  assert.ok(['judgement', 'conversion', 'infernal'].every(u => posing({ pose: u, at: 0.5 }) && LOOK[u] === 'quick'), 'their own drawings, no column or call from the sky');
+  assert.equal(LOOK.crescendo, 'swell', 'the favourites are untouched (the Incantation keeps her swell)');
+  const art = fs.readFileSync(new URL('../js/game/kit-art.js', import.meta.url), 'utf8');
+  assert.match(art, /judgement\(ctx, z\) \{\s*if \(hidden\(z\)\) return;/, 'the sword waits for her light');
+});
+
 test('Dec 21: the Shaman\'s family acts out their ultimates with their own drawings; no column', async () => {
   const { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
   assert.ok(['tornado', 'flies', 'surge', 'tectonic'].every(u => posing({ pose: u, at: 0.5 })) && !posing({ pose: 'tectonic', at: 0.95 }), 'their poses play their own drawings');

@@ -1629,6 +1629,11 @@ const POSES = {
   flies: [[0.1, 0], [0.25, 2], [0.8, 3]],
   surge: [[0.1, 0], [0.25, 1], [0.8, 2]],
   tectonic: [[0.15, 0], [0.3, 1], [0.9, 2]],
+  /* the Priest's and Warlock's last forms (the Archangel's 1 and 2 the staff raised high; the Gospel's 0 and 1 the book
+     blazing; the Infernalist's 0 and 1 the staff's flame up, 2 his fire swept out) */
+  judgement: [[0.1, 0], [0.75, 1]],
+  conversion: [[0.12, 1], [0.75, 0]],
+  infernal: [[0.15, 0], [0.4, 1], [0.8, 2]],
 };
 /* the Fusion orb is born at the staff (game.js ultCue, fx/mages-ult.js FUSE): orb -> { x, y (the staff's head, world), t0
    (performance.now s), s (game speed) }; it shows once it has fused and catches up with where it really is */

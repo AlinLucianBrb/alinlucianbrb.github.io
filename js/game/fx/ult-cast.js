@@ -37,7 +37,8 @@ export const meta = {
 };
 /* which look each ultimate has (js/engine/ultimates.js ids) */
 export const LOOK = {
-  judgement: 'call', infernal: 'call', moonfall: 'moon', conversion: 'swell',
+  judgement: 'quick', infernal: 'quick', conversion: 'quick',   /* Dec 21: the Archangel's staff, the Gospel's book, the Infernalist's staff are the show (game.js streamTo) */
+  moonfall: 'moon',
   crescendo: 'swell', mark: 'swell',
   purge: 'quick', heresy: 'quick', consecration: 'quick',   /* Dec 21: the Paladin's hammer and her forms' flails are the show (fx/paladins-ult.js) */
   frenzy: 'quick', rally: 'quick',   /* Dec 21: the Berserker's roar and the Commander's order are their own show (fx/forms-ult.js) */
