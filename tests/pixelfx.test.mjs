@@ -1056,3 +1056,9 @@ test('the Rally: the ribbons sway on their own as they fly, and the mark over ea
   const [a, b] = [0.45, 0.55].map(t => { const [n] = inkAt(mark, { h: 60 }, [t]); return n; });
   assert.ok(a > 200 && b > 200, 'the banner is up');
 });
+test('the Assassin\'s shadows flow back joined to their clones until they land, and she swells with each', () => {
+  const mod = MODS[USES.shadesReturn.effect], from = [[-150, -20], [120, 10], [60, -90]];
+  const [flying, home, gone] = inkAt(mod, { from }, [0.55, 0.8, 1.6]);
+  assert.ok(flying > 500, 'the streams reach back to the clones while they fly');
+  assert.ok(home > 200, 'she swells as they land'); assert.ok(gone < 40);
+});
