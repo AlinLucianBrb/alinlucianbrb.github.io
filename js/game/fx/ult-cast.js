@@ -46,7 +46,7 @@ export const LOOK = {
   doom: 'shadow', demongate: 'shadow',
   spikes: 'grow', tectonic: 'quake', clones: 'vanish', consecration: 'column',
   spear: 'quick', traps: 'quick', poisonflask: 'quick', oil: 'quick', flies: 'quick', surge: 'quick', barricade: 'quick',
-  orbit: 'quick', ricochet: 'quick'
+  orbit: 'quick', ricochet: 'quick', piercing: 'quick'   /* Dec 21: the Hunter draws her bow; the wind gathers round her arrow (fx/gale.js), no column from the sky */
 };
 /* the light an ultimate is cast in when the hero's own colour isn't its colour: the Hunter is gold, her gale is blue */
 export const castColor = def => (def.ultimate === 'slam' ? '#5a9cff' : def.ultimate === 'piercing' ? '#4aacf6' : def.color || '#ffd84a');

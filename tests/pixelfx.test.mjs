@@ -813,6 +813,22 @@ test('Dec 21: the Warrior\'s forms play their ultimates: the Berserker\'s roar s
   assert.equal(LOOK.frenzy, 'quick'); assert.equal(LOOK.rally, 'quick');
 });
 
+test('Dec 21: the Hunter\'s family acts out their ultimates: arrows loosed on arcs to the ring and the traps, the Boomerang thrown', async () => {
+  const H = await import('../js/game/fx/hunters-ult.js'), { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
+  const run = (key, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const near = (px, x, y, r = 12) => px.filter(([a, b]) => Math.hypot(a - x, b - y) < r).length;
+  const shots = [{ to: [-120, 10], at: 0.1 }, { to: [80, 20], at: 0.3 }], o = { from: H.bowOf(1), shots, tint: 'venom', arc: 0.45 };
+  assert.ok(run('loose', 0.1 + H.LOOSE_FLY * 0.5, o).filter(([x, y]) => x < 0 && y < -70).length > 20, 'the first arrow is on its way, high on its arc');
+  assert.ok(near(run('loose', 0.1 + H.LOOSE_FLY + 0.03, o), -120, 10, 16) > 20 && near(run('loose', 0.1 + H.LOOSE_FLY + 0.03, o), 80, 20, 16) === 0, 'it lands, the second not yet');
+  assert.ok(near(run('loose', 0.3 + H.LOOSE_FLY + 0.03, o), 80, 20, 16) > 20, 'then the second');
+  assert.ok(run('loose', 1.55, o).length < 60, 'and it is over');
+  const th = run('throwOrbit', 0.4, { R: 90, face: -1, lead: Math.PI / 2 }); assert.ok(th.length > 100 && th.some(([x, y]) => Math.hypot(x, y + 12) > 70), 'the throw sweeps out to the circle her blade flies on');
+  assert.ok(posing({ pose: 'traps', at: 0.7 }) && !posing({ pose: 'traps', at: 0.85 }) && posing({ pose: 'piercing', at: 0.3 }) && posing({ pose: 'orbit' }), 'their poses play their own drawings');
+  assert.equal(LOOK.piercing, 'quick', 'no column from the sky for an archer');
+});
+
 test('Dec 20: Gospel, the Archangel, the Infernalist: a song, an arrow, hellfire left on the enemy; reaches as solid bands', () => {
   const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
     for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');

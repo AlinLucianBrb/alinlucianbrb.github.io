@@ -26,7 +26,7 @@ import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
 import { LEGENDARY_RELIC } from '../content/match-relics.js';
 import { burst as uiBurst, pulse as uiPulse } from './ui-fx.js';
-import { draw, vinesOn, markOn, onSwordCrit, onSpearLands, onPillarLands, bodyOf, posing, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
+import { draw, vinesOn, markOn, onSwordCrit, onSpearLands, onPillarLands, bodyOf, posing, hideUntil, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
@@ -38,6 +38,8 @@ import { BURST as EVOLVE_BURST } from './fx/evolve-burst.js';
 import { HOLD as CRIT_HOLD } from './fx/crit.js';
 import { cutBox } from './fx/warrior.js';
 import { reachBox } from './fx/warriors.js';
+import { bowOf, LOOSE_FLY } from './fx/hunters-ult.js';
+import { ORBIT_SPIN, ORBIT_MORE } from '../engine/projectiles.js';
 import { FRENZY_TIME, RALLY_TIME, rallyLands, frenzyBox, spanBox, plantSpot } from './fx/forms-ult.js';
 import { PX } from './pixels.js';
 import { createCamera, fitCamera, clampCamera, zoomAt, panBy, toWorld, toScreen, scaleAt } from './camera.js';
@@ -287,7 +289,10 @@ function newRun(resumeLog = null) {
       for (const s of [-1, 1]) pfx.playOn('scar', e.x + s * 4, e.y, b.lift, null, { a: side * 1.15, len: len * (s < 0 ? 1 : 0.75), crit, tint: 'amber', bleed: Math.round(b.lift / k), seed: 3 + s });
     }
   });
-  w.ev.on('trap', ({ zone, crit }) => { if (fxOn() && !pfx.playOn('poisonBlast', zone.x, zone.y, 0, null, { R: zone.r / pfx.drawScale('poisonBlast'), big: !!crit })) juice.onTrap(zone.x, zone.y, v.speed); });   /* the Poacher's boiling pool bursts out to its reach (fx/venom.js) */
+  w.ev.on('trap', ({ zone, crit }) => {
+    const blast = () => { if (fxOn() && !pfx.playOn('poisonBlast', zone.x, zone.y, 0, null, { R: zone.r / pfx.drawScale('poisonBlast'), big: !!crit })) juice.onTrap(zone.x, zone.y, v.speed); };
+    const wait = (hideUntil.get(zone) || 0) - performance.now() / 1000; if (wait > 0) setTimeout(blast, wait * 1000); else blast();   /* Dec 21: laid under an enemy it goes off at once; it shows when its arrow lands */
+  });   /* the Poacher's boiling pool bursts out to its reach (fx/venom.js) */
   /* summoned bosses' abilities, relics and the wave's pay */
   const mine = () => (coopInfo ? coopInfo.me : 0);
   w.ev.on('split', ({ enemy, twin }) => { if (fxOn()) { const b = bodyOf(enemy); juice.onSplit(enemy, twin, b.lift, v.speed, b.h); } });
@@ -502,6 +507,8 @@ const HERO_FEET = T * 0.3, FIRE_SPEED = 900;   /* how fast the Inferno's wall of
    the edge of his aura, then a dark burst on every enemy it reached. */
 /* Dec 21: an ultimate he plays with his own attack drawings (render.js POSES); ang: which way he turns (else as he was); hold:
    how long he holds its last picture. Returns which way he faces (-1 left, 1 right). */
+const laid = new WeakSet();   /* the rings and traps whose arrows were already loosed */
+const TRAP_SHOTS = [0.24, 0.46, 0.8].map(x => x - 0.06);   /* when the Poacher looses each trap's arrow (render.js POSES traps) */
 function strike(hero, pose, ang, hold) {
   const old = v.swings.get(hero.id);
   v.swings.set(hero.id, { ang: ang ?? (old ? old.ang : Math.PI), start: -1, pose, hold });
@@ -548,6 +555,19 @@ function ultCue(hero) {
     const face = strike(hero, 'barricade', z.x > hero.x ? 0 : Math.PI, z.t), k = pfx.drawScale('plantBack'), fy = hero.y + HERO_FEET, to = [(z.x - hero.x) / k, (z.y - fy) / k];
     const o = { to, hold: z.t, face, box: spanBox([to, plantSpot(face)], 40, 60), seed: hero.id + 1 };
     pfx.playOn('plantBack', hero.x, fy, 0, null, { ...o, part: 'back' }); pfx.playOn('plantFront', hero.x, fy, 0, null, { ...o, part: 'front' });
+  } else if (u === 'piercing') {   /* Dec 21: she draws her bow and holds it while the wind gathers round the arrow, then looses it */
+    const p = w.projs.filter(q => q.type === 'pierce' && q.owner === hero).at(-1); strike(hero, 'piercing', p ? Math.atan2(p.dy, p.dx) : undefined);
+  } else if (u === 'ricochet' || u === 'traps') {   /* Dec 21: the Ranger shoots a gold arrow into the toughest enemy and her ring opens where it lands; the Poacher lobs three green ones and a trap opens where each lands */
+    const ring = u === 'ricochet', mine = w.zones.filter(q => q.type === (ring ? 'ricochet' : 'trap') && q.owner === hero && !laid.has(q)).slice(-3); if (!mine.length) return;
+    mine.forEach(z => laid.add(z));
+    const face = strike(hero, u, Math.atan2(mine[0].y - hero.y, mine[0].x - hero.x)), k = pfx.drawScale('loose'), fy = hero.y + HERO_FEET, now = performance.now() / 1000, s = Math.max(0.05, v.speed || 1);
+    const shots = mine.map((z, i) => ({ to: [(z.x - hero.x) / k, (z.y - fy) / k], at: ring ? 0.2 : TRAP_SHOTS[i] }));
+    pfx.playOn('loose', hero.x, fy, 0, null, { from: bowOf(face), shots, tint: ring ? 'gold' : 'venom', arc: ring ? 0.12 : 0.45, box: spanBox(shots.map(q => q.to), 50, 140), seed: hero.id + 1 });
+    mine.forEach((z, i) => hideUntil.set(z, now + (shots[i].at + LOOSE_FLY) / s));
+  } else if (u === 'orbit') {   /* Dec 21: she throws it, and it starts circling where her throw reaches */
+    const face = strike(hero, 'orbit'), k = pfx.drawScale('throwOrbit'), n = w.projs.filter(q => q.type === 'orbit' && q.owner === hero).length || 1, s = Math.max(0.05, v.speed || 1);
+    pfx.playOn('throwOrbit', hero.x, hero.y + HERO_FEET, 0, null, { R: Math.min(90, hero.s.range * 0.45) / k, face, lead: (hero.orbitA || 0) + ORBIT_SPIN * (1 + ORBIT_MORE * (n - 1)) * 0.38, seed: hero.id + 1 });
+    hideUntil.set(hero, performance.now() / 1000 + 0.38 / s);
   } else if (u === 'consecration') juice.shake(0.25, v.speed, 0.1 / Math.max(1, v.speed));   /* the ground catches fire */
   else if (u === 'judgement') juice.shake(0.55, v.speed, 0.17 / Math.max(1, v.speed));   /* the sword of light lands (fx/holy.js HOLY_SWORD) */
   else if (u === 'demongate' && hero.demon) {   /* Dec 19: the circle burns in, the ground bursts, the demon climbs out (fx/umbra.js SUMMON) */

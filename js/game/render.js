@@ -187,6 +187,7 @@ function drawOrbitWind(ctx, g) {
   const by = new Map();
   for (const p of g.projs) if (p.type === 'orbit' && p.t > 0 && p.owner) (by.get(p.owner) || by.set(p.owner, []).get(p.owner)).push(p);
   for (const [o, list] of by) {
+    if (hidden(o)) continue;   /* her throw has not got there yet */
     const key = ORBIT_KEY.get(o) || (ORBIT_KEY.set(o, {}), ORBIT_KEY.get(o)), r = Math.hypot(list[0].x - o.x, list[0].y - o.y) || 1;
     const live = { tint: 'jade', R: r / drawScale('orbitWind'), left: Math.min(...list.map(p => p.t)), spin: ORBIT_SPIN * (1 + ORBIT_MORE * (list.length - 1)), leads: list.map(p => Math.atan2(p.y - o.y, p.x - o.x)), crit: list.some(p => p.crit) };
     at(ctx, o.x, o.y, () => drawShot(ctx, 'orbitWind', key, o.x, o.y, 0, null, false, live));
@@ -283,7 +284,7 @@ const PROJ_DRAW = {
     ctx.strokeStyle = 'rgba(255,215,106,.45)'; ctx.lineWidth = 11;
     ctx.beginPath(); ctx.moveTo(p.x - p.dx * 30, p.y - p.dy * 30); ctx.lineTo(p.x, p.y); ctx.stroke();
   },
-  orbit(ctx, p) { PROJ_DRAW.boomerang(ctx, p); },   /* its hits and the air round him: boomSpins, drawOrbitWind */
+  orbit(ctx, p) { if (!hidden(p.owner)) PROJ_DRAW.boomerang(ctx, p); },   /* its hits and the air round him: boomSpins, drawOrbitWind */
   /* The Mage's Fusion orb (Empower): a pulsing glow in the three colours, the fusion bolt's three shards twisting inside it, big. */
   orb(ctx, p) {   /* Dec 15: a big bomb lobbed on an arc (drawn only: it flies straight in the rules) */
     let m = ORB_FROM.get(p); if (!m) ORB_FROM.set(p, m = { d0: Math.max(1, Math.hypot(p.tx - p.x, p.ty - p.y)) });
@@ -587,7 +588,7 @@ const ZONE_SPRITE = {
   barrier: (ctx, z) => PILLARS.has(z) || fade(ctx, Math.min(1, z.t * 4), () => drawSprite(ctx, 'zone_barrier', z.x, z.y, T * 1.15)),   /* the stone pillar stands up with the units (drawPillars); this only if it can't play */
   poisonpool: (ctx, z) => drawShot(ctx, 'toxicCloud', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('toxicCloud'), left: z.t }) || fade(ctx, Math.min(1, z.t), () => drawSprite(ctx, 'zone_poison', z.x, z.y, z.r * 2.4)),   /* Dec 15: a cloud of poison gas (fx/miasma.js) */
   oil: (ctx, z) => drawShot(ctx, 'oilPool', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('oilPool'), blast: OIL.blast / drawScale('oilPool'), left: z.t }) || fade(ctx, Math.min(1, z.t * 2), () => drawSprite(ctx, 'zone_oil', z.x, z.y, z.r * 2.4)),
-  trap: (ctx, z) => drawShot(ctx, 'poisonPool', z, z.x, z.y, 0, null, false, { W: TRAP.trigger * 1.3 / drawScale('poisonPool'), R: z.r / drawScale('poisonPool'), left: z.t }) || drawSprite(ctx, 'zone_trap', z.x, z.y, 30),   /* the Poacher's: a pool of boiling poison (fx/venom.js) */
+  trap: (ctx, z) => hidden(z) || drawShot(ctx, 'poisonPool', z, z.x, z.y, 0, null, false, { W: TRAP.trigger * 1.3 / drawScale('poisonPool'), R: z.r / drawScale('poisonPool'), left: z.t }) || drawSprite(ctx, 'zone_trap', z.x, z.y, 30),   /* the Poacher's: a pool of boiling poison (fx/venom.js) */
   /* Naturist Druid: a bramble patch that fades in and out over its 1.5 seconds; when it erupts, spikes burst out of it. */
   thorns: (ctx, z) => {
     if (!marked.has(z)) { marked.add(z); rootsRun(z, false); }   /* Dec 19: her attack, racing over the floor to the patch (fx/druids.js) */
@@ -682,7 +683,7 @@ const ZONE_DRAW = {
 Object.assign(ZONE_DRAW, KIT_ZONE, SHAMAN_ZONE);
 ZONE_DRAW.holynova = () => {};   /* the Priest's Holy nova: played when she casts it (game.js ultCue, fx/holy.js) */
 /* the Ranger form's Ricochet ring: a ring of spinning wind (fx/gale.js); the flat gold ring only if it can't play */
-ZONE_DRAW.ricochet = (ctx, z) => { if (!drawShot(ctx, 'windRing', z, z.x, z.y, 0, null, false, { tint: 'gold', R: z.r / drawScale('windRing'), left: z.t, life: z.life })) KIT_ZONE.ricochet(ctx, z); };
+ZONE_DRAW.ricochet = (ctx, z) => { if (!hidden(z) && !drawShot(ctx, 'windRing', z, z.x, z.y, 0, null, false, { tint: 'gold', R: z.r / drawScale('windRing'), left: z.t, life: z.life })) KIT_ZONE.ricochet(ctx, z); };
 
 function poly(ctx, x, y, r, n, rot) {
   ctx.beginPath();
@@ -1586,7 +1587,18 @@ const POSES = {
   frenzy: [[0.2, 0], [1.15, 1]],
   rally: [[0.12, 0], [1.3, 1]],
   barricade: [[0.07, 2], [Infinity, 3]],
+  /* the Hunter's family (attack drawings: 0 the bow up or the blade back, 1 drawing, 2 drawn, 3 loosed): the Hunter holds her
+     draw while the wind gathers; the Ranger shoots her ring's arrow; the Poacher shoots three, one for each trap
+     (game.js TRAP_SHOTS); the Boomerang throws */
+  piercing: [[0.1, 0], [0.35, 1], [0.42, 2], [0.7, 3]],
+  ricochet: [[0.08, 1], [0.2, 2], [0.5, 3]],
+  traps: [[0.08, 1], [0.16, 2], [0.24, 3], [0.3, 1], [0.38, 2], [0.46, 3], [0.52, 1], [0.6, 2], [0.8, 3]],
+  orbit: [[0.08, 0], [0.16, 1], [0.3, 2], [0.55, 3]],
 };
+/* what an ultimate's own cue starts out hidden (a ring, a trap, the circling blade: its arrow or throw has not got there yet):
+   thing -> when it shows (real s, performance.now) */
+export const hideUntil = new WeakMap();
+const hidden = q => (hideUntil.get(q) || 0) > performance.now() / 1000;
 const poseEnd = sw => (sw.pose === 'barricade' ? (sw.hold || 1) + 0.1 : POSES[sw.pose].at(-1)[0]);
 const poseFrame = (sw, sec) => { if (sec >= poseEnd(sw)) return -1; for (const [to, f] of POSES[sw.pose]) if (sec < to) return f; return -1; };
 /* while a hero plays one, his attacks don't break it (game.js); from the moment it is set until it ends */

@@ -75,6 +75,7 @@ import { FISSURE, STONE_HIT, UPHEAVAL } from './fx/tectonic.js';
 import { SWEEP, SWORD_CUT } from './fx/warrior.js';
 import { GROUND_SLAM, SLAM_GATHER } from './fx/slam.js';
 import { FRENZY_ROAR, FRENZY_FACE, RALLY_CALL, PLANT_SEAM } from './fx/forms-ult.js';
+import { LOOSE, THROW } from './fx/hunters-ult.js';
 import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
 import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT } from './fx/moments.js';
 import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA, BUFF_MARK } from './fx/cues.js';
@@ -134,7 +135,7 @@ export const MODS = {
   'game/chain-bolt': CHAIN_BOLT, 'game/jolt': JOLT, 'game/tornado': TORNADO_FX, 'game/hex-dart': HEX_DART, 'game/voodoo-link': LINK_FX, 'game/flies': FLIES, 'game/foul': FOUL, 'game/fly-bite': FLY_BITE,
   'game/totem-plant': PLANT, 'game/fire-jet': FIRE_JET, 'game/frost-breath': FROST_RING, 'game/surge': SURGE, 'game/fissure': FISSURE, 'game/stone-hit': STONE_HIT, 'game/upheaval': UPHEAVAL,
   'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
-  'game/ground-slam': GROUND_SLAM, 'game/slam-gather': SLAM_GATHER, 'game/frenzy-roar': FRENZY_ROAR, 'game/frenzy-face': FRENZY_FACE, 'game/rally-call': RALLY_CALL, 'game/plant-seam': PLANT_SEAM, 'game/sweep': SWEEP, 'game/sword-cut': SWORD_CUT,
+  'game/ground-slam': GROUND_SLAM, 'game/slam-gather': SLAM_GATHER, 'game/frenzy-roar': FRENZY_ROAR, 'game/frenzy-face': FRENZY_FACE, 'game/rally-call': RALLY_CALL, 'game/plant-seam': PLANT_SEAM, 'game/loose': LOOSE, 'game/throw': THROW, 'game/sweep': SWEEP, 'game/sword-cut': SWORD_CUT,
   'game/strike': afterglow(STRIKE, { at: 0.1, pal: PAL.holy, up: 2, k: 0.8, only: true }), 'game/crackle': CRACKLE, 'game/beam': BEAM,
   'game/explosion': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 0.45 }),   /* also every Fire Mage shot: a smaller afterglow */
   'game/meteor-blast': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),   /* the Infernal's meteor landing: the full afterglow */
@@ -335,6 +336,9 @@ export const USES = {
   rallyCall: { ...C, effect: 'game/rally-call', palette: 'own', speed: 1, size: 'medium', layer: 'over', fps: 30 },   /* the Commander's raised sword, the order, a ribbon of light to each hero */
   plantBack: { ...C, effect: 'game/plant-seam', palette: 'own', speed: 1, size: 'medium', layer: 'under', fps: 30 },   /* the Sentinel's seam of gold, from his sword to the stone */
   plantFront: { ...C, effect: 'game/plant-seam', palette: 'own', speed: 1, size: 'medium', layer: 'over', fps: 30 },   /* his sword going into the ground */
+  /* the Hunter's family (Dec 21, fx/hunters-ult.js) */
+  loose: { ...C, effect: 'game/loose', palette: 'own', speed: 1, size: 'medium', layer: 'over', many: true, fps: 30 },   /* the arrows the Ranger and the Poacher loose for their ultimates */
+  throwOrbit: { ...C, effect: 'game/throw', palette: 'own', speed: 1, size: 'medium', layer: 'over', fps: 30 },   /* the Boomerang's throw */
   /* lightning (PROJECTILES-SPEC.md batch 5; js/game/fx/lightning.js): a bolt from the sky, the crackle where a chain lands, every beam */
   strike: { ...C, effect: 'game/strike', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   crackle: { ...C, effect: 'game/crackle', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
