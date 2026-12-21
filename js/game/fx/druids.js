@@ -7,7 +7,8 @@
    - ROOT_RUN: the Naturist's attack on its way: a seam racing over the floor from her to the patch, thorns punching up
      along it one after another (the library's Thorns).
    - JAWS: the wolf's bite: two rows of fangs (the library's thorn, as ivory) snapping shut on the enemy.
-   - RAGE_RING: the ground the enraged wolf can bite, lit under it for as long as it rages.
+   - RAGE_RING: the ground the enraged wolf can bite, lit under it for as long as it rages: an amber floor, a crisp rim,
+     claw rakes riding it (Dec 21 night).
    - MOON_MARK: the moon left shining on whoever a moonbeam hit: a crescent that waxes, hangs, then wanes away.
    Disney's rules: the jaws gape before they snap, the seam runs before the patch grows (anticipation); fangs overshoot as
    they meet, vines cinch, thorns stretch up (squash and stretch); leaves blow off and drift, the crescent wanes
@@ -18,7 +19,8 @@ import { drawLeaf } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { HIT_META, SHOT_META, dirOf, LEAF, Wake, GATHER, gather, contact, aimOf, bigOf, along, snapAng, shape } from './shots.js';
 import { WINDS, gust } from './gust.js';
 import { burst, spot } from './bramble.js';
-import { eachBand, softRing } from './wide.js';
+import { eachBand, softRing, wideDisc } from './wide.js';
+import { fang } from './warriors.js';
 
 const meta = (name, pal, dur, w, h, oy, options) => { const m = HIT_META(name, pal, dur); return { ...m, size: [w, h], origin: [w / 2, oy], options: { ...m.options, ...options } }; };
 const H = s => s.split(' ').map(hex);
@@ -218,8 +220,15 @@ export const RAGE_RING = {
       drawBack(p) {
         const aim = o.aim || {}, left = aim.left ?? 9, k = clamp(left * 3), r = (aim.R || 130) * ease.outBack(clamp(t / 0.22), 1.4) * (0.6 + 0.4 * k), beat = 0.5 + 0.5 * Math.sin(t * 9), cx = p.toX(0, 0), cy = p.toY(0, 0);
         if (k <= 0 || r < 6) return;
-        softRing(p, 0, 0, r, 16, W[2], (0.4 + 0.25 * beat) * k);
-        eachBand(p, 0, 0, Math.max(0, r - 17), r, (x, y, d) => { const b = Math.atan2(y - cy, x - cx), q = r - d - Math.abs(noise(b * 8 + 40, t * 2.2)) * 11 * (0.7 + 0.3 * beat); if (q >= 0 && q < 4.2 * k) p.blendPx(x, y, q < 1.2 ? W[4] : q < 2.6 ? W[3] : W[2], k); });   /* a ragged edge of amber fire, licking */
+        /* Dec 21 night (CLOUD-TASKS 7, no bare ring): a lit amber floor, a crisp dotted rim (the lightning surge's) over the licking
+           edge, and the wolf's claw rakes riding it, turning slowly and beating with its rage */
+        wideDisc(p, 0, 0, r, W[2], (0.08 + 0.05 * beat) * k);
+        softRing(p, 0, 0, r, 16, W[2], (0.35 + 0.2 * beat) * k);
+        eachBand(p, 0, 0, Math.max(0, r - 12), r, (x, y, d) => { const b = Math.atan2(y - cy, x - cx), q = r - d - Math.abs(noise(b * 8 + 40, t * 2.2)) * 7 * (0.7 + 0.3 * beat); if (q >= 0 && q < 3.6 * k) p.blendPx(x, y, q < 1.2 ? W[4] : q < 2.4 ? W[3] : W[2], k); });   /* the ragged edge of amber fire, licking inside the rim */
+        const m = Math.round(r * TAU / 1.2);
+        for (let i = 0; i < m; i++) { const a = i / m * TAU, c = Math.cos(a), sn = Math.sin(a); for (let j = 0; j < 3; j++) p.dot(c * (r - j * 1.2), sn * (r - j * 1.2), j === 0 ? WHITE : j === 1 ? W[4] : W[3], (1 - j / 4) * k); }
+        const N = 6, spin = t * 0.3, s = (10 + 1.5 * beat) * Math.min(1, t / 0.22);
+        for (let i = 0; i < N; i++) { const a = spin + i / N * TAU, x = Math.cos(a) * (r - s - 6), y = Math.sin(a) * (r - s - 6); p.glow(x, y, s * 1.6, W[2], 0.3 * k); fang(p, x, y, a + Math.PI / 2, s, W, (0.75 + 0.25 * beat) * k); }
         ps.draw(p, 'back');
       },
       draw() {},
