@@ -7,6 +7,7 @@
    comes and squashes before it bursts, the stones clench past their place and settle (squash and stretch); motes rise on,
    stones bounce away (follow-through); the skull light and quick, the stones heavy (timing); it sways, they fall on arcs (arcs). */
 import { Particles, Lights, P, Rng, sparkle, ease, clamp, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { noiseFor, flameTongue } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { stoneShape, drawRock } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { skull } from './shots.js';
@@ -19,7 +20,7 @@ const meta = (name, duration, w, h, oy, options) => ({ name, size: [w, h], origi
 export const HEX_SKULL = {
   meta: meta('A hex hangs over it', 1.15, 150, 190, 110, {}),
   create(o) {
-    const R = new Rng(o.seed || 1), B = o.crit ? 4 : 3, Z = o.crit ? 1.35 : 1, SNAP = 0.82, ps = new Particles({ rng: R, sparks: [WHITE, JADE[6], JADE[5]] }), lights = new Lights(), N = noiseFor(0), side = R.sign();
+    const R = new Rng(o.seed || 1), B = o.crit ? 4 : 3, Z = o.crit ? CRIT_BIG : 1, SNAP = 0.82, ps = new Particles({ rng: R, sparks: [WHITE, JADE[6], JADE[5]] }), lights = new Lights(), N = noiseFor(0), side = R.sign();
     const fires = Array.from({ length: o.crit ? 7 : 5 }, (_, i) => { const f = (i + 0.5) / (o.crit ? 7 : 5) * 2 - 1; return { x: f * 11 * Z, h: (34 - 14 * Math.abs(f)) * Z * R.range(0.9, 1.1), w: 7 * Z, n: i * 13 + 5 }; });
     lights.add(0, 0, 40 * Z, JADE[5], 0.7, 0.25);
     for (let i = 0; i < 12 * Z; i++) { const a = R.range(0, TAU), v = R.range(50, 150); ps.spawn(P.SPARK, 0, 0, Math.cos(a) * v, Math.sin(a) * v - 20, R.range(0.15, 0.3), WHITE, 1); }
@@ -56,7 +57,7 @@ export const HEX_SKULL = {
 export const STONE_GRIP = {
   meta: meta('Stones close round it', 1.7, 190, 190, 80, { wait: 0 }),
   create(o) {
-    const R = new Rng(o.seed || 1), h = Math.min(120, o.h || 80), Z = o.crit ? 1.3 : 1, HOLD = 0.82, rx = h * 0.21 * Math.sqrt(Z), fl = h * 0.5, ps = new Particles({ rng: R, sparks: [WHITE, MOLTEN[3], MOLTEN[2]] }), lights = new Lights();
+    const R = new Rng(o.seed || 1), h = Math.min(120, o.h || 80), Z = o.crit ? CRIT_BIG : 1, HOLD = 0.82, rx = h * 0.21 * Math.sqrt(Z), fl = h * 0.5, ps = new Particles({ rng: R, sparks: [WHITE, MOLTEN[3], MOLTEN[2]] }), lights = new Lights();
     const rows = o.crit ? 3 : 2, stones = [];
     for (let r = 0; r < rows; r++) for (let i = 0, n = 4; i <= n; i++) { const a = (i + (r % 2) * 0.5) / (n + 0.5) * Math.PI; stones.push({ x: Math.cos(a) * rx * (1 - r * 0.08), y: fl - 5 - r * 11 * Z + (i % 2) * 2 + Math.sin(a) * rx * 0.3, s: R.range(7, 9.5) * Z * (1 - r * 0.1), a: R.range(0, TAU), pts: stoneShape(R), at: r * 0.06 + R.range(0, 0.04), vx: 0, vy: 0, va: 0, dx: 0, dy: 0 }); }
     stones.sort((a, b) => a.y - b.y);

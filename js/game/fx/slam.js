@@ -13,6 +13,7 @@
    One dot is one world px. (0, 0): the middle of his tile, his feet at y 12.
    Options: r (reach), foes (() => [{ id, x, y, h }]: the enemies it struck, from him), face (-1 left, 1 right), crit, part. */
 import { Particles, Lights, P, PF, Rng, sparkle, clamp, ease, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { stoneShape, drawRock } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { eachBand } from './wide.js';
 
@@ -41,7 +42,7 @@ function slab(p, x, y, w, h, lean, q, glow) {
 export const GROUND_SLAM = {
   meta: { name: 'Ground slam', size: [300, 300], origin: [150, 150], duration: T.end, loop: false, fps: 30, options: { r: 95, foes: null, face: -1, crit: false, part: 'all', seed: 12 } },
   create(o) {
-    const back = o.part !== 'front', front = o.part !== 'back', R = new Rng(o.seed || 12), r = o.r || 95, Z = o.crit ? 1.35 : 1, [cx, cy] = spot(o), face = o.face || -1;
+    const back = o.part !== 'front', front = o.part !== 'back', R = new Rng(o.seed || 12), r = o.r || 95, Z = o.crit ? CRIT_BIG : 1, [cx, cy] = spot(o), face = o.face || -1;
     const ps = new Particles({ rng: new Rng(5), sparks: [WHITE, L[3], L[2]] }), lights = new Lights(), slabs = [], rocks = [];
     const hit = (typeof o.foes === 'function' ? o.foes() : []).slice(0, 10).map(e => [e.x, e.y + 11, true]);
     /* a crack to each enemy, and into the widest gaps, so it breaks all round him */
@@ -128,7 +129,7 @@ export const GROUND_SLAM = {
 export const SLAM_GATHER = {
   meta: { name: 'Ground slam: the blade goes up', size: [300, 300], origin: [150, 150], duration: 0.31, loop: false, fps: 30, options: { r: 95, face: -1, crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed || 1), Z = o.crit ? 1.35 : 1, face = o.face || -1, r = (o.r || 95) * 0.7;
+    const R = new Rng(o.seed || 1), Z = o.crit ? CRIT_BIG : 1, face = o.face || -1, r = (o.r || 95) * 0.7;
     const stones = Array.from({ length: 16 }, () => { const a = R.range(0, TAU), d = R.range(16, r); return { x: Math.cos(a) * d, y: FEET + Math.sin(a) * d * 0.8, h: R.range(4, 11), s: R.range(1, 2.1) }; });
     let t = 0;
     return {

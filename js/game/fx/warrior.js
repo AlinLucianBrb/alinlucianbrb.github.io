@@ -18,6 +18,7 @@
      form's colour), crit (brighter and bigger), hits ([[x, y, crit]]: the enemies hit, effect px from him), part ('back':
      the band on the floor, under the figures; 'front': sparks and light, over them). */
 import { Particles, P, Rng, hex, mix, sparkle, clamp, smooth, ease, rand, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 
 /* ---------------- the basic attack: a low steel sweep ---------------- */
 export const STEEL = ['#1c2028', '#3a414e', '#5e6878', '#8e98a8', '#bcc4d0', '#e4e8ee', '#ffffff'].map(hex);
@@ -39,7 +40,7 @@ export const SWEEP = {
     const H = Math.min(o.h || 1, Math.PI), RMAX = o.r || 120, a0 = (o.a || 0) - H, span = 2 * H;
     let R0 = RMAX * SWEEP_FROM, IN = R0 * 0.5;   /* where the band is now: from near him out to the edge of his reach (Dec 13) */
     const BOUNDS = sectorBounds(RMAX + 2, o.a || 0, H).map((v, i) => (i < 2 ? Math.floor(v) : Math.ceil(v)));   /* only the slice it covers */
-    const W = clamp(RMAX * 0.18, 7, 24) * (crit ? 1.65 : 1);   /* the band's thickness at the edge (thinner nearer him); the faint smear reaches in to IN */
+    const W = clamp(RMAX * 0.18, 7, 24) * (crit ? CRIT_BIG : 1);   /* the band's thickness at the edge (thinner nearer him); the faint smear reaches in to IN */
     const { sweep, hold } = SWEEP_TIME, trail = SWEEP_TIME.trail * (crit ? 1.6 : 1), life = sweep + hold + trail;   /* a crit stays longer */
     const AC = o.accent ? bladeRamp(o.accent) : C;   /* a crit's accent: the form's colour */
     /* rev: the swing comes from the other side (a quick second swing, Dec 13): drawn mirrored across its own middle */

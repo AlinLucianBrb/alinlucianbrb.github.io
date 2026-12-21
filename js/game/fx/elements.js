@@ -9,6 +9,7 @@
    flame, the ice shard shatters into ice, a bottle smashes into fire or a green splash, the meteor lands in flame and
    smoke. Local px at the board's pixel. */
 import { Particles, Lights, P, PF, Rng, rng, hex, bolt, forks, sparkle, noise, ease, TAU, WHITE, FIRE_RAMP } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { flameBlade, hotFirst, noiseFor, LAYERS } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { gust, WINDS } from './gust.js';
 import { shape, snapAng, stretchOf, along, aimOf, bigOf, dirOf, Wake, SHOT_META, HIT_META, gather, contact, GATHER, FIRE, ICE, SPARK } from './shots.js';
@@ -38,8 +39,8 @@ const NF = noiseFor(0);
 export const FIREBALL = {
   meta: SHOT_META('Fireball', FIRE, 250),
   create(o) {
-    const crit = !!(o.aim && o.aim.crit), more = crit ? 2 : 1;
-    const R = new Rng(o.seed), B = bigOf(o) * 2 * (crit ? 1.3 : 1), w = new Wake(o, R, ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f']), H = hotFirst(FIRE);
+    const crit = !!(o.aim && o.aim.crit), more = crit ? CRIT_MORE : 1;
+    const R = new Rng(o.seed), B = bigOf(o) * 2 * (crit ? CRIT_BIG : 1), w = new Wake(o, R, ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f']), H = hotFirst(FIRE);
     let t = 0, far = 0; w.far = 120;   /* far: how far it has flown: its tail grows out of the hand (Dec 20) */
     return {
       update(dt) {
@@ -94,8 +95,8 @@ function lanceAt(p, a, L, H, pulse, glint) {
 export const ICESHARD = {
   meta: SHOT_META('Ice lance', ICE, 250),
   create(o) {
-    const crit = !!(o.aim && o.aim.crit), more = crit ? 2 : 1;
-    const R = new Rng(o.seed), B = bigOf(o) * 1.75 * (crit ? 1.3 : 1), w = new Wake(o, R, [ICE[7], ICE[6], ICE[4], ICE[2]]), L = Math.min(49, 26 * B), HH = 3.5 * B; let far = 0;
+    const crit = !!(o.aim && o.aim.crit), more = crit ? CRIT_MORE : 1;
+    const R = new Rng(o.seed), B = bigOf(o) * 1.75 * (crit ? CRIT_BIG : 1), w = new Wake(o, R, [ICE[7], ICE[6], ICE[4], ICE[2]]), L = Math.min(49, 26 * B), HH = 3.5 * B; let far = 0;
     w.ps.haze = ICE[4]; w.far = 120;
     let t = 0;
     return {
@@ -142,8 +143,8 @@ export const ICESHARD = {
 export const ZAP = {
   meta: SHOT_META('Spark', SPARK),
   create(o) {
-    const crit = !!(o.aim && o.aim.crit), more = crit ? 2 : 1;
-    const R = new Rng(o.seed), B = bigOf(o) * 1.5 * (crit ? 1.3 : 1), w = new Wake(o, R, ['#ffffff', '#ece0ff', '#b08af0', '#5a3a8a']);
+    const crit = !!(o.aim && o.aim.crit), more = crit ? CRIT_MORE : 1;
+    const R = new Rng(o.seed), B = bigOf(o) * 1.5 * (crit ? CRIT_BIG : 1), w = new Wake(o, R, ['#ffffff', '#ece0ff', '#b08af0', '#5a3a8a']);
     let t = 0;
     return {
       update(dt) {
@@ -262,7 +263,7 @@ export function flames(ps, R, d, n, sp, S = 1, smoke = 0.3) {
 export const FIRE_HIT = {
   meta: { ...HIT_META('Fireball bursts', FIRE, 0.6), size: [200, 200], origin: [100, 100] },
   create(o) {
-    const R = new Rng(o.seed), d = dirOf(o), ps = new Particles({ rng: R, sparks: ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f'] }), lights = new Lights(), Z = o.crit ? 2 : o.big ? 1.6 : 1.4;   /* a critical one: bigger, more flame, a star */
+    const R = new Rng(o.seed), d = dirOf(o), ps = new Particles({ rng: R, sparks: ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f'] }), lights = new Lights(), Z = o.crit ? 1.4 * CRIT_BIG : o.big ? 1.6 : 1.4;   /* a critical one: bigger, more flame, a star */
     lights.add(0, 0, 30 * Z, FIRE[4], 0.6, 0.35);
     flames(ps, R, d, Math.round(8 * Z * Z), 70 * Z, Z, 0);
     return {
@@ -283,7 +284,7 @@ export const ICE_HIT = {
   create(o) {
     /* Dec 15: the lance shatters: a white flash, the lance's shards flung out tumbling and falling, frost flakes and a
        puff of cold mist, a ring of frost cracking out. o.crit: much bigger, more shards and a star. */
-    const Z = o.crit ? 2 : o.big ? 1.6 : 1.4, N = o.crit ? 2 : 1;
+    const Z = o.crit ? 1.4 * CRIT_BIG : o.big ? 1.6 : 1.4, N = o.crit ? CRIT_MORE : 1;
     const R = new Rng(o.seed), d = dirOf(o), ps = new Particles({ rng: R, haze: ICE[4] }), lights = new Lights();
     lights.add(0, 0, 30 * Z, ICE[4], 0.6, 0.3); lights.add(0, 0, 14 * Z, WHITE, 0.8, 0.08);
     for (let i = 0; i < 18 * N; i++) { const a = R.range(0, TAU), v = R.range(40, 130) * Z; ps.spawn(P.FLAKE, 0, 0, Math.cos(a) * v, Math.sin(a) * v, R.range(0.4, 0.7), R.pick([ICE[5], ICE[6], ICE[7]]), R.range(1, 2.2), 0.03); }

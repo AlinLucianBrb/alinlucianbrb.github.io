@@ -13,6 +13,7 @@
    and the sheen go on after (follow-through); dash and snap fast, oil and smoke slow (timing); sparks, smoke and the
    waves' fronts all curve (arcs). */
 import { Particles, Lights, P, Rng, sparkle, ease, clamp, smooth, noise, TAU, WHITE, hex } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { Gas, Drops } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { HIT_META, SHOT_META } from './shots.js';
 import { WINDS, gust, windOf } from './gust.js';
@@ -23,7 +24,7 @@ const meta = (name, pal, dur, w, h, oy, options) => { const m = HIT_META(name, p
 export const SCAR = {
   meta: meta('Open wound', WINDS.teal, 0.95, 150, 150, 75, { a: 0, len: 34, tint: 'teal', crit: false, bleed: 0 }),
   create(o) {
-    const W = windOf(o), R = new Rng(o.seed || 1), Z = o.crit ? 1.5 : 1, L = Math.min(96, (o.len || 34) * (o.crit ? 1.45 : 1.1)), ps = new Particles({ rng: R, sparks: [WHITE, W[4], W[3]] }), lights = new Lights();
+    const W = windOf(o), R = new Rng(o.seed || 1), Z = o.crit ? CRIT_BIG : 1, L = Math.min(96, (o.len || 34) * (o.crit ? 1.45 : 1.1)), ps = new Particles({ rng: R, sparks: [WHITE, W[4], W[3]] }), lights = new Lights();
     const drops = o.bleed ? new Drops(() => o.bleed) : null, BC = drops && ['#2a0406', '#5c0a10', '#9a1420', '#e02a36', '#ff6a64', '#ffa89c', '#ffd0c8'].map(hex), stains = [];   /* bleed: px down to the floor; the Berserker's cuts run with blood */
     const IN = 0.12, SNAP = 0.62, ux = Math.cos(o.a || 0), uy = Math.sin(o.a || 0), bow = 0.06, n = Math.ceil(L * 1.4);
     const way = []; for (let i = 0; i <= n; i++) { const f = i / n, s = (f - 0.5) * L, b = Math.sin(f * Math.PI) * L * bow; way.push([ux * s - uy * b, uy * s + ux * b, Math.pow(Math.sin(f * Math.PI), 1.6)]); }
@@ -66,7 +67,7 @@ const SMOKE = ['#0c0418', '#241040', '#40206e', '#6a35b4', '#b07cf4'].map(hex);
 export const SHADE_RISE = {
   meta: meta('Shadow steps out', WINDS.shade, 1.1, 140, 170, 130, { crit: false }),
   create(o) {
-    const W = WINDS.shade, R = new Rng(o.seed || 1), Z = o.crit ? 1.35 : 1, gas = new Gas(), ps = new Particles({ rng: R, sparks: [WHITE, W[4], W[3]] }), lights = new Lights(), tongues = [];
+    const W = WINDS.shade, R = new Rng(o.seed || 1), Z = o.crit ? CRIT_BIG : 1, gas = new Gas(), ps = new Particles({ rng: R, sparks: [WHITE, W[4], W[3]] }), lights = new Lights(), tongues = [];
     lights.add(0, -30, 60 * Z, W[2], 0.7, 0.5);
     for (let i = 0; i < 9 * Z; i++) { const s = R.range(-1, 1); gas.add(0, s * 10, -R.range(0, 8), s * 60 * Z, -R.range(10, 40), 3, R.range(6, 10) * Z, R.range(0.6, 1), R.range(14, 34)); }
     for (let i = 0; i < 11; i++) tongues.push({ x: (i / 10 - 0.5) * 40 * Z, h: R.range(20, 44) * Z * (1 - Math.abs(i / 10 - 0.5)), ph: R.range(0, TAU), t0: R.range(0, 0.06) });
@@ -94,7 +95,7 @@ export const SHADE_RISE = {
 export const DASH = {
   meta: meta('Shadow dash', WINDS.shade, 0.34, 60, 60, 30, { a: 0, len: 80, tint: 'shade', crit: false }),
   create(o) {
-    const W = windOf(o), Z = o.crit ? 1.4 : 1; let t = 0;
+    const W = windOf(o), Z = o.crit ? CRIT_BIG : 1; let t = 0;
     return { update(dt) { t += dt; }, drawBack() {}, draw(p) { const k = clamp(t / 0.34); gust(p, o.a || 0, (o.len || 80) * (1 - 0.75 * ease.inCubic(k)), 7.5 * Z * (1 - k), W, t, 1 - k * k); if (t < 0.08) p.glow(0, 0, 26 * Z, W[3], 0.8 * (1 - t / 0.08)); } };
   },
 };

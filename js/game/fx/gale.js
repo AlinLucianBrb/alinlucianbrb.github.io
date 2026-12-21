@@ -14,6 +14,7 @@
    - timing: the wind-up holds, the release is a flash, the flight fast, the fade slow over its last third.
    Local px at the hero's pixel size ('small'). */
 import { Particles, Lights, P, Rng, sparkle, ease, clamp, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { shape, snapAng, stretchOf, along, aimOf, dirOf, Wake, HIT_META, GATHER } from './shots.js';
 import { WOOD, STEEL, OUT } from './weapons.js';
 import { WINDS, windOf, gust } from './gust.js';
@@ -21,7 +22,7 @@ import { wideDisc, softRing } from './wide.js';
 
 const AZURE = WINDS.azure;
 
-const CHARGE = 0.35, L0 = 122, S0 = 3.4, L = L0, CRIT = 1.3;   /* CRIT: a critical shot's size */   /* the wind-up (ultimates.js), the arrow's length and how much thicker than an arrow */
+const CHARGE = 0.35, L0 = 122, S0 = 3.4, L = L0, CRIT = CRIT_BIG;   /* CRIT: a critical shot's size */   /* the wind-up (ultimates.js), the arrow's length and how much thicker than an arrow */
 
 /* the big arrow, its tip at (0, 0) pointing along a: a steel head, a shaft, wind-blue fletching; al: how much shows */
 function bigArrow(p, a, al, z = 1, WIND = AZURE) {   /* z: a critical shot's is bigger */
@@ -67,7 +68,7 @@ export const GALE_ARROW = {
     w.far = 205;
     const spiral = Array.from({ length: 12 }, (_, i) => ({ b: i / 12 * TAU + R.range(-0.2, 0.2), r: R.range(0.8, 1.2), len: R.range(0.6, 1.1) }));
     /* a critical shot (aim.crit, known when he looses it): bigger, twice the wind, a brighter flash, a glint along it */
-    const crit = !!(o.aim && o.aim.crit), z = crit ? CRIT : 1, more = crit ? 2 : 1;
+    const crit = !!(o.aim && o.aim.crit), z = crit ? CRIT : 1, more = crit ? CRIT_MORE : 1;
     let t = 0, flew = -1, charged = 0;
     const charging = () => o.aim && o.aim.charge > 0, fade = () => clamp((o.aim && o.aim.fade) || 0), al = () => 1 - ease.inQuad(fade());
     return {

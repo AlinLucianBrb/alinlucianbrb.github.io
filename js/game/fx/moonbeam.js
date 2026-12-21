@@ -7,6 +7,7 @@
    flash (timing), widens as it lands and thins as it lifts (squash and stretch); the rings burn in round from the front
    and cool after it is gone, sparks fly up on arcs and fall (follow-through, arcs). */
 import { Lights, P, Rng, fit, sparkle, clamp, smooth, lerp, ease, rand, TAU, WHITE, hex } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { FLOOR, FloorParticles } from './floor.js';
 
 const MOON = ['#101a44', '#1c2f78', '#2c54b8', '#4478e8', '#78a8ff', '#aed0ff', '#e2eeff', '#ffffff'].map(hex);
@@ -23,7 +24,7 @@ function oval(p, cx, cy, rx, ry, c, a = 1, keep = null) {
 export const MOONBEAM_FX = {
   meta: { name: 'Moonbeam', size: [96, 180], origin: [48, 164], duration: END, loop: false, fps: 30, options: { crit: false, seed: 1 } },
   create(o) {
-    const C = MOON, R = new Rng(o.seed), W = o.crit ? 1.6 : 1, ps = new FloorParticles({ rng: R, ground: () => 0, sparks: [WHITE, C[6], C[5], C[3]] }), lights = new Lights();
+    const C = MOON, R = new Rng(o.seed), W = o.crit ? CRIT_BIG : 1, ps = new FloorParticles({ rng: R, ground: () => 0, sparks: [WHITE, C[6], C[5], C[3]] }), lights = new Lights();
     const motes = Array.from({ length: 16 }, () => ({ x: R.range(-6, 6) * W, y: R.range(0, 1), v: R.range(20, 50), ph: R.range(0, TAU) }));
     const D = -TOP;
     let t = 0, hit = false;

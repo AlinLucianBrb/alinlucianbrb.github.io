@@ -11,6 +11,7 @@
    start, the flash squashed across the blow (squash and stretch); the whirlwind turns on and thins upward after the hit,
    rings drift and break (follow-through); arrows and cuts fast, the whirl slower (timing); everything turns (arcs). */
 import { Particles, Lights, P, Rng, sparkle, ease, clamp, noise, TAU, WHITE, hex } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { along, dirOf, HIT_META } from './shots.js';
 import { WRAP } from './floor.js';
 
@@ -73,7 +74,7 @@ function whirl(p, h, r, t, W, k, front, way = 1) {
 export const WIND_HIT = {
   meta: (() => { const m = HIT_META('Wind hit', WINDS.azure, 0.85); return { ...m, size: [200, 180], origin: [100, 90], options: { ...m.options, tint: 'azure', crit: false, tail: 0, h: 70, whirl: true } }; })(),
   create(o) {
-    const R = new Rng(o.seed || 1), W = windOf(o), d = dirOf(o), Z = o.crit ? 1.5 : 1, way = Math.cos(d) >= 0 ? 1 : -1, ps = new Particles({ rng: R, sparks: [WHITE, W[4], W[3]] }), lights = new Lights();
+    const R = new Rng(o.seed || 1), W = windOf(o), d = dirOf(o), Z = o.crit ? CRIT_BIG : 1, way = Math.cos(d) >= 0 ? 1 : -1, ps = new Particles({ rng: R, sparks: [WHITE, W[4], W[3]] }), lights = new Lights();
     const AT = 0.035, h = (o.h || 70) * (o.crit ? 1.1 : 1), cuts = [[-0.5, 0], [0.45, 0.03], [0.02, 0.055]].concat(o.crit ? [[-1, 0.07], [0.95, 0.09]] : []);
     let t = 0, hit = false;
     return {

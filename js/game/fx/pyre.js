@@ -7,6 +7,7 @@
    o.small: what the Fire Mage's fireball leaves burning on its target: lower and shorter. o.h: the body's height.
    o.delay: seconds before it starts (the fire spreads across the map from the Mage). o.big: a boss's, wider and taller. */
 import { hex, Particles, Lights, P, PF, Rng, rng, clamp, ease, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { flameTongue, hotFirst, noiseFor, LAYERS, BACK_LAYERS } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { FIRE } from './shots.js';
 import { FLOOR } from './floor.js';
@@ -16,7 +17,7 @@ const NF = noiseFor(0), H = hotFirst(FIRE), H_HELL = ['#fff0b0', '#ffc060', '#ff
 export const INFERNO_WRAP = {
   meta: { name: 'Inferno wrap', size: [190, 250], origin: [95, 205], duration: 2.2, loop: false, fps: 30, options: { delay: 0, big: false, small: false, hell: false, h: 80, crit: false, seed: 1 } },
   create(o) {
-    const Rg = new Rng(o.seed || 1), X = o.small ? (o.crit ? 1.6 : 1.3) : o.big ? 2.1 : 1.7, S = X, TALL = Math.min(130, o.h || 80) * (o.small ? (o.crit ? 1.05 : 0.8) : 1.15), BURN = o.small ? 0.5 : 0.95, D = o.delay || 0, ps = new Particles({ rng: Rg, sparks: [WHITE, FIRE[6], FIRE[5], FIRE[4]] }), lights = new Lights();
+    const Rg = new Rng(o.seed || 1), X = o.small ? (o.crit ? 1.3 * CRIT_BIG : 1.3) : o.big ? 2.1 : 1.7, S = X, TALL = Math.min(130, o.h || 80) * (o.small ? (o.crit ? 1.05 : 0.8) : 1.15), BURN = o.small ? 0.5 : 0.95, D = o.delay || 0, ps = new Particles({ rng: Rg, sparks: [WHITE, FIRE[6], FIRE[5], FIRE[4]] }), lights = new Lights();
     const n = o.hell ? 4 : o.small ? 5 : 8, tongues = Array.from({ length: n }, (_, i) => { const a = i / n * TAU + Rg.range(-0.2, 0.2); return { a, x: Math.cos(a) * 11 * S, y: Math.sin(a) * 4 * S, h: TALL * Rg.range(0.45, 1.05), w: Rg.range(6.5, 9) * S * (o.hell ? 0.8 : 1), out: Rg.range(0, 0.25), n: i * 5 + 1 }; });
     let t = -D, lit = false;
     const tongue = (p, q, back, tt) => {

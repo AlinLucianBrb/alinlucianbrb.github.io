@@ -8,6 +8,7 @@
    - BEAM: every beam between two points (chain lightning, the other kits' drawn lines): a crackling bolt re-forked every
      couple of pictures, thick, then thinning and flickering out (follow-through); a hero's colour, or a critical's. */
 import { Particles, P, Rng, rng, hex, mix, clamp, ease, bolt, forks, sparkle, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { SPARK } from './shots.js';
 
 /* a bolt's look from one colour: glow, body, core */
@@ -29,7 +30,7 @@ export const STRIKE_H = 140;   /* how high the bolt starts, effect px (70 world 
 export const STRIKE = {
   meta: { name: 'Lightning strike', size: [130, 210], origin: [65, 172], duration: 0.6, loop: false, fps: 30, options: { tint: '#ffe45c', crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), C = o.tint ? ramp(o.tint) : YELLOW, Z = o.crit ? 1.6 : 1;   /* o.crit: a critical one, half as big again, with a star where it lands */
+    const R = new Rng(o.seed), C = o.tint ? ramp(o.tint) : YELLOW, Z = o.crit ? CRIT_BIG : 1;   /* o.crit: a critical one, half as big again, with a star where it lands */
     const ps = new Particles({ rng: R, sparks: [WHITE, C[2], C[1]] });
     const STEP1 = 0.06, DOWN = 0.1;   /* the flicker; the first step down; the rest */
     let t = 0, burst = false;
@@ -75,7 +76,7 @@ export const CRACKLE = {
      of light; o.crit bigger again with a star (its freeze and shake: render.js). */
   meta: { name: 'Crackle', size: [160, 160], origin: [80, 80], duration: 0.4, loop: false, fps: 30, options: { tint: '#ffe45c', big: false, crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), C = o.tint ? ramp(o.tint) : YELLOW, Z = o.crit ? 2.2 : o.big ? 1.6 : 1, N = o.crit ? 2 : o.big ? 1.5 : 1;
+    const R = new Rng(o.seed), C = o.tint ? ramp(o.tint) : YELLOW, Z = o.crit ? 2.2 : o.big ? 1.6 : 1, N = o.crit ? CRIT_MORE : o.big ? 1.5 : 1;
     const ps = new Particles({ rng: R, sparks: [WHITE, C[2], C[1]] });
     for (let i = 0; i < 9 * N; i++) { const b = R.range(0, TAU), v = R.range(40, 100) * Z; ps.spawn(P.SPARK, 0, 0, Math.cos(b) * v, Math.sin(b) * v - 20, R.range(0.12, 0.28), R.pick([WHITE, C[2]]), 1); }
     let t = 0;

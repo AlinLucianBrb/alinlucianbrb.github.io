@@ -9,6 +9,7 @@
      holds a moment (the area it hurt) as flames, frost spikes and sparks stand along it, then it all settles into smoke,
      melting frost and fading sparks (follow-through). o.crit: a critical bomb, bigger and brighter. */
 import { Particles, Lights, P, Rng, rng, bolt, sparkle, crystal, ease, clamp, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { FIRE, ICE, SPARK, iceShard } from './shots.js';
 import { flameTongue, hotFirst, noiseFor, LAYERS } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { softRing, eachBand } from './wide.js';
@@ -54,7 +55,7 @@ export const FUSION_MARK = {
 export const FUSION_BLAST = {
   meta: { name: 'Fusion blast', size: [320, 300], origin: [160, 170], duration: 1.3, loop: false, fps: 30, options: { R: 90, crit: false, seed: 1 } },
   create(o) {
-    const Rg = new Rng(o.seed || 1), R0 = o.R || 90, Z = o.crit ? 1.3 : 1, N = o.crit ? 1.6 : 1, PINCH = 0.06;
+    const Rg = new Rng(o.seed || 1), R0 = o.R || 90, Z = o.crit ? CRIT_BIG : 1, N = o.crit ? CRIT_MORE : 1, PINCH = 0.06;
     const ps = new FloorParticles({ rng: Rg, ground: () => 0, sparks: ['#ffffff', '#ece0ff', '#b08af0', '#5a3a8a'] }), lights = new Lights();
     const shards = Array.from({ length: Math.round(12 * N) }, () => { const a = Rg.range(0, TAU), d = Rg.range(0.7, 1) * R0; return { a, d, T: Rg.range(0.25, 0.4), h: Rg.range(20, 40), spin: Rg.range(-12, 12) }; });
     const spikes = Array.from({ length: 24 }, (_, i) => ({ a: i / 24 * TAU + Rg.range(-0.1, 0.1), l: Rg.range(8, 16) * Z }));

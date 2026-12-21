@@ -10,6 +10,7 @@
    overshoot, the wave starts thick and thins (squash and stretch); cracks cool, dust rolls on, the rim lingers
    (follow-through); blows fast, dust and rim slow (timing); rocks and dust on curves (arcs). */
 import { Particles, Lights, P, Rng, sparkle, ease, clamp, smooth, noise, TAU, WHITE, hex } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { stoneShape, drawRock, drawLeaf } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { HIT_META } from './shots.js';
 import { WINDS } from './gust.js';
@@ -22,7 +23,7 @@ const DUSTS = ['#6a5844', '#8a765c', '#a8947a'].map(hex);
 export const BOULDER_HIT = {
   meta: meta('The floor breaks', GOLD, 1, 190, 190, 120, { crit: false, part: 'all' }),
   create(o) {
-    const R = new Rng(o.seed || 1), Z = o.crit ? 1.55 : 1, ps = new Particles({ rng: R, sparks: [WHITE, GOLD[4], GOLD[3], GOLD[2]] }), lights = new Lights(), rocks = [], cracks = [], turn = R.range(0, TAU);
+    const R = new Rng(o.seed || 1), Z = o.crit ? CRIT_BIG : 1, ps = new Particles({ rng: R, sparks: [WHITE, GOLD[4], GOLD[3], GOLD[2]] }), lights = new Lights(), rocks = [], cracks = [], turn = R.range(0, TAU);
     for (let i = 0; i < 6; i++) { const a = turn + i / 6 * TAU + R.range(-0.25, 0.25), len = R.range(24, 38) * Z, way = []; let x = 0, y = 0, b = a; for (let d = 0; d < len; d += 4) { way.push([x, y, d / len]); b = a + R.range(-0.7, 0.7); x += Math.cos(b) * 4; y += Math.sin(b) * 4; } cracks.push(way); }
     for (let i = 0; i < 8 * Z; i++) { const a = R.range(0, TAU), v = R.range(20, 62) * Z; rocks.push({ x: Math.cos(a) * 8, y: Math.sin(a) * 8, h: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vh: R.range(130, 230), a: a, va: R.range(-12, 12), s: R.range(2.2, 4.6) * Z, pts: stoneShape(R) }); }
     for (let i = 0; i < 9 * Z; i++) { const a = R.range(0, TAU), v = R.range(40, 110) * Z; ps.spawn(P.DUST, 0, 0, Math.cos(a) * v, Math.sin(a) * v, R.range(0.35, 0.7), R.pick(DUSTS), R.range(3, 5.5)); }

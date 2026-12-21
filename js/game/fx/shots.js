@@ -12,6 +12,7 @@
    Each landing has its own move: the fusion bursts into fire, ice and sparks, the light opens into a star, the skull
    bursts into a dark fire, the leaf scatters into leaves, the shard shatters. Local px at the board's pixel. */
 import { Particles, Lights, P, PF, Rng, rng, fit, hex, mix, bolt, forks, flare, sparkle, noise, clamp, ease, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { softRing } from './wide.js';
 
 const H = s => s.split(' ').map(hex);
@@ -113,7 +114,7 @@ export const FUSION = {
        behind it, the three braided where they twisted round each other. A critical bolt (aim.crit, known when cast) is a
        third bigger again, with more of everything and a white glint (same colours, like a critical swing). */
     const crit = !!(o.aim && o.aim.crit), more = crit ? 3 : 2;
-    const R = new Rng(o.seed), B = bigOf(o) * 1.9 * (crit ? 1.3 : 1), w = new Wake(o, R, ['#ffffff', '#ece0ff', '#b08af0', '#5a3a8a']);
+    const R = new Rng(o.seed), B = bigOf(o) * 1.9 * (crit ? CRIT_BIG : 1), w = new Wake(o, R, ['#ffffff', '#ece0ff', '#b08af0', '#5a3a8a']);
     let t = 0, far = 0; w.far = 135;   /* far: how far it has flown: the braid grows out of the hand (Dec 20) */
     const pos = (k, a, at = t) => { const q = at / TWIST * TAU + k * TAU / 3; return { side: Math.sin(q) * 5 * B, depth: Math.cos(q), at: along(a, 0, Math.sin(q) * 5 * B) }; };
     const RIB = [[FIRE[7], FIRE[6], FIRE[5], FIRE[4]], [ICE[7], ICE[6], ICE[5], ICE[4]], [WHITE, SPARK[6], SPARK[5], SPARK[4]]];
@@ -301,7 +302,7 @@ export function contact(p, t, d, c) {
 export const FUSION_BURST = {
   meta: { ...HIT_META('Fusion bursts', FIRE, 0.8), size: [200, 200], origin: [100, 100], options: { palette: FIRE, dir: null, seed: 1, big: false, crit: false } },
   create(o) {
-    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? 2 : o.big ? 1.5 : 1.35, N = o.crit ? 2 : 1, ps = new Particles({ rng: R, sparks: ['#ffffff', '#ece0ff', '#b08af0', '#5a3a8a'] }), lights = new Lights();
+    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? 1.35 * CRIT_BIG : o.big ? 1.5 : 1.35, N = o.crit ? CRIT_MORE : 1, ps = new Particles({ rng: R, sparks: ['#ffffff', '#ece0ff', '#b08af0', '#5a3a8a'] }), lights = new Lights();
     lights.add(0, 0, 34 * Z, FIRE[4], 0.7, 0.3); lights.add(0, 0, 24 * Z, ICE[4], 0.5, 0.4); lights.add(0, 0, 14 * Z, WHITE, 0.7, 0.08);
     for (let i = 0; i < 16 * N; i++) { const a = d + R.range(-1.8, 1.8), sp = R.range(30, 100) * Z; ps.spawn(P.FIRE, Math.cos(a) * 2, Math.sin(a) * 2, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.25, 0.45), 0, R.range(1.8, 3) * Z, 0.03); }
     for (let i = 0; i < 6 * N; i++) ps.spawn(P.SMOKE, R.range(-4, 4), R.range(-4, 2), R.range(-10, 10), -R.range(10, 25), R.range(0.35, 0.5), FIRE[2], R.range(3, 5) * Z, R.range(0.06, 0.15));   /* smoke rising after */

@@ -9,6 +9,7 @@
    down one by one (follow-through); a blow's mark comes at once and leaves slower (timing); the sun turns, sparks fall on arcs
    (arcs). Nothing fades to dots: things shrink away. (0, 0): the middle of the body; h: its height (effect px). */
 import { Particles, Lights, P, Rng, sparkle, ease, clamp, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { HOLY } from './holy.js';
 import { noiseFor, flameTongue } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { DARK, spear } from './oath.js';
@@ -20,7 +21,7 @@ const meta = (name, duration, w, h, oy, options) => ({ name, size: [w, h], origi
 export const SUN_BRAND = {
   meta: meta('A sun burned into it', 1.1, 160, 160, 80, {}),
   create(o) {
-    const R = new Rng(o.seed || 1), Z = o.crit ? 1.45 : 1, IN = 0.05, FOLD = 0.8, r0 = 13 * Z, ps = new Particles({ rng: R, sparks: SPARKS }), lights = new Lights(), a0 = R.range(0, TAU);
+    const R = new Rng(o.seed || 1), Z = o.crit ? CRIT_BIG : 1, IN = 0.05, FOLD = 0.8, r0 = 13 * Z, ps = new Particles({ rng: R, sparks: SPARKS }), lights = new Lights(), a0 = R.range(0, TAU);
     let t = 0, hit = false, gone = false;
     const burst = (n, v) => { for (let i = 0; i < n; i++) { const a = R.range(0, TAU), q = R.range(0.5, 1) * v; ps.spawn(P.SPARK, 0, 0, Math.cos(a) * q, Math.sin(a) * q - 20, R.range(0.15, 0.32), WHITE, 1); } };
     return {
@@ -55,7 +56,7 @@ const HEART = [[1, 1, 3], [0.8, 0.88, 2], [0.62, 0.74, 4], [0.5, 0.6, 6], [0.24,
 export const BLACK_FIRE = {
   meta: meta('Black fire on it', 1.3, 170, 210, 130, {}),
   create(o) {
-    const R = new Rng(o.seed || 1), h = Math.min(120, o.h || 80), Z = o.crit ? 1.25 : 1, n = o.crit ? 6 : 4, G = 0.06, DOWN = 0.78, ps = new Particles({ rng: R, sparks: EMBER }), lights = new Lights();
+    const R = new Rng(o.seed || 1), h = Math.min(120, o.h || 80), Z = o.crit ? CRIT_BIG : 1, n = o.crit ? 6 : 4, G = 0.06, DOWN = 0.78, ps = new Particles({ rng: R, sparks: EMBER }), lights = new Lights();
     const fires = Array.from({ length: n }, (_, i) => { const f = (i + 0.5) / n, mid = Math.sin(f * Math.PI); return { x: (f * 2 - 1) * h * 0.2 * Z + R.range(-2, 2), y: h * (0.14 + 0.14 * mid) + (i % 2) * 3, h: h * R.range(0.5, 0.6) * (0.4 + 0.85 * mid) * Z, w: R.range(8.5, 10.5) * (0.6 + 0.5 * mid) * Z, d: R.range(0, 0.08), off: R.range(0, 0.22), n: i * 11 + 3 }; }).sort((a, b) => a.y - b.y);
     const pull = Array.from({ length: 9 }, (_, i) => i / 9 * TAU + R.range(-0.3, 0.3));
     const N = noiseFor(0), licks = [];
@@ -90,7 +91,7 @@ export const BLACK_FIRE = {
 export const SPEAR_STUCK = {
   meta: meta('A spear of light in it', 1.15, 200, 200, 100, { dir: null }),
   create(o) {
-    const R = new Rng(o.seed || 1), d = dirOf(o), Z = o.crit ? 1.35 : 1, L = 64 * Z, BREAK = 0.78, a = Math.atan2(Math.sin(d) * 0.75 + 0.45, Math.cos(d)), ps = new Particles({ rng: R, sparks: SPARKS }), lights = new Lights();   /* it leans down into the body */
+    const R = new Rng(o.seed || 1), d = dirOf(o), Z = o.crit ? CRIT_BIG : 1, L = 64 * Z, BREAK = 0.78, a = Math.atan2(Math.sin(d) * 0.75 + 0.45, Math.cos(d)), ps = new Particles({ rng: R, sparks: SPARKS }), lights = new Lights();   /* it leans down into the body */
     lights.add(0, 0, 46 * Z, C[5], 0.7, 0.25);
     for (let i = 0; i < 12 * Z; i++) { const g = d + R.range(-1, 1), v = R.range(80, 200); ps.spawn(P.SPARK, 0, 0, Math.cos(g) * v, Math.sin(g) * v - 20, R.range(0.15, 0.32), WHITE, 1); }
     let t = 0, off = false;

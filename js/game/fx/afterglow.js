@@ -9,6 +9,7 @@
    above the origin the impact is (art px), k = how much (1 = an ultimate). The effect's own r option scales it.
    o.crit: a critical one, half as much again. only: plain hits stay as they are, just a critical one gets it. */
 import { Lights, P, Rng, fit, flare, sparkle, clamp, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { FloorParticles } from './floor.js';
 
 export function afterglow(mod, { at = 0, pal, up = 0, k = 1, only = false }) {
@@ -17,7 +18,7 @@ export function afterglow(mod, { at = 0, pal, up = 0, k = 1, only = false }) {
     meta,
     create(o) {
       if (only && !o.crit) return mod.create(o);
-      const inner = mod.create(o), C = fit(pal, 7), R = new Rng((o.seed || 1) + 77), S = clamp((o.r || 50) / 50, 0.7, 1.8) * k * (o.crit ? 1.5 : 1);
+      const inner = mod.create(o), C = fit(pal, 7), R = new Rng((o.seed || 1) + 77), S = clamp((o.r || 50) / 50, 0.7, 1.8) * k * (o.crit ? CRIT_BIG : 1);
       const ps = new FloorParticles({ rng: R, sparks: [C[6], C[5], C[4], C[3]], ground: () => 3 }), lights = new Lights();
       let t = 0, done = false;
       const land = () => {

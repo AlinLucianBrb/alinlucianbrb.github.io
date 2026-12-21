@@ -12,6 +12,7 @@
    their height and settle (squash and stretch); embers, melting ice and stray sparks stay behind the front (follow-through);
    fire rolls, ice snaps up and holds, lightning is instant (timing); embers and shards fly on curves (arcs). */
 import { Particles, Lights, P, Rng, rng, rand, clamp, ease, smooth, sparkle, bolt, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { noiseFor, flameTongue, flameBlade } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { blade, snowflake, flakeDesign } from '../../vendor/pixelfx/fx/ice/_lib.js';
 import { stoneShape, drawRock } from '../../vendor/pixelfx/fx/nature/_lib.js';
@@ -64,7 +65,7 @@ export const PLANT = {
 export const FIRE_JET = {
   meta: { name: 'Fire jet', size: [64, 64], origin: [32, 32], duration: 0.6, loop: false, fps: 30, options: { x2: 60, y2: 0, crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), ps = new Particles({ rng: R, sparks: [FIRE[7], FIRE[5], FIRE[4]] }), L = Math.hypot(o.x2, o.y2) || 1, ux = o.x2 / L, uy = o.y2 / L, Z = o.crit ? 2 : 1.4, s0 = o.seed % 50, sag = Math.min(14, L * 0.12);
+    const R = new Rng(o.seed), ps = new Particles({ rng: R, sparks: [FIRE[7], FIRE[5], FIRE[4]] }), L = Math.hypot(o.x2, o.y2) || 1, ux = o.x2 / L, uy = o.y2 / L, Z = o.crit ? 1.4 * CRIT_BIG : 1.4, s0 = o.seed % 50, sag = Math.min(14, L * 0.12);
     const at = u => [o.x2 * u, o.y2 * u - Math.sin(u * Math.PI) * sag];
     let t = 0;
     return {
@@ -111,7 +112,7 @@ const OUT = 0.26, WIND = 0.06;
 export const SURGE = {
   meta: { name: 'Totem surge', size: [380, 450], origin: [190, 260], duration: 0.95, loop: false, fps: 30, options: { kind: 'flame', R: 160, n: 0, part: 'all', crit: false, seed: 1 } },
   create(o) {
-    const back = o.part !== 'front', front = o.part !== 'back', K = o.kind, r = o.R || 160, Z = (1 + 0.14 * (o.n || 0)) * (o.crit ? 1.35 : 1), L = LOOK[K] || LOOK.flame, S = o.seed || 1;
+    const back = o.part !== 'front', front = o.part !== 'back', K = o.kind, r = o.R || 160, Z = (1 + 0.14 * (o.n || 0)) * (o.crit ? CRIT_BIG : 1), L = LOOK[K] || LOOK.flame, S = o.seed || 1;
     const R = new Rng(S), ps = new Particles({ rng: R, sparks: [WHITE, L[1], L[0]], haze: L[0] }), lights = new Lights(), design = flakeDesign(R);
     const reach = tt => r * ease.outCubic(clamp((tt - WIND) / OUT)), when = d => WIND + OUT * (1 - Math.cbrt(1 - Math.min(0.999, d / r)));
     /* what stands up as the front passes: tongues of fire, blades of ice; sorted back to front */

@@ -4,6 +4,7 @@
    Sizes: r is the ability's reach in effect px (2 a world px). No rings on the ground (README v0.126.0): light and dust are
    pushed out over it instead, as flat see-through ovals (the board's 2.5D look); things in the air stand up. */
 import { Particles, P, PF, Rng, rng, hex, mix, clamp, ease, noise, sparkle, flare, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_MORE } from './crit-look.js';
 import { FIRE, GOLD, ICE } from './shots.js';
 import { softOval, flames, flameBall, HELL } from './elements.js';
 import { softRing } from './wide.js';
@@ -37,7 +38,7 @@ function pushOut(ps, R, n, r, cols, kind = P.DUST, life = [0.3, 0.45], size = [1
 export const EXPLOSION = {
   meta: { name: 'Explosion', size: [280, 260], origin: [140, 165], duration: 0.9, loop: false, fps: 30, options: { r: 40, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), S = clamp((o.r || 40) / 30, 0.8, 2.4), N = o.crit ? 2 : 1;   /* o.crit: a critical Fire Mage shot's, twice the flames and a star */
+    const R = new Rng(o.seed), S = clamp((o.r || 40) / 30, 0.8, 2.4), N = o.crit ? CRIT_MORE : 1;   /* o.crit: a critical Fire Mage shot's, twice the flames and a star */
     const ps = new Particles({ rng: R, sparks: [WHITE, FIRE[6], FIRE[5], FIRE[4]] });
     const SQUASH = 0.06;
     let t = 0, boom = false;

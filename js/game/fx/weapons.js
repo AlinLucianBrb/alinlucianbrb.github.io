@@ -9,6 +9,7 @@
    off on curves (arcs). The hit: a squashed flash, a four-point glint that swells and shrinks, sparks sprayed with the
    blow; an arrow sticks in the target and quivers for two pictures. Local px at the board's pixel. */
 import { Particles, Lights, P, Rng, hex, sparkle, ease, clamp, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { TAR } from './venom.js';
 import { shape, snapAng, stretchOf, along, aimOf, bigOf, dirOf, Wake, SHOT_META, HIT_META, gather, contact, GATHER } from './shots.js';
 import { softRing } from './wide.js';
@@ -59,7 +60,7 @@ export const ARROW = {
     /* a critical arrow (the Hunter's, aim.crit, known when shot): half again as big, popping out with an overshoot, twice
        the wind, a glint running along it (Dec 15: "they need crit variants"; the same colours, like a critical swing) */
     /* the wind look: the Hunter's plain arrows and (Dec 15) his Ranger form's gold ones, which keep their gold fletching */
-    const windy = kind === 'plain' || kind === 'gold', crit = (windy || kind === 'toxic') && !!(o.aim && o.aim.crit), more = crit ? 2.2 : 1;
+    const windy = kind === 'plain' || kind === 'gold', crit = (windy || kind === 'toxic') && !!(o.aim && o.aim.crit), more = crit ? CRIT_MORE : 1;
     let t = 0, B = bigOf(o) * BIG, went = 0;
     w.far = 104;
     return {
@@ -242,7 +243,7 @@ export const SWORD = {
       update(dt) {
         t += dt; w.step(dt); went += w.flown;
         if (t < GATHER) return;
-        const crit = !!(o.aim && o.aim.crit), a = aimOf(o), more = crit ? 2.2 : 1;   /* a crit sheds more */
+        const crit = !!(o.aim && o.aim.crit), a = aimOf(o), more = crit ? CRIT_MORE : 1;   /* a crit sheds more */
         for (let i = w.count(dt, 0.18 * more, 8 * more); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(10, 60), R.sign() * R.range(2, 8))); w.ps.spawn(P.STREAK, x, y, Math.cos(a) * 18, Math.sin(a) * 18, R.range(0.14, 0.24), R.pick([GHOST[4], GHOST[5]]), 1); }
         for (let i = w.count(dt, 0.1 * more, 4 * more); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(4, 50), R.range(-6, 6))); w.ps.spawn(P.MOTE, x, y, R.range(-12, 12), -R.range(8, 20), R.range(0.35, 0.6), R.pick([GHOST[4], GHOST[5], WHITE]), 0.9); }
         for (let i = w.count(dt, 0.04 * more * more, 2 * more); i > 0; i--) { const [x, y] = w.on(...along(a, -R.range(0, 30), 0)); w.ps.spawn(P.STAR, x, y, R.range(-6, 6), -R.range(4, 10), R.range(0.25, 0.4), GHOST[5], R.chance(0.4) ? 1.5 : 0.8); }
@@ -276,7 +277,7 @@ export const GHOST_LAUNCH = {
   meta: HIT_META('Spectral throw', GHOST, 0.4),
   create(o) {
     const R = new Rng(o.seed), d = dirOf(o), ps = new Particles({ rng: R, sparks: [WHITE, GHOST[4], GHOST[3], GHOST[2]] });
-    const S = o.crit ? 1.6 : 1;   /* a crit's flash: bigger, more sparks */
+    const S = o.crit ? CRIT_BIG : 1;   /* a crit's flash: bigger, more sparks */
     for (let i = 0; i < 8 * S * S; i++) { const a = d + R.range(-0.7, 0.7), sp = R.range(70, 150) * S; ps.spawn(P.SPARK, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp - 20, R.range(0.15, 0.3), WHITE, 1, 0.02); }
     let t = 0;
     return {
@@ -358,8 +359,8 @@ export const BOOMERANG = {
   create(o) {
     const WIND = windOf({ tint: 'jade' });
     /* a critical one (aim.crit, known when thrown): bigger, twice the rings and sparks, a glint at its heart (same colours) */
-    const crit = !!(o.aim && o.aim.crit), more = crit ? 2 : 1;
-    const R = new Rng(o.seed), B = bigOf(o) * 1.9 * (crit ? 1.35 : 1), w = new Wake(o, R, [WHITE, SAGE[3], SAGE[2], SAGE[1]]);
+    const crit = !!(o.aim && o.aim.crit), more = crit ? CRIT_MORE : 1;
+    const R = new Rng(o.seed), B = bigOf(o) * 1.9 * (crit ? CRIT_BIG : 1), w = new Wake(o, R, [WHITE, SAGE[3], SAGE[2], SAGE[1]]);
     let t = 0, ring = 0, gone = 0, sd = 1;
     return {
       update(dt) {

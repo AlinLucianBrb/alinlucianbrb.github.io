@@ -13,6 +13,7 @@
    they meet, vines cinch, thorns stretch up (squash and stretch); leaves blow off and drift, the crescent wanes
    (follow-through); bite and seam fast, vines and moon held (timing); vines wind, leaves and drops curve (arcs). */
 import { Particles, Lights, P, Rng, fit, sparkle, ease, clamp, smooth, noise, TAU, WHITE, hex } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { drawLeaf } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { HIT_META, SHOT_META, dirOf, LEAF, Wake, GATHER, gather, contact, aimOf, bigOf, along, snapAng, shape } from './shots.js';
 import { WINDS, gust } from './gust.js';
@@ -47,7 +48,7 @@ const EDGE = WINDS.leaf.slice(0, 1).concat(Array(7).fill(WINDS.leaf[4]));
 export const WHIRL = {
   meta: SHOT_META('Whirling leaf', LEAF, 230),
   create(o) {
-    const C = fit(o.palette, 8), R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), B = bigOf(o) * 1.25 * (crit ? 1.35 : 1), w = new Wake(o, R, [C[7], C[6], C[5], C[3]]), N = crit ? 2 : 1;
+    const C = fit(o.palette, 8), R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), B = bigOf(o) * 1.25 * (crit ? CRIT_BIG : 1), w = new Wake(o, R, [C[7], C[6], C[5], C[3]]), N = crit ? CRIT_MORE : 1;
     let t = 0, went = 0;
     return {
       update(dt) {
@@ -84,7 +85,7 @@ function leafCut(p, tt, d, C, Z, crit) {
 export const SCATTER = {
   meta: HIT_META('Leaf scatters', LEAF, 0.85),
   create(o) {
-    const C = fit(o.palette, 8), R = new Rng(o.seed), d = dirOf(o), crit = !!o.crit, Z = crit ? 1.5 : 1, ps = new Particles({ rng: R, sparks: [C[7], C[6], C[5], C[3]] }), lights = new Lights();
+    const C = fit(o.palette, 8), R = new Rng(o.seed), d = dirOf(o), crit = !!o.crit, Z = crit ? CRIT_BIG : 1, ps = new Particles({ rng: R, sparks: [C[7], C[6], C[5], C[3]] }), lights = new Lights();
     lights.add(0, 0, 26, C[5], 0.45, 0.3);
     for (let i = 0; i < 12; i++) { const a = R.range(0, TAU), sp = R.range(40, 100); ps.spawn(P.FLAKE, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.4, 0.7), R.pick([C[5], C[6], C[7]]), R.range(1, 2), 0.03); }
     for (let i = 0; i < 5; i++) { const a = R.range(0, TAU), sp = R.range(15, 35); ps.spawn(P.STAR, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp - 10, R.range(0.35, 0.55), C[7], R.chance(0.4) ? 1.8 : 0.8, 0.05); }
@@ -112,7 +113,7 @@ export const SCATTER = {
 export const VINE_WRAP = {
   meta: meta('Vines wind round it', WINDS.leaf, 1.15, 150, 190, 95, { h: 80, crit: false, thorny: false }),
   create(o) {
-    const R = new Rng(o.seed || 1), h = Math.min(130, o.h || 80), n = o.crit ? 3 : 2, r = 17 * (o.crit ? 1.2 : 1), SNAP = 0.78, ps = new Particles({ rng: R, sparks: [WHITE, VINE[4], VINE[3]] }), lights = new Lights(), off = [], N = 64;
+    const R = new Rng(o.seed || 1), h = Math.min(130, o.h || 80), n = o.crit ? 3 : 2, r = 17 * (o.crit ? CRIT_BIG : 1), SNAP = 0.78, ps = new Particles({ rng: R, sparks: [WHITE, VINE[4], VINE[3]] }), lights = new Lights(), off = [], N = 64;
     const vines = Array.from({ length: n }, (_, i) => { const dir = i % 2 ? -1 : 1, a0 = R.range(0, 1) + i * 2.1, turns = 1.7;
       return { at: 0.04 + i * 0.05, pts: Array.from({ length: N + 1 }, (_, j) => { const s = j / N, b = a0 + dir * TAU * turns * s; return [Math.cos(b) * r * (1.15 - 0.3 * s), h * (0.4 - 0.68 * s) + Math.sin(b) * 6, Math.sin(b), s]; }), buds: [0.14, 0.3, 0.46, 0.62, 0.78, 0.94].map(b => b + R.range(-0.04, 0.04)) }; });
     let t = 0, snapped = false;
@@ -155,7 +156,7 @@ export const VINE_WRAP = {
 export const ROOT_RUN = {
   meta: meta('Roots race over', WINDS.leaf, 0.75, 60, 60, 30, { a: 0, len: 120, crit: false }),
   create(o) {
-    const a = o.a || 0, L = o.len || 120, R = new Rng(o.seed || 1), W = WINDS.leaf, RUN = 0.16, n = Math.max(2, Math.round(L / 24)), ca = Math.cos(a), sa = Math.sin(a), Z = o.crit ? 1.35 : 1;
+    const a = o.a || 0, L = o.len || 120, R = new Rng(o.seed || 1), W = WINDS.leaf, RUN = 0.16, n = Math.max(2, Math.round(L / 24)), ca = Math.cos(a), sa = Math.sin(a), Z = o.crit ? CRIT_BIG : 1;
     const at = f => { const u = -L * (1 - f), v = Math.sin(f * 9) * 5 * (1 - f); return [u * ca - v * sa, u * sa + v * ca]; };
     const b = burst(Array.from({ length: n }, (_, i) => { const f = (i + 0.5) / n, [x, y] = at(f); return spot(R, x, y, (13 + 13 * f) * Z, f * RUN, f * RUN + 0.2); }), R, { flash: false });
     return {
@@ -180,7 +181,7 @@ const IVORY = H('#3a1404 #a86a34 #e8c890 #fff4d8 #ffffff');
 export const JAWS = {
   meta: meta('The jaws snap', WINDS.amber, 0.5, 150, 150, 75, { crit: false, big: false }),
   create(o) {
-    const W = WINDS.amber, R = new Rng(o.seed || 1), d = dirOf(o), way = Math.cos(d) < 0 ? -1 : 1, Z = (o.big ? 1.45 : 1) * (o.crit ? 1.35 : 1), SHUT = 0.08, ps = new Particles({ rng: R, sparks: [WHITE, W[4], W[3]] }), lights = new Lights(); let t = 0, hit = false;
+    const W = WINDS.amber, R = new Rng(o.seed || 1), d = dirOf(o), way = Math.cos(d) < 0 ? -1 : 1, Z = (o.big ? 1.45 : 1) * (o.crit ? CRIT_BIG : 1), SHUT = 0.08, ps = new Particles({ rng: R, sparks: [WHITE, W[4], W[3]] }), lights = new Lights(); let t = 0, hit = false;
     /* one row: fangs along an arch, the eye teeth longest; up: 1 the lower jaw (pointing up), -1 the upper */
     const row = (p, up, gap, k) => {
       for (const pass of [0, 1]) for (let i = -3; i <= 3; i++) {

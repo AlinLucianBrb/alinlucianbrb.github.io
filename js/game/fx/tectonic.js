@@ -11,6 +11,7 @@
    sink (squash and stretch); rocks bounce and roll, dust hangs, the glow cools last (follow-through); it opens in a blink and
    closes slowly: heavy (timing); every rock flies on an arc. */
 import { Particles, Lights, P, PF, Rng, rand, hex, mix, clamp, ease, smooth, sparkle, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { stoneShape, drawRock, drawSpike, spikeLook } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { EARTH } from './pillar.js';
 import { softRing, eachBand } from './wide.js';
@@ -81,7 +82,7 @@ const TEAR = 0.11;
 export const FISSURE = {
   meta: { name: 'Fissure', size: [300, 300], origin: [150, 150], duration: 1.15, loop: false, fps: 30, options: { pts: [[0, 0], [-60, 4], [-120, 0]], part: 'all', again: false, crit: false, seed: 1 } },
   create(o) {
-    const back = o.part !== 'front', front = o.part !== 'back', R = new Rng(o.seed), path = walk(o.pts), L = path[path.length - 1].d || 1, Z = o.crit ? 1.45 : 1, hotK = o.again || o.crit ? 1.4 : 1;
+    const back = o.part !== 'front', front = o.part !== 'back', R = new Rng(o.seed), path = walk(o.pts), L = path[path.length - 1].d || 1, Z = o.crit ? CRIT_BIG : 1, hotK = o.again || o.crit ? 1.4 : 1;
     const ps = new Particles({ rng: R, sparks: SPARKS }), rocks = new Rocks(R, ps), lights = new Lights(), open = tt => ease.outQuad(clamp(tt / TEAR)) * L;
     const at = d => { let i = 1; while (i < path.length - 1 && path[i].d < d) i++; const a = path[i - 1], b = path[i], u = clamp((d - a.d) / (b.d - a.d || 1)); return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, ang: b.ang }; };
     const n = Math.max(5, Math.round(L / (o.again ? 10 : 13)));
@@ -131,7 +132,7 @@ export const FISSURE = {
 export const STONE_HIT = {   /* its origin: the enemy's feet */
   meta: { name: 'Stone bursts', size: [190, 210], origin: [95, 165], duration: 0.95, loop: false, fps: 30, options: { dir: [0, -1], wait: 0, crit: false, big: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), Z = (o.crit ? 1.6 : 1) * (o.big ? 1.25 : 1), ps = new Particles({ rng: R, sparks: SPARKS }), rocks = new Rocks(R, ps), lights = new Lights(), n = o.crit ? 5 : 3, d = dirOf(o);
+    const R = new Rng(o.seed), Z = (o.crit ? CRIT_BIG : 1) * (o.big ? 1.25 : 1), ps = new Particles({ rng: R, sparks: SPARKS }), rocks = new Rocks(R, ps), lights = new Lights(), n = o.crit ? 5 : 3, d = dirOf(o);
     const spikes = Array.from({ length: n }, (_, i) => { const s = i / (n - 1) * 2 - 1; return { x: s * 15 * Z, y: 3 - Math.abs(s) * 5, h: (34 - 13 * Math.abs(s)) * Z * R.range(0.9, 1.1), w: 12 * Math.sqrt(Z), lean: s * 13 * Z, t0: Math.abs(s) * 0.03, look: spikeLook(R) }; }).sort((a, b) => a.y - b.y);
     let t = -(o.wait || 0), hit = false;
     return {
@@ -166,7 +167,7 @@ export const HEAVE = { wait: 0.12, speed: 1300 };
 export const UPHEAVAL = {
   meta: { name: 'Upheaval', size: [400, 300], origin: [200, 150], duration: 1.9, loop: false, fps: 30, options: { R: 900, speed: 2600, wait: 0.12, part: 'all', crit: false, seed: 1, box: null } },
   create(o) {
-    const back = o.part !== 'front', front = o.part !== 'back', R = new Rng(o.seed), Z = o.crit ? 1.35 : 1, SP = o.speed, W = o.wait, b = o.box || [400, 300, 200, 150], far = o.R || 900;
+    const back = o.part !== 'front', front = o.part !== 'back', R = new Rng(o.seed), Z = o.crit ? CRIT_BIG : 1, SP = o.speed, W = o.wait, b = o.box || [400, 300, 200, 150], far = o.R || 900;
     const X0 = -b[2], Y0 = -b[3], X1 = b[0] - b[2], Y1 = b[1] - b[3], inside = (x, y) => x > X0 - 8 && x < X1 + 8 && y > Y0 - 8 && y < Y1 + 60;
     const ps = new Particles({ rng: R, sparks: SPARKS }), rocks = new Rocks(R, ps), lights = new Lights();
     /* rifts torn out to the edges, each with a branch or two */

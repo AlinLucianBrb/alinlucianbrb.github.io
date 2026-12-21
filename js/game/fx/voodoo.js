@@ -11,6 +11,7 @@
    (anticipation); the dart and the swarm stretch as they fly (squash and stretch); drops, motes and stragglers trail on and the
    gas thins slowly (follow-through); the dart fast, the gas slow (timing); threads sag and sway, flies and motes circle (arcs). */
 import { Particles, Lights, P, Rng, rng, hex, mix, clamp, lerp, smooth, ease, sparkle, noise, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { gasPuff, bubble } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { shape, snapAng, stretchOf, along, aimOf, dirOf, gather, Wake, SHOT_META, HIT_META, GATHER } from './shots.js';
 import { ribbon } from './venom.js';
@@ -25,7 +26,7 @@ const FLY = ['#0a0e06', '#1c240e', '#3a4a1a'].map(hex), WING = hex('#cfe0b0');
 export const HEX_DART = {
   meta: SHOT_META('Poison blowdart', TAR, 170),
   create(o) {
-    const R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), B = crit ? 2.3 : 1.7, w = new Wake(o, R, [WHITE, TAR[7], TAR[6]]);
+    const R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), B = crit ? 1.7 * CRIT_BIG : 1.7, w = new Wake(o, R, [WHITE, TAR[7], TAR[6]]);
     w.far = 82; let t = 0, far = 0;
     return {
       update(dt) {

@@ -10,6 +10,7 @@
    slows, the arrow quivers, feathers drift up after it broke (follow-through); in fast, away slower (timing); notes go
    round, feathers sway (arcs). Nothing fades to dots: things shrink away. (0, 0): the middle of the body; h: its height. */
 import { Particles, Lights, P, Rng, sparkle, ease, clamp, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { HOLY, bigNote, lightArrow, feather } from './holy.js';
 import { along, dirOf } from './shots.js';
 
@@ -19,7 +20,7 @@ const meta = (name, duration, w, h, oy, options) => ({ name, size: [w, h], origi
 export const SONG_MARK = {
   meta: meta('A song round it', 1.15, 170, 170, 90, {}),
   create(o) {
-    const R = new Rng(o.seed || 1), Z = o.crit ? 1.35 : 1, RX = 31 * Z, RY = 11 * Z, IN = 0.88, END = 1.02, ps = new Particles({ rng: R, sparks: SPARKS }), lights = new Lights(), a0 = R.range(0, TAU), n = o.crit ? 4 : 3;
+    const R = new Rng(o.seed || 1), Z = o.crit ? CRIT_BIG : 1, RX = 31 * Z, RY = 11 * Z, IN = 0.88, END = 1.02, ps = new Particles({ rng: R, sparks: SPARKS }), lights = new Lights(), a0 = R.range(0, TAU), n = o.crit ? 4 : 3;
     let t = 0, hit = false, popped = false;
     const size = () => (t < 0.18 ? ease.outBack(t / 0.18, 2.4) : t > IN ? Math.max(0, 1 - ease.inQuad(clamp((t - IN) / (END - IN)))) : 1);
     const spot = (b, s) => [Math.cos(b) * RX * s, Math.sin(b) * RY * s + Math.sin(b * 2 + t * 5) * 4 * Z * s, Math.sin(b)], turn = () => a0 + t * 7 - t * t * 1.6;
@@ -60,7 +61,7 @@ export const SONG_MARK = {
 export const LIGHT_STUCK = {
   meta: meta('An arrow of light in it', 1.2, 190, 250, 160, { dir: null }),
   create(o) {
-    const R = new Rng(o.seed || 1), d = dirOf(o), Z = o.crit ? 1.35 : 1, B = 2.5 * Z, BREAK = 0.76, a = Math.atan2(Math.sin(d) * 0.6 + 0.6, Math.cos(d)), ps = new Particles({ rng: R, sparks: SPARKS }), lights = new Lights();
+    const R = new Rng(o.seed || 1), d = dirOf(o), Z = o.crit ? CRIT_BIG : 1, B = 2.5 * Z, BREAK = 0.76, a = Math.atan2(Math.sin(d) * 0.6 + 0.6, Math.cos(d)), ps = new Particles({ rng: R, sparks: SPARKS }), lights = new Lights();
     const fl = Array.from({ length: o.crit ? 9 : 6 }, (_, i) => ({ at: -R.range(0.1, 1) * 17 * B, vx: R.range(-30, 30), vy: -R.range(50, 100), ph: R.range(0, TAU), L: R.range(9, 13) * Z, s: i % 2 ? 1 : -1 }));
     lights.add(0, 0, 44 * Z, C[5], 0.7, 0.25);
     for (let i = 0; i < 12 * Z; i++) { const g = d + R.range(-0.9, 0.9), v = R.range(80, 200); ps.spawn(P.SPARK, 0, 0, Math.cos(g) * v, Math.sin(g) * v - 20, R.range(0.15, 0.3), WHITE, 1); }

@@ -26,6 +26,7 @@
    The plus signs and feathers are adapted from the library's holy _lib.js (its plus sign's bevel from Sprite Fusion's
    open-source heal, https://www.spritefusion.com/pixel-art-vfx/heal, MIT License, Copyright (c) 2026 Hugo Duprez). */
 import { Particles, Lights, P, PF, B as BIT, Rng, sparkle, band, bolt, clamp, smooth, seg, lerp, ease, TAU, WHITE, hex, mix, scale } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { shape, along, aimOf, bigOf, dirOf, stretchOf, contact, gather, Wake, SHOT_META, HIT_META, GATHER } from './shots.js';
 import { softRing, eachBand } from './wide.js';
 import { gust, WINDS } from './gust.js';
@@ -133,7 +134,7 @@ export const HOLY_MOTE = {
   meta: { ...SHOT_META('Mote of light', HOLY), options: { aim: null, seed: 1, notes: false } },
   create(o) {
     const R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), notes = !!(o.notes || (o.aim && o.aim.notes));
-    const Bk = bigOf(o) * (crit ? 1.35 : 1), w = new Wake(o, R, [WHITE, C[6], C[5], C[4]]);
+    const Bk = bigOf(o) * (crit ? CRIT_BIG : 1), w = new Wake(o, R, [WHITE, C[6], C[5], C[4]]);
     let t = 0;
     return {
       update(dt) {
@@ -169,7 +170,7 @@ export const HOLY_MOTE = {
 export const HOLY_FLASH = {
   meta: { ...HIT_META('Light flares', HOLY, 0.8), options: { dir: null, seed: 1, big: false, crit: false, notes: false } },
   create(o) {
-    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? 1.5 : o.big ? 1.25 : 1, N = o.crit ? 2 : 1;
+    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? CRIT_BIG : o.big ? 1.25 : 1, N = o.crit ? CRIT_MORE : 1;
     const ps = new Particles({ rng: R, sparks: [WHITE, C[6], C[5], C[4]] }), lights = new Lights();
     lights.add(0, 0, 34 * Z, C[5], 0.8, 0.4); lights.add(0, 0, 14 * Z, WHITE, 0.8, 0.1);
     for (let i = 0; i < 8 * N; i++) { const a = R.range(0, TAU), v = R.range(25, 70) * Z; ps.spawn(P.STAR, Math.cos(a) * 3, Math.sin(a) * 3, Math.cos(a) * v, Math.sin(a) * v - 25, R.range(0.35, 0.6), R.pick([C[5], C[6], WHITE]), R.chance(0.4) ? R.range(1.4, 2.4) : 0.8); }
@@ -329,7 +330,7 @@ export const AURA_WRAP = {
 export const HOLY_ARROW = {
   meta: { ...SHOT_META('Arrow of light', HOLY, 200), options: { aim: null, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), Bk = bigOf(o) * 2.2 * (crit ? 1.3 : 1) * 1.2, w = new Wake(o, R, [WHITE, C[6], C[5], C[4]]);
+    const R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), Bk = bigOf(o) * 2.2 * (crit ? CRIT_BIG : 1) * 1.2, w = new Wake(o, R, [WHITE, C[6], C[5], C[4]]);
     w.far = 90;
     let t = 0;
     return {
@@ -356,7 +357,7 @@ export const HOLY_ARROW = {
 export const HOLY_RISE = {
   meta: { name: 'Light rises', size: [120, 200], origin: [60, 150], duration: 1.2, loop: false, fps: 30, options: { dir: null, seed: 1, crit: false } },
   create(o) {
-    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? 1.5 : 1, N = o.crit ? 2 : 1, ps = new Particles({ rng: R, sparks: [WHITE, C[6], C[5], C[4]] }), lights = new Lights();
+    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? CRIT_BIG : 1, N = o.crit ? CRIT_MORE : 1, ps = new Particles({ rng: R, sparks: [WHITE, C[6], C[5], C[4]] }), lights = new Lights();
     lights.add(0, 0, 30 * Z, C[5], 0.7, 0.35); lights.add(0, 0, 12 * Z, WHITE, 0.8, 0.08);
     for (let i = 0; i < 12 * N; i++) ps.spawn(P.STAR, R.range(-6, 6) * Z, R.range(-4, 4), R.range(-12, 12) + Math.cos(d) * 30, -R.range(30, 90), R.range(0.6, 1.1), R.pick([C[5], C[6], WHITE]), R.chance(0.35) ? R.range(1.4, 2.4) : 0.8);
     for (let i = 0; i < 6; i++) { const a = d + R.range(-0.8, 0.8), v = R.range(70, 130); ps.spawn(P.MOTE, 0, 0, Math.cos(a) * v, Math.sin(a) * v, R.range(0.12, 0.22), WHITE, 0.8, 0.02); }

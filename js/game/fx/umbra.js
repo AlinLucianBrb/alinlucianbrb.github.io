@@ -22,6 +22,7 @@
    Adapted in part from Sprite Fusion's open-source black-hole and explosion (https://www.spritefusion.com/pixel-art-vfx),
    MIT License, Copyright (c) 2026 Hugo Duprez. */
 import { Particles, Bits, Lights, P, PF, B as BIT, Rng, sparkle, clamp, smooth, lerp, ease, noise, TAU, WHITE, hex, mix } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { along, aimOf, bigOf, dirOf, stretchOf, contact, gather, Wake, SHOT_META, HIT_META, GATHER } from './shots.js';
 import { softRing, wideDisc } from './wide.js';
 import { FLOOR, WRAP, FloorParticles, FloorBits } from './floor.js';
@@ -80,7 +81,7 @@ export function rune(p, i, x, y, a, s, c, al = 1, sy = 1) {
 export const DARK_SHOT = {
   meta: SHOT_META('Bolt of darkness', VOID),
   create(o) {
-    const R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), K = bigOf(o) * (crit ? 1.4 : 1), w = new Wake(o, R, [WHITE, C[6], C[5], C[4]]);
+    const R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), K = bigOf(o) * (crit ? CRIT_BIG : 1), w = new Wake(o, R, [WHITE, C[6], C[5], C[4]]);
     let t = 0;
     return {
       update(dt) {
@@ -121,7 +122,7 @@ export const DARK_SHOT = {
 export const DARK_HIT = {
   meta: { ...HIT_META('Darkness bursts', VOID, 0.75), options: { dir: null, seed: 1, crit: false, big: false } },
   create(o) {
-    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? 1.5 : o.big ? 1.2 : 1, N = o.crit ? 2 : 1, IN = 0.05, rot = R.range(0, 1.5);
+    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? CRIT_BIG : o.big ? 1.2 : 1, N = o.crit ? CRIT_MORE : 1, IN = 0.05, rot = R.range(0, 1.5);
     const ps = new Particles({ rng: R, sparks: [WHITE, C[6], C[5], C[4]] }), lights = new Lights(), bits = [];
     let t = 0, gone = false;
     return {
@@ -388,7 +389,7 @@ export const BOMB_BLAST = {
 export const RED_SHOT = {
   meta: SHOT_META('Imp bolt', CRIMSON, 96),
   create(o) {
-    const R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), K = crit ? 1.8 : 1.3, w = new Wake(o, R, [WHITE, E[6], E[5], E[4]]);
+    const R = new Rng(o.seed), crit = !!(o.aim && o.aim.crit), K = crit ? 1.3 * CRIT_BIG : 1.3, w = new Wake(o, R, [WHITE, E[6], E[5], E[4]]);
     let t = 0; w.far = 46;
     return {
       update(dt) { t += dt; w.step(dt); if (t < GATHER) return; for (let i = w.count(dt, 0.1 * K, 8); i > 0; i--) { const [x, y] = w.on(R.range(-2, 1), R.range(-1.5, 1.5)); w.ps.spawn(P.EMBER, x, y, R.range(-10, 10), -R.range(0, 14), R.range(0.25, 0.5), R.pick([E[4], E[5], E[3]]), R.range(1, 1.6)); } },
@@ -413,7 +414,7 @@ export const RED_SHOT = {
 export const RED_HIT = {
   meta: { ...HIT_META('Imp bolt pops', CRIMSON, 0.5), options: { dir: null, seed: 1, crit: false, big: false } },
   create(o) {
-    const R = new Rng(o.seed), d = dirOf(o), Z = (o.crit ? 1.5 : 1) * (o.big ? 1.5 : 1), ps = new Particles({ rng: R, sparks: [WHITE, E[6], E[5], E[4]] }), lights = new Lights();
+    const R = new Rng(o.seed), d = dirOf(o), Z = (o.crit ? CRIT_BIG : 1) * (o.big ? 1.5 : 1), ps = new Particles({ rng: R, sparks: [WHITE, E[6], E[5], E[4]] }), lights = new Lights();
     lights.add(0, 0, 22 * Z, E[4], 0.75, 0.25);
     for (let i = 0; i < 7 * Z; i++) { const a = d + R.range(-1, 1), v = R.range(50, 120) * Z; ps.spawn(P.MOTE, 0, 0, Math.cos(a) * v, Math.sin(a) * v, R.range(0.12, 0.28), E[5], 1); }
     for (let i = 0; i < 9 * Z; i++) { const a = R.range(0, TAU), v = R.range(20, 65) * Z; ps.spawn(P.EMBER, 0, 0, Math.cos(a) * v, Math.sin(a) * v - 18, R.range(0.25, 0.45), R.pick([E[4], E[5], E[6]]), R.range(1, 2)); }

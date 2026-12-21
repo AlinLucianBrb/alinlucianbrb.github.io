@@ -13,6 +13,7 @@
    then the second burst (anticipation and timing: the smash fast, the burst heavier); the drops and shards fly on arcs
    and fall (arcs); the gas and smoke roll on after it is over, the stain fades last (follow-through). */
 import { Lights, P, PF, Rng, clamp, ease, smooth, sparkle, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { Drops, Gas } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { wideDisc, softRing } from './wide.js';
 import { HIT_META, dirOf, FIRE } from './shots.js';
@@ -28,7 +29,7 @@ const LIQ = {
 export const FLASK_HIT = {
   meta: { ...HIT_META('Bottle bursts', FIRE, 1.5), size: [230, 220], origin: [115, 140], options: { palette: FIRE, dir: null, seed: 1, kind: 'fire', crit: false } },
   create(o) {
-    const R = new Rng(o.seed), d = dirOf(o), toxic = o.kind === 'toxic', Z = o.crit ? 2 : 1.45, N = o.crit ? 2 : 1;
+    const R = new Rng(o.seed), d = dirOf(o), toxic = o.kind === 'toxic', Z = o.crit ? 1.45 * CRIT_BIG : 1.45, N = o.crit ? CRIT_MORE : 1;
     const L = LIQ[toxic ? 'toxic' : 'fire'].map(hex);
     const ps = new FloorParticles({ rng: R, ground: () => GROUND, sparks: toxic ? [TOXIC[4], TOXIC[3], TOXIC[2], TOXIC[1]] : ['#fff3a6', '#ffe26b', '#ff8a2a', '#c9281f'] });
     const lights = new Lights(), drops = new FloorDrops(10), gas = new Gas(), stains = [];

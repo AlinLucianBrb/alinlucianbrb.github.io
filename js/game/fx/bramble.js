@@ -12,6 +12,7 @@
    punches up and settles (squash and stretch, follow-through); the chips fly on arcs and bounce (arcs); the punch fast,
    the hold, the slow sink (timing). */
 import { Lights, P, Rng, fit, clamp, smooth, ease, rand, TAU, WHITE, hex, sparkle } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { drawRock, stoneShape, drawLeaf } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { FloorParticles } from './floor.js';
 
@@ -161,7 +162,7 @@ export const BRAMBLE_PATCH = {
 export const THORN_STAB = {
   meta: { name: 'Thorn stab', size: [220, 200], origin: [110, 165], duration: 0.9, loop: false, fps: 30, options: { big: false, crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), Z = (o.big ? 1.6 : 1) * (o.crit ? 1.35 : 1), b = burst([[-13, -2, 0.62, 0.05], [12, 0, 0.7, 0.09], [0, 4, 1, 0]].map(([x, y, h, at]) => spot(R, (x + R.range(-3, 3)) * Z, y, 60 * Z * h, at, 0.42 + at)), R);
+    const R = new Rng(o.seed), Z = (o.big ? 1.6 : 1) * (o.crit ? CRIT_BIG : 1), b = burst([[-13, -2, 0.62, 0.05], [12, 0, 0.7, 0.09], [0, 4, 1, 0]].map(([x, y, h, at]) => spot(R, (x + R.range(-3, 3)) * Z, y, 60 * Z * h, at, 0.42 + at)), R);
     return {
       update(dt) { b.update(dt); },
       drawBack(p) { b.drawBack(p); },
@@ -174,7 +175,7 @@ export const THORN_STAB = {
 export const THORN_ERUPT = {
   meta: { name: 'Bramble spikes', size: [340, 360], origin: [170, 240], duration: 1.6, loop: false, fps: 30, options: { r: 40, crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), Rr = o.r || 40, n = 9, Z = o.crit ? 1.25 : 1, ring = Rr * 1.3;   /* what it reaches is a little wider than the patch (ultimates.js SPIKES.reach) */
+    const R = new Rng(o.seed), Rr = o.r || 40, n = 9, Z = o.crit ? CRIT_BIG : 1, ring = Rr * 1.3;   /* what it reaches is a little wider than the patch (ultimates.js SPIKES.reach) */
     const list = Array.from({ length: n }, (_, i) => { const k = i / (n - 1), a = (i / n) * TAU * 1.0 + R.range(-0.2, 0.2), d = Rr * R.range(0.35, 0.8); return spot(R, Math.cos(a) * d * 1.2, Math.sin(a) * d, (58 + 46 * k) * Z, 0.06 + i * 0.04, 0.9 + i * 0.04); });
     list.push(spot(R, 0, 0, 132 * Z, 0.42, 1.05));   /* the biggest, last, in the middle */
     const b = burst(list, R);

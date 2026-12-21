@@ -13,6 +13,7 @@
    (follow-through); the bolt is instant, the tornado heavy and steady (timing); the chain arches, everything in the funnel
    spirals (arcs). */
 import { Particles, Lights, P, Rng, rng, rand, hex, mix, clamp, lerp, smooth, ease, sparkle, cycle, tileNoise, bolt, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { drawRock, stoneShape, drawLeaf } from '../../vendor/pixelfx/fx/nature/_lib.js';
 import { drawBolt, ramp } from './lightning.js';
 import { dirOf } from './shots.js';
@@ -69,7 +70,7 @@ export const CHAIN_BOLT = {
 export const JOLT = {
   meta: { name: 'Jolt', size: [170, 190], origin: [85, 100], duration: 0.95, loop: false, fps: 30, options: { tint: STORM_TINT, dir: [1, 0], floor: 34, wait: 0, crit: false, stay: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), C = ramp(o.tint || STORM_TINT), Z = (o.crit ? 1.7 : 1) * (o.stay ? 1.15 : 1), fl = o.floor || 30, ps = new FloorParticles({ rng: R, ground: () => fl, sparks: [WHITE, C[2], C[1]] }), lights = new Lights(), d = dirOf(o), gx = R.range(-8, 8);
+    const R = new Rng(o.seed), C = ramp(o.tint || STORM_TINT), Z = (o.crit ? CRIT_BIG : 1) * (o.stay ? 1.15 : 1), fl = o.floor || 30, ps = new FloorParticles({ rng: R, ground: () => fl, sparks: [WHITE, C[2], C[1]] }), lights = new Lights(), d = dirOf(o), gx = R.range(-8, 8);
     const HUM = o.stay ? (o.crit ? 0.95 : 0.72) : o.crit ? 0.42 : 0.28;   /* o.stay: the Lightning Mage's: the current keeps crawling over it */
     let t = -(o.wait || 0), hit = false;
     return {

@@ -20,6 +20,7 @@
    The flame tongues are adapted from Sprite Fusion's open-source fire (https://www.spritefusion.com/pixel-art-vfx/fire),
    MIT License, Copyright (c) 2026 Hugo Duprez. */
 import { Particles, Lights, P, PF, B as BIT, Rng, sparkle, clamp, smooth, lerp, ease, noise, noise2, TAU, WHITE, hex, mix } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { noiseFor, flameTongue, flameBlade } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { shape, along, aimOf, dirOf, stretchOf, gather, Wake, SHOT_META, HIT_META, GATHER } from './shots.js';
 import { HOLY, plus } from './holy.js';
@@ -356,7 +357,7 @@ export const SPEAR_FADE = {
 export const FLAME_SPEAR = {
   meta: { ...SHOT_META('Flaming spear', HOLY, 640), options: { aim: null, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), big = o.aim && o.aim.crit ? 1.25 : 1, S = 1.45 * big, B = 3 * S, L = 128 * S, w = new Wake(o, R, SPARKS); w.far = 280;
+    const R = new Rng(o.seed), big = o.aim && o.aim.crit ? CRIT_BIG : 1, S = 1.45 * big, B = 3 * S, L = 128 * S, w = new Wake(o, R, SPARKS); w.far = 280;
     let t = 0;
     return {
       update(dt) {
@@ -384,7 +385,7 @@ export const FLAME_SPEAR = {
 export const SPEAR_BLAST = {
   meta: { name: 'Flaming spear lands', size: [420, 420], origin: [210, 230], duration: 1.4, loop: false, fps: 30, options: { dir: null, crit: false, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? 1.3 : 1, ps = new FloorParticles({ rng: R, ground: () => 60, sparks: SPARKS }), lights = new Lights();
+    const R = new Rng(o.seed), d = dirOf(o), Z = o.crit ? CRIT_BIG : 1, ps = new FloorParticles({ rng: R, ground: () => 60, sparks: SPARKS }), lights = new Lights();
     lights.add(0, -10, 130, C[4], 0.5, 0.6); lights.add(0, -10, 40, WHITE, 0.4, 0.1);
     const licks = Array.from({ length: 26 }, (_, i) => { const a = i < 17 ? d + R.range(-0.75, 0.75) : R.range(0, TAU), v = (i < 17 ? R.range(130, 300) : R.range(60, 130)) * Z; return { vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.9, h: R.range(16, 32) * Z, w: R.range(6, 9.5) * Z, life: R.range(0.45, 0.85), n: i * 17 }; });
     for (let i = 0; i < 46; i++) { const a = i < 30 ? d + R.range(-0.9, 0.9) : R.range(0, TAU), v = R.range(140, 380) * Z; ps.spawn(P.SPARK, 0, -8, Math.cos(a) * v, Math.sin(a) * v - 40, R.range(0.2, 0.55), WHITE); }

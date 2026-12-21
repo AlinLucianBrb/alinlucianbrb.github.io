@@ -813,6 +813,16 @@ test('Dec 21: the Warrior\'s forms play their ultimates: the Berserker\'s roar s
   assert.equal(LOOK.frenzy, 'quick'); assert.equal(LOOK.rally, 'quick');
 });
 
+test('Dec 21: a critical hit is told apart at a glance: one rule, at least 1.5 times as big, more particles', async () => {
+  const { CRIT_BIG, CRIT_MORE } = await import('../js/game/fx/crit-look.js'), fs = await import('node:fs');
+  assert.ok(CRIT_BIG > 1.5 && CRIT_MORE >= 2, 'bigger than 1.5 and at least twice the particles');
+  const dir = new URL('../js/game/fx/', import.meta.url), users = fs.readdirSync(dir).filter(f => /CRIT_(BIG|MORE)/.test(fs.readFileSync(new URL(f, dir), 'utf8')) && f !== 'crit-look.js');
+  assert.ok(users.length >= 30, 'the heroes\' effects use it (' + users.length + ' files)');
+  const run = (crit, t) => { const m = MODS[USES.crit.effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, dir: [1, 0] });
+    for (let u = 0; u < t; u += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); let n = 0; for (const c of f.color) if (c >>> 24 > 60) n++; return n; };
+  assert.ok(run(true, 0.14) > 60, 'the star on the enemy is big and throws many streaks');
+});
+
 test('Dec 21: the Archangel, Gospel and Infernalist act out their ultimates; the favourites keep theirs', async () => {
   const { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js'), fs = await import('node:fs');
   assert.ok(['judgement', 'conversion', 'infernal'].every(u => posing({ pose: u, at: 0.5 }) && LOOK[u] === 'quick'), 'their own drawings, no column or call from the sky');

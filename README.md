@@ -256,6 +256,16 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Critical hits stand out: bigger, more particles, one rule for all (Dec 21, v0.186.0)
+
+"The crits are still hard to tell apart from a normal hit". Before, each effect had its own crit size, mostly 1.3 to 1.5
+times a normal one, and in flight a critical shot was only 1.3 times as big. Now there is one rule for every hero
+(`js/game/fx/crit-look.js`): a critical effect's main size is 1.7 times a normal one's, with 2.5 times the particles
+(sparks, bits, flames). The ~60 places that set a crit size or a particle count use it; small details (a trail's
+length, how long a fade takes) keep their own numbers. The gold star that cracks open on a critically hit enemy
+(`fx/crit.js`) is half as big again, with 2.5 times the streaks. The freeze and the shake are unchanged. Art only: no rules,
+no SQL.
+
 ## The Archangel, Gospel and Infernalist act out their ultimates (Dec 21, v0.185.0)
 
 The last three forms of the pass. The Priest, Incantation, Warlock, Occult and Summoner are your favourites and the

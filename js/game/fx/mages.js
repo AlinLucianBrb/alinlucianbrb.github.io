@@ -11,6 +11,7 @@
    crystals crack off and fall, the flames on the wave's edge burn down after it stopped (follow-through); quick out, slower
    away (timing); the three circle, shards and embers fly on arcs (arcs). Nothing fades to dots: things shrink away. */
 import { Particles, Lights, P, Rng, sparkle, ease, clamp, noise, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG } from './crit-look.js';
 import { flameTongue, hotFirst, noiseFor, LAYERS } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { FIRE, ICE, SPARK, shape, fireball, iceShard, spark } from './shots.js';
 import { eachBand, softRing } from './wide.js';
@@ -24,7 +25,7 @@ const NF = noiseFor(0), HOT = hotFirst(FIRE), HELL_W = ['#fff6d0', '#ffb070', '#
 export const TRIPLE_MARK = {
   meta: meta('Fire, ice and lightning circle it', 1.15, 150, 150, 75, { h: 80, crit: false }),
   create(o) {
-    const R = new Rng(o.seed || 1), Z = o.crit ? 1.35 : 1, RX = 31 * Z, RY = 12 * Z, IN = 0.9, END = 1.02, ps = new Particles({ rng: R, sparks: [WHITE, SPARK[5], SPARK[3]] }), lights = new Lights(), a0 = R.range(0, TAU);
+    const R = new Rng(o.seed || 1), Z = o.crit ? CRIT_BIG : 1, RX = 31 * Z, RY = 12 * Z, IN = 0.9, END = 1.02, ps = new Particles({ rng: R, sparks: [WHITE, SPARK[5], SPARK[3]] }), lights = new Lights(), a0 = R.range(0, TAU);
     let t = 0, popped = false;
     const size = at => (at < 0.18 ? ease.outBack(at / 0.18, 2.4) : at > IN ? Math.max(0, 1 - ease.inQuad(clamp((at - IN) / (END - IN)))) : 1);
     const spot = (k, at) => { const b = a0 + k * TAU / 3 + at * 10 - at * at * 2, s = size(Math.max(0, at)); return [Math.cos(b) * RX * s, (k - 1) * 14 * Z * s + Math.sin(b) * RY * s, Math.sin(b), b]; };   /* they slow as they go round */
@@ -72,7 +73,7 @@ function prism(p, x, y, a, len, w, flash) {
 export const ICE_CRUST = {
   meta: meta('Ice stands out of it', 1.35, 170, 190, 85, { h: 80, crit: false }),
   create(o) {
-    const R = new Rng(o.seed || 1), h = Math.min(120, o.h || 80), Z = o.crit ? 1.35 : 1, CRACK = 0.82, n = o.crit ? 9 : 7, ps = new Particles({ rng: R, haze: ICE[4] }), lights = new Lights();
+    const R = new Rng(o.seed || 1), h = Math.min(120, o.h || 80), Z = o.crit ? CRIT_BIG : 1, CRACK = 0.82, n = o.crit ? 9 : 7, ps = new Particles({ rng: R, haze: ICE[4] }), lights = new Lights();
     const spikes = Array.from({ length: n }, (_, i) => { const s = i % 2 ? 1 : -1, f = i / (n - 1), y = h * (0.36 - 0.6 * f); return { x: s * R.range(5, 10), y, a: s > 0 ? -0.15 - f * 0.9 + R.range(-0.2, 0.2) : Math.PI + 0.15 + f * 0.9 + R.range(-0.2, 0.2), len: R.range(15, 25) * Z, w: R.range(3, 4.4) * Z, at: 0.02 + R.range(0, 0.1), vx: 0, vy: 0, va: 0, dx: 0, dy: 0 }; });
     let t = 0, off = false;
     return {

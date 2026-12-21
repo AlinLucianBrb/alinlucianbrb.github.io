@@ -9,6 +9,7 @@
    Disney's rules: a glint at the hand first (anticipation); it leaves long, its streak stretched, and settles (squash and
    stretch); drops and vapour hang and fall behind it (follow-through); fast and light (timing); drops fall on arcs. */
 import { Particles, Lights, P, Rng, TAU, WHITE, sparkle, clamp, ease, hex } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { shape, snapAng, stretchOf, along, aimOf, bigOf, dirOf, contact, Wake, SHOT_META, HIT_META, GATHER } from './shots.js';
 import { STEEL } from './weapons.js';
 import { TAR } from './venom.js';
@@ -35,8 +36,8 @@ export function knife(p, x, y, a, B, toxic, al = 1) {   /* (x, y): its point; it
 export const KNIFE = {
   meta: { ...SHOT_META('Thrown knife', STEEL, 200), options: { aim: null, toxic: false, seed: 1 } },
   create(o) {
-    const crit = !!(o.aim && o.aim.crit), more = crit ? 2 : 1, toxic = !!(o.toxic || (o.aim && o.aim.toxic));
-    const R = new Rng(o.seed), B = bigOf(o) * 2.1 * (crit ? 1.35 : 1) * (toxic ? 1.1 : 1), w = new Wake(o, R, toxic ? [TAR[7], TAR[6], TAR[4], TAR[2]] : [WHITE, STEEL[3], STEEL[2], STEEL[1]]);
+    const crit = !!(o.aim && o.aim.crit), more = crit ? CRIT_MORE : 1, toxic = !!(o.toxic || (o.aim && o.aim.toxic));
+    const R = new Rng(o.seed), B = bigOf(o) * 2.1 * (crit ? CRIT_BIG : 1) * (toxic ? 1.1 : 1), w = new Wake(o, R, toxic ? [TAR[7], TAR[6], TAR[4], TAR[2]] : [WHITE, STEEL[3], STEEL[2], STEEL[1]]);
     w.far = 96;
     let t = 0, went = 0;
     const al = () => 1 - clamp(((o.aim && o.aim.fade) || 0) - 0.6) / 0.4;   /* fades over the last 40% of its flight */
@@ -78,7 +79,7 @@ export const POISON_HIT = {
   create(o) {
     /* o.cling (the Toxicologist's, Dec 19): violet fumes with acid light stay on the enemy, coiling up over it */
     const gas = new Gas(), H = o.h || 70, A = WINDS.acid, VIOLET = ['#1c0c30', '#3c1e5c', '#66388c', '#a8c838'].map(hex);
-    const R = new Rng(o.seed), d = dirOf(o), Z = (o.crit ? 1.6 : 1) * (o.cling ? 1.35 : 1), N = o.crit ? 2 : 1, ps = new Particles({ rng: R }), lights = new Lights();
+    const R = new Rng(o.seed), d = dirOf(o), Z = (o.crit ? CRIT_BIG : 1) * (o.cling ? 1.35 : 1), N = o.crit ? CRIT_MORE : 1, ps = new Particles({ rng: R }), lights = new Lights();
     if (o.cling) for (let i = 0; i < 8 * N; i++) { const s = R.range(-1, 1); gas.add(0, s * 8, R.range(-0.1, 0.35) * H, s * 44, R.range(-20, 20), 2, R.range(5, 8) * (o.crit ? 1.35 : 1), R.range(0.75, 1.1), R.range(10, 30)); }
     lights.add(0, 0, 26 * Z, TAR[5], 0.6, 0.3);
     const drops = Array.from({ length: 12 * N }, () => { const a = d + R.range(-1.3, 1.3), v = R.range(50, 130) * Z; return { x: 0, y: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, life: R.range(0.35, 0.6), big: R.chance(0.4) }; });

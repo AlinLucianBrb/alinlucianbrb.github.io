@@ -8,6 +8,7 @@
    core squashes as it bursts and the column stretches up (squash and stretch); the fuel flies on arcs, lands and keeps
    burning, the smoke rolls on after (arcs, follow-through); the burst fast, the smoke and floor fires slow (timing). */
 import { Lights, Blazes, P, PF, Rng, fit, band, flare, clamp, smooth, ease, rand, TAU, WHITE, hex, mix, sparkle } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { fireRamp, heatRamp, drawPs, cull, fadeEdges, pool } from '../../vendor/pixelfx/fx/explosions/_lib.js';
 import { FLOOR, FloorParticles, scorch } from './floor.js';
 
@@ -18,7 +19,7 @@ export const OIL_BLAST = {
   meta: { name: 'Oil blast', size: [300, 284], origin: [150, 204], duration: LIFE, loop: false, fps: 30, options: { r: 40, crit: false, seed: 1 } },
   create(o) {
     const F = fit(PAL.map(hex), 8), FR = fireRamp(F), HR = heatRamp(FR), R = new Rng(o.seed), floor = () => 0;
-    const Z = (o.crit ? 1.4 : 1) * clamp((o.r || 40) / 40, 0.8, 1.6), N = o.crit ? 1.5 : 1, SPAN = 34 * Z;
+    const Z = (o.crit ? CRIT_BIG : 1) * clamp((o.r || 40) / 40, 0.8, 1.6), N = o.crit ? CRIT_MORE : 1, SPAN = 34 * Z;
     const [W, H] = OIL_BLAST.meta.size, [OX, OY] = OIL_BLAST.meta.origin, X0 = -OX + 3, X1 = W - OX - 3, Y0 = -OY + 3, Y1 = H - OY - 3;
     let blazes;
     const ps = new FloorParticles({ rng: R, ground: floor, sparks: [F[6], F[5], F[3], F[2]], onLand: (x, y) => blazes.add(x, y - 0.25, R.range(1.2, 2.2), R.range(0.6, 1)) });
