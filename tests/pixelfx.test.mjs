@@ -1084,3 +1084,11 @@ test('the enraged wolf\'s reach is no bare ring: a lit floor and claw rakes ridi
   assert.ok(n > Math.PI * 110 * 110, 'the floor inside is lit');
   assert.match(readFileSync('js/game/fx/druids.js', 'utf8'), /fang\(p, x, y/);
 });
+test('the Witch Doctor: the link between enemies is a living stream, and the swarm swells and draws in', async () => {
+  const { FLIES, LINK_FX } = await import('../js/game/fx/voodoo.js');
+  const spread = t => { let s = 0, n = 0; const fx = createFx({ meta: FLIES.meta, create(o) { const e = FLIES.create(o); return { ...e, draw(p) { const d = p.dot.bind(p); p.dot = (x, y, c, a) => { n++; s += Math.hypot(x, y + 22); return d(x, y, c, a); }; e.draw(p); } }; } }, { x: 190, y: 190, aim: { r: 68, a: 0 } }), f = createFrame(380, 380); for (let a = 0; a < t; a += 1 / 60) fx.update(1 / 60); fx.draw(f, 'front'); return s / n; };
+  const sizes = [0.5, 1, 1.5, 2, 2.5, 3].map(spread); assert.ok(Math.max(...sizes) - Math.min(...sizes) > 6, 'it breathes: ' + sizes.map(Math.round));
+  const list = [{ x: 0, y: 0, h: 40, r: 10 }, { x: 110, y: -20, h: 40, r: 10 }];
+  assert.ok(differ(LINK_FX, { aim: { list, left: 4 } }, { aim: { list, left: 4 } }, 0.7) === 0);
+  assert.ok(/swells and thins/.test(readFileSync('js/game/fx/voodoo.js', 'utf8')));
+});
