@@ -59,6 +59,11 @@ He found plain planks tiring and repetitive styles boring: keep variety between 
   gather before the burst), 2. Squash & stretch, 3. Follow-through (things settle, overshoot, trail after the main move),
   4. Timing (fast for light/small, slower for big/heavy; holds on the key moment), 5. Arcs (things move on curves, not
   straight lines). Say in the summary how a new effect uses them.
+- Effects work in small steps (Dec 21), in the effects studio (`studio.html`, `js/studio/fx-studio.js`), not in a match:
+  change only what he names; make the change, check it alone in the studio (or `tools/`-style frame strips), then once
+  in a match before calling it done. Where it isn't obvious, offer 2-3 variants as options he can compare side by side.
+  He tweaks sliders and pastes back the Copy line; put those values in the code. Served by `python tools/serve.py` (no
+  caching), the studio reloads by itself when an effect file is saved, so he watches each edit land.
 - Loot (and relics) appear in this order: 1. wobble + squash, 2. stretch, 3. slam, 4. light, 5. shockwave, 6. effect
   particles. (The result screen's loot chest does this, `result-fx.js`.)
 - Hits feel good: 1. the enemy turns white for just a few frames, 2. a sound (later, when audio comes), 3. particles fly

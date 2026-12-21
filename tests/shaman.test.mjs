@@ -185,3 +185,29 @@ test('what the screen is told: totems planted and firing, three pulses, the fiss
   assert.ok(q.fissure[0].hits.length >= 1 && q.fissure[0].zone.pts.length > 2);
   assert.equal(q.tectonic[0].moved.length, 1); const m = q.tectonic[0].moved[0]; assert.ok(m.d > m.enemy.d, 'where it stood before the push');
 });
+
+test('Totemist totems (Dec 21): Flame shoots the 3 nearest and burns each; Storm chains from the nearest to the next, weaker each leap', () => {
+  const { w, h } = setup(); evolveTo(w, h, 'totemist');
+  const run = kind => {
+    w.enemies.length = 0; w.zones.length = 0;
+    const z = { type: 'totem', owner: h, kind, cx: 0, cy: 0, x: 400, y: 300, t: 10, cd: 0, flash: 0 }; w.zones.push(z);
+    const es = [[20, 0], [40, 0], [60, 0], [80, 0]].map(([dx, dy]) => enemyAt(w, z.x + dx, z.y + dy, 100, 1e6));
+    const far = enemyAt(w, z.x + 80 + TOTEM.storm.leap + 40, z.y, 100, 1e6);
+    let told = null; const off = w.ev.on('totemFire', e => { told = e; });
+    updateZones(w, 1 / 60); off?.();
+    return { es, far, told };
+  };
+  const f = run('flame');
+  assert.deepEqual(f.es.map(e => dealt(e) > 0), [true, true, true, false], 'the three nearest');
+  assert.ok(f.es.slice(0, 3).every(e => e.fx && e.fx.burn), 'each burns');
+  const s = run('storm');
+  assert.deepEqual(s.told.hits, s.es.slice(0, 3), 'in the chain\'s order');
+  assert.ok(s.es.slice(0, 3).every(e => dealt(e) > 0), 'all three struck'); assert.ok(TOTEM.storm.falloff < 1, 'weaker each leap');
+  assert.equal(dealt(s.far), 0);
+  /* it leaps past the totem's reach to one next to the last struck */
+  w.enemies.length = 0; w.zones.length = 0;
+  const z = { type: 'totem', owner: h, kind: 'storm', cx: 0, cy: 0, x: 400, y: 300, t: 10, cd: 0, flash: 0 }; w.zones.push(z);
+  const a = enemyAt(w, z.x + TOTEM.reach - 10, z.y, 100, 1e6), b = enemyAt(w, z.x + TOTEM.reach + 60, z.y, 100, 1e6);
+  updateZones(w, 1 / 60);
+  assert.ok(dealt(a) > 0 && dealt(b) > 0, 'chained beyond the reach');
+});

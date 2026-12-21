@@ -38,7 +38,7 @@ import { cleanPaths, pathChoice, pathDef, previewMods, syncPreview, updatePrevie
 
 export const STEP = 1 / 60;          /* seconds of game time per step */
 export const REROLL_GOLD = 0.25;
-export const ENGINE_VERSION = 74;     /* bump when a rule change would make old command logs play out differently */
+export const ENGINE_VERSION = 75;     /* bump when a rule change would make old command logs play out differently */
 /* Shots that are critical or not from the moment they are made (Dec 15: "Don't forget to also do the crits!!!"), so every
    hero's shot can look critical in flight and land with the freeze and the shake. */
 const CRIT_AT_CAST = new Set(['bolt', 'flask', 'pierce', 'boomerang', 'orbit', 'orb', 'line', 'lance']);

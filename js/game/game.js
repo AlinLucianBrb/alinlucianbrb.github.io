@@ -524,11 +524,11 @@ const TRAP_SHOTS = [0.24, 0.46, 0.8].map(x => x - 0.06);   /* when the Poacher l
    each lands (game s from now) */
 const WEAPON = { heresy: [13, -24], purge: [12, -19], tornado: [25, -50], flies: [14, -57], surge: [17, -57], judgement: [12, -56], conversion: [12, -50], infernal: [28, -57] };   /* where each one's weapon is, from the feet (facing +x) */
 function streamTo(hero, pose, pts, tint) {
-  const face = strike(hero, pose, pts.length ? Math.atan2(pts[0][1] - hero.y, pts[0][0] - hero.x) : undefined), k = pfx.drawScale('link'), fy = hero.y + HERO_FEET, s = Math.max(0.05, v.speed || 1);
+  const face = strike(hero, pose, pts.length ? Math.atan2(pts[0][1] - hero.y, pts[0][0] - hero.x) : undefined), k = pfx.drawScale('stream'), fy = hero.y + HERO_FEET, s = Math.max(0.05, v.speed || 1);
   const [wx, wy] = WEAPON[pose] || [12, -30], from = [face * wx / k, wy / k];
   return pts.map(([x, y], i) => {
     const to = [(x - hero.x) / k, (y - fy) / k], wait = 0.12 + i * 0.06;
-    setTimeout(() => pfx.playOn('link', hero.x, fy, 0, null, { from, to, tint, up: 0.2, box: spanBox([from, to], 40, 80), seed: hero.id + i + 1 }), wait * 1000 / s);
+    setTimeout(() => pfx.playOn('stream', hero.x, fy, 0, null, { from, to, tint, up: 0.2, box: spanBox([from, to], 40, 80), seed: hero.id + i + 1 }), wait * 1000 / s);
     return wait + LINK_TIME.wait + LINK_TIME.run;
   });
 }
@@ -572,14 +572,14 @@ function ultCue(hero) {
     else { const now = performance.now() / 1000; for (const z of w.zones) if (z.type === 'thorns' && z.owner === hero) hideUntil.set(z, now + RIME_TIME / s); }
     juice.shake(0.2, v.speed);
   } else if (u === 'enrage' || u === 'moonfall') {   /* Dec 21: a stream from his staff to what he calls: the wolf, which grows as it lands; the moon, up in the sky where it starts to fall (fx/druids-ult.js LINK) */
-    const k = pfx.drawScale('link'), fy = hero.y + HERO_FEET, arrive = LINK_TIME.wait + LINK_TIME.run;
+    const k = pfx.drawScale('stream'), fy = hero.y + HERO_FEET, arrive = LINK_TIME.wait + LINK_TIME.run;
     let to = null;
     if (u === 'enrage' && hero.wolf) to = [hero.wolf.x - hero.x, hero.wolf.y - 14 - fy];
     const moon = u === 'moonfall' && w.zones.filter(z => z.type === 'moonfall' && z.owner === hero).sort((a, b) => b.r - a.r)[0];
     if (moon) { const kk = Math.max(0, 1 - arrive / moon.fall); to = [moon.x + 90 * kk - hero.x, moon.y - 30 - 300 * (1 - (1 - kk) * (1 - kk)) - fy]; }
     const face = strike(hero, u, to ? Math.atan2(to[1], to[0]) : undefined); if (!to) return;
     const from = staffOf(u, face), pts = [from, to].map(q => q.map(c => c / k));
-    pfx.playOn('link', hero.x, fy, 0, null, { from: pts[0], to: pts[1], tint: u === 'enrage' ? 'amber' : 'moon', up: u === 'enrage' ? 0.25 : 0.05, box: spanBox(pts, 40, 80), seed: hero.id + 1 });
+    pfx.playOn('stream', hero.x, fy, 0, null, { from: pts[0], to: pts[1], tint: u === 'enrage' ? 'amber' : 'moon', up: u === 'enrage' ? 0.25 : 0.05, box: spanBox(pts, 40, 80), seed: hero.id + 1 });
     if (u === 'enrage') juice.shake(0.3, v.speed);
   } else if (u === 'frenzy') {   /* Dec 21: he throws his blade up and roars; his rage shoves every enemy in reach (fx/forms-ult.js) */
     const face = strike(hero, 'frenzy'), k = pfx.drawScale('frenzyFront'), fy = hero.y + HERO_FEET, r = hero.s.range * 1.15;
@@ -715,7 +715,7 @@ function render(dt, real = 0) {
   updatePending();
   if (v.selected && !w.heroes.includes(v.selected)) { v.selected = v.moving = null; ui.renderInspector(w, v); }
   v.placing = canPlace(v.sel);
-  tickBeams(v.vfx, dt); tickSlashes(v.vfx, dt); tickAnims(v.vfx, dt); pfx.tickBoard(dt); if (w.fx) boltImpacts(w, v);
+  tickBeams(v.vfx, dt); tickSlashes(v.vfx, dt); tickAnims(v.vfx, dt); pfx.tickBoard(dt, v.cam && v.cw ? [-v.cam.x / v.cam.z, -v.cam.y / v.cam.z, (v.cw - v.cam.x) / v.cam.z, (v.ch - v.cam.y) / v.cam.z] : null);   /* the world box on screen: effects outside it are not drawn */ if (w.fx) boltImpacts(w, v);
   juice.tick(dt, real); v.frameDt = dt;
   v.trails = !!w.fx && !calm();
   juice.setCursed(!calm() && w.curse && w.curse.wave === w.wave);   /* a cursed wave's enemies glow violet */

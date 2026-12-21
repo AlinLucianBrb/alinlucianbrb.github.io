@@ -688,7 +688,7 @@ test('Verdict shows a seal for every stack; Purge\'s mist and the holy ground la
 /* Dec 19: the Shaman and his forms (fx/storms.js, voodoo.js, totems.js, tectonic.js). */
 test('the Shaman and his forms: every effect shows, ends, and a critical one is bigger', () => {
   const crits = [['chainBolt', { x2: 60, y2: 10 }, 0.1], ['jolt', { dir: [1, 0] }, 0.08], ['fireJet', { x2: 60, y2: 10 }, 0.1], ['stoneHit', {}, 0.15], ['fissureCrack', { part: 'back' }, 0.2], ['fissureBurst', { part: 'front' }, 0.2], ['fireHit', { dir: [1, 0] }, 0.12],
-    ...['flame', 'frost', 'storm'].map(kind => ['surgeBurst', { kind, part: 'front', R: 100 }, 0.3])];
+    ['totemBreath', { R: 100 }, 0.3], ...['flame', 'frost', 'storm'].map(kind => ['surgeBurst', { kind, part: 'front', R: 100 }, 0.3])];
   for (const [key, o, t] of crits) {
     const m = MODS[USES[key].effect], a = ink(m, o, t).n, b = ink(m, { ...o, crit: true }, t).n;
     assert.ok(a > 10, key + ' shows'); assert.ok(b > a, key + ' ' + (o.kind || '') + ': a critical one is bigger (' + a + ', ' + b + ')');
@@ -860,9 +860,10 @@ test('Dec 21: the Druid\'s family acts out their ultimates: his staff, the roots
     const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
   const near = (px, x, y, r = 12) => px.filter(([a, b]) => Math.hypot(a - x, b - y) < r).length;
   const o = { from: [20, -40], to: [150, -20], tint: 'amber', up: 0.25 };
-  assert.ok(near(run('link', D.LINK_TIME.wait - 0.02, o), 150, -20, 16) === 0 && near(run('link', D.LINK_TIME.wait - 0.02, o), 20, -40, 16) > 5, 'first it gathers at his staff, nothing at the wolf');
-  assert.ok(near(run('link', D.LINK_TIME.wait + D.LINK_TIME.run + 0.05, o), 150, -20, 18) > 10, 'then the stream reaches it');
-  assert.ok(run('link', 0.98, o).length < 30, 'and it is over');
+  assert.ok(!USES.link || USES.link.effect !== 'game/link', 'the stream is not named after the Witch Doctor\'s link ailment (its effect would play on every linked enemy)');
+  assert.ok(near(run('stream', D.LINK_TIME.wait - 0.02, o), 150, -20, 16) === 0 && near(run('stream', D.LINK_TIME.wait - 0.02, o), 20, -40, 16) > 5, 'first it gathers at his staff, nothing at the wolf');
+  assert.ok(near(run('stream', D.LINK_TIME.wait + D.LINK_TIME.run + 0.05, o), 150, -20, 18) > 10, 'then the stream reaches it');
+  assert.ok(run('stream', 0.98, o).length < 30, 'and it is over');
   const green = run('rime', M.RIME_TIME * 0.6, { face: 1, tint: 'leaf', ult: 'roots' }).filter(q => ((q[2] >> 8) & 255) > (q[2] & 255) + 30 && ((q[2] >> 8) & 255) > ((q[2] >> 16) & 255) + 30).length;
   assert.ok(green > 10, 'the Druid\'s gather is green');
   assert.ok(D.ROOTS_AT > M.RIME_TIME, 'his roots catch them after the gather');
@@ -1006,10 +1007,23 @@ test('Dec 19: the Druid family: vines, fangs and a crescent left on the enemy, t
 
 test('the Totemist (Dec 21): the cold totem has its own jet, the marks left on enemies are as quick as the lightning\'s crackle, the surges share one shape', async () => {
   const { readFileSync } = await import('node:fs');
-  for (const k of ['frostJet', 'totemScorch', 'totemRime']) assert.ok(USES[k] && MODS[USES[k].effect], k);
+  for (const k of ['totemNova', 'totemScorch', 'totemRime']) assert.ok(USES[k] && MODS[USES[k].effect], k);
   for (const k of ['game/totem-scorch', 'game/totem-rime']) assert.ok(MODS[k].meta.duration <= MODS['game/jolt'].meta.duration * 0.7, k + ' quick');
   const cues = readFileSync('js/game/shaman-fx.js', 'utf8');
-  assert.match(cues, /bolt\('frostJet'/);
+  assert.match(cues, /playOn\('totemNova'/);   /* Dec 21: the cold totem is a circle again */
+  assert.match(cues, /\['totemBreath', \{/);   /* Dec 21: the frost ultimate is the totem breath */
+  for (const k of ['surgeGround', 'surgeBurst', 'totemBreath', 'totemNova']) assert.ok(USES[k].cache, k + ' is drawn once and kept');   /* Dec 21, speed */
+  assert.match(cues, /prewarm\(k, o\)/);   /* drawn ahead when a totem is planted */
+  assert.ok(USES.totemBreath && MODS[USES.totemBreath.effect]);
   assert.doesNotMatch(cues, /frostBreath|markOn\('infernoWrap'|markOn\('iceCrust'/);
   for (const kind of ['flame', 'frost']) { assert.ok(inked(MODS['game/surge'], { kind, R: 120, n: 1 }, 0.3).n > 200, kind + ' surge draws'); }
+});
+
+test('the effects studio (Dec 21) stands apart from the game: it reads only the effects, not the match or the account', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync('js/studio/fx-studio.js', 'utf8'), page = readFileSync('studio.html', 'utf8');
+  assert.match(page, /js\/studio\/fx-studio\.js/);
+  const imports = [...src.matchAll(/from '([^']+)'/g)].map(m => m[1]);
+  assert.ok(imports.length && imports.every(i => /pixelfx|picture|pixels/.test(i)), imports.join(' '));
+  assert.ok(!/supabase|config\.js|game\.js|engine\//.test(src));
 });

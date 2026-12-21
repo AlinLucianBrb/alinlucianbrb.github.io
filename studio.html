@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Effects studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* The effects studio (Dec 21): one effect at a time, apart from the game. A work tool, not part of the game's look. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #15171c; color: #e6e2d6; font: 13px/1.35 system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: #1f232b; border-bottom: 1px solid #333a46; flex-wrap: wrap; }
+  header b { font-size: 15px; margin-right: 6px; }
+  button, select, input { font: inherit; color: inherit; background: #2b303b; border: 1px solid #434b5a; border-radius: 4px; padding: 3px 8px; }
+  button:hover { background: #363d4b; } button.on { background: #5a4a1c; border-color: #c9a440; }
+  #panes { flex: 1; display: flex; gap: 8px; padding: 8px; min-height: 0; }
+  .pane { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #1b1e25; border: 1px solid #333a46; border-radius: 6px; }
+  .pane .top { display: flex; gap: 6px; padding: 6px; align-items: center; border-bottom: 1px solid #333a46; }
+  .pane .top input[list] { flex: 1; min-width: 0; }
+  .pane .view { flex: 1; position: relative; min-height: 0; }
+  .pane canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .pane .opts { display: grid; grid-template-columns: auto 1fr auto; gap: 3px 8px; padding: 6px 8px; border-top: 1px solid #333a46; align-items: center; }
+  .pane .opts label { white-space: nowrap; color: #b9b3a3; }
+  .pane .opts input[type=range] { width: 100%; }
+  .pane .opts input[type=number] { width: 70px; }
+  .pane .opts input[type=text] { width: 100%; grid-column: 2 / 4; }
+  .pane .info { padding: 4px 8px; color: #8d877a; font-size: 12px; border-top: 1px solid #333a46; display: flex; justify-content: space-between; }
+  #time { flex: 1; min-width: 160px; }
+  .tip { color: #8d877a; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <b>Effects studio</b>
+  <button id="play" class="on" title="Space">Pause</button>
+  <button id="step" title="Right arrow: one frame on">Step</button>
+  <span>Speed</span><select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>3</option></select>
+  <span>Zoom</span><select id="zoom"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+  <span>Ground</span><select id="ground"><option value="#2c4a2e">grass</option><option value="#5a4632">path</option><option value="#15131d">library black</option><option value="#202329">dark</option><option value="#8a8a8a">grey</option></select>
+  <label><input type="checkbox" id="dummy" checked> enemy</label>
+  <label><input type="checkbox" id="grid"> tiles</label>
+  <input type="range" id="time" min="0" max="1000" value="0" title="Scrub (pauses)">
+  <span id="clock">0.00 s</span>
+  <button id="add">+ Compare</button>
+  <button id="reload" title="R: reload the code, keeping everything set here">Reload code</button>
+  <span class="tip">Space play/pause · → step · R reload · drag to move, double-click to centre · Copy sends Claude the values</span>
+</header>
+<div id="panes"></div>
+<datalist id="keys"></datalist>
+<script type="module" src="js/studio/fx-studio.js"></script>
+</body>
+</html>

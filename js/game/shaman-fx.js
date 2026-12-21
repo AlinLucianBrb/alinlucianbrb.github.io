@@ -5,7 +5,8 @@ import { COLS, ROWS, T } from '../content/data.js';
 import { calm } from '../core/prefs.js';
 import { FLIES } from '../engine/kits/shaman.js';
 import { relicOf } from '../engine/legend-perks.js';
-import { playOn, drawShot, drawScale } from './pixelfx.js';
+import { playOn, drawShot, drawScale, prewarm } from './pixelfx.js';
+import { SURGE } from '../engine/kits/shaman.js';
 import { at, drawSprite, enemyHeight, unsquash } from './sprites.js';
 import * as juice from './juice.js';
 import { areaBox } from './fx/impact.js';
@@ -62,7 +63,11 @@ export function shamanCues(w, { v, bodyOf, shotFrom, markOn, critLands }) {
   w.ev.on('flyBite', ({ hits, dx, dy }) => { if (on()) for (const e of hits.slice(0, 10)) playOn('flyBite', e.x, e.y, bodyOf(e).lift, null, { dir: [dx, dy], seed: seedOf(e) + w.tick % 50 }); });
 
   /* the Totemist */
-  w.ev.on('totem', ({ zone: z }) => { if (on()) playOn('totemPlant', z.x, z.y + TOTEM_FOOT, 0, null, { kind: z.kind, seed: z.cx * 7 + z.cy + 1 }); });
+  w.ev.on('totem', ({ zone: z }) => {
+    if (!on()) return;
+    playOn('totemPlant', z.x, z.y + TOTEM_FOOT, 0, null, { kind: z.kind, seed: z.cx * 7 + z.cy + 1 });
+    for (const n of [0, 2]) for (const [k, o] of looks(z.kind, SURGE.radius, n, false)) prewarm(k, o);   /* its ultimate, drawn ahead (no stutter the first time) */
+  });
   const struck = (z, e, crit, big) => {   /* each element's own hit */
     const b = bodyOf(e), o = { crit, big, dir: [e.x - z.x, e.y - z.y], seed: seedOf(e) + (w.tick || 0) % 50 };
     if (z.kind === 'storm') { jolt(e, { ...o, stay: true, tint: STORM_TOTEM }); return; }
@@ -72,14 +77,24 @@ export function shamanCues(w, { v, bodyOf, shotFrom, markOn, critLands }) {
   w.ev.on('totemFire', ({ zone: z, hits }) => {
     if (!on()) return;
     const crits = critsOf(z.owner);
-    for (const e of hits.slice(0, z.kind === 'frost' ? 5 : 8)) {   /* the frost breathes on all in reach twice a second: a jet to five of them */
-      const crit = crits.has(e);
-      if (z.kind === 'flame') bolt('fireJet', z.x, z.y, TOTEM_HEAD, e, { crit }); else if (z.kind === 'frost') bolt('frostJet', z.x, z.y, TOTEM_HEAD, e, { crit });   /* Dec 21: its own jet, the fire jet's twin in ice */ else if (z.kind === 'storm') bolt('chainBolt', z.x, z.y, TOTEM_HEAD, e, { crit, w: 2.6, tint: STORM_TOTEM });
+    if (z.kind === 'frost') { const R = 70 / drawScale('totemNova'); playOn('totemNova', z.x, z.y, 0, null, { R, box: areaBox(R * 1.4, 40), crit: hits.some(e => crits.has(e)), seed: (w.tick || 0) % 3 + 1 }); }   /* three looks, each drawn once and kept (pixelfx cache) */   /* Dec 21: a circle again, it hits all in reach */
+    hits.slice(0, 8).forEach((e, i) => {   /* flame: a jet to each target; storm: the chain, the totem to the first, then each to the next */
+      const crit = crits.has(e), from = z.kind === 'storm' && i ? hits[i - 1] : null;
+      if (z.kind === 'flame') bolt('fireJet', z.x, z.y, TOTEM_HEAD, e, { crit });
+      else if (z.kind === 'storm') bolt('chainBolt', from ? from.x : z.x, from ? from.y : z.y, from ? bodyOf(from).lift : TOTEM_HEAD, e, { crit, w: 2.6, tint: STORM_TOTEM, wait: i * 0.07 });
       struck(z, e, crit, false);
-    }
+    });
     if (hits.some(e => crits.has(e))) critLands();
   });
-  const pulse = (z, r, n, crit) => { const R = r / drawScale('surgeGround'), o = { kind: z.kind, R, n, crit, box: areaBox(R, 90), seed: z.cx * 7 + z.cy + n + 1 }; playOn('surgeGround', z.x, z.y, 0, null, { ...o, part: 'back' }); playOn('surgeBurst', z.x, z.y, 0, null, { ...o, part: 'front' }); };
+  /* Dec 21: the frost ultimate is the totem breath (the library's Frost breath made round), on the surges' beats */
+  /* Dec 21, speed: each look is drawn once and its pictures kept (pixelfx cache), so the options repeat exactly: one seed,
+     and the first two pulses alike (n 0), the last one bigger and lingering (n 2); drawn ahead when a totem is planted */
+  const looks = (kind, r, n, crit) => {
+    if (kind === 'frost') { const R = r / drawScale('totemBreath'); return [['totemBreath', { R, crit, box: areaBox(R * 1.2, 40), seed: 1 }]]; }
+    const R = r / drawScale('surgeGround'), o = { kind, R, n: n > 1 ? 2 : 0, crit, box: areaBox(R, 90), seed: 1 };
+    return [['surgeGround', { ...o, part: 'back' }], ['surgeBurst', { ...o, part: 'front' }]];
+  };
+  const pulse = (z, r, n, crit) => { for (const [k, o] of looks(z.kind, r, n, crit)) playOn(k, z.x, z.y, 0, null, o); };
   w.ev.on('surge', ({ zone: z, hits, r, n }) => {
     if (!on()) return;
     const crits = critsOf(z.owner), crit = hits.some(e => crits.has(e));

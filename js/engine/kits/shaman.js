@@ -144,11 +144,13 @@ PROJECTILES.swarm = {
 };
 
 /* ---- Totemist ---- */
-/* Totems: a zone on a path tile (totemSpots). Kinds, in turn: Flame (a fire bolt at the
-   nearest enemy every second, which burns), Frost (twice a second, slows everything within 70 px and chills it with a little
-   cold damage), Storm (every 1.2 s, lightning to up to 3 enemies). They use the Totemist's minion stats. */
+/* Totems: a zone on a path tile (totemSpots). Kinds, in turn: Flame (every second a fire bolt at each of the 3
+   nearest enemies, which burns), Frost (twice a second, slows everything within 70 px and chills it with a little cold
+   damage), Storm (every 1.2 s, chain lightning: the nearest, then leaping on to the next nearest, up to 3, 15% weaker each
+   leap). Dec 21: Flame had one target and Storm struck 3 at once ("fire should attack with multiple projectiles, lightning
+   should chain lightning"). They use the Totemist's minion stats. */
 export const TOTEM = { max: 3, life: 12, reach: 110, kinds: ['flame', 'frost', 'storm'],
-  flame: { every: 1, scale: 0.6 }, frost: { every: 0.5, scale: 0.15, radius: 70 }, storm: { every: 1.2, scale: 0.5, targets: 3 } };
+  flame: { every: 1, scale: 0.6, targets: 3 }, frost: { every: 0.5, scale: 0.15, radius: 70 }, storm: { every: 1.2, scale: 0.5, targets: 3, leap: 90, falloff: 0.85 } };
 /* Path tiles for a totem, best first: on the path (where the enemies walk, so Totem surge hits them; a totem takes no tile a
    hero could stand on), within the hero's range if any is, one without a totem of his yet, then nearest the hero. */
 export function totemSpots(g, t) {
@@ -210,12 +212,18 @@ ZONES.totem = {
     }
     const list = g.enemies.filter(e => !e.dead && near(e, z, TOTEM.reach)).sort((a, b) => ((a.x - z.x) ** 2 + (a.y - z.y) ** 2) - ((b.x - z.x) ** 2 + (b.y - z.y) ** 2) || b.d - a.d);
     if (!list.length) { z.cd = 0.1; return true; }
-    const hits = list.slice(0, k.targets || 1);
-    if (z.kind === 'flame') {
-      const e = list[0];
-      g.attack(h, e, k.scale * bk, 1, 'fire', ms); if (!e.dead) inflict(g, h, e, 'burn', ms.damage * k.scale * bk);
-    } else for (const e of hits) g.attack(h, e, k.scale * bk, 1, 'lightning', ms);
-    z.flash = 0.15; g.ev?.emit('totemFire', { zone: z, hits });
+    let hits = list.slice(0, k.targets || 1);
+    if (z.kind === 'flame') for (const e of hits) { g.attack(h, e, k.scale * bk, 1, 'fire', ms); if (!e.dead) inflict(g, h, e, 'burn', ms.damage * k.scale * bk); }
+    else {   /* chain lightning: from the nearest it leaps to the nearest one not struck yet, within k.leap of it */
+      hits = []; let cur = list[0], d = k.scale * bk;
+      while (cur && hits.length < k.targets) {
+        hits.push(cur); const { x, y } = cur; g.attack(h, cur, d, 1, 'lightning', ms); d *= k.falloff;
+        let next = null, nd = k.leap * k.leap;
+        for (const e of g.enemies) { if (e.dead || hits.includes(e)) continue; const dd = (e.x - x) ** 2 + (e.y - y) ** 2; if (dd <= nd) { nd = dd; next = e; } }
+        cur = next;
+      }
+    }
+    z.flash = 0.15; g.ev?.emit('totemFire', { zone: z, hits });   /* storm: hits in the chain's order */
     return true;
   }
 };

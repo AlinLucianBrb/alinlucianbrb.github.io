@@ -58,6 +58,8 @@ js/game/                   the browser shell around the engine
   replay-file.js           Save replay: downloads a finished match as a file (for tools/replay.mjs)
   fx-lab.js                the effects lab (index.html?lab): any hero or form next to target dummies, its ultimate at a key
   relic-book.js            the relic book's entries: every relic and boon, the heroes it helps and its damage types, and the filters
+js/studio/fx-studio.js     the effects studio (studio.html): one effect at a time, apart from the game; its settings as
+                           sliders, up to 3 side by side, Copy to send the values, Reload code keeps what is set
 js/net/                    co-op
   lockstep.js              keeps every player's game in step (host and guests)
   channel.js               a lobby's live channel (Supabase Realtime: messages and who is here)
@@ -255,6 +257,61 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## The Totemist's ultimate, faster effects, the Witch Doctor fix, the effects style guide (Dec 21, v0.190.0)
+Worked out live in the effects studio, one small step at a time. No rules or SQL changed (engine version still 75).
+- **Frost ultimate: the totem breath.** The library's Frost breath made round (`TOTEM_BREATH`, `js/game/fx/totems.js`):
+  a white-hot core, a cold cloud rolling out to the reach in three flat shades of blue with hard edges (the game's look,
+  like the lightning), a crisp dotted rim, streaks, puffs, snow, tumbling crystals and about 70 small ice bits that pop up
+  as the wave reaches them. A crit adds a snowflake spinning up in the core, a star flare, a frost shockwave and ice
+  shards. It keeps the surges' beats (0.06 s wind-up, out in 0.26 s, gone by 0.75 s). `shaman-fx.js` plays it for the
+  frost surge.
+  Speed: its cloud's noise is worked out once a frame on a polar grid, and the outer band it can't reach is skipped, so it
+  takes about 8 ms a frame instead of about 40 (the ultimate was dropping frames).
+- **Kept pictures** (`js/game/pixelfx.js`, a use with `cache: true`): the surges, the totem breath and the cold totem's
+  nova are drawn once per look and their pictures kept (only the rows in use; the oldest dropped past 220 MB); later
+  ones show the kept pictures. Their options now repeat exactly: one seed, and the first two pulses alike (the last one
+  bigger and lingering). `prewarm()` draws them ahead, 3 ms a frame at most, as soon as a totem is planted, so the
+  first ultimate does not stutter either. In the lab: the worst frame during the ultimate went from about 80 ms to 21 ms
+  (first cast) and 14 ms (later ones).
+- **Off screen:** an effect wholly outside the view (zoomed in) keeps its time but makes no pictures (`tickBoard`'s view).
+- **Soft cap:** only while frames run slow (smoothed over 25 ms), the small common effects change pictures half as often
+  and every other new one is left out; otherwise nothing is trimmed. (The old count caps, `CAPS`, stay off.)
+- The fire ring's soot stain went (it hardly showed under the tint); the frost cloud is worked out per 2x2 block, its
+  noise once a frame on a polar grid; the 7 lines from the frost core are gone.
+- **Flat fire:** the fire ring's flames lie on the ground, pointing out (`flatFire` in `small-fire.js`), instead of
+  standing up, so they match the flat circle like the frost and the lightning.
+- **A fire front like fire:** each direction of the fire ring runs out at its own time and pace (many small tongues round
+  the circle, not big lobes), the flames and the warm tint following that ragged front, and all of it closes into a perfect
+  circle by the end of the run-out, all but small dents, which bigger, broader flat fires fill out past the full circle.
+- **Effects style guide and plan:** `EFFECTS-STYLE.md` (the effects he picked as best and good, what they share, a
+  checklist, the planes rule), `EFFECTS-PLAN.md` (every effect in the game, its ideal version and a priority) and
+  `CLOUD-TASKS.md` (the overnight tasks for a cloud session).
+- **Fix, the Witch Doctor's frame drops:** the heroes' ultimate stream (v0.185) was named `link`, the same as the Witch
+  Doctor's link ailment, whose effect plays on every linked enemy by its name, again and again: about 60 big streams
+  played at once. The stream is now `stream`; a test checks the name stays free. In the lab: 148 slow frames in 8 s, now 3.
+
+## The effects studio: effects on their own, apart from the game (Dec 21, v0.189.0)
+- New page `studio.html` (open it from the local server, or on the site as /studio.html). It shows one effect at a
+  time at its size on the board, looping, next to an orc for scale, with no match, no account and no loading.
+- Its settings are sliders, tick boxes and text fields, changed live. Up to 3 panes side by side (a liked effect next
+  to a new one, or two versions). Speed x0.25 to x3, whole-number zoom, pause, one frame on, a time bar to scrub.
+- Copy puts the effect's name and the changed values on the clipboard, to paste to Claude. Reload code (R) re-reads
+  the effect files and keeps everything set (it lives in the address, so a link brings back the same set-up).
+- Live: opened from `python tools/serve.py` (http://localhost:8765/studio.html), the studio reloads by itself within a
+  second or two whenever an effect file is saved, so a change shows up while you watch. `tools/serve.py` is the plain
+  Python server but it tells the browser never to keep old copies of the files (otherwise a reload can show old code).
+- Nothing in the game changed. No rules, no SQL.
+
+## Totems: the fire shoots three, the lightning chains, the cold is a circle again (Dec 21, v0.188.0)
+- Rules changed (engine version 75): the fire totem shoots a fire bolt at each of the 3 nearest enemies every second
+  (it was 1), each burning. The lightning totem casts chain lightning: it strikes the nearest, then leaps to the next
+  nearest within 90 px of it, up to 3, 15% weaker each leap (it struck 3 at once, all from the totem). Numbers per
+  hit are unchanged, so the fire totem deals about 3x what it did.
+- The cold totem (it hits everything in its reach at once) shows a circle again: the cold drawn in, then a band of cold
+  bursting out past its reach and settling back on it, flakes thrown out. The lightning bolts go totem → first →
+  second → third.
+- No SQL changes.
 
 ## The Totemist: a frost jet, quick marks on enemies, fire and frost surges like the lightning (Dec 21, v0.187.0)
 Kept as they were: the fire jet, the lightning totem's attack and the lightning surge.

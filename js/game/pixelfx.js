@@ -70,7 +70,7 @@ import { toPicture } from './picture.js';
 import { SLASH } from './fx/slash.js';
 import { CHAIN_BOLT, JOLT, TORNADO_FX } from './fx/storms.js';
 import { HEX_DART, LINK_FX, FLIES, FOUL, FLY_BITE } from './fx/voodoo.js';
-import { PLANT, FIRE_JET, FROST_RING, SURGE, FROST_JET, TOTEM_SCORCH, TOTEM_RIME } from './fx/totems.js';
+import { PLANT, FIRE_JET, FROST_RING, SURGE, FROST_JET, TOTEM_NOVA, TOTEM_BREATH, TOTEM_SCORCH, TOTEM_RIME } from './fx/totems.js';
 import { FISSURE, STONE_HIT, UPHEAVAL } from './fx/tectonic.js';
 import { SWEEP, SWORD_CUT } from './fx/warrior.js';
 import { GROUND_SLAM, SLAM_GATHER } from './fx/slam.js';
@@ -137,7 +137,7 @@ export const MODS = {
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
   'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR,
   'game/chain-bolt': CHAIN_BOLT, 'game/jolt': JOLT, 'game/tornado': TORNADO_FX, 'game/hex-dart': HEX_DART, 'game/voodoo-link': LINK_FX, 'game/flies': FLIES, 'game/foul': FOUL, 'game/fly-bite': FLY_BITE,
-  'game/totem-plant': PLANT, 'game/fire-jet': FIRE_JET, 'game/frost-jet': FROST_JET, 'game/totem-scorch': TOTEM_SCORCH, 'game/totem-rime': TOTEM_RIME, 'game/frost-breath': FROST_RING, 'game/surge': SURGE, 'game/fissure': FISSURE, 'game/stone-hit': STONE_HIT, 'game/upheaval': UPHEAVAL,
+  'game/totem-plant': PLANT, 'game/fire-jet': FIRE_JET, 'game/frost-jet': FROST_JET, 'game/totem-nova': TOTEM_NOVA, 'game/totem-breath': TOTEM_BREATH, 'game/totem-scorch': TOTEM_SCORCH, 'game/totem-rime': TOTEM_RIME, 'game/frost-breath': FROST_RING, 'game/surge': SURGE, 'game/fissure': FISSURE, 'game/stone-hit': STONE_HIT, 'game/upheaval': UPHEAVAL,
   'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
   'game/ground-slam': GROUND_SLAM, 'game/slam-gather': SLAM_GATHER, 'game/frenzy-roar': FRENZY_ROAR, 'game/frenzy-face': FRENZY_FACE, 'game/rally-call': RALLY_CALL, 'game/plant-seam': PLANT_SEAM, 'game/loose': LOOSE, 'game/throw': THROW, 'game/fuse': FUSE, 'game/pyre': PYRE, 'game/rime': RIME, 'game/flick': FLICK, 'game/shades-return': RETURN, 'game/link': LINK, 'game/seams': SEAMS, 'game/sweep': SWEEP, 'game/sword-cut': SWORD_CUT,
   'game/strike': afterglow(STRIKE, { at: 0.1, pal: PAL.holy, up: 2, k: 0.8, only: true }), 'game/crackle': CRACKLE, 'game/beam': BEAM,
@@ -312,12 +312,14 @@ export const USES = {
   flyBite: { ...C, effect: 'game/fly-bite', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   totemPlant: { ...C, effect: 'game/totem-plant', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   fireJet: { ...C, effect: 'game/fire-jet', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  totemBreath: { ...C, cache: true, effect: 'game/totem-breath', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },   /* Dec 21: the frost breath made round, to compare with totemNova */
+  totemNova: { ...C, cache: true, effect: 'game/totem-nova', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },   /* Dec 21: the cold totem's breath, a circle again */
   frostJet: { ...C, effect: 'game/frost-jet', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* Dec 21: the cold totem's attack */
   totemScorch: { ...C, effect: 'game/totem-scorch', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },   /* Dec 21: what the totems leave on an enemy */
   totemRime: { ...C, effect: 'game/totem-rime', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },
   frostBreath: { ...C, effect: 'game/frost-breath', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 24 },
-  surgeGround: { ...C, effect: 'game/surge', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 20 },
-  surgeBurst: { ...C, effect: 'game/surge', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
+  surgeGround: { ...C, cache: true, effect: 'game/surge', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 20 },
+  surgeBurst: { ...C, cache: true, effect: 'game/surge', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   fissureCrack: { ...C, effect: 'game/fissure', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },
   fissureBurst: { ...C, effect: 'game/fissure', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   stoneHit: { ...C, effect: 'game/stone-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
@@ -353,7 +355,7 @@ export const USES = {
   /* the Rogue's family (Dec 21, fx/rogues-ult.js) */
   flick: { ...C, effect: 'game/flick', palette: 'own', speed: 1, size: 'medium', layer: 'over', many: true, fps: 30 },   /* a glint at her hand as a throw leaves it */
   shadesReturn: { ...C, effect: 'game/shades-return', palette: 'own', speed: 1, size: 'medium', layer: 'over', fps: 30 },   /* the Assassin's clones streaming back into her */
-  link: { ...C, effect: 'game/link', palette: 'own', speed: 1, size: 'medium', layer: 'over', many: true, fps: 30 },   /* Dec 21: a stream from the Druid's staff to what he calls: the wolf, the moon (fx/druids-ult.js) */
+  stream: { ...C, effect: 'game/link', palette: 'own', speed: 1, size: 'medium', layer: 'over', many: true, fps: 30 },   /* Dec 21: a stream from the Druid's staff to what he calls: the wolf, the moon (fx/druids-ult.js) */   /* not 'link': that is the Witch Doctor's ailment, whose effect plays on each linked enemy by its name (juice.js) */
   seams: { ...C, effect: 'game/seams', palette: 'own', speed: 1, size: 'medium', layer: 'over', fps: 30 },   /* Dec 21: the Paladin's hammer landing, holy fire running out from it (fx/paladins-ult.js) */
   /* lightning (PROJECTILES-SPEC.md batch 5; js/game/fx/lightning.js): a bolt from the sky, the crackle where a chain lands, every beam */
   strike: { ...C, effect: 'game/strike', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
@@ -470,6 +472,7 @@ function make(use, x, y, extra = {}, opts = {}) {
   const [w, h] = box ? box : mod.meta.size || [320, 180], [ox, oy] = box ? [box[2], box[3]] : mod.meta.origin || [w / 2, h / 2];
   const pal = use.palette === 'auto' ? (color ? rampOf(color) : null) : use.palette !== 'own' && PAL[use.palette] ? PAL[use.palette] : null;
   const fx = createFx(mod, { x: ox, y: oy, flip: !!use.mirror, seed: use.seed || 1, ...(pal ? { palette: pal } : {}), ...own });
+  if (use.cache) extra = { ...extra, ckey: use.effect + '|' + w + 'x' + h + '|' + (use.mirror ? 1 : 0) + JSON.stringify(own) + (pal ? pal.join() : '') };   /* drawn once, shown again (step) */
   const old = spare.get(w + 'x' + h);   /* a canvas a finished effect left (making one costs more than drawing in it) */
   if (old && old.length) return { ...old.pop(), use, fx, ox, oy, x, y, t: 0, phase: (born++ % 4) / 4, ...extra };
   const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : null;
@@ -487,6 +490,43 @@ function giveBack(p) {
   p.frame.color.fill(0); p.frame.light.fill(0); p.c2.clearRect(0, 0, p.w, p.h);
   l.push({ frame: p.frame, img: p.img, cv: p.cv, c2: p.c2, w: p.w, h: p.h });
 }
+/* Dec 21 ("keep only one and reuse it every time"): the pictures of a big effect that plays the same way again and again (an
+   ultimate) are kept, by its options, the first time it is drawn; later ones show the kept pictures instead of drawing
+   them. Only the rows with something in them are kept; the oldest effects' pictures go past CACHE_MAX bytes. */
+const CACHE = new Map(), CACHE_MAX = 220e6;
+let cacheBytes = 0;
+function keep(p, pic) {
+  let e = CACHE.get(p.ckey); if (!e) CACHE.set(p.ckey, e = { pics: [], bytes: 0 });
+  if (e.pics[pic]) return;
+  if (!p.rows) { e.pics[pic] = { rows: null }; return; }
+  const [a, b] = p.rows, h = b - a, cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(p.w, h) : Object.assign(document.createElement('canvas'), { width: p.w, height: h });
+  cv.getContext('2d').drawImage(p.cv, 0, a, p.w, h, 0, 0, p.w, h);
+  e.pics[pic] = { cv, rows: p.rows }; e.bytes += p.w * h * 4; cacheBytes += p.w * h * 4;
+  for (const [k, old] of CACHE) { if (cacheBytes <= CACHE_MAX) break; if (k === p.ckey) continue; cacheBytes -= old.bytes; CACHE.delete(k); }
+}
+/* Dec 21: draws a kept effect's pictures ahead, a little each frame (PREWARM_MS at most), so the first time it plays it is
+   already kept. key: a USES key with cache; opts: exactly what playOn will be given. Nothing if already kept or queued. */
+const jobs = [], queued = new Set(), PREWARM_MS = 3;
+export function prewarm(key, opts = {}) {
+  const use = USES[key]; if (!use || !use.cache || calm() || typeof document === 'undefined') return;
+  const p = make(use, 0, 0, {}, opts); if (!p || !p.c2 || queued.has(p.ckey) || CACHE.has(p.ckey)) return;
+  queued.add(p.ckey); jobs.push(p);
+}
+function runJobs() {
+  const end = performance.now() + PREWARM_MS;
+  while (jobs.length && performance.now() < end) {
+    const p = jobs[0], fps = p.use.fps || 30, dt = 1 / fps;
+    p.fx.update(dt * (p.use.speed || 1)); p.t += dt;
+    const pic = Math.floor(p.t * fps + 1e-6);
+    if (p.fx.done() || pic > 600) { jobs.shift(); queued.delete(p.ckey); giveBack(p); continue; }
+    if (CACHE.get(p.ckey)?.pics[pic]) continue;
+    clearFrame(p.frame); p.fx.draw(p.frame, 'back'); p.fx.draw(p.frame, 'front');
+    const was = p.rows; p.rows = toPicture(p.frame, p.img.data);
+    const a = Math.min(was ? was[0] : p.h, p.rows ? p.rows[0] : p.h), b = Math.max(was ? was[1] : 0, p.rows ? p.rows[1] : 0);
+    if (b > a) p.c2.putImageData(p.img, 0, 0, 0, a, p.w, b - a);
+    keep(p, pic);
+  }
+}
 /* Steps it and makes its picture; false once it has ended. */
 function step(p, dt) {
   p.t += dt;
@@ -494,15 +534,22 @@ function step(p, dt) {
   p.fx.update(dt * (p.use.speed || 1));
   if (p.fx.done()) { giveBack(p); p.c2 = null; return false; }
   if (!p.c2) return true;
-  const own = p.use.fps !== undefined ? p.use.fps : p.use.many ? PICS : p.fx.meta && p.fx.meta.fps || 0, fps = own || (p.w * p.h > BIG ? 30 : 60);   /* use.fps: its own rate (0: up to 60; a 143 Hz screen needs no more) */   /* the small common ones change picture PICS times a
+  const own = p.use.fps !== undefined ? p.use.fps : p.use.many ? PICS : p.fx.meta && p.fx.meta.fps || 0, fps = (own || (p.w * p.h > BIG ? 30 : 60)) / (p.use.many && !p.ckey && busy() ? 2 : 1);   /* use.fps: its own rate (0: up to 60; a 143 Hz screen needs no more) */   /* the small common ones change picture PICS times a
      second (stepped, like the old pieces), a looping one (torch, portal) at the rate it was made for: far cheaper */
   const pic = Math.floor(p.t * fps + p.phase);   /* phase: the ones born together change their pictures in different frames */
   if (pic === p.pic) return true;
+  if (p.off) { p.pic = -1; p.rows = null; return true; }   /* off screen: no picture (made again once it is back) */
   p.pic = pic;
+  if (p.ckey) {   /* kept from an earlier time: show that picture */
+    const e = CACHE.get(p.ckey), got = e && e.pics[pic];
+    if (got) { CACHE.delete(p.ckey); CACHE.set(p.ckey, e); p.show = got.rows ? got : null; p.rows = got.rows; return true; }
+    p.show = null;
+  }
   clearFrame(p.frame); p.fx.draw(p.frame, 'back'); p.fx.draw(p.frame, 'front');
   const was = p.rows; p.rows = toPicture(p.frame, p.img.data);   /* the rows with something in them, or null (picture.js) */
   const a = Math.min(was ? was[0] : p.h, p.rows ? p.rows[0] : p.h), b = Math.max(was ? was[1] : 0, p.rows ? p.rows[1] : 0);   /* the rows that changed */
   if (b > a) p.c2.putImageData(p.img, 0, 0, 0, a, p.w, b - a);
+  if (p.ckey) keep(p, pic);
   return true;
 }
 /* Adds p; when MAX play already, the oldest that does not stay (not the portal or the torches) goes. */
@@ -527,6 +574,7 @@ export function playOn(key, x, y, body = 0, who = null, opts = {}) {
     if (now - (seen[key] ?? -1e9) < use.every || (CAPS.on && now - (seen.any ?? -1e9) < ONE_AT_A_TIME)) return null;
     seen[key] = seen.any = now; lastOn.set(who, seen);
   }
+  if (use && use.many && !use.cache && !use.every && busy() && (skip++ & 1)) return null;   /* busy: every other small one left out */
   return use && !calm() ? add(board, make(use, x, y, { lift: use.lift === 'body' ? body : use.lift || 0, k: SIZE[use.size] || 1, rides: (use.every || use.rides) && who && who.x !== undefined ? who : null }, opts)) : null;
 }
 /* A looping effect that stays (the portal, the torches) until clearBoard. */
@@ -564,11 +612,23 @@ export function drawShot(ctx, key, who, x, y, ang, unsquash, big = false, live =
 export function sweepShots(now = performance.now() / 1000) { for (const [who, s] of shots) if (now - s.seen > 0.3) shots.delete(who); }
 export function keepOn(key, x, y) { const p = playOn(key, x, y); if (p) p.kept = true; return p; }
 export function clearBoard() { board.length = 0; }
-export function tickBoard(dt) {
+/* view: [x0, y0, x1, y1], the world on screen (game.js); an effect wholly outside it goes on in time but makes no
+   pictures (Dec 21, speed: zoomed in, most of the board is off screen) */
+/* Dec 21, a soft cap: the frame time, smoothed. Only while frames run slow (under ~40 a second) the small common effects
+   (use.many, not the kept ones) change their pictures half as often and every other new one is left out; the rest of the
+   time nothing is trimmed. */
+let lastT = 0, frameMs = 16, skip = 0;
+export const busy = () => frameMs > 25;
+export function tickBoard(dt, view = null) {
+  const now = typeof performance !== 'undefined' ? performance.now() : 0;
+  if (lastT) frameMs += (Math.min(100, now - lastT) - frameMs) * 0.1;
+  lastT = now;
   sweepShots();
+  if (jobs.length) runJobs();
   let j = 0;
   for (const p of board) {
     if (p.rides && !p.rides.dead) { p.x = p.rides.x; p.y = p.rides.y; }   /* an ailment rides on its enemy (where it died, once dead) */
+    p.off = !!view && (() => { const k = p.k || 1, m = 40; return p.x + (p.w - p.ox) * k < view[0] - m || p.x - p.ox * k > view[2] + m || p.y - p.lift + (p.h - p.oy) * k < view[1] - m || p.y - p.lift - p.oy * k > view[3] + m; })();
     if (step(p, dt)) board[j++] = p;
   }
   board.length = j;
@@ -582,7 +642,9 @@ export function drawBoard(ctx, layer, at, unsquash) {
     at(ctx, p.x, p.y, () => {
       ctx.save(); ctx.translate(p.x, p.y - p.lift * up); ctx.scale(1, up);
       const k = snapK(p.k);   /* whole pixels of the board (pixels.js) */
-      const [a, b] = p.rows; ctx.drawImage(p.cv, 0, a, p.w, b - a, -p.ox * k, (a - p.oy) * k, p.w * k, (b - a) * k);
+      const [a, b] = p.rows;
+      if (p.show) ctx.drawImage(p.show.cv, 0, 0, p.w, b - a, -p.ox * k, (a - p.oy) * k, p.w * k, (b - a) * k);   /* a kept picture */
+      else ctx.drawImage(p.cv, 0, a, p.w, b - a, -p.ox * k, (a - p.oy) * k, p.w * k, (b - a) * k);
       ctx.restore();
     });
   }
