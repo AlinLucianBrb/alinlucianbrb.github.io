@@ -67,15 +67,14 @@ export function shamanCues(w, { v, bodyOf, shotFrom, markOn, critLands }) {
     const b = bodyOf(e), o = { crit, big, dir: [e.x - z.x, e.y - z.y], seed: seedOf(e) + (w.tick || 0) % 50 };
     if (z.kind === 'storm') { jolt(e, { ...o, stay: true, tint: STORM_TOTEM }); return; }
     const ice = z.kind === 'frost'; if (!ice || big || crit) playOn(ice ? 'iceHit' : 'fireHit', e.x, e.y, b.lift, null, o);   /* the frost breathes twice a second: its burst only on a critical hit */
-    if (ice) markOn('iceCrust', e, crit, 1.1); else markOn('infernoWrap', e, crit, 1, { small: true }, b.lift * 0.4);   /* Dec 20: its element stays on the enemy */
+    markOn(ice ? 'totemRime' : 'totemScorch', e, crit, 0.9, { floor: b.lift / drawScale('totemRime'), seed: seedOf(e) });   /* Dec 21: its element crawls over the enemy, like the lightning's crackle (fx/totems.js) */
   };
   w.ev.on('totemFire', ({ zone: z, hits }) => {
     if (!on()) return;
     const crits = critsOf(z.owner);
-    if (z.kind === 'frost') playOn('frostBreath', z.x, z.y, 0, null, { R: 70 / drawScale('frostBreath'), seed: (w.tick || 0) % 97 + 1 });
-    for (const e of hits.slice(0, 8)) {
+    for (const e of hits.slice(0, z.kind === 'frost' ? 5 : 8)) {   /* the frost breathes on all in reach twice a second: a jet to five of them */
       const crit = crits.has(e);
-      if (z.kind === 'flame') bolt('fireJet', z.x, z.y, TOTEM_HEAD, e, { crit }); else if (z.kind === 'storm') bolt('chainBolt', z.x, z.y, TOTEM_HEAD, e, { crit, w: 2.6, tint: STORM_TOTEM });
+      if (z.kind === 'flame') bolt('fireJet', z.x, z.y, TOTEM_HEAD, e, { crit }); else if (z.kind === 'frost') bolt('frostJet', z.x, z.y, TOTEM_HEAD, e, { crit });   /* Dec 21: its own jet, the fire jet's twin in ice */ else if (z.kind === 'storm') bolt('chainBolt', z.x, z.y, TOTEM_HEAD, e, { crit, w: 2.6, tint: STORM_TOTEM });
       struck(z, e, crit, false);
     }
     if (hits.some(e => crits.has(e))) critLands();

@@ -1003,3 +1003,13 @@ test('Dec 19: the Druid family: vines, fangs and a crescent left on the enemy, t
   const R = 132, m = MODS[USES.rageRing.effect], [w, h] = m.meta.size, f = createFrame(w, h), fx = createFx(m, { x: w / 2, y: h / 2, aim: { R, left: 3 } }); for (let i = 0; i < 40; i++) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back');
   const rim = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) rim.push([i % w - w / 2, Math.floor(i / w) - h / 2]); assert.ok(dirs(rim, R - 18) >= 24 && Math.abs(reach(rim) - R) < 20, 'the ground the enraged wolf can bite');
 });
+
+test('the Totemist (Dec 21): the cold totem has its own jet, the marks left on enemies are as quick as the lightning\'s crackle, the surges share one shape', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const k of ['frostJet', 'totemScorch', 'totemRime']) assert.ok(USES[k] && MODS[USES[k].effect], k);
+  for (const k of ['game/totem-scorch', 'game/totem-rime']) assert.ok(MODS[k].meta.duration <= MODS['game/jolt'].meta.duration * 0.7, k + ' quick');
+  const cues = readFileSync('js/game/shaman-fx.js', 'utf8');
+  assert.match(cues, /bolt\('frostJet'/);
+  assert.doesNotMatch(cues, /frostBreath|markOn\('infernoWrap'|markOn\('iceCrust'/);
+  for (const kind of ['flame', 'frost']) { assert.ok(inked(MODS['game/surge'], { kind, R: 120, n: 1 }, 0.3).n > 200, kind + ' surge draws'); }
+});

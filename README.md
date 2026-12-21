@@ -256,6 +256,19 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Totemist: a frost jet, quick marks on enemies, fire and frost surges like the lightning (Dec 21, v0.187.0)
+Kept as they were: the fire jet, the lightning totem's attack and the lightning surge.
+- The cold totem has its own attack: a jet of cold to each target (up to five), the fire jet's twin in ice colours, with
+  ice glinting in it and a puff of frost where it lands. It replaces the thin ring of cold.
+- What the fire and frost totems leave on an enemy is now built like the lightning's crackle and is just as quick: a
+  squashed flash, flames licking over it with embers rising (fire), or frost shards snapping up round its feet with glints
+  and falling flakes (frost), gone in about half a second. The flame column and the ice crust are gone.
+- The fire and frost surges (the ultimate) take the lightning's shape: one band of fire or cold at the edge and jagged
+  cracks of fire or cold running out to it from the totem, a lighter ground, a few flames or shards standing up from the
+  edge. The rings in between are gone.
+- Code: `fx/totems.js` (FROST_JET, TOTEM_SCORCH, TOTEM_RIME, a shared `jet` painter, SURGE), `shaman-fx.js`.
+- Art only: no rules changed, no SQL changes.
+
 ## The ultimates' crits on the same rule (Dec 21, v0.186.2)
 
 The last ultimates whose crits kept their old, smaller size now use the 2x rule (`fx/crit-look.js`):

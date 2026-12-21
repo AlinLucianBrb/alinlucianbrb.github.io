@@ -70,7 +70,7 @@ import { toPicture } from './picture.js';
 import { SLASH } from './fx/slash.js';
 import { CHAIN_BOLT, JOLT, TORNADO_FX } from './fx/storms.js';
 import { HEX_DART, LINK_FX, FLIES, FOUL, FLY_BITE } from './fx/voodoo.js';
-import { PLANT, FIRE_JET, FROST_RING, SURGE } from './fx/totems.js';
+import { PLANT, FIRE_JET, FROST_RING, SURGE, FROST_JET, TOTEM_SCORCH, TOTEM_RIME } from './fx/totems.js';
 import { FISSURE, STONE_HIT, UPHEAVAL } from './fx/tectonic.js';
 import { SWEEP, SWORD_CUT } from './fx/warrior.js';
 import { GROUND_SLAM, SLAM_GATHER } from './fx/slam.js';
@@ -137,7 +137,7 @@ export const MODS = {
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
   'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR,
   'game/chain-bolt': CHAIN_BOLT, 'game/jolt': JOLT, 'game/tornado': TORNADO_FX, 'game/hex-dart': HEX_DART, 'game/voodoo-link': LINK_FX, 'game/flies': FLIES, 'game/foul': FOUL, 'game/fly-bite': FLY_BITE,
-  'game/totem-plant': PLANT, 'game/fire-jet': FIRE_JET, 'game/frost-breath': FROST_RING, 'game/surge': SURGE, 'game/fissure': FISSURE, 'game/stone-hit': STONE_HIT, 'game/upheaval': UPHEAVAL,
+  'game/totem-plant': PLANT, 'game/fire-jet': FIRE_JET, 'game/frost-jet': FROST_JET, 'game/totem-scorch': TOTEM_SCORCH, 'game/totem-rime': TOTEM_RIME, 'game/frost-breath': FROST_RING, 'game/surge': SURGE, 'game/fissure': FISSURE, 'game/stone-hit': STONE_HIT, 'game/upheaval': UPHEAVAL,
   'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
   'game/ground-slam': GROUND_SLAM, 'game/slam-gather': SLAM_GATHER, 'game/frenzy-roar': FRENZY_ROAR, 'game/frenzy-face': FRENZY_FACE, 'game/rally-call': RALLY_CALL, 'game/plant-seam': PLANT_SEAM, 'game/loose': LOOSE, 'game/throw': THROW, 'game/fuse': FUSE, 'game/pyre': PYRE, 'game/rime': RIME, 'game/flick': FLICK, 'game/shades-return': RETURN, 'game/link': LINK, 'game/seams': SEAMS, 'game/sweep': SWEEP, 'game/sword-cut': SWORD_CUT,
   'game/strike': afterglow(STRIKE, { at: 0.1, pal: PAL.holy, up: 2, k: 0.8, only: true }), 'game/crackle': CRACKLE, 'game/beam': BEAM,
@@ -312,6 +312,9 @@ export const USES = {
   flyBite: { ...C, effect: 'game/fly-bite', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
   totemPlant: { ...C, effect: 'game/totem-plant', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
   fireJet: { ...C, effect: 'game/fire-jet', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },
+  frostJet: { ...C, effect: 'game/frost-jet', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, fps: 30 },   /* Dec 21: the cold totem's attack */
+  totemScorch: { ...C, effect: 'game/totem-scorch', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },   /* Dec 21: what the totems leave on an enemy */
+  totemRime: { ...C, effect: 'game/totem-rime', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },
   frostBreath: { ...C, effect: 'game/frost-breath', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 24 },
   surgeGround: { ...C, effect: 'game/surge', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 20 },
   surgeBurst: { ...C, effect: 'game/surge', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },
