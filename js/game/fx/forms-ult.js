@@ -164,10 +164,11 @@ export const RALLY_CALL = {
     const Rg = new Rng(o.seed || 6), face = o.face || -1, [tx, ty] = TIP(face), [hx, hy] = HILT(face), Tm = RALLY_TIME, C = ROYAL;
     const ps = new Particles({ rng: Rg, sparks: [WHITE, C[6], GOLD[3], C[5]] }), lights = new Lights();
     const allies = (typeof o.allies === 'function' ? o.allies() : []).slice(0, 6).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
-      .map((a, i) => ({ ...a, at: Tm.call + i * Tm.gap, landed: false, bend: Rg.range(0.25, 0.4) }));
+      .map((a, i) => ({ ...a, at: Tm.call + i * Tm.gap, landed: false, bend: Rg.range(0.25, 0.4), ph: Rg.range(0, TAU) }));
     const motes = Array.from({ length: 14 }, () => ({ a: Rg.range(0, TAU), r: Rg.range(26, 48), spin: Rg.sign() * Rg.range(1.5, 2.4), d: Rg.range(0, 0.08), c: Rg.pick([C[5], C[6], GOLD[3]]) }));
     let t = 0, called = false;
-    const way = (a, u) => { const dx = a.x - tx, dy = a.y - ty, L = Math.hypot(dx, dy) || 1, lift = L * a.bend; return [tx + dx * u, ty + dy * u - Math.sin(u * Math.PI) * lift]; };   /* an arc thrown up and over */
+    /* an arc thrown up and over; Dec 21 night (CLOUD-TASKS 3, fluid like Soul drain): it sways as it flies, the bend running down it */
+    const way = (a, u) => { const dx = a.x - tx, dy = a.y - ty, L = Math.hypot(dx, dy) || 1, lift = L * a.bend, b = Math.sin(u * Math.PI) * Math.min(20, L * 0.14) * Math.sin(t * 6.5 + a.ph + u * 3.2); return [tx + dx * u - dy / L * b, ty + dy * u - Math.sin(u * Math.PI) * lift + dx / L * b]; };
     return {
       update(dt) {
         t += dt;
@@ -206,8 +207,8 @@ export const RALLY_CALL = {
           const s = (t - a.at) / Tm.fly; if (s <= 0) continue;
           const to = ease.outCubic(Math.min(1, s)), from = clamp((t - a.at - Tm.fly - Tm.hold) / 0.25), n = Math.ceil(Math.hypot(a.x - tx, a.y - ty) / 2);
           if (from < 1) {
-            tape(p, u => way(a, u), n, u => (3.8 - 1.8 * u + 0.8 * Math.sin(u * 18 - t * 26)) * (1 - from * 0.5), u => (u > 0.75 ? GOLD[3] : C[4]), u => (u < 0.6 ? C[1] : C[2]), () => (s < 1.4 ? WHITE : C[6]), from, to);
-            for (let i = 0; i < 4; i++) { const u = ((t * 2.2 + i / 4) % 1); if (u > to || u < from) continue; const [x, y] = way(a, u), [x2, y2] = way(a, Math.max(0, u - 0.06)); p.line(x2, y2, x, y, WHITE); p.glow(x, y, 4, C[5], 0.5); }   /* light riding out along it */
+            tape(p, u => way(a, u), n, u => { const v = clamp((u - from) / Math.max(1e-3, to - from)); return (1.3 + 3.2 * Math.sin(Math.PI * Math.min(1, v * 1.08)) + 0.9 * Math.sin(u * 18 - t * 26)) * (1 + 0.2 * Math.sin(t * 10 + a.ph)) * (1 - from * 0.5); },   /* swelling in its middle and thin at both ends, breathing, waves running down it */ u => (u > 0.75 ? GOLD[3] : C[4]), u => (u < 0.6 ? C[1] : C[2]), () => (s < 1.4 ? WHITE : C[6]), from, to);
+            for (let i = 0; i < 4; i++) { const u = Math.pow((t * 2.2 + i / 4 + a.ph) % 1, 1.5);   /* quicker as they near the hero */ if (u > to || u < from) continue; const [x, y] = way(a, u), [x2, y2] = way(a, Math.max(0, u - 0.06)); p.line(x2, y2, x, y, WHITE); p.glow(x, y, 4, C[5], 0.5); }   /* light riding out along it */
             if (s < 1) { const [x, y] = way(a, to); sparkle(p, x, y, 7, WHITE, C[5], 1); }   /* its head */
           }
           const g = (t - a.at - Tm.fly) / 0.4;
