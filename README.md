@@ -256,6 +256,22 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Mage's family acts out their ultimates (Dec 21, v0.180.0)
+
+The same way as the Warrior's and the Hunter's: first what the Mage does with the staff (the attack drawings, `render.js`
+POSES), then the power gathers into its head and leaves from it (`fx/mages-ult.js`). What you asked for on Dec 15 stays:
+the Inferno's red screen and burning enemies, the Blizzard's white wave from the feet, the Storm's rain and lightning.
+Art only: no rules, no SQL.
+
+- Mage, Fusion orb: draws the staff back and thrusts it; fire, frost and lightning spiral into its crystal and fuse, and the
+  orb is born there before it flies. The column of light from the sky is gone (`ult-cast.js` LOOK: quick).
+- Fire Mage, Inferno: raises the staff, embers spiral into its head, it flares, and a stream of fire arcs from it to every
+  enemy, nearest first; each catches fire when its stream lands. The wall of flame across the map is replaced by the
+  streams (the Heresy keeps its own).
+- Cold Mage, Blizzard: frost spirals into the staff, then a white streak runs down it into the floor, where the wave starts.
+- Lightning Mage, Storm: raises the staff to the sky and a bolt strikes it; then the storm.
+- The Hunter's arrows (v0.179.0) now show their white core: the thick streams were drawn without it.
+
 ## The Hunter's family acts out their ultimates (Dec 21, v0.179.0)
 
 The same way as the Warrior's forms: first what she does with her own bow or boomerang (her attack drawings, `render.js`

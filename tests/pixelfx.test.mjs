@@ -813,6 +813,26 @@ test('Dec 21: the Warrior\'s forms play their ultimates: the Berserker\'s roar s
   assert.equal(LOOK.frenzy, 'quick'); assert.equal(LOOK.rally, 'quick');
 });
 
+test('Dec 21: the Mage\'s family acts out their ultimates: the power gathers into the staff and leaves from it', async () => {
+  const M = await import('../js/game/fx/mages-ult.js'), { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
+  const run = (key, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const near = (px, x, y, r = 12) => px.filter(([a, b]) => Math.hypot(a - x, b - y) < r).length;
+  const [sx, sy] = M.staffOf('fusionorb', 1);
+  const fuse = run('fuse', M.FUSE_TIME * 0.6, { face: 1 }), reds = fuse.filter(q => (q[2] & 255) > 200 && ((q[2] >> 16) & 255) < 120).length, blues = fuse.filter(q => ((q[2] >> 16) & 255) > 200 && (q[2] & 255) < 160).length;
+  assert.ok(near(fuse, sx, sy, 40) > 30 && reds > 3 && blues > 3, 'fire, frost and lightning spiral into the crystal');
+  assert.ok(run('fuse', 0.68, { face: 1 }).length < 30, 'and it is over');
+  const foes = [{ x: -60, y: -10 }, { x: 150, y: 30 }], o = { face: -1, foes }, [px, py] = M.staffOf('inferno', -1);
+  assert.ok(near(run('pyre', M.PYRE_TIME.flare - 0.05, o), 150, 30, 14) === 0, 'nothing reaches an enemy before the staff flares');
+  const far = M.pyreLands(Math.hypot(150 - px, 30 - py));
+  assert.ok(far > M.PYRE_TIME.flare && near(run('pyre', far - 0.02, o), 150, 30, 16) > 10, 'then a stream of fire reaches each, the far one later');
+  assert.ok(run('pyre', 1.95, o).length < 40, 'and it is over');
+  const rime = run('rime', M.RIME_TIME + 0.1, { face: 1 }); assert.ok(rime.some(([x, y]) => y > -6), 'the frost runs down the staff to the floor');
+  assert.ok(posing({ pose: 'inferno', at: 1 }) && !posing({ pose: 'inferno', at: 1.2 }) && posing({ pose: 'fusionorb', at: 0.5 }) && posing({ pose: 'storm' }) && posing({ pose: 'blizzard' }), 'their poses play their own drawings');
+  assert.ok(['fusionorb', 'inferno', 'blizzard'].every(u => LOOK[u] === 'quick'), 'the staff is the show: no column, no burst at the chest');
+});
+
 test('Dec 21: the Hunter\'s family acts out their ultimates: arrows loosed on arcs to the ring and the traps, the Boomerang thrown', async () => {
   const H = await import('../js/game/fx/hunters-ult.js'), { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
   const run = (key, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });

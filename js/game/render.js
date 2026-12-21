@@ -6,6 +6,7 @@ import { project, unproject, scaleAt, setView } from './camera.js';
 import { isShielded } from '../engine/enemy-abilities.js';
 import { WOLF } from '../engine/behaviors.js';
 import { ORBIT_SPIN, ORBIT_MORE } from '../engine/projectiles.js';
+import { FUSE_TIME } from './fx/mages-ult.js';
 import { TRAP, EMPOWER, FAN, OIL } from '../engine/ultimates.js';
 import { dashBox } from './fx/rogues.js';
 import { runBox } from './fx/druids.js';
@@ -288,8 +289,10 @@ const PROJ_DRAW = {
   /* The Mage's Fusion orb (Empower): a pulsing glow in the three colours, the fusion bolt's three shards twisting inside it, big. */
   orb(ctx, p) {   /* Dec 15: a big bomb lobbed on an arc (drawn only: it flies straight in the rules) */
     let m = ORB_FROM.get(p); if (!m) ORB_FROM.set(p, m = { d0: Math.max(1, Math.hypot(p.tx - p.x, p.ty - p.y)) });
-    const went = clamp01(1 - Math.hypot(p.tx - p.x, p.ty - p.y) / m.d0), lift = Math.sin(went * Math.PI) * Math.min(60, m.d0 * 0.3);
-    ctx.save(); ctx.translate(0, -lift * (unsquash ? unsquash() : 1));
+    const b = orbBorn.get(p), age = b ? (performance.now() / 1000 - b.t0) * b.s : 9; if (age < FUSE_TIME) return;
+    const c0 = clamp01((age - FUSE_TIME) / 0.2), cb = c0 * c0 * (3 - 2 * c0);   /* from the staff to where it really is */
+    const went = clamp01(1 - Math.hypot(p.tx - p.x, p.ty - p.y) / m.d0), lift = Math.sin(went * Math.PI) * Math.min(60, m.d0 * 0.3) * cb;
+    ctx.save(); if (b && cb < 1) ctx.translate((b.x - p.x) * (1 - cb), (b.y - p.y) * (1 - cb)); ctx.translate(0, -lift * (unsquash ? unsquash() : 1));
     const ok = drawShot(ctx, 'orbShot', p, p.x, p.y, Math.atan2(p.dy, p.dx), unsquash, false, p.crit ? ORB_CRIT : ORB_LIVE);
     ctx.restore();
     if (ok) return;   /* pixelfx: the fusion bolt, big (fx/shots.js) */
@@ -1594,7 +1597,17 @@ const POSES = {
   ricochet: [[0.08, 1], [0.2, 2], [0.5, 3]],
   traps: [[0.08, 1], [0.16, 2], [0.24, 3], [0.3, 1], [0.38, 2], [0.46, 3], [0.52, 1], [0.6, 2], [0.8, 3]],
   orbit: [[0.08, 0], [0.16, 1], [0.3, 2], [0.55, 3]],
+  /* the Mage's family (attack drawings: the Mage 0 staff thrust out, 2 drawn back, 3 at rest; the forms 0 staff up, 2 its
+     head flaring, 3 the staff down): the orb thrust out; the Inferno's staff flaring while the fire gathers; the Blizzard's
+     staff aglow; the Storm's staff raised to the sky */
+  fusionorb: [[0.1, 2], [0.6, 0]],
+  inferno: [[0.12, 0], [0.3, 1], [0.8, 2], [1.1, 3]],
+  blizzard: [[0.06, 0], [0.14, 1], [0.24, 2], [0.9, 3]],
+  storm: [[0.08, 3], [0.8, 0]],
 };
+/* the Fusion orb is born at the staff (game.js ultCue, fx/mages-ult.js FUSE): orb -> { x, y (the staff's head, world), t0
+   (performance.now s), s (game speed) }; it shows once it has fused and catches up with where it really is */
+export const orbBorn = new WeakMap();
 /* what an ultimate's own cue starts out hidden (a ring, a trap, the circling blade: its arrow or throw has not got there yet):
    thing -> when it shows (real s, performance.now) */
 export const hideUntil = new WeakMap();

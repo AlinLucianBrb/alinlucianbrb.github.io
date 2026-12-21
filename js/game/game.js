@@ -26,7 +26,7 @@ import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
 import { LEGENDARY_RELIC } from '../content/match-relics.js';
 import { burst as uiBurst, pulse as uiPulse } from './ui-fx.js';
-import { draw, vinesOn, markOn, onSwordCrit, onSpearLands, onPillarLands, bodyOf, posing, hideUntil, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
+import { draw, vinesOn, markOn, onSwordCrit, onSpearLands, onPillarLands, bodyOf, posing, hideUntil, orbBorn, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
@@ -39,6 +39,7 @@ import { HOLD as CRIT_HOLD } from './fx/crit.js';
 import { cutBox } from './fx/warrior.js';
 import { reachBox } from './fx/warriors.js';
 import { bowOf, LOOSE_FLY } from './fx/hunters-ult.js';
+import { staffOf, PYRE_TIME, pyreLands } from './fx/mages-ult.js';
 import { ORBIT_SPIN, ORBIT_MORE } from '../engine/projectiles.js';
 import { FRENZY_TIME, RALLY_TIME, rallyLands, frenzyBox, spanBox, plantSpot } from './fx/forms-ult.js';
 import { PX } from './pixels.js';
@@ -500,7 +501,7 @@ const closeMenu = () => { if (hooks.coop) { $('menuConfirm').hidden = true; $('m
 /* The hero's feet above its tile's middle (render.js HERO_FOOT): where the moments on a hero play from. */
 /* the frame of a wave over the whole map: the map and a tile more above and below it (the view shows a little past its edge) */
 const waveBox = (x, y, k) => [Math.ceil(MAP_W / k), Math.ceil((MAP_H + 2 * T) / k), Math.round(x / k), Math.round((y + T) / k)];
-const HERO_FEET = T * 0.3, FIRE_SPEED = 900;   /* how fast the Inferno's wall of flame runs, px/s */
+const HERO_FEET = T * 0.3, FIRE_SPEED = 900;   /* how fast the Heresy's wall of flame runs, px/s */
 /* The ultimates whose effect is on the whole map or an aura, with no shot or zone of their own to show (Dec 12 notes:
    "Ult like blizzard doesn't seem to have any effects"; fx/cues.js). Blizzard: gusts of snow over the map, each a little
    later than the one upwind (left to right), so the storm is seen sweeping across. Doom: a dark wave out of the warlock to
@@ -516,14 +517,24 @@ function strike(hero, pose, ang, hold) {
 }
 function ultCue(hero) {
   const u = hero.def.ultimate;
-  if (u === 'inferno') {   /* Dec 15: the board turns red and every enemy is wrapped in flame, spreading out from the Mage (fx/pyre.js) */
-    tintScreen('#ff5a2a', 1.5 / Math.max(1, v.speed));
-    const k = pfx.drawScale('fireWave'), fy = hero.y + HERO_FEET, far = Math.max(...[[0, 0], [MAP_W, 0], [0, MAP_H], [MAP_W, MAP_H]].map(([x, y]) => Math.hypot(x - hero.x, y - fy)));   /* a wall of flame running over the whole map, lighting each enemy as it passes (fx/mages.js) */
-    pfx.playOn('fireWave', hero.x, fy, 0, null, { box: waveBox(hero.x, fy, k), R: far / k, speed: FIRE_SPEED / k, big: true, seed: hero.id + 1 });
-    for (const e of w.enemies) if (!e.dead) pfx.playOn('infernoWrap', e.x, e.y, 0, e, { delay: Math.hypot(e.x - hero.x, e.y - hero.y) / FIRE_SPEED, h: bodyOf(e).lift * 2 / pfx.drawScale('infernoWrap'), big: !!(e.def && e.def.boss), seed: (e.id || 1) % 97 + 1 });
-  } else if (u === 'blizzard') {   /* Dec 15: a nova of frost rolling out from her feet over the whole map, at the rules' pace (fx/frost.js) */
-    const k = pfx.drawScale('frostNova'), fy = hero.y + HERO_FEET, far = Math.max(...[[0, 0], [MAP_W, 0], [0, MAP_H], [MAP_W, MAP_H]].map(([x, y]) => Math.hypot(x - hero.x, y - fy)));
+  if (u === 'inferno') {   /* Dec 15: the board turns red and every enemy is engulfed in fire. Dec 21: she raises her staff, the fire gathers in its head and streams out of it to every enemy, nearest first, each catching fire as its stream lands (fx/mages-ult.js PYRE, fx/pyre.js) */
+    const face = strike(hero, 'inferno'), k = pfx.drawScale('pyre'), fy = hero.y + HERO_FEET, s = Math.max(0.05, v.speed || 1), [sx, sy] = staffOf('inferno', face);
+    setTimeout(() => tintScreen('#ff5a2a', 1.5 / Math.max(1, v.speed)), PYRE_TIME.flare * 1000 / s);
+    const foes = w.enemies.filter(e => !e.dead).map(e => ({ e, x: (e.x - hero.x) / k, y: (e.y - bodyOf(e).lift * 0.5 - fy) / k })).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)), near = foes.slice(0, 24);
+    pfx.playOn('pyre', hero.x, fy, 0, null, { face, foes: near.map(f => ({ x: f.x, y: f.y })), box: spanBox([...near.map(f => [f.x, f.y]), [sx, sy]], 40, 80), seed: hero.id + 1 });
+    for (const f of foes) pfx.playOn('infernoWrap', f.e.x, f.e.y, 0, f.e, { delay: pyreLands(Math.hypot(f.x - sx, f.y - sy), k), h: bodyOf(f.e).lift * 2 / pfx.drawScale('infernoWrap'), big: !!(f.e.def && f.e.def.boss), seed: (f.e.id || 1) % 97 + 1 });
+  } else if (u === 'blizzard') {   /* Dec 15: a nova of frost rolling out from her feet over the whole map, at the rules' pace (fx/frost.js). Dec 21: the frost gathers into her staff and runs down it into the floor first (fx/mages-ult.js RIME) */
+    const face = strike(hero, 'blizzard'), k = pfx.drawScale('frostNova'), fy = hero.y + HERO_FEET, far = Math.max(...[[0, 0], [MAP_W, 0], [0, MAP_H], [MAP_W, MAP_H]].map(([x, y]) => Math.hypot(x - hero.x, y - fy)));
+    pfx.playOn('rime', hero.x, fy, 0, null, { face, seed: hero.id + 1 });
     pfx.playOn('frostNova', hero.x, fy, 0, null, { box: waveBox(hero.x, fy, k), R: far / k, speed: NOVA_SPEED / k, wait: NOVA_WAIT, seed: hero.id + 1 });
+  } else if (u === 'fusionorb') {   /* Dec 21: she draws the staff back and thrusts it; fire, frost and lightning spiral into its crystal and the orb is born there (fx/mages-ult.js FUSE, render.js orbBorn) */
+    const p = w.projs.filter(q => q.type === 'orb' && q.owner === hero).at(-1), face = strike(hero, 'fusionorb', p ? Math.atan2(p.ty - hero.y, p.tx - hero.x) : undefined);
+    const [sx, sy] = staffOf('fusionorb', face), fy = hero.y + HERO_FEET;
+    if (p) orbBorn.set(p, { x: hero.x + sx, y: fy + sy, t0: performance.now() / 1000, s: Math.max(0.05, v.speed || 1) });
+    pfx.playOn('fuse', hero.x, fy, 0, null, { face, crit: !!(p && p.crit), seed: hero.id + 1 });
+  } else if (u === 'storm') {   /* Dec 21: she raises her staff to the sky and a bolt strikes it; then the storm (fx/tempest.js) */
+    const face = strike(hero, 'storm'), [sx, sy] = staffOf('storm', face), s = Math.max(0.05, v.speed || 1);
+    setTimeout(() => pfx.playOn('strike', hero.x + sx, hero.y + HERO_FEET + sy, 0, null, { crit: true }), 80 / s);
   } else if (u === 'nova') {   /* Dec 19: the Priest's Holy nova rolls out to her range at the rules' pace (fx/holy.js) */
     const k = pfx.drawScale('holyNova');
     pfx.playOn('holyNova', hero.x, hero.y, 0, null, { R: hero.s.range / k, speed: HOLY_NOVA.speed / k, wait: HOLY_NOVA.wait, seed: hero.id + 1 });

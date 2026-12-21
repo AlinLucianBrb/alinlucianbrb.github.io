@@ -21,12 +21,12 @@ export const bowOf = face => [face * 20, -49];
 export const LOOSE_FLY = 0.32;
 
 /* a thick stroke along at(u): a bright rim, a dark heart, a hot core (Soul drain's streams; fx/forms-ult.js has the same) */
-function tape(p, at, n, wid, rim, core, hot) {
+export function tape(p, at, n, wid, rim, core, hot) {
   for (const pass of [0, 1, 2]) for (let i = 0; i <= n; i++) {
     const u = i / n, [x, y] = at(u), w = wid(u); if (w <= 0.3) continue;
     if (pass === 0) disc(p, x, y, w + 1, rim);
     else if (pass === 1) disc(p, x, y, w * 0.6, core);
-    else if (i) { const [x0, y0] = at((i - 1) / n); p.line(x0, y0, x, y, hot); }
+    else if (i) { const [x0, y0] = at((i - 1) / n); p.line(x0, y0, x, y, typeof hot === 'function' ? hot(u) : hot); }   /* hot: a colour, or one per point along it */
   }
 }
 
