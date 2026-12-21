@@ -88,7 +88,7 @@ import { BOULDER_HIT, PILLAR_LAND, REACH, RALLY_MARK } from './fx/warriors.js';
 import { HEX_SKULL, STONE_GRIP } from './fx/shamans.js';
 import { SONG_MARK, LIGHT_STUCK, SPIRIT_LIGHT } from './fx/saints.js';
 import { SUN_BRAND, BLACK_FIRE, SPEAR_STUCK } from './fx/paladins.js';
-import { TRIPLE_MARK, ICE_CRUST, FIRE_WAVE } from './fx/mages.js';
+import { TRIPLE_MARK, ICE_CRUST, FIRE_WAVE, FIRE_RING } from './fx/mages.js';
 import { WHIRL, SCATTER, VINE_WRAP, ROOT_RUN, JAWS, RAGE_RING, MOON_MARK } from './fx/druids.js';
 import { SCAR, SHADE_RISE, DASH, FAN_REACH, OIL_POOL } from './fx/rogues.js';
 import { WIND_HIT, GALE_RING } from './fx/gust.js';
@@ -131,7 +131,7 @@ export const MODS = {
   'game/fusion': FUSION, 'game/fusion-burst': FUSION_BURST,
   'game/hex-skull': HEX_SKULL, 'game/stone-grip': STONE_GRIP,
   'game/sun-brand': SUN_BRAND, 'game/black-fire': BLACK_FIRE, 'game/spear-stuck': SPEAR_STUCK,
-  'game/triple-mark': TRIPLE_MARK, 'game/ice-crust': ICE_CRUST, 'game/fire-wave': FIRE_WAVE,
+  'game/triple-mark': TRIPLE_MARK, 'game/ice-crust': ICE_CRUST, 'game/fire-wave': FIRE_WAVE, 'game/fire-ring': FIRE_RING,
   'game/vine-wrap': VINE_WRAP, 'game/root-run': ROOT_RUN, 'game/jaws': JAWS, 'game/rage-ring': RAGE_RING, 'game/moon-mark': MOON_MARK,
   'game/boulder-hit': BOULDER_HIT, 'game/pillar-land': PILLAR_LAND, 'game/reach': REACH, 'game/rally-mark': RALLY_MARK, 'game/scar': SCAR, 'game/shade-rise': SHADE_RISE, 'game/dash': DASH, 'game/fan-reach': FAN_REACH, 'game/oil-pool': OIL_POOL, 'game/wind-hit': WIND_HIT, 'game/gale-ring': GALE_RING, 'game/arrow': ARROW, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD,
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
@@ -204,7 +204,7 @@ export const USES = {
   /* the Druid and his forms (Dec 19, fx/druids.js) */
   tripleMark: { ...C, effect: 'game/triple-mark', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },   /* the Mage's, the Cold Mage's: left on whoever they hit (render.js markOn; fx/mages.js) */
   iceCrust: { ...C, effect: 'game/ice-crust', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },
-  fireRing: { ...C, effect: 'game/fire-wave', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },   /* the Fire Mage's explosion, out to its reach */
+  fireRing: { ...C, cache: true, effect: 'game/fire-ring', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },   /* the Fire Mage's explosion, out to its reach */
   fireWave: { ...C, effect: 'game/fire-wave', palette: 'own', speed: 1, size: 'medium', layer: 'under', fps: 30 },   /* the Inferno running over the whole map (game.js ultCue) */
   vineWrap: { ...C, effect: 'game/vine-wrap', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },   /* vines left round whoever a leaf or a thorn hit (render.js vinesOn) */
   rootRun:  { ...C, effect: 'game/root-run', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },   /* the Naturist's attack racing over the floor to its patch */

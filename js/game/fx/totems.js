@@ -447,9 +447,9 @@ export const TOTEM_RIME = {
 
 const OUT = 0.26, WIND = 0.06;
 export const SURGE = {
-  meta: { name: 'Totem surge', size: [380, 450], origin: [190, 260], duration: 0.95, loop: false, fps: 30, options: { kind: 'flame', R: 160, n: 0, part: 'all', crit: false, seed: 1 } },
+  meta: { name: 'Totem surge', size: [380, 450], origin: [190, 260], duration: 0.95, loop: false, fps: 30, options: { kind: 'flame', R: 160, n: 0, part: 'all', crit: false, seed: 1, top: -24 } },
   create(o) {
-    const back = o.part !== 'front', front = o.part !== 'back', K = o.kind, r = o.R || 160, Z = (1 + 0.14 * (o.n || 0)) * (o.crit ? CRIT_BIG : 1), L = LOOK[K] || LOOK.flame, S = o.seed || 1;
+    const TOP = o.top ?? -24, back = o.part !== 'front', front = o.part !== 'back', K = o.kind, r = o.R || 160, Z = (1 + 0.14 * (o.n || 0)) * (o.crit ? CRIT_BIG : 1), L = LOOK[K] || LOOK.flame, S = o.seed || 1;
     const R = new Rng(S), ps = new Particles({ rng: R, sparks: [WHITE, L[1], L[0]], haze: L[0] }), lights = new Lights(), design = flakeDesign(R);
     /* Dec 21, the fire runs out like fire ("at every degree it comes at a different time and speed, but in the end it forms a
        perfect circle"): each direction has its own pace (a smooth wave round the circle) and its own ease, all reaching r by
@@ -482,7 +482,7 @@ export const SURGE = {
       update(dt) {
         t += dt;
         if (front && !went && t >= WIND) {
-          went = true; lights.add(0, -24, 100 * Z, L[0], 1, 0.35); lights.add(0, -24, 40 * Z, WHITE, 1, 0.1);
+          went = true; lights.add(0, TOP, 100 * Z, L[0], 1, 0.35); lights.add(0, TOP, 40 * Z, WHITE, 1, 0.1);
           for (let i = 0; i < (K === 'flame' ? 16 : 26) * Z; i++) { const a = R.range(0, TAU), v = R.range(0.8, 2.4) * r;   /* the fire: a few only (the dots inside looked busy) */ ps.spawn(K === 'frost' ? P.FLAKE : P.SPARK, 0, -10, Math.cos(a) * v, Math.sin(a) * v - 30, R.range(0.3, 0.65), K === 'frost' ? R.pick([WHITE, ICE[6]]) : L[1], R.range(1, 2.2)); }
         }
         if (front && K === 'flame' && t > WIND && t < 0.4) {   /* (all gone before the effect ends) */   /* Dec 21, life inside: puffs of flame and embers rising off the hot ground, as heat */
@@ -545,8 +545,8 @@ export const SURGE = {
       draw(p) {
         if (!front) return;
         const n = noiseAt(t);
-        if (t < WIND) { const u = t / WIND; p.glow(0, -24, 40 * (1 - u) + 14, L[0], 0.9); sparkle(p, 0, -24, 6 + 12 * u, WHITE, L[1], 1); return; }
-        if (t < WIND + 0.1) sparkle(p, 0, -24, 30 * Z * (1 - (t - WIND) / 0.1) + 4, WHITE, L[1], 1);
+        if (t < WIND) { const u = t / WIND; p.glow(0, TOP, 40 * (1 - u) + 14, L[0], 0.9); sparkle(p, 0, TOP, 6 + 12 * u, WHITE, L[1], 1); return; }
+        if (t < WIND + 0.1) sparkle(p, 0, TOP, 30 * Z * (1 - (t - WIND) / 0.1) + 4, WHITE, L[1], 1);
         if (K === 'flame') simDraw(p, ps, FLAME, 'back'); else ps.draw(p, 'back');
         if (K === 'flame' && t > WIND) {   /* Dec 21, the fire rides the ring ("make the fire spread with the ring itself"): a
              wall of tongues standing on the front as it runs out, white-hot and tall while it's fast, lower as it slows, then
