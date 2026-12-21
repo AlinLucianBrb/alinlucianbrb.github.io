@@ -176,12 +176,21 @@ export const RALLY_MARK = {
         const k = ease.outBack(clamp(t / 0.16)) * (1 - smooth(0.5, 0.95, t)); if (k <= 0) return;
         p.glow(0, 0, 34, W[2], 0.5 * k); softRing(p, 0, 0, 30 * Math.min(1.1, 0.4 + k), 4, W[3], 0.9 * k);
       },
+      /* Dec 21 night (CLOUD-TASKS 3): the Commander's banner over the head, not three stripes: it drops in on its pole, lands
+         with a squash, its cloth waves (each column a little later than the one by the pole), his gold chevron on it */
       draw(p) {
-        const out = smooth(0.75, 1.05, t);
-        for (let i = 0; i < 3; i++) {   /* three stripes, one under the other, dropping in and landing wide */
-          const u = clamp((t - i * 0.05) / LAND); if (u <= 0) continue;
-          const s = (u < 1 ? 5 + 9 * u : 14 + 4 * Math.max(0, 1 - (t - i * 0.05 - LAND) / 0.12)) * (1 - out), y = -h - 26 + i * 8 - 34 * (1 - ease.inQuad(u)) - 8 * out; if (s < 1) continue;
-          for (const pass of [0, 1]) for (let x = -s; x <= s; x += 0.7) for (let q = pass ? 0 : -1; q <= (pass ? 4 : 5); q++) p.dot(x * (pass ? 1 : 1.07), y + Math.abs(x) * 0.55 + q, !pass ? W[0] : t > LAND && t < LAND + 0.07 ? WHITE : q < 1.5 ? GOLD[3] : q < 3 ? W[3] : W[2]);
+        const out = smooth(0.75, 1.05, t), u = clamp(t / LAND); if (out >= 1) return;
+        const drop = 30 * (1 - ease.inQuad(u)), sq = t > LAND ? 1 + 0.35 * Math.max(0, 1 - (t - LAND) / 0.1) * Math.sin((t - LAND) / 0.1 * Math.PI) : 1 - 0.15 * u;
+        const base = -h - 8 - drop - 6 * out, poleH = 30 / sq, fw = 18 * Math.sqrt(sq) * (1 - out * 0.5), fh = 13 / Math.sqrt(sq), top = base - poleH, flash = t > LAND && t < LAND + 0.07, k = 1 - out;
+        for (let y = top - 2; y <= base; y++) { p.dot(-1, y, W[0], k); p.dot(0, y, y < top + 2 ? WHITE : GOLD[3], k); p.dot(1, y, GOLD[2], k); p.dot(2, y, W[0], k); }   /* the pole, a gold knob on top */
+        p.disc(0.5, top - 2, 1.8, GOLD[3], k); p.dot(0, top - 3, WHITE, k);
+        for (let x = 0; x <= fw; x += 0.7) {
+          const f = x / fw, wave = Math.sin(x * 0.42 - t * 11) * 2.2 * f + 1.2 * f, y0 = top + wave, tail = f > 0.82 ? (f - 0.82) / 0.18 * fh * 0.45 : 0;   /* a swallowtail at its end */
+          for (let y = -1; y <= fh + 1; y++) {
+            const yy = y0 + y; if (tail && Math.abs(y - fh / 2) < tail) continue;
+            const edge = y < 0 || y > fh || x + 0.7 > fw, cx = x - fw * 0.22 - Math.abs(y - fh / 2) * 0.9, chev = cx >= 0 && cx < 3.6 && x < fw * 0.75;
+            p.dot(2.5 + x, yy, edge ? W[0] : flash ? WHITE : chev ? GOLD[3] : y < fh * 0.3 ? W[3] : y > fh * 0.75 ? W[1] : W[2], k);
+          }
         }
         ps.draw(p, 'front'); lights.draw(p);
       },

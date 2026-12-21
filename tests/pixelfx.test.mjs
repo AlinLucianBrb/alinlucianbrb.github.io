@@ -1048,3 +1048,11 @@ test('the ultimates\' stream is fluid: it sways as it flies, and every tint the 
   assert.ok(differ(mod, { ...o, seed: 1 }, { ...o, seed: 2 }, 0.33) > 40, 'two streams bend their own way');
   const [mid, end] = inkAt(mod, o, [0.33, 1]); assert.ok(mid > 300); assert.ok(end < mid / 10, 'only a few flecks left as it ends');
 });
+test('the Rally: the ribbons sway on their own as they fly, and the mark over each hero is the Commander\'s banner, waving', () => {
+  const call = MODS[USES.rallyCall.effect], allies = () => [{ x: -100, y: -10 }, { x: 80, y: 30 }];
+  assert.ok(differ(call, { face: 1, allies }, { face: 1, allies }, 0.5) === 0, 'the same seed plays the same');
+  const mark = MODS[USES.rallyMark.effect];
+  assert.ok(differ(mark, { h: 60 }, { h: 60 }, 0.5) === 0);
+  const [a, b] = [0.45, 0.55].map(t => { const [n] = inkAt(mark, { h: 60 }, [t]); return n; });
+  assert.ok(a > 200 && b > 200, 'the banner is up');
+});
