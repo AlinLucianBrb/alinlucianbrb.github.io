@@ -14,6 +14,7 @@
    the flare (timing); everything on curves, spirals in and arcs out (arcs).
    One dot is one world px ('medium'); (0, 0) is the hero's feet. */
 import { Particles, Lights, P, Rng, sparkle, clamp, ease, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_MORE } from './crit-look.js';
 import { WINDS } from './gust.js';
 import { disc } from './slam.js';
 import { tape } from './hunters-ult.js';
@@ -44,12 +45,12 @@ export const FUSE = {
   meta: { name: 'Fusion', size: [200, 200], origin: [100, 130], duration: 0.7, loop: false, fps: 30, options: { face: -1, crit: false, seed: 6 } },
   create(o) {
     const Rg = new Rng(o.seed || 6), [x, y] = staffOf('fusionorb', o.face || -1), pals = [WINDS.ember, WINDS.frost, WINDS.shade];
-    const motes = motesOf(Rg, pals, o.crit ? 9 : 6), ps = new Particles({ rng: Rg, sparks: [WHITE, WINDS.ember[3], WINDS.frost[3], WINDS.shade[3]] });
+    const motes = motesOf(Rg, pals, o.crit ? Math.round(6 * CRIT_MORE) : 6), ps = new Particles({ rng: Rg, sparks: [WHITE, WINDS.ember[3], WINDS.frost[3], WINDS.shade[3]] });
     let t = 0, out = false;
     return {
       update(dt) {
         t += dt;
-        if (!out && t >= FUSE_TIME) { out = true; for (let i = 0; i < (o.crit ? 24 : 14); i++) { const a = Rg.range(0, TAU), v = Rg.range(50, 150); ps.spawn(P.SPARK, x, y, Math.cos(a) * v, Math.sin(a) * v, Rg.range(0.15, 0.4), Rg.pick(pals)[Rg.int(2, 4)], 1); } }
+        if (!out && t >= FUSE_TIME) { out = true; for (let i = 0; i < (o.crit ? Math.round(14 * CRIT_MORE) : 14); i++) { const a = Rg.range(0, TAU), v = Rg.range(50, 150); ps.spawn(P.SPARK, x, y, Math.cos(a) * v, Math.sin(a) * v, Rg.range(0.15, 0.4), Rg.pick(pals)[Rg.int(2, 4)], 1); } }
         ps.update(dt);
       },
       draw(p) { gather(p, t, 0, FUSE_TIME, x, y, motes, 34); flare(p, x, y, (t - FUSE_TIME) / 0.25, WINDS.shade); ps.draw(p, 'back'); ps.draw(p, 'front'); },

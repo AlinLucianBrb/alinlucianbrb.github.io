@@ -256,6 +256,18 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The ultimates' crits on the same rule (Dec 21, v0.186.2)
+
+The last ultimates whose crits kept their old, smaller size now use the 2x rule (`fx/crit-look.js`):
+- Archangel, Judgement: a critical sword lands twice as hard: its light, its white flash and the dome of air twice as
+  big, 2.5 times the stone chips and sparks. The blade keeps its size.
+- The Infernalist's meteor and the Lunar Druid's moon: a critical landing bursts twice as big with 2.5 times the rocks and
+  sparks; the dust bank still stops at the real reach.
+- Druid, Entangling roots: critical roots twice as tall and twice as many (10).
+- The Fire Mage's wave of flame: twice as tall, 2.5 times the tongues. The Mage's Fusion orb: 2.5 times the sparks as it
+  forms.
+Art only: no rules, no SQL.
+
 ## Critical hits twice as big (Dec 21, v0.186.1)
 
 "Crits still hard to see, make them 2x": a critical effect's main size is now 2 times a normal one's (was 1.7), and the gold

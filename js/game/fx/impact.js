@@ -14,6 +14,7 @@
      flares with each tick of damage and dies down into smoke and embers.
    Sizes in effect px (2 to a world px); r: the reach. The board has no squash (TILT 1), so a reach is a circle. */
 import { Particles, Lights, Blazes, P, PF, Rng, hex, mix, clamp, ease, smooth, rand, flare, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { stone, star, drawCracks, rock, rockShape, SOOT } from '../../vendor/pixelfx/fx/impacts/_lib.js';
 import { MOONLIGHT } from './moments.js';
 import { HELL } from './elements.js';
@@ -98,24 +99,24 @@ export const CRATER = {
   meta: { name: 'Crater', size: [360, 400], origin: [180, 220], duration: 2.2, loop: false, fps: 30, options: { r: 120, kind: 'moon', part: 'all', seed: 1 } },
   create(o) {
     const part = o.part || 'all', back = part !== 'front', front = part !== 'back';   /* back: on the ground, under the figures; front: what flies, over them */
-    const R = new Rng(o.seed), r = o.r || 120, L = LOOKS[o.kind] || LOOKS.moon, fire = o.kind === 'fire', S = clamp(r / 120, 0.6, 1.4), D = 2.2;
+    const R = new Rng(o.seed), r = o.r || 120, L = LOOKS[o.kind] || LOOKS.moon, fire = o.kind === 'fire', S = clamp(r / 120, 0.6, 1.4), D = 2.2, Z = o.crit ? CRIT_BIG : 1, M = o.crit ? CRIT_MORE : 1;
     const st = stone(L.stone), dustLit = mix(L.dust, WHITE, 0.2);
     const ps = new Particles({ rng: R, sparks: [L.hot[0], L.hot[1], L.hot[2], L.hot[3]] }), lights = new Lights(), blazes = new Blazes(ps);
     const cracks = groundCracks(R, fire ? 12 : 9, r * (fire ? 0.95 : 0.8), r * 0.12);
     const embers = [];
     for (const c of cracks) for (const [x, y, d] of c.pts) if (d > 6 && R.chance(0.3)) embers.push({ x, y, life: R.range(0.8, 1.8), ph: R.range(0, TAU) });
-    const burst = Array.from({ length: 8 }, (_, i) => ({ a: i * TAU / 8 + R.range(-0.15, 0.15), len: R.range(16, 26) * S * (i % 2 ? 0.6 : 1), w: R.range(1.5, 2) }));
+    const burst = Array.from({ length: 8 }, (_, i) => ({ a: i * TAU / 8 + R.range(-0.15, 0.15), len: R.range(16, 26) * S * Z * (i % 2 ? 0.6 : 1), w: R.range(1.5, 2) }));
     const heat = t => Math.pow(clamp(1 - t / 1.1), 1.3);
     const bank = t => r * 0.15 + r * 0.85 * ease.outCubic(clamp(t / 0.45));   /* the dust bank rolling out to the edge */
     /* rocks: x, y on the ground, h above it; tumbling, bouncing, settling */
-    const rocks = Array.from({ length: Math.round(16 * S) }, (_, i) => {
+    const rocks = Array.from({ length: Math.round(16 * S * M) }, (_, i) => {
       const a = R.range(0, TAU), go = r * R.range(0.3, 0.9), T = R.range(0.5, 0.75), s = i < 4 ? 3 : R.int(1, 2);
       return { x: Math.cos(a) * 4, y: Math.sin(a) * 4, h: 2, vx: Math.cos(a) * go / T, vy: Math.sin(a) * go / T, vh: 300 * T, a: R.range(0, TAU), va: R.range(-12, 12), s, pts: rockShape(R), life: R.range(1.6, 2.1), rest: false };
     });
     if (front) {
       lights.add(0, -8, r * 1.1, L.glow, 0.75, 0.7);
-      lights.add(0, -4, r * 0.5, WHITE, 0.9, 0.14);
-      for (let i = 0; i < Math.round((fire ? 26 : 40) * S); i++) { const a = -Math.PI / 2 + R.range(-1.2, 1.2), v = R.range(160, 420); ps.spawn(P.SPARK, R.range(-4, 4), -2, Math.cos(a) * v, Math.sin(a) * v, R.range(0.25, 0.6), WHITE, 1, R.range(0, 0.04)); }
+      lights.add(0, -4, r * 0.5 * Z, WHITE, 0.9, 0.14);
+      for (let i = 0; i < Math.round((fire ? 26 : 40) * S * M); i++) { const a = -Math.PI / 2 + R.range(-1.2, 1.2), v = R.range(160, 420); ps.spawn(P.SPARK, R.range(-4, 4), -2, Math.cos(a) * v, Math.sin(a) * v, R.range(0.25, 0.6), WHITE, 1, R.range(0, 0.04)); }
       for (let i = 0; i < (fire ? 12 : 22); i++) {   /* the dust column: shoots up and spreads, lit on top (the Infernal's: less, its wall of fire covers the ground) */
         const core = i < (fire ? 6 : 11), s = R.sign();
         ps.spawn(P.SMOKE, core ? R.range(-6, 6) : s * R.range(6, 16), -R.range(2, 10), core ? R.range(-12, 12) : s * R.range(14, 40), -R.range(50, 120) * (core ? 1 : R.range(0.3, 0.6)), R.range(1.4, 2), R.chance(0.35) ? dustLit : L.dust, (core ? R.range(5, 9) : R.range(4, 7)) * S, R.range(0.02, 0.2), PF.BIG);

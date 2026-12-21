@@ -175,7 +175,7 @@ export const HOLY_FLASH = {
     lights.add(0, 0, 34 * Z, C[5], 0.8, 0.4); lights.add(0, 0, 14 * Z, WHITE, 0.8, 0.1);
     for (let i = 0; i < 8 * N; i++) { const a = R.range(0, TAU), v = R.range(25, 70) * Z; ps.spawn(P.STAR, Math.cos(a) * 3, Math.sin(a) * 3, Math.cos(a) * v, Math.sin(a) * v - 25, R.range(0.35, 0.6), R.pick([C[5], C[6], WHITE]), R.chance(0.4) ? R.range(1.4, 2.4) : 0.8); }
     for (let i = 0; i < 8; i++) { const a = d + R.range(-1.2, 1.2), v = R.range(70, 140) * Z; ps.spawn(P.MOTE, 0, 0, Math.cos(a) * v, Math.sin(a) * v, R.range(0.15, 0.28), C[6], 0.8, 0.02); }
-    const n = o.crit ? 12 : 8, rays = Array.from({ length: n }, (_, i) => ({ a: (i / n) * TAU + R.range(-0.1, 0.1), L: (i % 2 ? 9 : 16) * Z }));
+    const n = o.crit ? Math.round(8 * CRIT_MORE) : 8, rays = Array.from({ length: n }, (_, i) => ({ a: (i / n) * TAU + R.range(-0.1, 0.1), L: (i % 2 ? 9 : 16) * Z }));
     const up = Array.from({ length: 3 * N }, () => ({ x: R.range(-8, 8) * Z, y: R.range(-4, 4), t0: R.range(0.04, 0.2), v: R.range(18, 30), s: R.sign() }));
     let t = 0;
     return {
@@ -405,7 +405,7 @@ function sword(p, tipY, cut, a = 1, hot = 0) {   /* point down at (0, tipY); row
 export const HOLY_SWORD = {
   meta: { name: 'Sword of judgement', size: [300, 340], origin: [150, 270], duration: 1.8, loop: false, fps: 30, options: { r: 30, seed: 1 } },
   create(o) {
-    const R = new Rng(o.seed), RR = Math.max(16, o.r || 30), stone = hex('#5a5066'), st = [scale(stone, 0.5), scale(stone, 0.75), stone, mix(scale(stone, 1.4), WHITE, 0.1)];
+    const R = new Rng(o.seed), RR = Math.max(16, o.r || 30), Z = o.crit ? CRIT_BIG : 1, M = o.crit ? CRIT_MORE : 1, stone = hex('#5a5066'), st = [scale(stone, 0.5), scale(stone, 0.75), stone, mix(scale(stone, 1.4), WHITE, 0.1)];
     const ps = new FloorParticles({ rng: R, ground: () => 0, sparks: [WHITE, C[6], C[5], C[3]] }), chips = new FloorBits({ ground: () => 0 }), lights = new Lights();
     const cracks = Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * TAU + R.range(-0.2, 0.2), L = RR * R.range(0.7, 1.05); return { pts: bolt(R, 0, 0, Math.cos(a) * L, Math.sin(a) * L, { jag: 0.28, depth: 3 }), L, cool: R.range(0.9, 1.3) }; });
     const fl = floaters(R, 10, { w: 10, h0: BLADE, lift: 4, v0: 40, v1: 80, spread: 25, len: 7, life: 1.0, delay: 0.25 });
@@ -417,10 +417,10 @@ export const HOLY_SWORD = {
         if (t < S_MARK && R.chance(0.5)) ps.spawn(P.STAR, R.range(-RR, RR), -R.range(0, 10), 0, -R.range(4, 12), R.range(0.2, 0.4), R.chance(0.5) ? WHITE : C[6], R.range(0.5, 1.2));
         if (!hit && t >= S_HIT) {
           hit = true;
-          lights.add(0, -30, 110, C[5], 1, 0.7); lights.add(0, -8, 50, WHITE, 0.9, 0.14);
-          for (let i = 0; i < 50; i++) { const a = -Math.PI / 2 + R.range(-1.3, 1.3), v = R.range(110, 280); ps.spawn(P.SPARK, R.range(-3, 3), -2, Math.cos(a) * v, Math.sin(a) * v, R.range(0.25, 0.7)); }
-          for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + R.range(-1, 1), v = R.range(90, 220); chips.add({ kind: BIT.CHUNK, x: R.range(-5, 5), y: -2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 1, drag: 0.4, bounce: 0.35, life: R.range(1, 1.5), a: R.range(0, TAU), va: R.range(-14, 14), s: R.int(1, 3) }); }
-          for (let i = 0; i < 26; i++) { const a = -Math.PI / 2 + R.range(-1, 1), v = R.range(60, 200); ps.spawn(P.GRIT, R.range(-4, 4), -1, Math.cos(a) * v, Math.sin(a) * v, R.range(0.8, 1.3), R.pick(st.slice(1)), R.chance(0.4) ? 2 : 1); }
+          lights.add(0, -30, 110 * Z, C[5], 1, 0.7); lights.add(0, -8, 50 * Z, WHITE, 0.9, 0.14);
+          for (let i = 0; i < 50 * M; i++) { const a = -Math.PI / 2 + R.range(-1.3, 1.3), v = R.range(110, 280); ps.spawn(P.SPARK, R.range(-3, 3), -2, Math.cos(a) * v, Math.sin(a) * v, R.range(0.25, 0.7)); }
+          for (let i = 0; i < 12 * M; i++) { const a = -Math.PI / 2 + R.range(-1, 1), v = R.range(90, 220) * Z; chips.add({ kind: BIT.CHUNK, x: R.range(-5, 5), y: -2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 1, drag: 0.4, bounce: 0.35, life: R.range(1, 1.5), a: R.range(0, TAU), va: R.range(-14, 14), s: R.int(1, 3) }); }
+          for (let i = 0; i < 26 * M; i++) { const a = -Math.PI / 2 + R.range(-1, 1), v = R.range(60, 200) * Z; ps.spawn(P.GRIT, R.range(-4, 4), -1, Math.cos(a) * v, Math.sin(a) * v, R.range(0.8, 1.3), R.pick(st.slice(1)), R.chance(0.4) ? 2 : 1); }
           for (let i = 0; i < 10; i++) { const a = R.range(0, TAU), ca = Math.cos(a), sa = Math.sin(a), gap = R.range(2, 10), v = R.range(50, 130); ps.spawn(P.SMOKE, ca * gap, -R.range(1, 4) + sa * gap * 0.6, ca * v, sa * v - R.range(2, 12), R.range(0.7, 1.1), mix(st[2], C[4], 0.2), R.range(3.5, 6), R.range(0, 0.06), PF.BIG); }
         }
         if (t > S_UP && t < S_GONE) {   /* it comes apart from the point up: the light floats back to the sky */
@@ -464,9 +464,9 @@ export const HOLY_SWORD = {
           const ai = seg(t, S_HIT + 0.04, S_HIT + 0.5);
           if (ai < 1) p.glowLine(0, S_TOP + 16, 0, -BLADE, 10, C[5], 0.4 * (1 - ai));   /* its afterimage in the sky */
           const dm = seg(t, S_HIT, S_HIT + 0.28);
-          if (dm < 1) { const r = 10 + 46 * ease.outCubic(dm); p.arc(0, 0, r, Math.max(1, 3 * (1 - dm)), Math.PI, TAU, (u, v) => (dm < 0.2 || v > 0.6 ? WHITE : C[5]), 1.1 - dm); }   /* the air shock: a dome thrown up over it */
-          if (t < S_HIT + 0.07) { p.circle(0, -6, 18, WHITE); p.circle(0, -6, 22, C[6], 0.6); }   /* squashed flat: the white frame */
-          if (t < S_HIT + 0.25) sparkle(p, 0, -10, 20 * (1 - (t - S_HIT) / 0.25), WHITE, C[5], 0.7);
+          if (dm < 1) { const r = (10 + 46 * ease.outCubic(dm)) * Z; p.arc(0, 0, r, Math.max(1, 3 * (1 - dm)), Math.PI, TAU, (u, v) => (dm < 0.2 || v > 0.6 ? WHITE : C[5]), 1.1 - dm); }   /* the air shock: a dome thrown up over it */
+          if (t < S_HIT + 0.07) { p.circle(0, -6, 18 * Z, WHITE); p.circle(0, -6, 22 * Z, C[6], 0.6); }   /* squashed flat: the white frame */
+          if (t < S_HIT + 0.25) sparkle(p, 0, -10, 20 * Z * (1 - (t - S_HIT) / 0.25), WHITE, C[5], 0.7);
         }
         for (const b of chips.list) { const r = 0.6 + b.s * 0.7, f = Math.min(1, b.life / 0.5); p.ellipse(b.x, b.y, r + 0.4, r, b.s > 1 ? st[1] : st[2], f); }
         drawFloaters(p, fl, Math.max(0, t - (S_UP - 0.2)));

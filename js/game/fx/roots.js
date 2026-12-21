@@ -9,6 +9,7 @@
 // pieces, mist and light) is adapted from Sprite Fusion's open-source ice freeze (https://www.spritefusion.com/pixel-art-vfx/ice),
 // MIT License, Copyright (c) 2026 Hugo Duprez.
 import { Lights, P, Rng, fit, sparkle, clamp, smooth, ease, lerp, rand, TAU, WHITE } from "../../vendor/pixelfx/core/index.js";
+import { CRIT_BIG } from './crit-look.js';
 import { drawRock, stoneShape, drawLeaf, floorCrack } from "../../vendor/pixelfx/fx/nature/_lib.js";
 import { WRAP, FloorParticles } from './floor.js';
 
@@ -71,9 +72,9 @@ export function create(o) {
   const C = fit(o.palette, 8), G = fit(o.glow, 4), R = new Rng(o.seed), floor = () => 0;
   const ps = new FloorParticles({ rng: R, ground: floor, sparks: [G[3], G[2], G[1], G[0]] });
   const lights = new Lights(), chips = [], leaves = [];
-  const roots = Array.from({ length: o.crit ? 7 : 5 }, (_, i) => ({
-    th0: (i / (o.crit ? 7 : 5)) * TAU + R.range(-0.3, 0.3), dir: i % 2 ? 1 : -1, turns: R.range(1.1, 1.6), r0: R.range(32, 42), leg: R.range(19, 24),
-    h: R.range(38, 66) * (o.crit ? 1.3 : 1), at: 0.16 + i * 0.07 + R.range(0, 0.04), buds: [R.range(0.35, 0.55), R.range(0.6, 0.85)],
+  const roots = Array.from({ length: o.crit ? Math.round(5 * CRIT_BIG) : 5 }, (_, i) => ({
+    th0: (i / (o.crit ? Math.round(5 * CRIT_BIG) : 5)) * TAU + R.range(-0.3, 0.3), dir: i % 2 ? 1 : -1, turns: R.range(1.1, 1.6), r0: R.range(32, 42), leg: R.range(19, 24),
+    h: R.range(38, 66) * (o.crit ? CRIT_BIG : 1), at: 0.16 + i * 0.07 + R.range(0, 0.04), buds: [R.range(0.35, 0.55), R.range(0.6, 0.85)],
   }));
   const cracks = [floorCrack(R, -1, R.range(40, 60)), floorCrack(R, 1, R.range(40, 60))];
   let t = 0, cinched = false, broken = false;

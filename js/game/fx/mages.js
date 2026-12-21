@@ -11,7 +11,7 @@
    crystals crack off and fall, the flames on the wave's edge burn down after it stopped (follow-through); quick out, slower
    away (timing); the three circle, shards and embers fly on arcs (arcs). Nothing fades to dots: things shrink away. */
 import { Particles, Lights, P, Rng, sparkle, ease, clamp, noise, hex, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
-import { CRIT_BIG } from './crit-look.js';
+import { CRIT_BIG, CRIT_MORE } from './crit-look.js';
 import { flameTongue, hotFirst, noiseFor, LAYERS } from '../../vendor/pixelfx/fx/fire/_lib.js';
 import { FIRE, ICE, SPARK, shape, fireball, iceShard, spark } from './shots.js';
 import { eachBand, softRing } from './wide.js';
@@ -106,8 +106,8 @@ export const ICE_CRUST = {
 export const FIRE_WAVE = {
   meta: meta('A wave of flame', 1.6, 200, 220, 120, { R: 70, speed: 0, big: false, crit: false, dark: false, hell: false }),
   create(o) {
-    const Rg = new Rng(o.seed || 1), W = o.dark ? [DARK[0], DARK[1], DARK[2], DARK[4], DARK[6]] : o.hell ? HELL_W : [FIRE[7], FIRE[6], FIRE[5], FIRE[4], FIRE[2]], LIT = o.dark ? DARK[2] : FIRE[4], R = o.R || 70, WAIT = 0.05, RUN = o.speed ? R / o.speed : 0.2, HOLD = o.big ? 0 : 0.14, DOWN = 0.36, END = WAIT + RUN + HOLD, TH = (o.big ? 34 : o.hell ? 24 : 11) * (o.crit ? 1.3 : 1), ps = new Particles({ rng: Rg, sparks: o.dark ? DARK.slice(0, 4) : [WHITE, FIRE[6], FIRE[5], FIRE[4]] });
-    const n = o.big ? 46 : (o.hell ? 10 : 0) + (o.crit ? 18 : 13), tongues = Array.from({ length: n }, (_, i) => ({ a: (i + Rg.range(-0.3, 0.3)) / n * TAU, h: Rg.range(16, 30) * (o.big || o.hell ? 1.5 : 0.9) * (o.crit ? 1.25 : 1), w: Rg.range(4, 6) * (o.big ? 1.5 : 1), out: Rg.range(0, 0.3), n: i * 5 + 1 })).sort((a, b) => Math.sin(a.a) - Math.sin(b.a));
+    const Rg = new Rng(o.seed || 1), W = o.dark ? [DARK[0], DARK[1], DARK[2], DARK[4], DARK[6]] : o.hell ? HELL_W : [FIRE[7], FIRE[6], FIRE[5], FIRE[4], FIRE[2]], LIT = o.dark ? DARK[2] : FIRE[4], R = o.R || 70, WAIT = 0.05, RUN = o.speed ? R / o.speed : 0.2, HOLD = o.big ? 0 : 0.14, DOWN = 0.36, END = WAIT + RUN + HOLD, TH = (o.big ? 34 : o.hell ? 24 : 11) * (o.crit ? CRIT_BIG : 1), ps = new Particles({ rng: Rg, sparks: o.dark ? DARK.slice(0, 4) : [WHITE, FIRE[6], FIRE[5], FIRE[4]] });
+    const n = o.big ? 46 : (o.hell ? 10 : 0) + (o.crit ? Math.round(13 * CRIT_MORE) : 13), tongues = Array.from({ length: n }, (_, i) => ({ a: (i + Rg.range(-0.3, 0.3)) / n * TAU, h: Rg.range(16, 30) * (o.big || o.hell ? 1.5 : 0.9) * (o.crit ? CRIT_BIG : 1), w: Rg.range(4, 6) * (o.big ? 1.5 : 1), out: Rg.range(0, 0.3), n: i * 5 + 1 })).sort((a, b) => Math.sin(a.a) - Math.sin(b.a));
     let t = 0;
     const at = () => R * (o.speed ? clamp((t - WAIT) / RUN) : ease.outCubic(clamp((t - WAIT) / RUN))), away = () => 1 - clamp((t - END) / DOWN);
     return {
