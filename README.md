@@ -256,6 +256,20 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Shaman's family acts out their ultimates (Dec 21, v0.184.0)
+
+The same way as the other families: his own staff or hammer first (his attack drawings, `render.js` POSES), then a stream
+from it to what it starts (`game.js` streamTo, fx/druids-ult.js LINK). What you asked for on Dec 19 stays: the Tornado, the
+swarm of flies, the totems' pulses, the ground heaving. Art only: no rules, no SQL.
+
+- Shaman, Tornado: he thrusts his blazing staff and the wind runs from it to where the tornado forms. The storm cast (bolts
+  from the sky) is gone.
+- Witch Doctor, Plague of flies: he flings out his hand and green plague pours from his skull staff to the gate, where the
+  swarm sets off.
+- Totemist, Totem surge: his staff blazes and blue power runs from it to every one of his totems.
+- Earthcaller, Tectonic shift: he slams his hammer down as the ground heaves. The big white blob at the start is now a
+  small flash (`fx/tectonic.js`), and the cast's white burst is gone.
+
 ## The Paladin's family acts out their ultimates (Dec 21, v0.183.0)
 
 The same way as the other families: her own weapon first (her attack drawings, `render.js` POSES), then what it starts

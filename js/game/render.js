@@ -1623,6 +1623,12 @@ const POSES = {
   heresy: [[0.1, 0], [0.22, 1], [0.8, 2]],
   purge: [[0.1, 0], [0.22, 1], [0.8, 2]],
   spear: [[0.1, 2], [0.5, 3]],
+  /* the Shaman's family (the Shaman's 0 the staff thrust out, blazing; the Witch Doctor's 3 his hand flung out; the
+     Totemist's 1 and 2 the staff head blazing; the Earthcaller's 2 the hammer slammed down) */
+  tornado: [[0.1, 1], [0.75, 0]],
+  flies: [[0.1, 0], [0.25, 2], [0.8, 3]],
+  surge: [[0.1, 0], [0.25, 1], [0.8, 2]],
+  tectonic: [[0.15, 0], [0.3, 1], [0.9, 2]],
 };
 /* the Fusion orb is born at the staff (game.js ultCue, fx/mages-ult.js FUSE): orb -> { x, y (the staff's head, world), t0
    (performance.now s), s (game speed) }; it shows once it has fused and catches up with where it really is */

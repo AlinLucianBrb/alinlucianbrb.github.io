@@ -518,7 +518,7 @@ const OIL_SHOTS = [0.16, 0.34, 0.52].map(x => x - 0.04);   /* when the Alchemist
 const TRAP_SHOTS = [0.24, 0.46, 0.8].map(x => x - 0.06);   /* when the Poacher looses each trap's arrow (render.js POSES traps) */
 /* Dec 21: streams from a hero's weapon to each of pts (world points), nearest first (fx/druids-ult.js LINK); returns when
    each lands (game s from now) */
-const WEAPON = { heresy: [13, -24], purge: [12, -19] };
+const WEAPON = { heresy: [13, -24], purge: [12, -19], tornado: [25, -50], flies: [14, -57], surge: [17, -57] };   /* where each one's weapon is, from the feet (facing +x) */
 function streamTo(hero, pose, pts, tint) {
   const face = strike(hero, pose, pts.length ? Math.atan2(pts[0][1] - hero.y, pts[0][0] - hero.x) : undefined), k = pfx.drawScale('link'), fy = hero.y + HERO_FEET, s = Math.max(0.05, v.speed || 1);
   const [wx, wy] = WEAPON[pose] || [12, -30], from = [face * wx / k, wy / k];
@@ -636,6 +636,14 @@ function ultCue(hero) {
   } else if (u === 'spear') {   /* Dec 21: she throws it with her own throwing drawing, a glint at her hand */
     const p = w.projs.filter(q => q.type === 'spear' && q.owner === hero).at(-1), face = strike(hero, 'spear', p ? Math.atan2(p.dy, p.dx) : undefined);
     pfx.playOn('flick', hero.x, hero.y + HERO_FEET, 0, null, { at: [face * 26, -52], tint: 'sand', big: true, seed: hero.id + 1 });
+  } else if (u === 'tornado') {   /* Dec 21: he thrusts his staff and the wind runs from it to where the tornado forms (shaman-fx.js) */
+    const z = w.zones.filter(q => q.type === 'tornado' && q.owner === hero).at(-1); if (z) streamTo(hero, 'tornado', [[z.x, z.y - 20]], 'azure');
+  } else if (u === 'flies') {   /* Dec 21: he flings out his hand and the plague pours from his skull staff to the gate, where the swarm sets off */
+    const g = w.path.at(-1); if (g) streamTo(hero, 'flies', [[(g[0] + 0.5) * T, (g[1] + 0.5) * T - 10]], 'venom');
+  } else if (u === 'surge') {   /* Dec 21: his staff blazes and the power runs from it to every one of his totems */
+    streamTo(hero, 'surge', w.zones.filter(q => q.type === 'totem' && q.owner === hero && q.t > 0).map(q => [q.x, q.y - 24]), 'azure');
+  } else if (u === 'tectonic') {   /* Dec 21: he slams his hammer down as the ground heaves (fx/tectonic.js) */
+    strike(hero, 'tectonic');
   } else if (u === 'judgement') juice.shake(0.55, v.speed, 0.17 / Math.max(1, v.speed));   /* the sword of light lands (fx/holy.js HOLY_SWORD) */
   else if (u === 'demongate' && hero.demon) {   /* Dec 19: the circle burns in, the ground bursts, the demon climbs out (fx/umbra.js SUMMON) */
     const d = hero.demon, o = { rise: DEMON.rise, r: 40, seed: hero.id + 1 };

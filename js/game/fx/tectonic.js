@@ -195,7 +195,7 @@ export const UPHEAVAL = {
         if (front) {
           if (t < W) for (let i = 0; i < 2; i++) { const a = R.range(0, TAU), d = R.range(16, 46); ps.spawn(P.GRIT, Math.cos(a) * d, Math.sin(a) * d, 0, -R.range(50, 110), 0.3, R.pick([EARTH[6], EARTH[5]]), 2); }   /* the stones tremble round him */
           if (!went && t >= W) {
-            went = true; lights.add(0, -6, 130 * Z, GLOW[2], 1, 0.5); lights.add(0, -6, 60 * Z, WHITE, 1, 0.12);
+            went = true; lights.add(0, -6, 130 * Z, GLOW[2], 1, 0.5); lights.add(0, -6, 22 * Z, WHITE, 1, 0.1);   /* Dec 21: smaller, it read as a white blob */
             for (let i = 0; i < 16; i++) rocks.add(R.range(-14, 14), R.range(-10, 10), R.range(40, 130), R.range(170, 330), R.range(3, 6), 0, R.range(0.8, 1.2));
             for (let i = 0; i < 40; i++) { const a = R.range(-2.9, -0.2), v = R.range(120, 340); ps.spawn(P.SPARK, 0, -4, Math.cos(a) * v, Math.sin(a) * v, R.range(0.2, 0.5), WHITE); }
           }

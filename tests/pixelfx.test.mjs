@@ -813,6 +813,13 @@ test('Dec 21: the Warrior\'s forms play their ultimates: the Berserker\'s roar s
   assert.equal(LOOK.frenzy, 'quick'); assert.equal(LOOK.rally, 'quick');
 });
 
+test('Dec 21: the Shaman\'s family acts out their ultimates with their own drawings; no column', async () => {
+  const { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
+  assert.ok(['tornado', 'flies', 'surge', 'tectonic'].every(u => posing({ pose: u, at: 0.5 })) && !posing({ pose: 'tectonic', at: 0.95 }), 'their poses play their own drawings');
+  assert.ok(['tornado', 'flies', 'surge', 'tectonic'].every(u => LOOK[u] === 'quick'), 'their staffs and hammer are the show');
+  assert.ok(MODS['game/upheaval'], 'the heave is there');
+});
+
 test('Dec 21: the Paladin\'s family acts out their ultimates: the hammer slammed down, holy fire running out from it', async () => {
   const K = await import('../js/game/fx/paladins-ult.js'), H = await import('../js/game/hide.js'), { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
   const run = (key, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });

@@ -43,9 +43,9 @@ export const LOOK = {
   frenzy: 'quick', rally: 'quick',   /* Dec 21: the Berserker's roar and the Commander's order are their own show (fx/forms-ult.js) */
   slam: 'quick',   /* the Warrior's Ground slam: his swing and the ground are the show (fx/slam.js); Dec 13: the beam "doesnt fit the idea of warrior" */
   inferno: 'quick', blizzard: 'quick', fusionorb: 'quick',   /* Dec 21: the Mage's staff is the show, the power gathering into its head (fx/mages-ult.js) */
-  storm: 'storm', tornado: 'storm',
+  storm: 'storm', tornado: 'quick',   /* Dec 21: the Shaman's staff sends the wind (game.js ultCue) */
   doom: 'shadow', demongate: 'shadow',
-  spikes: 'quick', roots: 'quick', enrage: 'quick',   /* Dec 21: the Druid's staff is the show (fx/druids-ult.js) */ tectonic: 'quake', clones: 'vanish',
+  spikes: 'quick', roots: 'quick', enrage: 'quick',   /* Dec 21: the Druid's staff is the show (fx/druids-ult.js) */ tectonic: 'quick', clones: 'vanish',   /* Dec 21: the Earthcaller's hammer is the show */
   spear: 'quick', traps: 'quick', poisonflask: 'quick', oil: 'quick', flies: 'quick', surge: 'quick', barricade: 'quick',
   fan: 'quick',   /* Dec 21: the Rogue's throws are the show (render.js POSES) */
   orbit: 'quick', ricochet: 'quick', piercing: 'quick'   /* Dec 21: the Hunter draws her bow; the wind gathers round her arrow (fx/gale.js), no column from the sky */
