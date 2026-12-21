@@ -11,7 +11,7 @@
    flight, the bursts squashed flat (squash and stretch); dust, drops and the streak's tail settling after (follow-through);
    a hold before each release, quick flight, slower bursts (timing); every arrow and the throw on a curve (arcs).
    One dot is one world px ('medium'); (0, 0) is the hero's feet. */
-import { Particles, Lights, P, Rng, sparkle, clamp, ease, TAU, WHITE } from '../../vendor/pixelfx/core/index.js';
+import { Particles, Lights, P, Rng, sparkle, clamp, ease, TAU, WHITE, hex } from '../../vendor/pixelfx/core/index.js';
 import { WINDS } from './gust.js';
 import { disc } from './slam.js';
 
@@ -19,6 +19,7 @@ import { disc } from './slam.js';
 export const bowOf = face => [face * 20, -49];
 /* when an arrow loosed at `at` with this flight time lands */
 export const LOOSE_FLY = 0.32;
+const OUT = hex('#1a1008'), GLASS = hex('#c8d8d4');   /* a bottle's outline and its neck */
 
 /* a thick stroke along at(u): a bright rim, a dark heart, a hot core (Soul drain's streams; fx/forms-ult.js has the same) */
 export function tape(p, at, n, wid, rim, core, hot) {
@@ -55,9 +56,13 @@ export const LOOSE = {
           if (t < s.at && g > 0) { p.glow(fx, fy, 10, W[3], 0.7 * g); sparkle(p, fx, fy, 3 + 9 * g * g, WHITE, W[3], 1); }
           const u = (t - s.at) / LOOSE_FLY; if (u < 0) continue;
           if (u < 1) {   /* the arrow in flight: a streak, its head bright, its tail thinning behind it */
-            const h = ease.inQuad(u) * 0.35 + u * 0.65, tail = Math.max(0, h - 0.3), n = Math.ceil(s.L * (h - tail) / 1.4) + 2;
-            tape(p, v => pos(s, tail + (h - tail) * v), n, v => 3.2 * v * v + 0.4, W[3], W[1], v => (v > 0.7 ? WHITE : W[4]));
-            const [x, y] = pos(s, h); p.glow(x, y, 7, W[3], 0.7); disc(p, x, y, 1.6, WHITE);
+            const h = o.bottle ? u : ease.inQuad(u) * 0.35 + u * 0.65, tail = Math.max(0, h - (o.bottle ? 0.14 : 0.3)), n = Math.ceil(s.L * (h - tail) / 1.4) + 2;
+            tape(p, v => pos(s, tail + (h - tail) * v), n, v => (o.bottle ? 1.6 : 3.2) * v * v + 0.4, W[3], W[1], v => (v > 0.7 ? WHITE : W[4]));
+            const [x, y] = pos(s, h);
+            if (o.bottle) {   /* a bottle tumbling end over end: its belly, its neck, a glint */
+              const r = 3 * (1 + 0.15 * Math.sin(u * 20)), a = u * 14, nx = Math.cos(a), ny = Math.sin(a);
+              disc(p, x, y, r + 1, OUT); disc(p, x, y, r, W[2]); p.line(x + nx * r, y + ny * r, x + nx * (r + 4), y + ny * (r + 4), GLASS); disc(p, x - 1, y - 1, 0.4, WHITE);
+            } else { p.glow(x, y, 7, W[3], 0.7); disc(p, x, y, 1.6, WHITE); }
           } else {   /* it lands: a flash squashed flat on the floor, a ring of light that does not linger */
             const k = (t - s.at - LOOSE_FLY) / 0.3; if (k < 1) { const [x, y] = s.to; p.ellipse(x, y, 16 * (1 - k) + 3, 4 * (1 - k) + 1, k < 0.3 ? WHITE : W[3]); sparkle(p, x, y - 2, 16 * (1 - k) + 3, WHITE, W[3], 1); }
           }

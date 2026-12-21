@@ -813,6 +813,24 @@ test('Dec 21: the Warrior\'s forms play their ultimates: the Berserker\'s roar s
   assert.equal(LOOK.frenzy, 'quick'); assert.equal(LOOK.rally, 'quick');
 });
 
+test('Dec 21: the Rogue\'s family acts out their ultimates: her throws, the shadows coming home, the bottles', async () => {
+  const R = await import('../js/game/fx/rogues-ult.js'), H = await import('../js/game/fx/hunters-ult.js'), { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
+  const run = (key, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const near = (px, x, y, r = 12) => px.filter(([a, b]) => Math.hypot(a - x, b - y) < r).length;
+  const o = { from: [[-150, 20], [100, -10]], chest: [0, -40] };
+  assert.ok(near(run('shadesReturn', R.RETURN_TIME.wait - 0.05, o), 0, -40, 14) < 10, 'nothing comes home before the clones are done');
+  const t1 = R.returnLands(Math.hypot(100, 30));
+  assert.ok(run('shadesReturn', t1 - 0.1, o).filter(([x, y]) => x > 10 && x < 90).length > 15, 'then their shadows stream back into her');
+  assert.ok(run('shadesReturn', 1.55, o).length < 40, 'and it is over');
+  const b = { from: [20, -48], shots: [{ to: [-120, 10], at: 0 }], tint: 'amber', arc: 0.5, bottle: true };
+  assert.ok(run('loose', H.LOOSE_FLY * 0.5, b).some(([x, y]) => x < -30 && y < -80), 'the Alchemist\'s bottle is lobbed high');
+  assert.ok(run('flick', 0.1, { at: [24, -48] }).length > 5 && run('flick', 0.44, { at: [24, -48] }).length < 10, 'a glint at her hand, quickly gone');
+  assert.ok(posing({ pose: 'fan', at: 1.45 }) && !posing({ pose: 'fan', at: 1.55 }) && posing({ pose: 'oil', at: 0.6 }) && posing({ pose: 'poisonflask' }), 'their poses play their own drawings');
+  assert.equal(LOOK.fan, 'quick', 'no column from the sky for her knives');
+});
+
 test('Dec 21: the Mage\'s family acts out their ultimates: the power gathers into the staff and leaves from it', async () => {
   const M = await import('../js/game/fx/mages-ult.js'), { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
   const run = (key, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });

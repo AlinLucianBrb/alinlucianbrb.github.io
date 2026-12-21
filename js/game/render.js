@@ -590,7 +590,7 @@ const ZONE_SPRITE = {
   },
   barrier: (ctx, z) => PILLARS.has(z) || fade(ctx, Math.min(1, z.t * 4), () => drawSprite(ctx, 'zone_barrier', z.x, z.y, T * 1.15)),   /* the stone pillar stands up with the units (drawPillars); this only if it can't play */
   poisonpool: (ctx, z) => drawShot(ctx, 'toxicCloud', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('toxicCloud'), left: z.t }) || fade(ctx, Math.min(1, z.t), () => drawSprite(ctx, 'zone_poison', z.x, z.y, z.r * 2.4)),   /* Dec 15: a cloud of poison gas (fx/miasma.js) */
-  oil: (ctx, z) => drawShot(ctx, 'oilPool', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('oilPool'), blast: OIL.blast / drawScale('oilPool'), left: z.t }) || fade(ctx, Math.min(1, z.t * 2), () => drawSprite(ctx, 'zone_oil', z.x, z.y, z.r * 2.4)),
+  oil: (ctx, z) => hidden(z) || drawShot(ctx, 'oilPool', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('oilPool'), blast: OIL.blast / drawScale('oilPool'), left: z.t }) || fade(ctx, Math.min(1, z.t * 2), () => drawSprite(ctx, 'zone_oil', z.x, z.y, z.r * 2.4)),
   trap: (ctx, z) => hidden(z) || drawShot(ctx, 'poisonPool', z, z.x, z.y, 0, null, false, { W: TRAP.trigger * 1.3 / drawScale('poisonPool'), R: z.r / drawScale('poisonPool'), left: z.t }) || drawSprite(ctx, 'zone_trap', z.x, z.y, 30),   /* the Poacher's: a pool of boiling poison (fx/venom.js) */
   /* Naturist Druid: a bramble patch that fades in and out over its 1.5 seconds; when it erupts, spikes burst out of it. */
   thorns: (ctx, z) => {
@@ -1604,6 +1604,12 @@ const POSES = {
   inferno: [[0.12, 0], [0.3, 1], [0.8, 2], [1.1, 3]],
   blizzard: [[0.06, 0], [0.14, 1], [0.24, 2], [0.9, 3]],
   storm: [[0.08, 3], [0.8, 0]],
+  /* the Rogue's family (the Rogue's drawings: 0 and 2 the arm thrown out, 1 drawn back, 3 at rest; her forms': the Assassin's
+     2 the big crescent cut, the Toxicologist's 2 and 3 the daggers up, the Alchemist's 3 the bottle thrown): the Rogue throws
+     with every wave of knives (FAN.every); the Alchemist one bottle for each puddle (game.js OIL_SHOTS) */
+  fan: Array.from({ length: 5 }, (_, i) => [[i * 0.3 + 0.1, 0], [i * 0.3 + 0.22, 2], [i * 0.3 + 0.3, 1]]).flat(),
+  poisonflask: [[0.08, 1], [0.2, 2], [0.45, 3]],
+  oil: [[0.08, 1], [0.16, 3], [0.26, 0], [0.34, 3], [0.44, 0], [0.52, 3], [0.7, 0]],
 };
 /* the Fusion orb is born at the staff (game.js ultCue, fx/mages-ult.js FUSE): orb -> { x, y (the staff's head, world), t0
    (performance.now s), s (game speed) }; it shows once it has fused and catches up with where it really is */

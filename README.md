@@ -256,6 +256,19 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Rogue's family acts out their ultimates (Dec 21, v0.181.0)
+
+The same way as the other families: first what she does with her own hands (her attack drawings, `render.js` POSES), then
+what she started answers her (`fx/rogues-ult.js`). What you asked for on Dec 15 stays: the Rogue's waves of knives, the
+Assassin's shadow clones, the Toxicologist's pools, the Alchemist's puddles. Art only: no rules, no SQL.
+
+- Rogue, Fan of knives: she throws with her own throwing drawing on every wave, a glint at her hand as each leaves it. The
+  column of light from the sky is gone (`ult-cast.js` LOOK: quick).
+- Assassin, Shadow clones: once the clones have struck, their shadows stream back into her, nearest first.
+- Toxicologist, Poison flask: she throws the bottle, a splash of poison at her hand.
+- Alchemist, Flammable puddles: she lobs a tumbling bottle for each puddle, and each opens where its bottle lands. The
+  puddles still slow enemies from the start (the rules); they only show once their bottle lands.
+
 ## The Mage's family acts out their ultimates (Dec 21, v0.180.0)
 
 The same way as the Warrior's and the Hunter's: first what the Mage does with the staff (the attack drawings, `render.js`

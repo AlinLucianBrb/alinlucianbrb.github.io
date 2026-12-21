@@ -15,7 +15,7 @@ import { lookOf, castColor } from './fx/ult-cast.js';
 import { mitigate } from '../engine/combat.js';
 import { DOUBLE_SWING_GAP } from '../engine/behaviors.js';
 import { NOVA_SPEED, NOVA_WAIT } from '../engine/ultimates.js';
-import { RALLY } from '../engine/ultimates.js';
+import { RALLY, FAN } from '../engine/ultimates.js';
 import { HOLY_NOVA } from '../engine/kits/priest.js';
 import { DEMON } from '../engine/kits/warlock.js';
 import { SPEAR } from '../engine/kits/paladin.js';
@@ -40,6 +40,7 @@ import { cutBox } from './fx/warrior.js';
 import { reachBox } from './fx/warriors.js';
 import { bowOf, LOOSE_FLY } from './fx/hunters-ult.js';
 import { staffOf, PYRE_TIME, pyreLands } from './fx/mages-ult.js';
+import { handOf } from './fx/rogues-ult.js';
 import { ORBIT_SPIN, ORBIT_MORE } from '../engine/projectiles.js';
 import { FRENZY_TIME, RALLY_TIME, rallyLands, frenzyBox, spanBox, plantSpot } from './fx/forms-ult.js';
 import { PX } from './pixels.js';
@@ -338,7 +339,7 @@ function newRun(resumeLog = null) {
   w.ev.on('thornHit', ({ enemy, big, crit }) => { if (w.fx && !calm()) { pfx.playOn(big ? 'thornStabBig' : 'thornStab', enemy.x, enemy.y, 0, enemy, { big: !!big, crit: !!crit }); vinesOn(enemy, !!crit, true); } });
   w.ev.on('spikesUp', ({ zone, crit }) => { zone.spikeCrit = crit; });   /* for the picture: bigger thorns (render.js ZONE_ART.thorns) */   /* the Naturist's thorns (fx/bramble.js) */
   w.ev.on('rootsUp', ({ enemy, crit }) => { if (w.fx && !calm()) pfx.playOn('rootSnare', enemy.x, enemy.y, 0, enemy, { crit: !!crit }); });   /* the Druid's Grasping roots (fx/roots.js) */
-  w.ev.on('shade', ({ hero, x, y }) => { if (w.fx) addShade(hero, x, y); });   /* the Assassin's Shadow clones (render.js) */
+  w.ev.on('shade', ({ hero, x, y }) => { if (w.fx) addShade(hero, x, y); if (!hero.echoOf) SHADES.push({ hero, x, y, at: performance.now() }); });   /* SHADES: the Shadow clones' spots, for their return (ultCue) */   /* the Assassin's Shadow clones (render.js) */
   w.ev.on('burst', ({ x, y, r, look, enemy, crit }) => { if (w.fx && look === 'toxic') pfx.playOn('toxicBurst', x, y, 0, null, { r: r * 2, h: enemy ? Math.round(bodyOf(enemy).lift * 2) + 10 : 30, ring: r / pfx.drawScale('toxicBurst'), big: !!crit }); });   /* the Poacher's arrows */
   /* the map's life (pixelfx.js): the zone's weather. The portal where the enemies come in and the torches where they head are
      off for now (Dec 12: "they dont fit the style"); PIXEL-ART-TODO.md keeps the painted options to come back to. */
@@ -508,7 +509,8 @@ const HERO_FEET = T * 0.3, FIRE_SPEED = 900;   /* how fast the Heresy's wall of 
    the edge of his aura, then a dark burst on every enemy it reached. */
 /* Dec 21: an ultimate he plays with his own attack drawings (render.js POSES); ang: which way he turns (else as he was); hold:
    how long he holds its last picture. Returns which way he faces (-1 left, 1 right). */
-const laid = new WeakSet();   /* the rings and traps whose arrows were already loosed */
+const laid = new WeakSet(), SHADES = [];
+const OIL_SHOTS = [0.16, 0.34, 0.52].map(x => x - 0.04);   /* when the Alchemist lobs each puddle's bottle (render.js POSES oil) */   /* the rings and traps whose arrows were already loosed */
 const TRAP_SHOTS = [0.24, 0.46, 0.8].map(x => x - 0.06);   /* when the Poacher looses each trap's arrow (render.js POSES traps) */
 function strike(hero, pose, ang, hold) {
   const old = v.swings.get(hero.id);
@@ -568,6 +570,23 @@ function ultCue(hero) {
     pfx.playOn('plantBack', hero.x, fy, 0, null, { ...o, part: 'back' }); pfx.playOn('plantFront', hero.x, fy, 0, null, { ...o, part: 'front' });
   } else if (u === 'piercing') {   /* Dec 21: she draws her bow and holds it while the wind gathers round the arrow, then looses it */
     const p = w.projs.filter(q => q.type === 'pierce' && q.owner === hero).at(-1); strike(hero, 'piercing', p ? Math.atan2(p.dy, p.dx) : undefined);
+  } else if (u === 'fan') {   /* Dec 21: she throws with every wave, a glint at her hand as each leaves it */
+    const z = w.zones.filter(q => q.type === 'fan' && q.owner === hero).at(-1), face = strike(hero, 'fan', z ? z.a : undefined), s = Math.max(0.05, v.speed || 1), hand = handOf(face);
+    for (let i = 0; i < (z ? z.waves : 5); i++) setTimeout(() => pfx.playOn('flick', hero.x, hero.y + HERO_FEET, 0, null, { at: hand, tint: 'teal', big: !i, seed: i + 1 }), (i * FAN.every + 0.1) * 1000 / s);
+  } else if (u === 'poisonflask') {   /* Dec 21: she throws the bottle, a splash of poison at her hand */
+    const p = w.projs.filter(q => q.type === 'flask' && q.owner === hero).at(-1), face = strike(hero, 'poisonflask', p ? Math.atan2(p.ty - hero.y, p.tx - hero.x) : undefined);
+    pfx.playOn('flick', hero.x, hero.y + HERO_FEET, 0, null, { at: handOf(face), tint: 'venom', big: true, seed: hero.id + 1 });
+  } else if (u === 'clones') {   /* Dec 21: once the clones have struck, their shadows stream back into her, nearest first (fx/rogues-ult.js RETURN) */
+    const now = performance.now(), mine = SHADES.filter(q => q.hero === hero && now - q.at < 60), k = pfx.drawScale('shadesReturn'), fy = hero.y + HERO_FEET; SHADES.length = 0;
+    const from = mine.map(q => [(q.x - hero.x) / k, (q.y - fy) / k]).sort((a, b) => Math.hypot(...a) - Math.hypot(...b)).slice(0, 20);
+    if (from.length) pfx.playOn('shadesReturn', hero.x, fy, 0, null, { from, chest: [0, -40], box: spanBox(from, 40, 80), seed: hero.id + 1 });
+  } else if (u === 'oil') {   /* Dec 21: she lobs a bottle for each puddle; each opens where it lands */
+    const mine = w.zones.filter(q => q.type === 'oil' && q.owner === hero && !laid.has(q)).slice(-3); if (!mine.length) return;
+    mine.forEach(z => laid.add(z));
+    const face = strike(hero, 'oil', Math.atan2(mine[0].y - hero.y, mine[0].x - hero.x)), k = pfx.drawScale('loose'), fy = hero.y + HERO_FEET, now = performance.now() / 1000, s = Math.max(0.05, v.speed || 1);
+    const shots = mine.map((z, i) => ({ to: [(z.x - hero.x) / k, (z.y - fy) / k], at: OIL_SHOTS[i] }));
+    pfx.playOn('loose', hero.x, fy, 0, null, { from: handOf(face), shots, tint: 'amber', arc: 0.5, bottle: true, box: spanBox(shots.map(q => q.to), 50, 150), seed: hero.id + 1 });
+    mine.forEach((z, i) => hideUntil.set(z, now + (shots[i].at + LOOSE_FLY) / s));
   } else if (u === 'ricochet' || u === 'traps') {   /* Dec 21: the Ranger shoots a gold arrow into the toughest enemy and her ring opens where it lands; the Poacher lobs three green ones and a trap opens where each lands */
     const ring = u === 'ricochet', mine = w.zones.filter(q => q.type === (ring ? 'ricochet' : 'trap') && q.owner === hero && !laid.has(q)).slice(-3); if (!mine.length) return;
     mine.forEach(z => laid.add(z));
