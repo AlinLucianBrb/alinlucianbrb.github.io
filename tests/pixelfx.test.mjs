@@ -1062,3 +1062,14 @@ test('the Assassin\'s shadows flow back joined to their clones until they land, 
   assert.ok(flying > 500, 'the streams reach back to the clones while they fly');
   assert.ok(home > 200, 'she swells as they land'); assert.ok(gone < 40);
 });
+test('the Fire Mage\'s explosion is the flat fire ring (the Totemist\'s); the Infernalist keeps his hellfire wall', async () => {
+  const { FIRE_RING, FIRE_WAVE } = await import('../js/game/fx/mages.js'), { SURGE } = await import('../js/game/fx/totems.js');
+  assert.equal(USES.fireRing.effect, 'game/fire-ring'); assert.ok(USES.fireRing.cache);
+  assert.equal(differ(FIRE_RING, { R: 70 }, { R: 70, kind: 'storm' }, 0.3), 0, 'always fire');
+  const surge = { meta: FIRE_RING.meta, create: SURGE.create };
+  assert.equal(differ(surge, { R: 70, kind: 'flame', n: 2, top: 0 }, { R: 70, kind: 'flame', n: 2, top: 0 }, 0.3), 0);
+  assert.deepEqual(inkAt(FIRE_RING, { R: 70 }, [0.3]), inkAt(surge, { R: 70, kind: 'flame', n: 2, top: 0 }, [0.3]), 'the Totemist\'s fire ring');
+  const hell = { meta: FIRE_RING.meta, create: FIRE_WAVE.create };
+  assert.deepEqual(inkAt(FIRE_RING, { R: 70, hell: true }, [0.2, 0.4]), inkAt(hell, { R: 70, hell: true }, [0.2, 0.4]), 'hellfire: the old wall');
+  const [lit] = inkAt(FIRE_RING, { R: 70 }, [0.3]); assert.ok(lit > Math.PI * 60 * 60, 'a warm tint fills it');
+});

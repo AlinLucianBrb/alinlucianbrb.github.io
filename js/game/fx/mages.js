@@ -16,6 +16,7 @@ import { flameTongue, hotFirst, noiseFor, LAYERS } from '../../vendor/pixelfx/fx
 import { FIRE, ICE, SPARK, shape, fireball, iceShard, spark } from './shots.js';
 import { eachBand, softRing } from './wide.js';
 import { darkFlame, DARK } from './oath.js';
+import { SURGE } from './totems.js';
 
 const meta = (name, duration, w, h, oy, options) => ({ name, size: [w, h], origin: [w / 2, oy], duration, loop: false, fps: 30, options: { ...options, seed: 1 } });
 const RIBBON = [[FIRE[7], FIRE[6], FIRE[5], FIRE[4], FIRE[3]], [ICE[7], ICE[6], ICE[5], ICE[4], ICE[3]], [WHITE, SPARK[6], SPARK[4], SPARK[3], SPARK[2]]];
@@ -137,4 +138,12 @@ export const FIRE_WAVE = {
       },
     };
   },
+};
+
+/* Dec 21 night (CLOUD-TASKS 5): the Fire Mage's explosion to its reach, built like the Totemist's fire ring that he called an
+   improvement (fx/totems.js SURGE 'flame'): one band running out flat over the floor, flat flames pointing out, a warm tint
+   inside, a crisp rim closing into a circle. The Infernalist's hellfire (o.hell) keeps its own wall (FIRE_WAVE). */
+export const FIRE_RING = {
+  meta: { ...SURGE.meta, name: 'Fire ring', options: { R: 70, crit: false, hell: false, seed: 1 } },
+  create(o) { return o.hell ? FIRE_WAVE.create(o) : SURGE.create({ ...o, kind: 'flame', n: 2, top: 0, part: 'all' }); },
 };
