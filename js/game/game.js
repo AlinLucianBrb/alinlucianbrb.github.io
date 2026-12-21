@@ -42,6 +42,8 @@ import { bowOf, LOOSE_FLY } from './fx/hunters-ult.js';
 import { staffOf, PYRE_TIME, pyreLands, RIME_TIME } from './fx/mages-ult.js';
 import { handOf } from './fx/rogues-ult.js';
 import { LINK_TIME, ROOTS_AT } from './fx/druids-ult.js';
+import { SLAM_AT, SEAM_RUN } from './fx/paladins-ult.js';
+import { hidden } from './hide.js';
 import { ORBIT_SPIN, ORBIT_MORE } from '../engine/projectiles.js';
 import { FRENZY_TIME, RALLY_TIME, rallyLands, frenzyBox, spanBox, plantSpot } from './fx/forms-ult.js';
 import { PX } from './pixels.js';
@@ -267,9 +269,10 @@ function newRun(resumeLog = null) {
   w.ev.on('sanctuary', ({ enemy }) => { if (fxOn()) { const s = w.path[0]; juice.onSanctuary(enemy.x, enemy.y, (s[0] + 0.5) * T, (s[1] + 0.5) * T, v.speed); } });
   w.ev.on('heresy', ({ hero, paid }) => {   /* Dec 20: black fire runs out from him over the whole map and takes hold of each hero as it passes */
     if (!fxOn()) return;
-    const k = pfx.drawScale('fireWave'), fy = hero.y + HERO_FEET, far = Math.max(...[[0, 0], [MAP_W, 0], [0, MAP_H], [MAP_W, MAP_H]].map(([x, y]) => Math.hypot(x - hero.x, y - fy)));
-    pfx.playOn('fireWave', hero.x, fy, 0, null, { box: waveBox(hero.x, fy, k), R: far / k, speed: FIRE_SPEED / k, big: true, dark: true, seed: hero.id + 1 });
-    juice.onHeresy(w.heroes, paid, v.speed, h => Math.hypot(h.x - hero.x, h.y - hero.y) / FIRE_SPEED);
+    /* Dec 21: she lifts her flail and a stream of red shadow runs from it to every hero, nearest first; each takes hold as it lands (fx/druids-ult.js LINK) */
+    const others = w.heroes.filter(h => h !== hero).sort((a, b) => Math.hypot(a.x - hero.x, a.y - hero.y) - Math.hypot(b.x - hero.x, b.y - hero.y));
+    const at = streamTo(hero, 'heresy', others.map(h => [h.x, h.y + HERO_FEET - 30]), 'blood');
+    juice.onHeresy(w.heroes, paid, v.speed, h => (h === hero ? 0 : at[others.indexOf(h)] || 0));
   });
   shamanCues(w, { v, bodyOf, shotFrom, markOn, critLands });   /* the Shaman and his forms (shaman-fx.js) */
   w.ev.on('damage', ({ hero, enemy, kind, crit }) => { if (kind !== 'ailment' && isSwinger(hero) && !(kind === 'other' && hero.def.ultimate === 'consecration')) {   /* not his holy ground's ticks */ const l = swingHits.get(hero) || []; if (l.length < 16) l.push([enemy.x - hero.x, enemy.y - hero.y, !!crit, enemy]); swingHits.set(hero, l); } });   /* the sweep's sparks (above) */
@@ -333,7 +336,7 @@ function newRun(resumeLog = null) {
     else if (u === 'demongate' && kind === 'minion' && d && d.cleave === 0.2) pfx.playOn('impHit', enemy.x, enemy.y, bodyOf(enemy).lift, null, { big: true, crit: !!crit, dir: [enemy.x - d.x, enemy.y - d.y] });
   });
   /* the Paladin's holy ground (Dec 19, fx/oath.js): fire runs up each enemy it hits, a critical one far bigger */
-  w.ev.on('damage', ({ hero, enemy, kind, crit, type }) => { if (w.fx && hero && kind === 'other' && type === 'holy' && hero.def.ultimate === 'consecration' && !calm() && !enemy.dead) { pfx.playOn('holyBurn', enemy.x, enemy.y, 0, enemy, { h: Math.round(bodyOf(enemy).h / PX), crit: !!crit, seed: (world.tick + (enemy.id || 1)) % 97 + 1 }); if (crit) critLands(); } });
+  w.ev.on('damage', ({ hero, enemy, kind, crit, type }) => { if (w.fx && hero && kind === 'other' && type === 'holy' && hero.def.ultimate === 'consecration' && !calm() && !enemy.dead && !hidden(hero)) { pfx.playOn('holyBurn', enemy.x, enemy.y, 0, enemy, { h: Math.round(bodyOf(enemy).h / PX), crit: !!crit, seed: (world.tick + (enemy.id || 1)) % 97 + 1 }); if (crit) critLands(); } });
   w.ev.on('auraTouch', ({ hero, r2 }) => { if (w.fx && !calm() && !hero.echoOf) for (const e of w.enemies) if (!e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r2) pfx.playOn('darkWrap', e.x, e.y, 0, e, { h: Math.round(bodyOf(e).h / PX) }); });
   w.ev.on('psalm', ({ hero, to }) => { if (!w.fx || calm() || hero.echoOf) return; const k = pfx.drawScale('hymnGift'); for (const o of to.slice(0, 6)) pfx.playOn('hymnGift', o.x, o.y + HERO_FEET, 0, null, { from: [(hero.x - o.x) / k, (hero.y - o.y) / k], h: Math.round(56 / k), seed: (o.id || 1) % 31 + 1 }); });
   w.ev.on('convert', ({ enemy }) => { if (w.fx && !calm()) pfx.playOn('convert', enemy.x, enemy.y, 0, null, { h: Math.round(bodyOf(enemy).h / PX) }); });
@@ -513,6 +516,18 @@ const HERO_FEET = T * 0.3, FIRE_SPEED = 900;   /* how fast the Heresy's wall of 
 const laid = new WeakSet(), SHADES = [];
 const OIL_SHOTS = [0.16, 0.34, 0.52].map(x => x - 0.04);   /* when the Alchemist lobs each puddle's bottle (render.js POSES oil) */   /* the rings and traps whose arrows were already loosed */
 const TRAP_SHOTS = [0.24, 0.46, 0.8].map(x => x - 0.06);   /* when the Poacher looses each trap's arrow (render.js POSES traps) */
+/* Dec 21: streams from a hero's weapon to each of pts (world points), nearest first (fx/druids-ult.js LINK); returns when
+   each lands (game s from now) */
+const WEAPON = { heresy: [13, -24], purge: [12, -19] };
+function streamTo(hero, pose, pts, tint) {
+  const face = strike(hero, pose, pts.length ? Math.atan2(pts[0][1] - hero.y, pts[0][0] - hero.x) : undefined), k = pfx.drawScale('link'), fy = hero.y + HERO_FEET, s = Math.max(0.05, v.speed || 1);
+  const [wx, wy] = WEAPON[pose] || [12, -30], from = [face * wx / k, wy / k];
+  return pts.map(([x, y], i) => {
+    const to = [(x - hero.x) / k, (y - fy) / k], wait = 0.12 + i * 0.06;
+    setTimeout(() => pfx.playOn('link', hero.x, fy, 0, null, { from, to, tint, up: 0.2, box: spanBox([from, to], 40, 80), seed: hero.id + i + 1 }), wait * 1000 / s);
+    return wait + LINK_TIME.wait + LINK_TIME.run;
+  });
+}
 function strike(hero, pose, ang, hold) {
   const old = v.swings.get(hero.id);
   v.swings.set(hero.id, { ang: ang ?? (old ? old.ang : Math.PI), start: -1, pose, hold });
@@ -542,8 +557,10 @@ function ultCue(hero) {
     const k = pfx.drawScale('holyNova');
     pfx.playOn('holyNova', hero.x, hero.y, 0, null, { R: hero.s.range / k, speed: HOLY_NOVA.speed / k, wait: HOLY_NOVA.wait, seed: hero.id + 1 });
   } else if (u === 'purge') {   /* Dec 19: mist rolls out over the Inquisitor's reach (fx/oath.js) */
-    const k = pfx.drawScale('purgeWave'), R = hero.s.range / k;
-    pfx.playOn('purgeWave', hero.x, hero.y, 0, null, { R, box: areaBox(R, 20), seed: hero.id + 1 }); juice.shake(0.2, v.speed);
+    /* Dec 21: she lifts her flail and gold streams run from it to every enemy she judges, nearest first; the mist rolls out as the first lands */
+    const k = pfx.drawScale('purgeWave'), R = hero.s.range / k, s = Math.max(0.05, v.speed || 1);
+    setTimeout(() => { pfx.playOn('purgeWave', hero.x, hero.y, 0, null, { R, box: areaBox(R, 20), seed: hero.id + 1 }); juice.shake(0.2, v.speed); }, (0.12 + LINK_TIME.wait + LINK_TIME.run) * 1000 / s);
+    streamTo(hero, 'purge', w.enemies.filter(e => !e.dead && Math.hypot(e.x - hero.x, e.y - hero.y) <= hero.s.range).sort((a, b) => Math.hypot(a.x - hero.x, a.y - hero.y) - Math.hypot(b.x - hero.x, b.y - hero.y)).slice(0, 12).map(e => [e.x, e.y - bodyOf(e).lift * 0.5]), 'sand');
   } else if (u === 'roots' || u === 'spikes') {   /* Dec 21: green gathers into his staff and runs down it into the floor; roots race to each enemy in reach (the Naturist's to her patches: render.js thorns), each caught as they arrive */
     const face = strike(hero, u), s = Math.max(0.05, v.speed || 1);
     pfx.playOn('rime', hero.x, hero.y + HERO_FEET, 0, null, { face, tint: 'leaf', ult: u, seed: hero.id + 1 });
@@ -611,8 +628,15 @@ function ultCue(hero) {
     const face = strike(hero, 'orbit'), k = pfx.drawScale('throwOrbit'), n = w.projs.filter(q => q.type === 'orbit' && q.owner === hero).length || 1, s = Math.max(0.05, v.speed || 1);
     pfx.playOn('throwOrbit', hero.x, hero.y + HERO_FEET, 0, null, { R: Math.min(90, hero.s.range * 0.45) / k, face, lead: (hero.orbitA || 0) + ORBIT_SPIN * (1 + ORBIT_MORE * (n - 1)) * 0.38, seed: hero.id + 1 });
     hideUntil.set(hero, performance.now() / 1000 + 0.38 / s);
-  } else if (u === 'consecration') juice.shake(0.25, v.speed, 0.1 / Math.max(1, v.speed));   /* the ground catches fire */
-  else if (u === 'judgement') juice.shake(0.55, v.speed, 0.17 / Math.max(1, v.speed));   /* the sword of light lands (fx/holy.js HOLY_SWORD) */
+  } else if (u === 'consecration') {   /* Dec 21: she swings her hammer overhead and slams it down; holy fire runs out from it and the ground catches fire as it reaches the edge (fx/paladins-ult.js SEAMS) */
+    const face = strike(hero, 'consecration'), s = Math.max(0.05, v.speed || 1), z = w.zones.filter(q => q.look === 'consecrate' && q.owner === hero).at(-1), k = pfx.drawScale('seams');
+    pfx.playOn('seams', hero.x, hero.y + HERO_FEET, 0, null, { face, R: (z ? z.r : 70) / k, seed: hero.id + 1 });
+    const show = performance.now() / 1000 + (SLAM_AT + SEAM_RUN * 0.6) / s; if (z) hideUntil.set(z, show); hideUntil.set(hero, show);
+    setTimeout(() => juice.shake(0.3, v.speed, 0.1 / Math.max(1, v.speed)), SLAM_AT * 1000 / s);
+  } else if (u === 'spear') {   /* Dec 21: she throws it with her own throwing drawing, a glint at her hand */
+    const p = w.projs.filter(q => q.type === 'spear' && q.owner === hero).at(-1), face = strike(hero, 'spear', p ? Math.atan2(p.dy, p.dx) : undefined);
+    pfx.playOn('flick', hero.x, hero.y + HERO_FEET, 0, null, { at: [face * 26, -52], tint: 'sand', big: true, seed: hero.id + 1 });
+  } else if (u === 'judgement') juice.shake(0.55, v.speed, 0.17 / Math.max(1, v.speed));   /* the sword of light lands (fx/holy.js HOLY_SWORD) */
   else if (u === 'demongate' && hero.demon) {   /* Dec 19: the circle burns in, the ground bursts, the demon climbs out (fx/umbra.js SUMMON) */
     const d = hero.demon, o = { rise: DEMON.rise, r: 40, seed: hero.id + 1 };
     pfx.playOn('summonGround', d.x, d.y + 14, 0, null, { ...o, part: 'back' }); pfx.playOn('summonBurst', d.x, d.y + 14, 0, null, { ...o, part: 'front' });

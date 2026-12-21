@@ -9,6 +9,7 @@ import { auraRadius, boostOf, AURA } from '../engine/aura.js';
 import { DOOM, DEMON } from '../engine/kits/warlock.js';
 import { EFFECTS } from '../engine/effects.js';
 import { areaBox } from './fx/impact.js';
+import { hidden } from './hide.js';
 const marked = new WeakSet();   /* meteors whose reach has been lit */
 
 const judged = new WeakMap();   /* Judgement zones -> played as pixelfx (fx/moments.js) */
@@ -224,6 +225,7 @@ export const KIT_ZONE = {
       ctx.globalAlpha = 1; return;
     }
     if (z.look === 'hellfire' && drawShot(ctx, 'hellGround', z, z.x, z.y, 0, null, false, { r: z.r, left: z.t, next: z.next })) return;   /* burning ground (fx/impact.js) */
+    if (z.look === 'consecrate' && hidden(z)) return;   /* Dec 21: until her hammer lands (game.js ultCue) */
     if (z.look === 'consecrate' && drawShot(ctx, 'holyGround', z, z.x, z.y, 0, null, false, { r: z.r / drawScale('holyGround'), left: z.t, next: z.next })) return;   /* holy ground (fx/oath.js) */
     const col = z.look === 'consecrate' ? '255,233,160' : '255,106,58';
     ctx.globalAlpha = fade;

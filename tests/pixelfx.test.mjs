@@ -813,6 +813,20 @@ test('Dec 21: the Warrior\'s forms play their ultimates: the Berserker\'s roar s
   assert.equal(LOOK.frenzy, 'quick'); assert.equal(LOOK.rally, 'quick');
 });
 
+test('Dec 21: the Paladin\'s family acts out their ultimates: the hammer slammed down, holy fire running out from it', async () => {
+  const K = await import('../js/game/fx/paladins-ult.js'), H = await import('../js/game/hide.js'), { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
+  const run = (key, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const o = { face: -1, R: 70 }, [hx, hy] = K.hammerOf(-1), far = px => px.filter(([x, y]) => Math.hypot(x - hx, (y - hy) / 0.55) > 45).length;
+  assert.ok(far(run('seams', K.SLAM_AT - 0.03, o)) < 5, 'nothing runs out before the hammer lands');
+  assert.ok(far(run('seams', K.SLAM_AT + K.SEAM_RUN, o)) > 60, 'then seams of holy fire run out from it');
+  assert.ok(run('seams', 1.15, o).length < 40, 'and they cool and are gone');
+  const z = {}; H.hideUntil.set(z, performance.now() / 1000 + 10); assert.ok(H.hidden(z) && !H.hidden({}), 'the burning ground waits for the hammer');
+  assert.ok(posing({ pose: 'consecration', at: 0.9 }) && !posing({ pose: 'consecration', at: 1.05 }) && ['heresy', 'purge', 'spear'].every(u => posing({ pose: u, at: 0.3 })), 'their poses play their own drawings');
+  assert.ok(['consecration', 'heresy', 'purge', 'spear'].every(u => LOOK[u] === 'quick'), 'no column, no burst: their weapons are the show');
+});
+
 test('Dec 21: the Druid\'s family acts out their ultimates: his staff, the roots racing out, the stream to the wolf and the moon', async () => {
   const D = await import('../js/game/fx/druids-ult.js'), M = await import('../js/game/fx/mages-ult.js'), { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
   const run = (key, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });

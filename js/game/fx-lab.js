@@ -57,7 +57,7 @@ function setForm(i) {
   h.def = labDef(LAB_FORMS[S.form]); h.base = b; h.tier = c ? 1 : 0; h.energy = 0; h.cd = 0; h.buffs = [];
   setCrit(h);
   w.statsFor(h);
-  allies(w, h.def.ultimate === 'rally');
+  allies(w, h.def.ultimate === 'rally' || h.def.ultimate === 'heresy');   /* the ultimates that reach the other heroes */
   refresh();
 }
 

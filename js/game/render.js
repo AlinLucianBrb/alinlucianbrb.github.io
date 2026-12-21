@@ -7,6 +7,7 @@ import { isShielded } from '../engine/enemy-abilities.js';
 import { WOLF } from '../engine/behaviors.js';
 import { ORBIT_SPIN, ORBIT_MORE } from '../engine/projectiles.js';
 import { FUSE_TIME } from './fx/mages-ult.js';
+import { hideUntil, hidden } from './hide.js';
 import { TRAP, EMPOWER, FAN, OIL } from '../engine/ultimates.js';
 import { dashBox } from './fx/rogues.js';
 import { runBox } from './fx/druids.js';
@@ -1616,14 +1617,19 @@ const POSES = {
   spikes: [[0.08, 2], [0.7, 0]],
   enrage: [[0.12, 2], [0.75, 3]],
   moonfall: [[0.1, 1], [0.75, 0]],
+  /* the Paladin's family (the Paladin's 0 the hammer behind her, 1 overhead, 2 landing, 3 down; the Heretic's and the
+     Inquisitor's 2 the flail lifted; the Crusader's 3 the spear levelled to throw) */
+  consecration: [[0.15, 0], [0.34, 1], [0.55, 2], [1.0, 3]],
+  heresy: [[0.1, 0], [0.22, 1], [0.8, 2]],
+  purge: [[0.1, 0], [0.22, 1], [0.8, 2]],
+  spear: [[0.1, 2], [0.5, 3]],
 };
 /* the Fusion orb is born at the staff (game.js ultCue, fx/mages-ult.js FUSE): orb -> { x, y (the staff's head, world), t0
    (performance.now s), s (game speed) }; it shows once it has fused and catches up with where it really is */
 export const orbBorn = new WeakMap();
 /* what an ultimate's own cue starts out hidden (a ring, a trap, the circling blade: its arrow or throw has not got there yet):
    thing -> when it shows (real s, performance.now) */
-export const hideUntil = new WeakMap();
-const hidden = q => (hideUntil.get(q) || 0) > performance.now() / 1000;
+export { hideUntil };   /* js/game/hide.js */
 const poseEnd = sw => (sw.pose === 'barricade' ? (sw.hold || 1) + 0.1 : POSES[sw.pose].at(-1)[0]);
 const poseFrame = (sw, sec) => { if (sec >= poseEnd(sw)) return -1; for (const [to, f] of POSES[sw.pose]) if (sec < to) return f; return -1; };
 /* while a hero plays one, his attacks don't break it (game.js); from the moment it is set until it ends */

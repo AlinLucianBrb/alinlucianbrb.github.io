@@ -256,6 +256,22 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Paladin's family acts out their ultimates (Dec 21, v0.183.0)
+
+The same way as the other families: her own weapon first (her attack drawings, `render.js` POSES), then what it starts
+(`fx/paladins-ult.js`). What you asked for on Dec 19 stays: the holy burning ground, the Heresy reaching every hero, the
+Purge's mist and execution, the Crusader's great spear. Art only: no rules, no SQL.
+
+- Paladin, Consecration: she swings her hammer overhead and slams it down; seams of holy fire run out from where it lands,
+  and the ground catches fire as they reach its edge. The column from the sky is gone. (The ground already burns in the
+  rules from the start; it and its first burns only show once the hammer has landed, `js/game/hide.js`.)
+- Heretic, Heresy: she lifts her flail and a stream of red shadow runs from it to every other hero, nearest first; each
+  takes the buff as it lands. This replaces the wall of black fire across the map.
+- Inquisitor, Purge: she lifts her flail and gold streams run to every enemy she judges; the mist rolls out as they land.
+  The burst at her is gone.
+- Crusader, Spear throw: she throws with her own throwing drawing, a glint at her hand.
+- The effects lab puts allies beside the Heretic, so the Heresy has someone to reach.
+
 ## The Druid's family acts out their ultimates (Dec 21, v0.182.0)
 
 The same way as the other families: his staff first (his attack drawings, `render.js` POSES), the power gathering into it,
