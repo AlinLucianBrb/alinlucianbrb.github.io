@@ -2,7 +2,7 @@
    indicate which enemies have been linked to that target"; "a big swarm of flies, leaving a poisonous trail behind"), after the
    library's Toxic puddle, Poison cloud and Acid splash (the Poacher's tar, venom.js TAR) and its Haste motes:
    - HEX_DART: a bone blowdart wet with poison, green feathers at its tail; drops and vapour hang behind it.
-   - LINK_FX (drawn every frame while a Voodoo link lasts): green threads from the one the dart hit to each enemy linked to it,
+   - LINK_FX (drawn every frame while a Voodoo link lasts): living green threads (Dec 21 night: swaying, swelling, thinning) from the one the dart hit to each enemy linked to it,
      motes of poison running along them both ways, and the same motes circling every linked enemy, more round the first.
    - FLIES (drawn every frame): the swarm: a big dark cloud of flies with a green haze, stretched the way it flies, stragglers
      streaming behind. FOUL: one stretch of the trail it leaves: drops of poison on the road, thin gas and curling vapour, a few flies that stayed behind.
@@ -76,9 +76,14 @@ export const LINK_FX = {
         const [x0, y0] = mid(list[0]), reach = ease.outCubic(clamp(t / 0.2));
         list.forEach((q, i) => {
           if (!i) return;
-          const [x1, y1] = mid(q), L = Math.hypot(x1 - x0, y1 - y0), sag = Math.min(16, 4 + L * 0.1), at = u => [lerp(x0, x1, u) + Math.sin(u * 7 + t * 3 + i) * 1.2, lerp(y0, y1, u) + Math.sin(u * Math.PI) * (sag + 2 * Math.sin(t * 2.6 + i * 2))];
-          /* the thread: two thick strands twisted round each other, dark behind; it thins out at the end */
-          for (const dark of [1, 0]) for (let d = 0; d <= L * reach; d += 0.7) { const u = d / (L || 1), [x, y] = at(u), w = Math.sin(d * 0.3 + t * 5), h = 1.4 * f; if (h < 0.3) break; for (let v = -h - dark * 1.2; v <= h + dark * 1.2; v += 0.8) { p.dot(x, y + w * 2 + v, dark ? TAR[1] : v < -0.4 ? TAR[7] : TAR[6]); p.dot(x, y - w * 2 + v, dark ? TAR[1] : w > 0 ? TAR[4] : TAR[5]); } }
+          const [x1, y1] = mid(q), L = Math.hypot(x1 - x0, y1 - y0), sag = Math.min(16, 4 + L * 0.1), sw = Math.min(10, L * 0.08), nx = -(y1 - y0) / (L || 1), ny = (x1 - x0) / (L || 1), at = u => { const b = Math.sin(u * Math.PI) * sw * Math.sin(t * 2.4 + i * 2 + u * 3); return [lerp(x0, x1, u) + nx * b, lerp(y0, y1, u) + Math.sin(u * Math.PI) * (sag + 2 * Math.sin(t * 2.6 + i * 2)) + ny * b]; };   /* it sags and sways, the bend running along it */
+          /* Dec 21 night (CLOUD-TASKS 8, fluid like Soul drain): the thread is living poison: it sways, swells and thins as
+             waves run along it (out from the one hit), a dark body, a green rim, a bright core where it is thick */
+          const n = Math.max(6, Math.ceil(L * reach / 1.4));
+          for (const pass of [0, 1, 2]) for (let j = 0; j <= n; j++) {
+            const u = j / n * reach, [x, y] = at(u), w = (1.6 + 2.1 * Math.sin(Math.PI * u) + 1.2 * Math.sin(u * L * 0.11 - t * 7 + i)) * (1 + 0.18 * Math.sin(t * 4 + i * 1.7)) * f; if (w < 0.4) continue;
+            if (pass === 0) p.disc(x, y, w + 1, TAR[5], 0.9); else if (pass === 1) p.disc(x, y, w * 0.7, TAR[1], 0.95); else if (w > 2) p.disc(x, y, w * 0.28, TAR[7], 1);
+          }
           p.glowLine(x0, y0 + sag * 0.5, lerp(x0, x1, reach), lerp(y0, y1, reach) + sag * 0.5, 6, TAR[6], 0.3 * f);
           if (reach >= 1) for (let j = 0, n = Math.max(2, Math.round(L / 16)); j < n; j++) {   /* poison running along it, out and back */
             const dir = j % 2 ? 1 : -1, u = (((t * 0.75 * dir + j / n) % 1) + 1) % 1, [x, y] = at(u), big = j % 3 === 0;
@@ -123,12 +128,12 @@ export const FLIES = {
       },
       drawBack(p) { w.ps.draw(p, 'back'); },
       draw(p) {
-        const k = K() * ease.outBack(clamp(t / 0.35)), a = aimOf(o), m = o.aim || {}, sp = clamp(Math.hypot(m.vx || 0, m.vy || 0) / 320), cx = Math.cos(a), cy = Math.sin(a), pulse = 1 + 0.06 * Math.sin(t * 7);
-        for (let i = 0; i < 9; i++) { const g = i * 2.4 + t * 0.7, d = (i % 3) * 17 * k; gasPuff(p, Math.cos(g) * d - cx * 10 * i % 22, -22 * k + Math.sin(g) * d * FLOOR, (20 + 5 * Math.sin(t * 2 + i)) * k, 0.5, TAR[3], TAR[4], TAR[5]); }   /* the sick haze it flies in */
+        const k = K() * ease.outBack(clamp(t / 0.35)), a = aimOf(o), m = o.aim || {}, sp = clamp(Math.hypot(m.vx || 0, m.vy || 0) / 320), cx = Math.cos(a), cy = Math.sin(a), pulse = 1 + 0.06 * Math.sin(t * 7), breath = 1 + 0.16 * Math.sin(t * 2.1) + 0.06 * Math.sin(t * 5.3);   /* Dec 21 night (CLOUD-TASKS 8): the swarm is alive: it swells and draws in, and its edge thins as flies roam out and come back */
+        for (let i = 0; i < 9; i++) { const g = i * 2.4 + t * 0.7, d = (i % 3) * 17 * k; gasPuff(p, Math.cos(g) * d * breath - cx * 10 * i % 22, -22 * k + Math.sin(g) * d * FLOOR * breath, (20 + 5 * Math.sin(t * 2 + i)) * k * breath, 0.5, TAR[3], TAR[4], TAR[5]); }   /* the sick haze it flies in */
         p.glow(0, -22 * k, 92 * k, TAR[6], 0.4);
         w.ps.draw(p, 'front');
         for (const b of bugs) {
-          const g = b.ph + t * b.sp, r = b.r * 64 * k * pulse, back = b.lag * 62 * k * sp;   /* stragglers stream behind */
+          const g = b.ph + t * b.sp, r = b.r * 64 * k * pulse * breath * (1 + 0.35 * b.r * b.r * Math.sin(t * 1.3 + b.wob)), back = b.lag * 62 * k * sp;   /* stragglers stream behind */
           let x = Math.cos(g) * r + Math.sin(t * 9 + b.wob) * 3, y = Math.sin(g * 1.27 + b.wob) * r * 0.62;
           const f = x * cx + y * cy; x += cx * f * 0.22 * sp - cx * back; y += cy * f * 0.22 * sp - cy * back;   /* stretched the way it flies */
           fly(p, x, y - 22 * k, -Math.sin(g) * b.sp > 0 ? 1 : -1, Math.floor(t * 30 + b.n) % 2, b.big);
