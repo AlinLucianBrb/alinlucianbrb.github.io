@@ -1,7 +1,7 @@
 /* Pixel effects (js/game/pixelfx.js): the uses of Patch's pixelfx block, set in code with the block's controls. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { PAL } from '../js/vendor/pixelfx/core/index.js';
 import { MODS, USES, WEATHER, SIZE, MAX, MAX_MANY, CAPS, board, playOn, keepOn, clearBoard, tickBoard } from '../js/game/pixelfx.js';
 CAPS.on = true;   /* these tests check the caps (off in the game for now, Dec 13) */
@@ -1072,4 +1072,10 @@ test('the Fire Mage\'s explosion is the flat fire ring (the Totemist\'s); the In
   const hell = { meta: FIRE_RING.meta, create: FIRE_WAVE.create };
   assert.deepEqual(inkAt(FIRE_RING, { R: 70, hell: true }, [0.2, 0.4]), inkAt(hell, { R: 70, hell: true }, [0.2, 0.4]), 'hellfire: the old wall');
   const [lit] = inkAt(FIRE_RING, { R: 70 }, [0.3]); assert.ok(lit > Math.PI * 60 * 60, 'a warm tint fills it');
+});
+test('the Blizzard\'s frost lies flat like the totem breath: see-through shades, a dotted rim, ice bits, nothing standing up', () => {
+  const src = readFileSync('js/game/fx/frost.js', 'utf8');
+  assert.ok(!/crystal\(/.test(src), 'no crystals standing up out of the flat frost');
+  const mod = MODS[USES.frostNova.effect], o = { R: 260, speed: 500, wait: 0.2 };
+  const [run, after, gone] = inkAt(mod, o, [0.6, 0.9, 3]); assert.ok(run > 20000, 'the wave'); assert.ok(after > 300, 'ice bits left behind it'); assert.ok(gone < 50);
 });
