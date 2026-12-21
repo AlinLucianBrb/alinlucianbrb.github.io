@@ -1040,3 +1040,11 @@ test('an ultimate\'s reach is no plain hoop: a lit floor, a crisp rim held at th
   }
   const [late] = inkAt(mod, { R: 150 }, [1.5]); assert.equal(late, 0, 'then it is gone');
 });
+test('the ultimates\' stream is fluid: it sways as it flies, and every tint the game uses carries its own symbol', async () => {
+  const { TOKEN } = await import('../js/game/fx/druids-ult.js'), src = (await import('node:fs')).readFileSync('js/game/game.js', 'utf8');
+  const tints = new Set([...src.matchAll(/streamTo\(hero, '\w+', .*, '(\w+)'\)/g)].map(m => m[1]).concat(['amber', 'moon']));
+  assert.ok(tints.size >= 6); for (const tn of tints) assert.ok(TOKEN[tn], tn + ' has a symbol');
+  const mod = MODS[USES.stream.effect], o = { from: [-90, -60], to: [110, 0], tint: 'gold' };
+  assert.ok(differ(mod, { ...o, seed: 1 }, { ...o, seed: 2 }, 0.33) > 40, 'two streams bend their own way');
+  const [mid, end] = inkAt(mod, o, [0.33, 1]); assert.ok(mid > 300); assert.ok(end < mid / 10, 'only a few flecks left as it ends');
+});
