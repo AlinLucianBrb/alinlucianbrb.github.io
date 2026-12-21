@@ -813,6 +813,23 @@ test('Dec 21: the Warrior\'s forms play their ultimates: the Berserker\'s roar s
   assert.equal(LOOK.frenzy, 'quick'); assert.equal(LOOK.rally, 'quick');
 });
 
+test('Dec 21: the Druid\'s family acts out their ultimates: his staff, the roots racing out, the stream to the wolf and the moon', async () => {
+  const D = await import('../js/game/fx/druids-ult.js'), M = await import('../js/game/fx/mages-ult.js'), { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
+  const run = (key, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const near = (px, x, y, r = 12) => px.filter(([a, b]) => Math.hypot(a - x, b - y) < r).length;
+  const o = { from: [20, -40], to: [150, -20], tint: 'amber', up: 0.25 };
+  assert.ok(near(run('link', D.LINK_TIME.wait - 0.02, o), 150, -20, 16) === 0 && near(run('link', D.LINK_TIME.wait - 0.02, o), 20, -40, 16) > 5, 'first it gathers at his staff, nothing at the wolf');
+  assert.ok(near(run('link', D.LINK_TIME.wait + D.LINK_TIME.run + 0.05, o), 150, -20, 18) > 10, 'then the stream reaches it');
+  assert.ok(run('link', 0.98, o).length < 30, 'and it is over');
+  const green = run('rime', M.RIME_TIME * 0.6, { face: 1, tint: 'leaf', ult: 'roots' }).filter(q => ((q[2] >> 8) & 255) > (q[2] & 255) + 30 && ((q[2] >> 8) & 255) > ((q[2] >> 16) & 255) + 30).length;
+  assert.ok(green > 10, 'the Druid\'s gather is green');
+  assert.ok(D.ROOTS_AT > M.RIME_TIME, 'his roots catch them after the gather');
+  assert.ok(['roots', 'spikes', 'enrage', 'moonfall'].every(u => posing({ pose: u, at: 0.5 })), 'their poses play their own drawings');
+  assert.ok(['roots', 'spikes', 'enrage'].every(u => LOOK[u] === 'quick'), 'his staff is the show');
+});
+
 test('Dec 21: the Rogue\'s family acts out their ultimates: her throws, the shadows coming home, the bottles', async () => {
   const R = await import('../js/game/fx/rogues-ult.js'), H = await import('../js/game/fx/hunters-ult.js'), { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
   const run = (key, t, o = {}) => { const m = MODS[USES[key].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });

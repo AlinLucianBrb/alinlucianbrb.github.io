@@ -256,6 +256,21 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Druid's family acts out their ultimates (Dec 21, v0.182.0)
+
+The same way as the other families: his staff first (his attack drawings, `render.js` POSES), the power gathering into it,
+then what it starts (`fx/druids-ult.js`). What you asked for stays: the roots holding each enemy, the bigger wolf, the
+thorns erupting, the falling moon. Art only: no rules, no SQL.
+
+- Druid, Grasping roots: green gathers into his staff and runs down it into the floor; roots race over the floor to every
+  enemy in reach, and each is caught as its roots arrive. The column from the sky and the big green ring round him are gone.
+- Naturist Druid, Bramble spikes: the same gather down the staff; the thorns erupt once it reaches the floor, and her roots
+  race to each patch as before.
+- Animalic Druid, Enrage: he thrusts his staff at the wolf and an amber stream flies to it, bursting on it as it grows. The
+  torn ring round him is gone (the wolf's own reach stays).
+- Lunar Druid, Moonfall: he holds up his moon-orb and moonlight streams from it up into the sky, to the moon as it starts to
+  fall.
+
 ## The Rogue's family acts out their ultimates (Dec 21, v0.181.0)
 
 The same way as the other families: first what she does with her own hands (her attack drawings, `render.js` POSES), then

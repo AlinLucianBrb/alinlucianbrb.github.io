@@ -19,7 +19,8 @@ import { disc } from './slam.js';
 import { tape } from './hunters-ult.js';
 
 /* the staff's head from her feet, facing face, in the pose each ultimate holds (their attack drawings, render.js POSES) */
-const HEADS = { fusionorb: [19, -59], inferno: [12, -60], blizzard: [8, -55], storm: [11, -51] };
+const HEADS = { fusionorb: [19, -59], inferno: [12, -60], blizzard: [8, -55], storm: [11, -51],
+  roots: [25, -60], spikes: [26, -55], enrage: [20, -40], moonfall: [17, -54] };   /* the Druid and his forms (fx/druids-ult.js) */
 export const staffOf = (ult, face) => { const [x, y] = HEADS[ult] || [12, -58]; return [face * x, y]; };
 export const FUSE_TIME = 0.16, PYRE_TIME = { flare: 0.42, speed: 900 }, RIME_TIME = 0.2;   /* PYRE speed: world px/s (game.js FIRE_SPEED) */
 export const pyreLands = (d, k = 1) => PYRE_TIME.flare + d * k / PYRE_TIME.speed;   /* when a stream reaches an enemy d effect px away */
@@ -92,9 +93,9 @@ export const PYRE = {
 
 /* o.face, o.crit */
 export const RIME = {
-  meta: { name: 'Rime', size: [200, 200], origin: [100, 130], duration: 0.8, loop: false, fps: 30, options: { face: -1, seed: 8 } },
-  create(o) {
-    const W = WINDS.frost, Rg = new Rng(o.seed || 8), [sx, sy] = staffOf('blizzard', o.face || -1), motes = motesOf(Rg, [W], 7);
+  meta: { name: 'Rime', size: [200, 200], origin: [100, 130], duration: 0.8, loop: false, fps: 30, options: { face: -1, tint: 'frost', ult: 'blizzard', seed: 8 } },
+  create(o) {   /* o.tint, o.ult: the Druid's Grasping roots and the Naturist's Bramble spikes play it too, in green */
+    const W = WINDS[o.tint] || WINDS.frost, Rg = new Rng(o.seed || 8), [sx, sy] = staffOf(o.ult || 'blizzard', o.face || -1), motes = motesOf(Rg, [W], 7);
     const ps = new Particles({ rng: Rg, sparks: [WHITE, W[4], W[3]] }), base = [sx * 0.6, 0];   /* where the staff's foot meets the floor */
     let t = 0, down = false;
     return {

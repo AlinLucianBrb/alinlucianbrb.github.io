@@ -39,13 +39,12 @@ export const meta = {
 export const LOOK = {
   judgement: 'call', infernal: 'call', moonfall: 'moon', conversion: 'swell',
   purge: 'swell', crescendo: 'swell', mark: 'swell', heresy: 'swell',
-  enrage: 'roar',
   frenzy: 'quick', rally: 'quick',   /* Dec 21: the Berserker's roar and the Commander's order are their own show (fx/forms-ult.js) */
   slam: 'quick',   /* the Warrior's Ground slam: his swing and the ground are the show (fx/slam.js); Dec 13: the beam "doesnt fit the idea of warrior" */
   inferno: 'quick', blizzard: 'quick', fusionorb: 'quick',   /* Dec 21: the Mage's staff is the show, the power gathering into its head (fx/mages-ult.js) */
   storm: 'storm', tornado: 'storm',
   doom: 'shadow', demongate: 'shadow',
-  spikes: 'grow', tectonic: 'quake', clones: 'vanish', consecration: 'column',
+  spikes: 'quick', roots: 'quick', enrage: 'quick',   /* Dec 21: the Druid's staff is the show (fx/druids-ult.js) */ tectonic: 'quake', clones: 'vanish', consecration: 'column',
   spear: 'quick', traps: 'quick', poisonflask: 'quick', oil: 'quick', flies: 'quick', surge: 'quick', barricade: 'quick',
   fan: 'quick',   /* Dec 21: the Rogue's throws are the show (render.js POSES) */
   orbit: 'quick', ricochet: 'quick', piercing: 'quick'   /* Dec 21: the Hunter draws her bow; the wind gathers round her arrow (fx/gale.js), no column from the sky */

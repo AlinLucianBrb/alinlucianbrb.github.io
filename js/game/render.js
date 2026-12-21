@@ -598,8 +598,8 @@ const ZONE_SPRITE = {
     const patch = z.t > -0.5 && drawShot(ctx, 'bramblePatch', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('bramblePatch'), left: z.t, life: z.life });   /* Dec 15: the library's thorns (fx/bramble.js) */
     if (!patch && !sprite('zone_thorns')) return false;
     if (!patch && z.t > 0) fade(ctx, Math.min(1, (z.life - z.t) * 8, z.t * 4), () => drawSprite(ctx, 'zone_thorns', z.x, z.y, z.r * 2.4));
-    if (z.spikeT > 0 && !sprung.has(z)) { sprung.add(z); rootsRun(z, true); if (pfxOn('thornErupt', z.x, z.y, 0, null, { r: z.r / drawScale('thornErupt'), crit: !!z.spikeCrit }) || pfxOn('spikes', z.x, z.y, 0, null, { r: z.r * 2.2, box: groundBox(z.r * 2.2, 60) })) pixelSpikes.add(z); }   /* pixelfx (fx/moments.js) */
-    if (z.spikeT > 0 && !pixelSpikes.has(z)) drawSprite(ctx, 'fx_spikes', z.x, z.y - 10, 52, 0, Math.min(2, Math.floor((1 - z.spikeT / 0.45) * 3)), 3);
+    if (z.spikeT > 0 && !sprung.has(z) && !hidden(z)) { sprung.add(z); rootsRun(z, true); if (pfxOn('thornErupt', z.x, z.y, 0, null, { r: z.r / drawScale('thornErupt'), crit: !!z.spikeCrit }) || pfxOn('spikes', z.x, z.y, 0, null, { r: z.r * 2.2, box: groundBox(z.r * 2.2, 60) })) pixelSpikes.add(z); }   /* pixelfx (fx/moments.js) */
+    if (z.spikeT > 0 && !pixelSpikes.has(z) && !hidden(z)) drawSprite(ctx, 'fx_spikes', z.x, z.y - 10, 52, 0, Math.min(2, Math.floor((1 - z.spikeT / 0.45) * 3)), 3);
     return true;
   },
   /* Lunar Druid: the moon's shadow grows on the ground where it will land (the moon itself is in the sky: SKY below). */
@@ -630,7 +630,7 @@ export function markOn(key, e, crit, gap = 0.85, opts = {}, lift = bodyLift(e)) 
   if (last && last.p && last.p.t < (crit && !last.crit ? 0.2 : gap) && fxBoard.includes(last.p)) return;
   all[key] = { crit, p: pfxOn(key, e.x, e.y, lift, e, { h: bodyLift(e) / drawScale(key) * 2, crit, ...opts }) }; markedBy.set(e, all);
 }
-function rootsRun(z, big) {
+export function rootsRun(z, big) {
   const h = z.owner; if (!h) return;
   const k = drawScale('rootRun'), y0 = h.y + T * 0.3, a = Math.atan2(z.y - y0, z.x - h.x), len = Math.hypot(z.x - h.x, z.y - y0) / k; if (len < 30) return;
   pfxOn('rootRun', z.x, z.y, 0, null, { a, len, crit: big, box: runBox(a, len) });
@@ -1610,6 +1610,12 @@ const POSES = {
   fan: Array.from({ length: 5 }, (_, i) => [[i * 0.3 + 0.1, 0], [i * 0.3 + 0.22, 2], [i * 0.3 + 0.3, 1]]).flat(),
   poisonflask: [[0.08, 1], [0.2, 2], [0.45, 3]],
   oil: [[0.08, 1], [0.16, 3], [0.26, 0], [0.34, 3], [0.44, 0], [0.52, 3], [0.7, 0]],
+  /* the Druid's family (the Druid's 0 the staff reached out, 3 lifted; the Naturist's 0 its head blazing; the Animalic's 2
+     the staff across him, 3 thrust out to the wolf; the Lunar's 0 the moon-orb held up) */
+  roots: [[0.1, 3], [0.7, 0]],
+  spikes: [[0.08, 2], [0.7, 0]],
+  enrage: [[0.12, 2], [0.75, 3]],
+  moonfall: [[0.1, 1], [0.75, 0]],
 };
 /* the Fusion orb is born at the staff (game.js ultCue, fx/mages-ult.js FUSE): orb -> { x, y (the staff's head, world), t0
    (performance.now s), s (game speed) }; it shows once it has fused and catches up with where it really is */
