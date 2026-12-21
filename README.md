@@ -256,6 +256,22 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The Berserker, Commander and Sentinel act out their ultimates (Dec 21, v0.178.0)
+
+Done the way the Ground slam was: first what the man does, played with his own attack drawings (`render.js` POSES, in
+place of slamFrame), then the light answers him (`fx/forms-ult.js`). Art only: no rules, no SQL.
+
+- Berserker, Frenzy: his rage is drawn into his chest, he throws his blade up and roars. Curved red shards of the roar
+  burst out of him, one to each enemy in reach, which is shoved, red streaks flung off it. Steam pours off his shoulders.
+  While the Frenzy lasts his eyes burn and steam keeps rising (`render.js` frenzyFace). The red ring is gone.
+- Commander, Rally: he raises his sword, the light runs up it, sparks are drawn to its point. He gives the order: a star of
+  light bursts off the point, then a ribbon of royal light leaps to each hero it reaches, nearest first, and his stripes
+  land on them as it arrives. The wave out to its reach follows the order. The lab puts two more heroes near him.
+- Sentinel, Barricade: he drives his sword into the ground; the floor splits round the blade and a seam of gold runs from it
+  to where the stone bursts up, beating for as long as he holds it (he stays bent over his sword that long), then it shuts.
+- Their ultimates no longer play the war-cry flames (`ult-cast.js` LOOK: quick). These ultimates don't hit, so they have no
+  crit.
+
 ## The Warrior's Ground slam is a ground slam again (Dec 20, v0.177.0)
 
 The giant magic sword of v0.176.0 looked rich, but "the ultimate lost its character". Now his swing and the ground are the

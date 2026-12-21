@@ -767,7 +767,7 @@ test('Dec 19: the Warrior family: bleeding wounds, the floor broken under the en
 });
 /* Dec 19: the Druid and his forms (fx/druids.js): what they leave on the enemy, and the whole reach of their ultimates */
 test('Dec 20: the Ground slam: his own cut, the floor caves in out to his reach, cracks and slabs at every enemy, two aftershocks', async () => {
-  const { slamBox, SLAM_TIME: T } = await import('../js/game/fx/slam.js'), { slamming } = await import('../js/game/render.js'), [w, h, ox, oy] = slamBox(95);
+  const { slamBox, SLAM_TIME: T } = await import('../js/game/fx/slam.js'), { posing } = await import('../js/game/render.js'), [w, h, ox, oy] = slamBox(95);
   const run = (part, t, o = {}) => { const f = createFrame(w, h), fx = createFx(MODS[USES[part === 'back' ? 'slamBack' : 'slamFront'].effect], { x: ox, y: oy, r: 95, face: -1, part, ...o }); for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
     const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 200) px.push([i % w - ox, Math.floor(i / w) - oy]); return px; };
   const near = (px, x, y) => px.filter(([a, b]) => Math.abs(a - x) < 22 && b > y - 16 && b < y + 14).length;
@@ -778,7 +778,39 @@ test('Dec 20: the Ground slam: his own cut, the floor caves in out to his reach,
   const broken = px => px.filter(([x, y]) => Math.hypot(x, y) < 88).length; assert.ok(broken(run('back', 0.8, { foes, crit: true })) > broken(floor) * 1.25, 'a crit breaks more of the floor; his reach stays the same'); assert.ok(run('back', 0.8).length > 800, 'with nobody in reach it still breaks all round him');
   assert.ok(T.shocks.length === 2 && T.shocks.every(b => b < T.drop), 'the aftershocks come before it settles');
   for (const part of ['back', 'front']) assert.ok(run(part, T.end - 0.03, { foes }).length < 150, 'nothing is cut off at its end');
-  assert.ok(slamming({ slam: true, at: 0.6 }) && !slamming({ slam: true, at: 1.3 }) && !slamming({ at: 0.6 }) && !slamming(undefined), 'attacks do not break his pose while the ground settles');
+  assert.ok(posing({ pose: 'slam', at: 0.6 }) && !posing({ pose: 'slam', at: 1.3 }) && !posing({ at: 0.6 }) && !posing(undefined), 'attacks do not break his pose while the ground settles');
+});
+
+test('Dec 21: the Warrior\'s forms play their ultimates: the Berserker\'s roar shoves every enemy, the Commander\'s order reaches every hero, the Sentinel\'s seam runs to the stone', async () => {
+  const F = await import('../js/game/fx/forms-ult.js'), { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
+  const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
+    for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 > 60) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
+  const near = (px, x, y, r = 12) => px.filter(([a, b]) => Math.hypot(a - x, b - y) < r).length, red = px => px.filter(q => (q[2] & 255) > 2 * ((q[2] >>> 16) & 255) + 30).length;
+  /* the Berserker: a spike of his roar to each enemy, and it is shoved; downward ones start below him, so he stays seen */
+  const foes = [{ x: -80, y: -30, h: 40 }, { x: 70, y: 20, h: 40 }], fb = F.frenzyBox(110), roar = t => run('frenzyFront', t, { R: 110, foes: () => foes, face: -1, part: 'front' }, fb);
+  const r0 = roar(0.1), r1 = roar(F.FRENZY_TIME.roar + 0.16);
+  assert.ok(near(r0, 0, -38, 60) > 150 && r0.every(([x, y]) => Math.hypot(x, y + 38) < 90), 'first his rage is drawn in to his chest');
+  for (const e of foes) assert.ok(near(r1, e.x, e.y, 16) > 40, 'the roar reaches the enemy at ' + e.x);
+  assert.ok(red(r1) > r1.length * 0.5, 'in blood red');
+  assert.ok(near(r1, 0, -30, 9) < near(r1, 0, -75, 9) + 60, 'his body is not buried under it');
+  assert.ok(roar(F.FRENZY_TIME.end - 0.03).length < 200, 'and it is over, not cut off');
+  assert.ok(run('frenzyFace', 0.5, { aim: { face: -1, k: 1 } }).some(q => Math.abs(q[1] + 57) < 2 && (q[2] & 255) > 180), 'while it lasts his eyes burn');
+  /* the Commander: the nearer hero first, a ribbon from his raised sword to each */
+  const allies = [{ x: -150, y: -60 }, { x: 60, y: -38 }], rb = F.spanBox(allies.map(a => [a.x, a.y]), 40, 140), call = t => run('rallyCall', t, { allies: () => allies, face: 1 }, rb);
+  assert.ok(F.rallyLands(0) < F.rallyLands(1) && F.rallyLands(0) > F.RALLY_TIME.call, 'the order first, then each ribbon, one after another');
+  const c0 = call(F.RALLY_TIME.call), c1 = call(F.rallyLands(1) + 0.02);
+  assert.ok(near(c0, 60, -38) === 0 && near(c1, 60, -38) > 40 && near(c1, -150, -60) > 40, 'nothing reaches a hero before the order; then a ribbon reaches each');
+  assert.ok(near(call(F.RALLY_TIME.call + 0.05), 5.5, -91, 20) > 80, 'the order bursts off his raised sword');
+  assert.ok(call(F.RALLY_TIME.end - 0.03).length < 200, 'and it is over');
+  /* the Sentinel: the seam from his planted sword to the stone, lit as long as the barricade holds */
+  const to = [90, 14], sb = F.spanBox([to, F.plantSpot(1)], 40, 60), seam = (t, hold = 1) => run('plantBack', t, { to, hold, face: 1, part: 'back' }, sb), mid = [(to[0] + F.plantSpot(1)[0]) / 2, (to[1] + F.plantSpot(1)[1]) / 2];
+  assert.ok(near(seam(0.03), ...mid) === 0 && near(seam(0.5), ...mid) > 30 && near(seam(1.6, 2), ...mid) > 30, 'it runs out after the blow and holds while the barricade does');
+  assert.ok(near(seam(1.6), ...mid) === 0, 'then it shuts');
+  /* the poses: his own drawings, held while it plays; attacks don't break them */
+  assert.ok(posing({ pose: 'frenzy' }) && posing({ pose: 'rally', at: 1 }) && !posing({ pose: 'rally', at: 1.4 }), 'a pose lasts its length');
+  assert.ok(posing({ pose: 'barricade', hold: 3, at: 2.5 }) && !posing({ pose: 'barricade', hold: 1, at: 1.2 }), 'the Sentinel holds his as long as his barricade stands');
+  assert.equal(LOOK.frenzy, 'quick'); assert.equal(LOOK.rally, 'quick');
 });
 
 test('Dec 20: Gospel, the Archangel, the Infernalist: a song, an arrow, hellfire left on the enemy; reaches as solid bands', () => {

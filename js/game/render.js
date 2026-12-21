@@ -1026,6 +1026,20 @@ function presence(ctx, t, anim, part) {
   const p = poseOf(t); live.form = anim.id; live.foot = anim.foot; live.flip = p.flip; live.frame = p.frame; live.hit = p.hit;
   drawShot(ctx, 'presence', live, t.x, t.y + HERO_FOOT, 0, unsquash, false, live);
 }
+/* Dec 21: while the Sentinel holds his barricade (bent over his planted sword, POSES), a rim of his gold round him, beating
+   with the seam that runs from his blade to the stone (fx/forms-ult.js PLANT_SEAM) */
+function holdGlow(ctx, t, figure, v) {
+  const sw = v && v.swings && v.swings.get(t.id);
+  if (!sw || sw.pose !== 'barricade' || !posing(sw) || calm()) return;
+  const u = sw.at || 0, k = Math.min(1, u / 0.08) * Math.max(0, Math.min(1, ((sw.hold || 1) + 0.1 - u) / 0.25)), beat = 0.6 + 0.4 * Math.max(0, Math.sin((u - 0.06) * TAU * 1.6));
+  for (const [col, d, a] of [['#ffe27a', 4, 0.45 * beat], ['#ffc23a', 2, 0.95]]) { ctx.save(); ctx.globalAlpha *= a * k; OUTLINE = { col, offs: RING[d] }; figure(); OUTLINE = null; ctx.restore(); }
+}
+/* Dec 21: while the Berserker's Frenzy lasts, his eyes burn and steam rises off him (fx/forms-ult.js FRENZY_FACE), over his figure */
+function frenzyFace(ctx, t, anim, v) {
+  if (!anim || anim.id !== 'berserker' || calm() || !t.buffs) return;
+  const b = t.buffs.find(x => x.id === 'frenzy' && x.t > 0); if (!b) return;
+  drawShot(ctx, 'frenzyFace', 'frenzyFace:' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { k: endFlicker(b), face: heroFace(v, t) });
+}
 function rageGlow(ctx, t, anim, figure, v) {
   let b = null, g = null;
   if (t.buffs) for (const G of GLOWS) { b = t.buffs.find(x => x.id === G.id && x.t > 0); if (b) { g = G; break; } }
@@ -1537,10 +1551,12 @@ function drawHeroHere(ctx, g, v, t) {
     if ('filter' in ctx) ctx.filter = 'brightness(1.2)';
   }
   rageGlow(ctx, t, anim, figure, v);   /* Frenzy: its aura and a blood-red rim round him, under the figure */
+  holdGlow(ctx, t, figure, v);   /* the Sentinel holding his barricade: a rim of gold round him */
   presence(ctx, t, anim, 'back');
   figure();
   presence(ctx, t, anim, 'front');
   buffMarks(ctx, t, anim);   /* the quiet buffs: each its own particles round him (buff-marks.js) */
+  frenzyFace(ctx, t, anim, v);   /* Frenzy: his eyes burn, steam rises off him */
   if ('filter' in ctx) ctx.filter = 'none';
   const flash = heroFlash(t);   /* an ultimate or an evolution: the figure again, added on top, so it lights up white */
   if (flash > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = base * Math.min(1, flash * 1.4); figure(); ctx.restore(); }
@@ -1562,8 +1578,19 @@ function drawHeroHere(ctx, g, v, t) {
 const FOOT_DY = T * 0.42;
 /* the Ground slam plays the Warrior's overhead cut (Dec 20), though his attacks don't (sprites.js ATTACK_OFF): the blade held up,
    the blow as it lands (game.js SLAM_LANDS), then he stays bent over it while the ground settles; attacks meanwhile don't break it */
-const slamFrame = sec => (sec < 0.3 ? 0 : sec < 0.37 ? 1 : sec < 1.25 ? 2 : -1);
-export const slamming = sw => !!(sw && sw.slam && sw.at > 0 && sw.at < 1.25);
+/* Dec 21: the same for his forms' ultimates, from their own attack drawings (0 the blade cocked back, 1 raised high, 2 the cut,
+   3 the blade down): the Berserker throws his up and roars, the Commander raises his for the order, the Sentinel drives his
+   into the ground and holds it there as long as the barricade stands (sw.hold). [until (s), frame] */
+const POSES = {
+  slam: [[0.3, 0], [0.37, 1], [1.25, 2]],
+  frenzy: [[0.2, 0], [1.15, 1]],
+  rally: [[0.12, 0], [1.3, 1]],
+  barricade: [[0.07, 2], [Infinity, 3]],
+};
+const poseEnd = sw => (sw.pose === 'barricade' ? (sw.hold || 1) + 0.1 : POSES[sw.pose].at(-1)[0]);
+const poseFrame = (sw, sec) => { if (sec >= poseEnd(sw)) return -1; for (const [to, f] of POSES[sw.pose]) if (sec < to) return f; return -1; };
+/* while a hero plays one, his attacks don't break it (game.js); from the moment it is set until it ends */
+export const posing = sw => !!(sw && POSES[sw.pose] && (sw.at === undefined || (sw.at >= 0 && sw.at < poseEnd(sw))));
 /* who a hero's next attack will go for: the enemy in reach furthest along the road (engine behaviors.js pickTarget) */
 function aimOf(g, t) {
   const r2 = t.s.range * t.s.range; let best = null;
@@ -1575,7 +1602,7 @@ function drawAnimated(ctx, g, v, t, A) {
   const right = !!sw && Math.cos(sw.ang) > 0;
   let part = A.idle, f = Math.floor((g.tick + t.id * 17) / 60 * A.idle.fps) % A.idle.frames, face = right ? 1 : -1;
   /* the attack art swings toward A.attack.swings ('right' or 'left'): mirrored when the target is on the other side */
-  const swing = (sec, toRight) => { const af = sw && sw.slam ? slamFrame(sec) : A.attack.off ? -1 : attackFrame(A.attack, sec, period); if (af < 0) return false;   /* off: idle (sprites.js ATTACK_OFF) */ part = A.attack; f = af; face = toRight === (A.attack.swings === 'right') ? -1 : 1; return true; };
+  const swing = (sec, toRight) => { const af = sw && POSES[sw.pose] ? poseFrame(sw, sec) : A.attack.off ? -1 : attackFrame(A.attack, sec, period); if (af < 0) return false;   /* off: idle (sprites.js ATTACK_OFF) */ part = A.attack; f = af; face = toRight === (A.attack.swings === 'right') ? -1 : 1; return true; };
   let busy = false;
   if (sw) {
     if (sw.start < 0 || sw.start > g.tick) sw.start = g.tick - (sw.lead || 0) * 60;   /* a hand-timed swing: its blade is down at the hit */

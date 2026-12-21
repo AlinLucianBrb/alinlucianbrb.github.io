@@ -57,7 +57,22 @@ function setForm(i) {
   h.def = labDef(LAB_FORMS[S.form]); h.base = b; h.tier = c ? 1 : 0; h.energy = 0; h.cd = 0; h.buffs = [];
   setCrit(h);
   w.statsFor(h);
+  allies(w, h.def.ultimate === 'rally');
   refresh();
+}
+
+/* Dec 21: the Rally reaches the heroes round him, so with the Commander two more of the lineup stand near him; with any
+   other form they go. */
+function allies(w, on) {
+  const h = w.heroes[0];
+  if (!on) { w.heroes.length = Math.min(w.heroes.length, 1); return; }
+  for (const id of w.lineup.slice(1, 3)) {
+    if (w.heroes.some(o => o.def.id === id)) continue;
+    const cx = Math.floor(h.x / T), cy = Math.floor(h.y / T);
+    for (const [a, b] of [[0, -2], [-2, 0], [2, 0], [0, 2], [-2, -2], [2, -2], [-2, 2], [2, 2], [-3, 0], [3, 0]]) {
+      const n = w.heroes.length; apply(w, { type: 'place', hero: id, cx: cx + a, cy: cy + b }); if (w.heroes.length > n) break;
+    }
+  }
 }
 
 /* The lab's crit chance (Dec 13: to see a critical swing): a lab mod on the hero, on top of his own chance. */

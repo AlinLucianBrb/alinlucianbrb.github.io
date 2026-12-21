@@ -26,7 +26,7 @@ import { BLOCKED } from './juice-looks.js';
 import { RARITIES } from '../content/data.js';
 import { LEGENDARY_RELIC } from '../content/match-relics.js';
 import { burst as uiBurst, pulse as uiPulse } from './ui-fx.js';
-import { draw, vinesOn, markOn, onSwordCrit, onSpearLands, onPillarLands, bodyOf, slamming, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
+import { draw, vinesOn, markOn, onSwordCrit, onSpearLands, onPillarLands, bodyOf, posing, shotFrom, addBeam, tickBeams, addSlash, tickSlashes, addAnim, tickAnims, boltImpacts, heroFace, wingsReady, spotOn, tintScreen, addShade } from './render.js';
 import { getPrefs, setPref, calm } from '../core/prefs.js';
 import { hideTip } from '../core/tooltip.js';
 import { renderKeys } from './keys.js';
@@ -38,6 +38,7 @@ import { BURST as EVOLVE_BURST } from './fx/evolve-burst.js';
 import { HOLD as CRIT_HOLD } from './fx/crit.js';
 import { cutBox } from './fx/warrior.js';
 import { reachBox } from './fx/warriors.js';
+import { FRENZY_TIME, RALLY_TIME, rallyLands, frenzyBox, spanBox, plantSpot } from './fx/forms-ult.js';
 import { PX } from './pixels.js';
 import { createCamera, fitCamera, clampCamera, zoomAt, panBy, toWorld, toScreen, scaleAt } from './camera.js';
 import * as ui from './ui.js';
@@ -128,8 +129,8 @@ const sideOf = t => {
 const isSwinger = t => !!(t && t.def && !t.echoOf && SWINGERS.has(t.def.form || t.def.id));
 const swordOf = t => (isSwinger(t) ? (t.def.form || t.def.id) === 'warrior' ? 'own' : 'tint' : null);
 v.fx = { beam: (...a) => addBeam(v.vfx, ...a), slash: (...a) => { const hits = swingHits.get(a[7]) || null; swingHits.delete(a[7]); const crit = !!(hits && hits.some(q => q[2]));
-  const sw = swordOf(a[7]); addSlash(v.vfx, a[0], a[1], a[2], a[3], a[4], a[5], sw ? a[7].def.color : a[6], 0, sw, hits, sw ? a[7].def.color : null, sw ? downward(a[2], a[3]) !== sideOf(a[7]) : false, sw ? a[7].def.form || a[7].def.id : null);   /* top to bottom; a quick second swing back up */ if (crit) critLands(); if (a[7] && !a[7].echoOf && !slamming(v.swings.get(a[7].id))) v.swings.set(a[7].id, { ang: a[2], start: -1, lead: swingLead(a[7]) }); },
-  shot: (t, ang) => { if (!t.echoOf && !slamming(v.swings.get(t.id))) v.swings.set(t.id, { ang, start: -1 }); },
+  const sw = swordOf(a[7]); addSlash(v.vfx, a[0], a[1], a[2], a[3], a[4], a[5], sw ? a[7].def.color : a[6], 0, sw, hits, sw ? a[7].def.color : null, sw ? downward(a[2], a[3]) !== sideOf(a[7]) : false, sw ? a[7].def.form || a[7].def.id : null);   /* top to bottom; a quick second swing back up */ if (crit) critLands(); if (a[7] && !a[7].echoOf && !posing(v.swings.get(a[7].id))) v.swings.set(a[7].id, { ang: a[2], start: -1, lead: swingLead(a[7]) }); },
+  shot: (t, ang) => { if (!t.echoOf && !posing(v.swings.get(t.id))) v.swings.set(t.id, { ang, start: -1 }); },
   /* The Lightning Mage's storm: a bolt from the sky onto the enemy (a plain beam while the art is not loaded). */
   strike: (x, y, crit = false) => { if (pfx.playOn('strike', x, y, 0, null, { crit })) return; /* pixelfx (fx/lightning.js); the sheet if it can't play */ if (sprite('fx_strike')) addAnim(v.vfx, 'fx_strike', x, y - 34, 72, 0.28, 3); else addBeam(v.vfx, x + 6, y - 70, x, y, 0.12, '#ffe45c', 3); } };
 
@@ -270,7 +271,7 @@ function newRun(resumeLog = null) {
   w.ev.on('groundSlam', ({ hero, r }) => {
     const hits = swingHits.get(hero); swingHits.delete(hero);   /* its hits are the slam's, not his next swing's */
     const crit = !!(hits && hits.some(q => q[2]));   /* one roll for the whole slam (combat.js critMult): a crit slam (Dec 13) */
-    const face = heroFace(v, hero) || -1, sw = v.swings.get(hero.id); if (sw && hero.def.id === 'warrior') sw.slam = true;   /* his overhead cut (render.js slamFrame) */
+    const face = heroFace(v, hero) || -1, sw = v.swings.get(hero.id); if (sw && hero.def.id === 'warrior') sw.pose = 'slam';   /* his overhead cut (render.js POSES) */
     if (fxOn()) juice.onSlamGather(hero, r, crit, face);
     if (fxOn()) setTimeout(() => {
     const k = pfx.drawScale('slamBack'), hit = w.enemies.filter(e => !e.dead && (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2 <= r * r);   /* a crack to each enemy in reach, and the floor bursts open under it */
@@ -499,6 +500,13 @@ const HERO_FEET = T * 0.3, FIRE_SPEED = 900;   /* how fast the Inferno's wall of
    "Ult like blizzard doesn't seem to have any effects"; fx/cues.js). Blizzard: gusts of snow over the map, each a little
    later than the one upwind (left to right), so the storm is seen sweeping across. Doom: a dark wave out of the warlock to
    the edge of his aura, then a dark burst on every enemy it reached. */
+/* Dec 21: an ultimate he plays with his own attack drawings (render.js POSES); ang: which way he turns (else as he was); hold:
+   how long he holds its last picture. Returns which way he faces (-1 left, 1 right). */
+function strike(hero, pose, ang, hold) {
+  const old = v.swings.get(hero.id);
+  v.swings.set(hero.id, { ang: ang ?? (old ? old.ang : Math.PI), start: -1, pose, hold });
+  return heroFace(v, hero);
+}
 function ultCue(hero) {
   const u = hero.def.ultimate;
   if (u === 'inferno') {   /* Dec 15: the board turns red and every enemy is wrapped in flame, spreading out from the Mage (fx/pyre.js) */
@@ -519,12 +527,27 @@ function ultCue(hero) {
     const R = hero.s.range / pfx.drawScale('ultReach'), roar = u === 'enrage';
     pfx.playOn('ultReach', hero.x, hero.y, 0, null, { R, box: reachBox(R), tint: roar ? 'amber' : 'leaf', marks: roar ? false : 'leaf', torn: roar, seed: hero.id + 1 });
     juice.shake(roar ? 0.35 : 0.25, v.speed);
-  } else if (u === 'rally' || u === 'frenzy') {   /* Dec 19: the Rally's wave out to its whole reach and his stripes on each hero it got; the Berserker's roar (fx/warriors.js) */
-    const k = pfx.drawScale('ultReach'), rally = u === 'rally', got = rally ? w.heroes.filter(h => (h.buffs || []).some(b => b.id === 'rally' && b.t > 0 && Math.hypot(h.x - hero.x, h.y - hero.y) <= RALLY.radius * 1.6)) : [];
-    const R = (rally ? Math.max(RALLY.radius, ...got.map(h => Math.hypot(h.x - hero.x, h.y - hero.y))) : hero.s.range * 1.15) / k;   /* at least its reach; further with Battle standard */
-    pfx.playOn('ultReach', hero.x, hero.y, 0, null, { R, box: reachBox(R), tint: rally ? 'royal' : 'blood', marks: rally, torn: !rally, seed: hero.id + 1 });
-    if (!rally) juice.shake(0.35, v.speed);
-    for (const h of got) pfx.playOn('rallyMark', h.x, h.y + HERO_FEET, 0, h, { h: Math.round(T * 1.35 / pfx.drawScale('rallyMark')), seed: h.id + 1 });
+  } else if (u === 'frenzy') {   /* Dec 21: he throws his blade up and roars; his rage shoves every enemy in reach (fx/forms-ult.js) */
+    const face = strike(hero, 'frenzy'), k = pfx.drawScale('frenzyFront'), fy = hero.y + HERO_FEET, r = hero.s.range * 1.15;
+    const hit = w.enemies.filter(e => !e.dead && Math.hypot(e.x - hero.x, e.y - hero.y) <= r);
+    const foes = () => hit.map(e => { const b = bodyOf(e); return { x: (e.x - hero.x) / k, y: (e.y - b.lift - fy) / k, h: b.h / k }; });
+    const o = { R: r / k, foes, face, box: frenzyBox(r / k), seed: hero.id + 1 };
+    pfx.playOn('frenzyBack', hero.x, fy, 0, null, { ...o, part: 'back' }); pfx.playOn('frenzyFront', hero.x, fy, 0, null, { ...o, part: 'front' });
+    juice.shake(0.45, v.speed, FRENZY_TIME.roar / Math.max(1, v.speed));
+  } else if (u === 'rally') {   /* Dec 21: he raises his sword and gives the order: a ribbon of light to each hero it reaches, nearest first; his stripes land on each, and the wave runs out to its reach */
+    const face = strike(hero, 'rally'), k = pfx.drawScale('rallyCall'), fy = hero.y + HERO_FEET, s = Math.max(0.05, v.speed || 1);
+    const got = w.heroes.filter(h => (h.buffs || []).some(b => b.id === 'rally' && b.t > 0 && Math.hypot(h.x - hero.x, h.y - hero.y) <= RALLY.radius * 1.6));
+    const allies = got.filter(h => h !== hero && !h.echoOf).map(h => [h, [(h.x - hero.x) / k, (h.y + HERO_FEET - fy) / k - 38]]).sort((a, b) => Math.hypot(...a[1]) - Math.hypot(...b[1]));
+    const pts = allies.map(a => a[1]), R = Math.max(RALLY.radius, ...got.map(h => Math.hypot(h.x - hero.x, h.y - hero.y))) / pfx.drawScale('ultReach');   /* at least its reach; further with Battle standard */
+    pfx.playOn('rallyCall', hero.x, fy, 0, null, { allies: () => pts.map(([x, y]) => ({ x, y })), face, box: spanBox(pts, 40, 140), seed: hero.id + 1 });
+    const mark = h => pfx.playOn('rallyMark', h.x, h.y + HERO_FEET, 0, h, { h: Math.round(T * 1.35 / pfx.drawScale('rallyMark')), seed: h.id + 1 });
+    setTimeout(() => { pfx.playOn('ultReach', hero.x, hero.y, 0, null, { R, box: reachBox(R), tint: 'royal', marks: true, torn: false, seed: hero.id + 1 }); if (got.includes(hero)) mark(hero); }, RALLY_TIME.call * 1000 / s);
+    allies.forEach(([h], i) => { setTimeout(() => mark(h), rallyLands(i) * 1000 / s); juice.flashHero(h, 0.15, rallyLands(i) / Math.max(1, s)); });
+  } else if (u === 'barricade') {   /* Dec 21: he drives his sword into the ground; a seam of gold runs from it to where the stone bursts up, lit while he holds it */
+    const z = w.zones.filter(q => q.type === 'barrier' && q.owner === hero).at(-1); if (!z) return;
+    const face = strike(hero, 'barricade', z.x > hero.x ? 0 : Math.PI, z.t), k = pfx.drawScale('plantBack'), fy = hero.y + HERO_FEET, to = [(z.x - hero.x) / k, (z.y - fy) / k];
+    const o = { to, hold: z.t, face, box: spanBox([to, plantSpot(face)], 40, 60), seed: hero.id + 1 };
+    pfx.playOn('plantBack', hero.x, fy, 0, null, { ...o, part: 'back' }); pfx.playOn('plantFront', hero.x, fy, 0, null, { ...o, part: 'front' });
   } else if (u === 'consecration') juice.shake(0.25, v.speed, 0.1 / Math.max(1, v.speed));   /* the ground catches fire */
   else if (u === 'judgement') juice.shake(0.55, v.speed, 0.17 / Math.max(1, v.speed));   /* the sword of light lands (fx/holy.js HOLY_SWORD) */
   else if (u === 'demongate' && hero.demon) {   /* Dec 19: the circle burns in, the ground bursts, the demon climbs out (fx/umbra.js SUMMON) */

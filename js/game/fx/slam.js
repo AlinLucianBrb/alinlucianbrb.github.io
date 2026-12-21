@@ -24,7 +24,7 @@ export const slamBox = r => { const R = Math.ceil(r + 26), up = Math.max(R, 110)
 const shade = a => ((Math.round(a * 255) << 24) | (E[0] & 0xffffff)) >>> 0;   /* see-through earth */
 const spot = o => [(o.face || -1) * 36, FEET];   /* where his blade lands */
 /* a solid disc, straight into the picture: the library's works out an angle for every pixel, and the cracks are thousands of them */
-function disc(p, x, y, r, c) { const cx = p.toX(x, y), cy = p.toY(x, y); if (r < 0.5) return p.put(Math.floor(cx), Math.floor(cy), c); for (let sy = Math.floor(cy - r); sy <= cy + r; sy++) { const d = r * r - (sy + 0.5 - cy) ** 2; if (d <= 0) continue; const o = Math.sqrt(d); for (let sx = Math.ceil(cx - o - 0.5); sx + 0.5 <= cx + o; sx++) p.put(sx, sy, c); } }
+export function disc(p, x, y, r, c) { const cx = p.toX(x, y), cy = p.toY(x, y); if (r < 0.5) return p.put(Math.floor(cx), Math.floor(cy), c); for (let sy = Math.floor(cy - r); sy <= cy + r; sy++) { const d = r * r - (sy + 0.5 - cy) ** 2; if (d <= 0) continue; const o = Math.sqrt(d); for (let sx = Math.ceil(cx - o - 0.5); sx + 0.5 <= cx + o; sx++) p.put(sx, sy, c); } }
 
 /* a slab of earth standing out of the floor: its foot's middle (x, y), w wide, h high, leaning lean px; glow: lit from below */
 function slab(p, x, y, w, h, lean, q, glow) {
