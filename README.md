@@ -258,6 +258,38 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## The first effects brought up to his picks, CLOUD-TASKS 1-8 (Dec 21, v0.191.0)
+Done overnight in a cloud session from `CLOUD-TASKS.md`, one commit per task; each is a proposal for him to look at in the
+studio. No rules or SQL changed (engine version still 75).
+- **The ultimate's reach** (`ultReach`, `fx/warriors.js` REACH: the Commander's Rally and the Lunar's Moonfall): no plain
+  hoop. Light gathers, a white-hot band runs out over a lit floor, then a crisp dotted rim (the lightning surge's) holds at
+  the reach with the hero's symbol riding it and turning slowly: rank chevrons (royal), crescents (moon), claw rakes
+  (blood), roots and leaves (leaf).
+- **The ultimates' stream** (`stream`, `fx/druids-ult.js` LINK, every hero's weapon-to-target stream): fluid like Soul
+  drain. It sways, the bend running down it; it swells in the middle and thins at both ends while waves run along it; bright
+  dashes ride it, quicker near the end; each tint carries its own small symbol on a dark bead (`TOKEN`: a plus for gold, a
+  diamond for sand and ember, a drop for blood and venom, a crescent for moon, a star for azure, a fang for amber).
+- **The Rally** (`rallyCall`, `fx/forms-ult.js`): the ribbons to each hero sway, swell and thin the same way. The mark over
+  each hero (`rallyMark`) is now the Commander's banner: it drops in on its pole, lands with a squash and a white flash, and
+  its cloth waves (a gold chevron, a swallowtail end).
+- **The Assassin's shadows return** (`shadesReturn`, `fx/rogues-ult.js`): each stays joined to its clone until it lands,
+  wide and dark where it is torn off, thinning toward her, swaying, shadow smoking off it, a wisp dragged faster and
+  faster; she swells with each shadow she takes back, then breathes out.
+- **The Fire Mage's explosion** (`fireRing`, `fx/mages.js` FIRE_RING): the Totemist's flat fire ring (one band, flat flames
+  pointing out, a warm tint, a crisp rim closing into a circle). The Infernalist's hellfire keeps its old wall. `SURGE`
+  takes `top`, where its light gathers.
+- **The Blizzard's frost** (`frostNova`, `fx/frost.js`): flat like the totem breath: a wave of 3 see-through shades with
+  hard steps, a crisp dotted rim, and hundreds of small ice bits popping up white as it passes; no crystals standing up
+  out of the flat frost.
+- **The enraged wolf's reach** (`rageRing`, `fx/druids.js`): a lit amber floor, a crisp rim over the licking edge, and claw
+  rakes riding it, beating with its rage.
+- **The Witch Doctor** (`fx/voodoo.js`): the link between enemies is a living stream (sways, swells and thins, a bright core
+  where it is thick); the swarm of flies breathes, swelling and drawing in, its edge thinning as flies roam out.
+- Disney's rules in each: a gather before every burst (anticipation); bands thick then thin, the banner's squash, streams
+  swelling (squash and stretch); rims held, tails running in, bits winking out (follow-through); quick bands, slow holds
+  (timing); streams on bent, swaying curves, bits hopping on arcs (arcs).
+- Tests: one per task in `tests/pixelfx.test.mjs`.
+
 ## The Totemist's ultimate, faster effects, the Witch Doctor fix, the effects style guide (Dec 21, v0.190.0)
 Worked out live in the effects studio, one small step at a time. No rules or SQL changed (engine version still 75).
 - **Frost ultimate: the totem breath.** The library's Frost breath made round (`TOTEM_BREATH`, `js/game/fx/totems.js`):
