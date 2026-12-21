@@ -97,7 +97,7 @@ function crescent(p, x, y, a, s, C, k) {   /* the Lunar's moon, horns pointing a
     p.dot(x + u * ca - v * sa, y + u * sa + v * ca, d > s - 1 ? C[2] : e < s * 0.82 + 1.2 ? WHITE : u > s * 0.4 ? C[4] : C[3], k);
   }
 }
-function fang(p, x, y, a, s, C, k) {   /* the Berserker's: three claw rakes, torn across the rim */
+export function fang(p, x, y, a, s, C, k) {   /* the Berserker's: three claw rakes, torn across the rim */
   const ca = Math.cos(a), sa = Math.sin(a);
   for (const off of [-0.55, 0, 0.55]) for (let q = -s; q <= s; q += 0.5) { const w = 1.4 * (1 - Math.abs(q) / s) + 0.4; for (let v = -w; v <= w; v += 0.5) { const u = off * s + v + q * 0.25, tv = q; p.dot(x + u * ca - tv * sa, y + u * sa + tv * ca, Math.abs(v) < 0.6 ? (Math.abs(q) < s * 0.4 ? WHITE : C[4]) : C[2], k); } }
 }

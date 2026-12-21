@@ -1079,3 +1079,8 @@ test('the Blizzard\'s frost lies flat like the totem breath: see-through shades,
   const mod = MODS[USES.frostNova.effect], o = { R: 260, speed: 500, wait: 0.2 };
   const [run, after, gone] = inkAt(mod, o, [0.6, 0.9, 3]); assert.ok(run > 20000, 'the wave'); assert.ok(after > 300, 'ice bits left behind it'); assert.ok(gone < 50);
 });
+test('the enraged wolf\'s reach is no bare ring: a lit floor and claw rakes riding a crisp rim', () => {
+  const mod = MODS[USES.rageRing.effect], [n] = inkAt(mod, { aim: { R: 120, left: 5 } }, [0.8]);
+  assert.ok(n > Math.PI * 110 * 110, 'the floor inside is lit');
+  assert.match(readFileSync('js/game/fx/druids.js', 'utf8'), /fang\(p, x, y/);
+});
