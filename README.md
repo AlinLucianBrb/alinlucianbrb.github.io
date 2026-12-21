@@ -256,6 +256,12 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Critical hits twice as big (Dec 21, v0.186.1)
+
+"Crits still hard to see, make them 2x": a critical effect's main size is now 2 times a normal one's (was 1.7), and the gold
+star on the enemy is twice as big (was 1.5). Still 2.5 times the particles. One number each (`js/game/fx/crit-look.js`,
+`fx/crit.js`). Art only: no rules, no SQL.
+
 ## Critical hits stand out: bigger, more particles, one rule for all (Dec 21, v0.186.0)
 
 "The crits are still hard to tell apart from a normal hit". Before, each effect had its own crit size, mostly 1.3 to 1.5

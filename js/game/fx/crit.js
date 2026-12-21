@@ -8,7 +8,7 @@ import { fit, ease, seg, Rng, TAU, WHITE } from '../../vendor/pixelfx/core/index
 import { settle } from './_moves.js';
 import { CRIT_MORE } from './crit-look.js';
 
-const STAR = 1.5;   /* Dec 21: the star half as big again and CRIT_MORE times the streaks, so a crit is told apart at a glance */
+const STAR = 2;   /* Dec 21: the star twice as big and CRIT_MORE times the streaks, so a crit is told apart at a glance */
 
 export const HOLD = 0.08;   /* the hit-stop, real s */
 export const meta = {
