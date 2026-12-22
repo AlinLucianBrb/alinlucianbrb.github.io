@@ -383,25 +383,12 @@ function rageAura(o) {
 /* ---- A buff's particles (Dec 15, js/game/buff-marks.js: "distinct particles that scream commander, while others will
    have their own"): quiet, no glow pool or aura, but a shape only that buff has, rising round the hero while it lasts.
    aim.kind: the buff; aim.top: his height (px); aim.k: how strong (it pulses smoothly in its last seconds, render.js).
-   Rally (the Commander): rank chevrons, royal blue with a gold top edge, like a soldier's stripes, some double, rising
-   from his knees past his shoulders. Disney's rules: each pops in small and grows with an overshoot (anticipation,
-   squash & stretch); it rises slowing, swaying side to side, and fades at the top (follow-through, arcs); a few at a time,
-   slow and steady (timing). */
-const GOLDS = H('#5a3a14 #c9a24a #ffd76a #fff0b0');
+   Disney's rules: each pops in small and grows with an overshoot (anticipation, squash & stretch); it climbs slowing, swaying
+   side to side, and goes out at the top (follow-through, arcs); a few at a time, slow and steady (timing). (The Rally's sparks
+   are fx/rally-banner.js RALLY_ENERGY since Dec 22.) */
 export const BUFF_MARK = { meta: { name: 'Buff particles', size: [110, 230], origin: [55, 214], duration: 6, loop: true, fps: 30, options: { seed: 1 } }, create: o => buffMark(o) };
-const CHEVRONS = 7;
-function chevron(p, x, y, s, C, a, two) {   /* a ^ of two bands, s: its size (0..1+); two: a second one under it */
-  const w = Math.round(5 * s);
-  if (w < 1) { p.dot(x, y, C[5], a); return; }
-  for (const dy of two ? [0, 4] : [0]) for (let i = -w; i <= w; i++) {
-    const yy = y + dy + Math.round(Math.abs(i) * 0.7);
-    p.dot(x + i, yy, GOLDS[i === 0 ? 3 : 2], a);   /* the gold top edge */
-    p.dot(x + i, yy + 1, C[4], a);
-    p.dot(x + i, yy + 2, C[3], a);
-  }
-}
-/* Heresy (the Heretic): small black flames with a crimson rim, rising at his sides, big enough to tell from the
-   chevrons at a glance; each catches with a pop (overshoot), leans one way then the other as it climbs, and goes out
+/* Heresy (the Heretic): small black flames with a crimson rim, rising at his sides, big enough to tell
+   at a glance; each catches with a pop (overshoot), leans one way then the other as it climbs, and goes out
    from the bottom, an ember flying on off its tip. more: he paid a life: more of them, taller, rimmed brighter. */
 const BLOOD_EMBER = H('#ff4a3a #ff8a5a #d0282a');
 function blackFlames(p, t, K, top, more) {
@@ -421,18 +408,8 @@ function buffMark(o) {
   return {
     update(dt) { t += dt; },
     draw(p) {
-      const K = aim.k === undefined ? 1 : aim.k, C = PALS[aim.pal] || ROYAL, top = aim.top || 140;
-      if (K <= 0.02) return;
-      if (aim.kind === 'heresy') { blackFlames(p, t, K, top, !!aim.more); return; }
-      for (let i = 0; i < CHEVRONS; i++) {
-        const life = 1.8 + 0.6 * rand(i, 3, 51), u = ((t + rand(i, 3, 52) * life) % life) / life;
-        if (t < u * life) continue;   /* none before the buff began */
-        const x0 = (rand(i, 3, 53) * 2 - 1) * 26, y0 = -top * (0.2 + 0.15 * rand(i, 3, 54)), up = ease.outCubic(u) * top * 0.6;
-        const x = Math.round(x0 + Math.sin(u * 4 + i * 2) * 4 * u), y = Math.round(y0 - up);
-        const size = ease.outBack(clamp(u / 0.15)), a = K * (u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3);
-        p.glow(x, y + 2, 7, C[3], 0.3 * a);
-        chevron(p, x, y, size, C, a, rand(i, 3, 55) < 0.4);
-      }
+      const K = aim.k === undefined ? 1 : aim.k, top = aim.top || 140;
+      if (K > 0.02 && aim.kind === 'heresy') blackFlames(p, t, K, top, !!aim.more);
     },
   };
 }

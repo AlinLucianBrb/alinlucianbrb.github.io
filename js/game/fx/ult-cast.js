@@ -41,7 +41,7 @@ export const LOOK = {
   moonfall: 'moon',
   crescendo: 'swell', mark: 'swell',
   purge: 'quick', heresy: 'quick', consecration: 'quick',   /* Dec 21: the Paladin's hammer and her forms' flails are the show (fx/paladins-ult.js) */
-  frenzy: 'quick', rally: 'quick',   /* Dec 21: the Berserker's roar and the Commander's order are their own show (fx/forms-ult.js) */
+  frenzy: 'quick', rally: 'quick',   /* the Berserker's roar and the Commander's banner are their own show (fx/forms-ult.js, fx/rally-banner.js) */
   slam: 'quick',   /* the Warrior's Ground slam: his swing and the ground are the show (fx/slam.js); Dec 13: the beam "doesnt fit the idea of warrior" */
   inferno: 'quick', blizzard: 'quick', fusionorb: 'quick',   /* Dec 21: the Mage's staff is the show, the power gathering into its head (fx/mages-ult.js) */
   storm: 'storm', tornado: 'quick',   /* Dec 21: the Shaman's staff sends the wind (game.js ultCue) */

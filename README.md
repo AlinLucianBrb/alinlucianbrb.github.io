@@ -78,6 +78,8 @@ tools/balance/             the full balance report (experiments, analysis, HTML 
                            and the difficulty check per level: npm run balance:tune
 tools/build-sql.mjs        builds the two SQL files from sql/ and js/content: npm run sql
 tools/maps.mjs             designs the preset maps (js/content/maps.js): npm run maps
+tools/fx-measure.mjs       measures effects as they play (timing, edge, how full): node tools/fx-measure.mjs picks|library|game
+tools/ult-check.mjs        the match check of an ultimate: pictures standing and walking, frame rate with a crowd (Playwright)
 tools/evo-check.mjs        browser check of evolved forms in a match (Playwright); capture-attack.mjs records an attack;
                            meter-check.mjs screenshots the damage meter in a match
                            match-check.mjs screenshots the match HUD and its windows (relic, evolve, keys, result)
@@ -181,7 +183,7 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Hero panel** (select a hero on the map): the name and level; under it damage dealt, kills and ultimates this match (with icons); XP, and energy right under it; strength, dexterity and intellect (the hero's own attribute in its colour: strength red, dexterity green, intellect blue; hover one for where it comes from); then **Stats**, one line each with its icon (hover a line for its base value and every bonus: the attribute, Talents and Items each as one line, each relic, the hero level, buffs); then **Items**, the hero's gear as icons (hover one for its item level and bonuses). What the ultimate does is on its icon in the hero's card. The panel fits without scrolling.
 - **Evolution:** once a hero reaches the evolution's level (10 for now), an **▲ Evolve · 500** button pops up above its card, dimmed until you have the gold. Clicking it (or E with the hero selected) opens the evolution picker: like the relic picker, it pauses the game and shows the three forms side by side; Cancel or Esc closes it. Every evolution gives +25% to all the base hero's stats: damage, range, attack and cast speed and the three attributes (`EVOLVE_BONUS`). Every hero chooses one of three forms:
   - **Berserker** (Warrior): swings twice in quick succession (0.15 s apart, counting as one attack for energy), and every hit makes the enemy bleed. Ultimate *Frenzy*: +50% damage and attack speed for 5 seconds.
-  - **Commander** (Warrior): throws the sword in a straight line out to its range (base 110), hitting every enemy in the way once. Ultimate *Rally*: for 5 seconds, every hero within 220 px (the Commander too) gets double energy per attack (shown as a soft blue flash and ring).
+  - **Commander** (Warrior): throws the sword in a straight line out to its range (base 110), hitting every enemy in the way once. Ultimate *Rally*: for 5 seconds, every hero within 220 px (the Commander too) gets double energy per attack (shown as sparks drawn into them; his war banner stands as long as it lasts).
   - **Sentinel** (Warrior): the normal swing. Ultimate *Barricade*: puts a wall on the path just ahead of the enemy it attacked; for 1 second, enemies pile up against it (a zone of type `barrier`).
   - The **Hunter**'s own ultimate is *Piercing shot*: charges for a moment, then an arrow flies straight through every enemy in line for 3x a hit; it replaces the normal arrow (an ultimate with `replaces: true`).
   - **Ranger** (Hunter): arrows fly straight at the target and on, through every enemy in their way, to a little past his range (`js/engine/kits/hunter.js`). Ultimate *Ricochet ring*: a ring on the toughest enemy in range for 2.5 seconds; he shoots into it, and an arrow that flies in cannot leave: it bounces off the edge, 20% faster each time, hitting the enemies inside again and again (each at most every 0.2 s) until the ring ends.
@@ -257,6 +259,54 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Texts:** attack descriptions describe only the attack, ultimate tooltips only the ultimate, and the hero tooltip the hero (its attribute, delivery and source, tags, damage type). Ultimates that deal damage of their own write it as `{N}` in their description; `ultDesc()` shows it as the number it deals with the hero's stats ("about 156 damage"); "x2 damage" is kept for boosts to an attack the hero already makes. "At level 10, choose a path" is gone from the descriptions.
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
+
+## The Commander's Rally: the war banner (Dec 23, v0.191.3)
+The Commander's ultimate, remade: the first effect made the new way (`EFFECTS-WORKFLOW.md`: the idea in words, a rough version,
+then the finish). What Rally does is the same: no rules, no SQL (engine version still 75).
+- **What you see** (`js/game/fx/rally-banner.js`): his war banner drops from the sky in a pillar of light and sticks in the ground
+  beside him; the floor breaks open and light stays in the cracks. It snaps open and a gust of wind runs out to exactly his reach,
+  its front glowing blue with the banner's energy, nearly white at the edge; behind an ally it is plain air again: he took it.
+  Each hero the gust hits, nearest first, fills with light from feet to head in a flash that leaps out over the top; then comets
+  of light are drawn into them as long as the buff lasts. The banner has a heartbeat: its lily lights up and the light runs down the
+  pole into the ground. When it is nearly over the light goes out of the flag and comes back; then it vaporizes from the top down,
+  its flakes tumbling up, and the pole burns down like a fuse. The Battle standard's longer reach and Duration show by themselves.
+- The banner stands on the board (`layer: 'stand'` in `pixelfx.js`): heroes and enemies in front of it are drawn over it. Cast
+  again while it stands, the old one goes as the new one lands.
+- **Gone:** the blue ring with rank chevrons, the ribbons to each hero, the small banner over each head and the chevrons rising
+  round them (`rallyCall`, `rallyMark`). With "Fewer effects" on, only the plain ring on each hero shows, as before.
+- In the studio the slider `glow` sets how brightly the gust shines (1 in the match).
+- **New tool:** `tools/fx-look.mjs`, big stills from the studio side by side, to compare an effect with a favourite piece by piece.
+- Disney's rules: he raises his sword and a shadow grows where the banner will land (anticipation); it lands leaning and swings
+  back, heroes duck and stretch (squash and stretch); cracks cool, rocks bounce, the ribbons and the cloth keep waving
+  (follow-through); a fast drop and flash, a slow end (timing); rocks, leaves, comets and flakes fly on curves (arcs).
+- **Speed:** quicker to draw than the old one: with 16 enemies at x3 its casts run at 41 to 48 frames a second, before 18 to 43.
+
+## Purge, judged by the light (Dec 22, v0.191.2)
+The Inquisitor's ultimate, remade in the first practice round of the effects training: "Purge should strip enemies of their
+defenses in a holy way, since the inquisitor is a member of the church." Art only: no rules, no SQL.
+- **What you see** (`js/game/fx/purge.js`): the mace strikes and a church's rose window is drawn on the ground in thin gold, out to
+  exactly her reach. A shaft of light falls on each enemy in it, nearest first: its shield shows, cracks, and its armor floats up
+  the light, steel to gold to white. Every enemy stripped fills its part of the window with coloured glass; when it is full it
+  blazes and the glass flies apart. The blaze is the end: crosses stamped on the enemies after it were tried and taken out.
+- The light walks with its enemy (one small effect riding on each, up to 16, the nearest); the enemy is drawn lifted a little,
+  flashes and lands (`juice.js` `raise`, `flash`). The Purged mist starts once the window has broken, with no second shield.
+- Disney's rules: light is drawn into the mace and a thin line comes before each shaft (anticipation); shields stretch in, the
+  enemy lands squashed; dust, plates and glass carry on after; fast to strip, the blaze held; armor and glass fly on curves.
+- **Speed:** turning an effect into its picture (`js/game/picture.js`) is about 2.4 times faster, for every effect, with the same
+  pixels. With 16 enemies in it Purge was slower than the old one; its shields no longer work out pixels they don't have, and at
+  x2 and x3 it keeps x1's pictures a second (`fps` in `playOn`), so it now matches the old one. An effect can start later and end early in a longer scene (`startIn`, `endAt` in `pixelfx.js`) and costs nothing outside it.
+- The second look, chains tearing the shields off, stays in the studio (`game/purge-chains`) for another ability.
+- The studio can stage a whole ultimate: its hero in the middle, enemies that react (`meta.stage`).
+- `EFFECTS-WORKFLOW.md`: how effects are made from now on (idea in words, rough, finish), the check each must pass before it is
+  shown, built from every past correction, and a score of corrections per effect. `tools/ult-check.mjs` is its match check;
+  the lab can have 16 dummies.
+- `EFFECTS-RECIPES.md`: recipes with numbers from Alin's favourite effects, and the rules the practice rounds add.
+  `tools/fx-measure.mjs` measures any effect. `tools/serve.py` no longer refuses files when several pages load at once.
+
+## The Storm without its clouds (Dec 22, v0.191.1)
+- The Lightning Mage's Storm no longer has the ring of small thunderclouds circling its edge (`js/game/render.js`
+  ZONE_SPRITE storm); the rain, the wind, the lightning on the edge and the bolts are unchanged. It is now one of his top
+  picks (`EFFECTS-STYLE.md`), marked KEEP in `EFFECTS-PLAN.md`. No rules or SQL changed (engine version still 75).
 
 ## The first effects brought up to his picks, CLOUD-TASKS 1-8 (Dec 21, v0.191.0)
 Done overnight in a cloud session from `CLOUD-TASKS.md`, one commit per task; each is a proposal for him to look at in the

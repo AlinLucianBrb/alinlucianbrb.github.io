@@ -74,7 +74,7 @@ import { PLANT, FIRE_JET, FROST_RING, SURGE, FROST_JET, TOTEM_NOVA, TOTEM_BREATH
 import { FISSURE, STONE_HIT, UPHEAVAL } from './fx/tectonic.js';
 import { SWEEP, SWORD_CUT } from './fx/warrior.js';
 import { GROUND_SLAM, SLAM_GATHER } from './fx/slam.js';
-import { FRENZY_ROAR, FRENZY_FACE, RALLY_CALL, PLANT_SEAM } from './fx/forms-ult.js';
+import { FRENZY_ROAR, FRENZY_FACE, PLANT_SEAM } from './fx/forms-ult.js';
 import { LOOSE, THROW } from './fx/hunters-ult.js';
 import { FUSE, PYRE, RIME } from './fx/mages-ult.js';
 import { FLICK, RETURN } from './fx/rogues-ult.js';
@@ -84,7 +84,7 @@ import { STRIKE, CRACKLE, BEAM } from './fx/lightning.js';
 import { EXPLOSION, MOON, INFERNAL_METEOR, MOONBURST, SPIKES, JUDGEMENT } from './fx/moments.js';
 import { TOXIC_BURST, SNOW_GUST, DOOM, BUFF_AURA, RAGE_PUFF, RAGE_AURA, BUFF_MARK } from './fx/cues.js';
 import { STONE_PILLAR, PILLAR_CRUMBLE } from './fx/pillar.js';
-import { BOULDER_HIT, PILLAR_LAND, REACH, RALLY_MARK } from './fx/warriors.js';
+import { BOULDER_HIT, PILLAR_LAND, REACH } from './fx/warriors.js';
 import { HEX_SKULL, STONE_GRIP } from './fx/shamans.js';
 import { SONG_MARK, LIGHT_STUCK, SPIRIT_LIGHT } from './fx/saints.js';
 import { SUN_BRAND, BLACK_FIRE, SPEAR_STUCK } from './fx/paladins.js';
@@ -107,7 +107,10 @@ import { BRAMBLE_PATCH, THORN_STAB, THORN_ERUPT } from './fx/bramble.js';
 import { MOONBEAM_FX } from './fx/moonbeam.js';
 import { FLASK_HIT } from './fx/flasks.js';
 import { HOLY_MOTE, HOLY_FLASH, HOLY_NOVA, HOLY_AURA, AURA_WRAP, HOLY_ARROW, HOLY_RISE, HOLY_SWORD, HYMN_GIFT, CONVERT } from './fx/holy.js';
-import { CONSECRATE, HOLY_BURN, VERDICT, PURGE_WAVE, PURGE_MIST, SENTENCE, HOLY_SPEAR, SPEAR_FADE, FLAME_SPEAR, SPEAR_BLAST, SPEAR_WAVE, SKID, WALL_SLAM, CREED } from './fx/oath.js';
+import { PURGE_WINDOW } from './fx/purge.js';
+import { PURGE_TORN } from './fx/purge-chains.js';
+import { RALLY_BANNER, RALLY_PIECE, RALLY_ENERGY, RALLY_LIT } from './fx/rally-banner.js';
+import { CONSECRATE, HOLY_BURN, VERDICT, PURGE_MIST, SENTENCE, HOLY_SPEAR, SPEAR_FADE, FLAME_SPEAR, SPEAR_BLAST, SPEAR_WAVE, SKID, WALL_SLAM, CREED } from './fx/oath.js';
 import { AURA_OF_FORM } from './fx/presence.js';
 import { DARK_SHOT, DARK_HIT, CORRUPT, CORRUPT_T, DRAIN_FX, DARK_AURA, DARK_WRAP, BOMB, BOMB_BLAST, RED_SHOT, RED_HIT, SUMMON } from './fx/umbra.js';
 import { afterglow } from './fx/afterglow.js';   /* Dec 12: light, sparks, stars and embers on top of a big moment */
@@ -133,13 +136,13 @@ export const MODS = {
   'game/sun-brand': SUN_BRAND, 'game/black-fire': BLACK_FIRE, 'game/spear-stuck': SPEAR_STUCK,
   'game/triple-mark': TRIPLE_MARK, 'game/ice-crust': ICE_CRUST, 'game/fire-wave': FIRE_WAVE, 'game/fire-ring': FIRE_RING,
   'game/vine-wrap': VINE_WRAP, 'game/root-run': ROOT_RUN, 'game/jaws': JAWS, 'game/rage-ring': RAGE_RING, 'game/moon-mark': MOON_MARK,
-  'game/boulder-hit': BOULDER_HIT, 'game/pillar-land': PILLAR_LAND, 'game/reach': REACH, 'game/rally-mark': RALLY_MARK, 'game/scar': SCAR, 'game/shade-rise': SHADE_RISE, 'game/dash': DASH, 'game/fan-reach': FAN_REACH, 'game/oil-pool': OIL_POOL, 'game/wind-hit': WIND_HIT, 'game/gale-ring': GALE_RING, 'game/arrow': ARROW, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD,
+  'game/boulder-hit': BOULDER_HIT, 'game/pillar-land': PILLAR_LAND, 'game/reach': REACH, 'game/scar': SCAR, 'game/shade-rise': SHADE_RISE, 'game/dash': DASH, 'game/fan-reach': FAN_REACH, 'game/oil-pool': OIL_POOL, 'game/wind-hit': WIND_HIT, 'game/gale-ring': GALE_RING, 'game/arrow': ARROW, 'game/dagger': DAGGER, 'game/pierce': PIERCE, 'game/sword': SWORD,
   'game/boomerang': BOOMERANG, 'game/phys-hit': PHYS_HIT,
   'game/fireball': FIREBALL, 'game/iceshard': ICESHARD, 'game/zap': ZAP, 'game/flask': FLASK, 'game/meteor': METEOR,
   'game/chain-bolt': CHAIN_BOLT, 'game/jolt': JOLT, 'game/tornado': TORNADO_FX, 'game/hex-dart': HEX_DART, 'game/voodoo-link': LINK_FX, 'game/flies': FLIES, 'game/foul': FOUL, 'game/fly-bite': FLY_BITE,
   'game/totem-plant': PLANT, 'game/fire-jet': FIRE_JET, 'game/frost-jet': FROST_JET, 'game/totem-nova': TOTEM_NOVA, 'game/totem-breath': TOTEM_BREATH, 'game/totem-scorch': TOTEM_SCORCH, 'game/totem-rime': TOTEM_RIME, 'game/frost-breath': FROST_RING, 'game/surge': SURGE, 'game/fissure': FISSURE, 'game/stone-hit': STONE_HIT, 'game/upheaval': UPHEAVAL,
   'game/fire-hit': FIRE_HIT, 'game/ice-hit': ICE_HIT, 'game/splash': SPLASH, 'game/slash': SLASH,
-  'game/ground-slam': GROUND_SLAM, 'game/slam-gather': SLAM_GATHER, 'game/frenzy-roar': FRENZY_ROAR, 'game/frenzy-face': FRENZY_FACE, 'game/rally-call': RALLY_CALL, 'game/plant-seam': PLANT_SEAM, 'game/loose': LOOSE, 'game/throw': THROW, 'game/fuse': FUSE, 'game/pyre': PYRE, 'game/rime': RIME, 'game/flick': FLICK, 'game/shades-return': RETURN, 'game/link': LINK, 'game/seams': SEAMS, 'game/sweep': SWEEP, 'game/sword-cut': SWORD_CUT,
+  'game/ground-slam': GROUND_SLAM, 'game/slam-gather': SLAM_GATHER, 'game/frenzy-roar': FRENZY_ROAR, 'game/frenzy-face': FRENZY_FACE, 'game/plant-seam': PLANT_SEAM, 'game/loose': LOOSE, 'game/throw': THROW, 'game/fuse': FUSE, 'game/pyre': PYRE, 'game/rime': RIME, 'game/flick': FLICK, 'game/shades-return': RETURN, 'game/link': LINK, 'game/seams': SEAMS, 'game/sweep': SWEEP, 'game/sword-cut': SWORD_CUT,
   'game/strike': afterglow(STRIKE, { at: 0.1, pal: PAL.holy, up: 2, k: 0.8, only: true }), 'game/crackle': CRACKLE, 'game/beam': BEAM,
   'game/explosion': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 0.45 }),   /* also every Fire Mage shot: a smaller afterglow */
   'game/meteor-blast': afterglow(EXPLOSION, { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),   /* the Infernal's meteor landing: the full afterglow */
@@ -152,7 +155,7 @@ export const MODS = {
   'game/moon-crater': afterglow(together(MOONBURST, CRATER, { kind: 'moon', part: 'front' }), { at: 0, pal: PAL.ice, up: 4, k: 1.2 }),
   'game/fire-crater': afterglow(together(EXPLOSION, CRATER, { kind: 'fire', part: 'front' }), { at: 0.06, pal: PAL.fire, up: 8, k: 1.3 }),
   'game/toxic-burst': TOXIC_BURST, 'game/snow-gust': SNOW_GUST, 'game/doom': afterglow(DOOM, { at: 0.35, pal: PAL.arcane, up: 30, k: 1.1 }), 'game/buff-aura': BUFF_AURA, 'game/rage-puff': RAGE_PUFF, 'game/rage-aura': RAGE_AURA, 'game/buff-mark': BUFF_MARK, 'game/stone-pillar': STONE_PILLAR, 'game/gale-arrow': GALE_ARROW, 'game/wind-burst': WIND_BURST, 'game/wind-ring': WIND_RING, 'game/wind-push': WIND_PUSH, 'game/wind-spin': WIND_SPIN, 'game/poison-pool': POISON_POOL, 'game/poison-blast': POISON_BLAST, 'game/fusion-mark': FUSION_MARK, 'game/fusion-blast': FUSION_BLAST, 'game/inferno-wrap': INFERNO_WRAP, 'game/frost-nova': FROST_NOVA, 'game/storm-zone': STORM_ZONE, 'game/knife': KNIFE, 'game/poison-hit': POISON_HIT, 'game/toxic-cloud': TOXIC_CLOUD, 'game/oil-blast': OIL_BLAST, 'game/root-snare': afterglow(rootSnare, { at: 0.62, pal: PAL.leaf, up: 10, k: 0.6, only: true }), 'game/rage-spatter': RAGE_SPATTER, 'game/rage-mote': RAGE_MOTE, 'game/bramble-patch': BRAMBLE_PATCH, 'game/thorn-stab': THORN_STAB, 'game/thorn-erupt': THORN_ERUPT, 'game/moonbeam': MOONBEAM_FX, 'game/flask-hit': FLASK_HIT,
-  'game/consecrate': CONSECRATE, 'game/holy-burn': HOLY_BURN, 'game/verdict': VERDICT, 'game/purge-wave': PURGE_WAVE, 'game/purge-mist': PURGE_MIST, 'game/sentence': SENTENCE,
+  'game/consecrate': CONSECRATE, 'game/holy-burn': HOLY_BURN, 'game/verdict': VERDICT, 'game/purge-window': PURGE_WINDOW, 'game/purge-chains': PURGE_TORN, 'game/rally-banner': RALLY_BANNER, 'game/rally-piece': RALLY_PIECE, 'game/rally-energy': RALLY_ENERGY, 'game/rally-lit': RALLY_LIT, /* the second is in the studio only */ 'game/purge-mist': PURGE_MIST, 'game/sentence': SENTENCE,
   'game/holy-spear': HOLY_SPEAR, 'game/spear-fade': SPEAR_FADE, 'game/flame-spear': FLAME_SPEAR, 'game/spear-blast': SPEAR_BLAST, 'game/spear-wave': SPEAR_WAVE, 'game/skid': SKID, 'game/wall-slam': WALL_SLAM,
   'game/presence': AURA_OF_FORM, 'game/dark-shot': DARK_SHOT, 'game/dark-hit': DARK_HIT, 'game/corrupt': CORRUPT, 'game/drain': DRAIN_FX, 'game/dark-aura': DARK_AURA, 'game/dark-wrap': DARK_WRAP,
   'game/bomb': BOMB, 'game/bomb-blast': BOMB_BLAST, 'game/red-shot': RED_SHOT, 'game/red-hit': RED_HIT, 'game/summon': SUMMON,
@@ -199,8 +202,12 @@ export const USES = {
   boulderHit: { ...C, effect: 'game/boulder-hit', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* the floor breaking under whoever the Sentinel hits */
   boulderCrack: { ...C, effect: 'game/boulder-hit', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },   /* its cracks, under the figures */
   pillarLand: { ...C, effect: 'game/pillar-land', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },   /* his pillar landing */
-  ultReach: { ...C, effect: 'game/reach', palette: 'own', speed: 1, size: 'medium', layer: 'under', fps: 30 },   /* an ultimate's wave out to its reach: Rally, Frenzy, Grasping roots, Enrage, Moonfall (game.js ultCue) */
-  rallyMark: { ...C, effect: 'game/rally-mark', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* on each hero the Rally reached */
+  ultReach: { ...C, effect: 'game/reach', palette: 'own', speed: 1, size: 'medium', layer: 'under', fps: 30 },   /* an ultimate's wave out to its reach: Frenzy, Grasping roots, Enrage, Moonfall (game.js ultCue) */
+  rallyGust: { ...C, effect: 'game/rally-piece', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },   /* the Commander's Rally (fx/rally-banner.js): the gust out to his reach, */
+  rallyGround: { ...C, effect: 'game/rally-piece', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },   /* the floor cracked where the banner sticks, */
+  rallyBanner: { ...C, effect: 'game/rally-piece', palette: 'own', speed: 1, size: 'small', layer: 'stand', foot: 14, fps: 30 },   /* the banner, standing there as long as the buff lasts, */
+  rallyLit: { ...C, effect: 'game/rally-lit', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* light spraying off each hero as it fills them, */
+  rallyEnergy: { ...C, effect: 'game/rally-energy', palette: 'own', speed: 1, size: 'small', fps: 30 },   /* and sparks drawn into each hero who has it (buff-marks.js) */
   /* the Druid and his forms (Dec 19, fx/druids.js) */
   tripleMark: { ...C, effect: 'game/triple-mark', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },   /* the Mage's, the Cold Mage's: left on whoever they hit (render.js markOn; fx/mages.js) */
   iceCrust: { ...C, effect: 'game/ice-crust', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },
@@ -232,7 +239,9 @@ export const USES = {
   blackFire: { ...C, effect: 'game/black-fire', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },
   spearStuck: { ...C, effect: 'game/spear-stuck', palette: 'own', speed: 1, size: 'small', layer: 'over', lift: 'body', many: true, rides: true, fps: 30 },
   seals:     { ...C, effect: 'game/verdict', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* Verdict's stacks (kit-art.js drawOaths, drawShot) */
-  purgeWave: { ...C, effect: 'game/purge-wave', palette: 'own', speed: 1, size: 'small', layer: 'under', many: true, fps: 30 },
+  purgeWindow: { ...C, effect: 'game/purge-window', palette: 'own', speed: 1, size: 'small', layer: 'under', fps: 30 },   /* the Inquisitor's ultimate: the church window on the ground (fx/purge.js) */
+  purgeMace: { ...C, effect: 'game/purge-window', palette: 'own', speed: 1, size: 'small', layer: 'over', fps: 30 },   /* the mace's strike that starts it */
+  purgeLight: { ...C, effect: 'game/purge-window', palette: 'own', speed: 1, size: 'small', layer: 'over', rides: true, fps: 30 },   /* the light on one enemy, going with it: its armor floats up */
   purgeMist: { ...C, effect: 'game/purge-mist', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 20 },   /* while Purge lasts (drawOaths) */
   sentence:  { ...C, effect: 'game/sentence', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 30 },   /* those Purge kills */
   holySpear: { ...C, effect: 'game/holy-spear', palette: 'own', speed: 1, size: 'small', layer: 'over', many: true, fps: 0 },   /* the Crusader's throw */
@@ -342,7 +351,7 @@ export const USES = {
   frenzyBack: { ...C, effect: 'game/frenzy-roar', palette: 'own', speed: 1, size: 'medium', layer: 'under', fps: 30 },   /* the Berserker's roar: the pool under him, dust blown off the floor */
   frenzyFront: { ...C, effect: 'game/frenzy-roar', palette: 'own', speed: 1, size: 'medium', layer: 'over', fps: 30 },   /* his rage drawn in, the roar's waves, each enemy shoved, the steam */
   frenzyFace: { ...C, effect: 'game/frenzy-face', palette: 'own', speed: 1, size: 'medium', fps: 30 },   /* while the Frenzy lasts: burning eyes, steam (render.js frenzyFace, drawShot) */
-  rallyCall: { ...C, effect: 'game/rally-call', palette: 'own', speed: 1, size: 'medium', layer: 'over', fps: 30 },   /* the Commander's raised sword, the order, a ribbon of light to each hero */
+
   plantBack: { ...C, effect: 'game/plant-seam', palette: 'own', speed: 1, size: 'medium', layer: 'under', fps: 30 },   /* the Sentinel's seam of gold, from his sword to the stone */
   plantFront: { ...C, effect: 'game/plant-seam', palette: 'own', speed: 1, size: 'medium', layer: 'over', fps: 30 },   /* his sword going into the ground */
   /* the Hunter's family (Dec 21, fx/hunters-ult.js) */
@@ -468,7 +477,8 @@ export function imageCells(img) {
 function make(use, x, y, extra = {}, opts = {}) {
   const mod = MODS[use.effect];
   if (!mod) return null;
-  const { color, box, ...own } = opts;   /* box: [w, h, ox, oy] for this time (a frame that fits a big enemy) */
+  const { color, box, startIn, endAt, fps, ...own } = opts;   /* box: [w, h, ox, oy] for this time (a frame that fits a big enemy); startIn, endAt: game seconds before it begins, and its own time when it ends early (one step of a longer scene: it costs nothing before and after); fps: its pictures a second for this time (at x3 a third of its rate looks as smooth as x1) */
+  if (startIn || endAt || fps) extra = { ...extra, startIn, endAt, fps };
   const [w, h] = box ? box : mod.meta.size || [320, 180], [ox, oy] = box ? [box[2], box[3]] : mod.meta.origin || [w / 2, h / 2];
   const pal = use.palette === 'auto' ? (color ? rampOf(color) : null) : use.palette !== 'own' && PAL[use.palette] ? PAL[use.palette] : null;
   const fx = createFx(mod, { x: ox, y: oy, flip: !!use.mirror, seed: use.seed || 1, ...(pal ? { palette: pal } : {}), ...own });
@@ -532,9 +542,9 @@ function step(p, dt) {
   p.t += dt;
   if (p.use.life && p.t >= p.use.life) p.fx.stop();
   p.fx.update(dt * (p.use.speed || 1));
-  if (p.fx.done()) { giveBack(p); p.c2 = null; return false; }
+  if (p.fx.done() || (p.endAt && p.t >= p.endAt)) { giveBack(p); p.c2 = null; return false; }
   if (!p.c2) return true;
-  const own = p.use.fps !== undefined ? p.use.fps : p.use.many ? PICS : p.fx.meta && p.fx.meta.fps || 0, fps = (own || (p.w * p.h > BIG ? 30 : 60)) / (p.use.many && !p.ckey && busy() ? 2 : 1);   /* use.fps: its own rate (0: up to 60; a 143 Hz screen needs no more) */   /* the small common ones change picture PICS times a
+  const own = p.fps ? p.fps : p.use.fps !== undefined ? p.use.fps : p.use.many ? PICS : p.fx.meta && p.fx.meta.fps || 0, fps = (own || (p.w * p.h > BIG ? 30 : 60)) / (p.use.many && !p.ckey && busy() ? 2 : 1);   /* use.fps: its own rate (0: up to 60; a 143 Hz screen needs no more) */   /* the small common ones change picture PICS times a
      second (stepped, like the old pieces), a looping one (torch, portal) at the rate it was made for: far cheaper */
   const pic = Math.floor(p.t * fps + p.phase);   /* phase: the ones born together change their pictures in different frames */
   if (pic === p.pic) return true;
@@ -629,14 +639,18 @@ export function tickBoard(dt, view = null) {
   for (const p of board) {
     if (p.rides && !p.rides.dead) { p.x = p.rides.x; p.y = p.rides.y; }   /* an ailment rides on its enemy (where it died, once dead) */
     p.off = !!view && (() => { const k = p.k || 1, m = 40; return p.x + (p.w - p.ox) * k < view[0] - m || p.x - p.ox * k > view[2] + m || p.y - p.lift + (p.h - p.oy) * k < view[1] - m || p.y - p.lift - p.oy * k > view[3] + m; })();
+    if (p.startIn > 0 && (p.startIn -= dt) > 0) { board[j++] = p; continue; }   /* waiting its turn */
     if (step(p, dt)) board[j++] = p;
   }
   board.length = j;
 }
 /* Draws the board's effects of one layer; at(ctx, x, y, fn) places a picture at a spot on the board (sprites.js), lying on
    the ground; standing up (unsquash) unless the use is flat (a tile's glow). */
-export function drawBoard(ctx, layer, at, unsquash) {
-  for (const p of board) {
+/* layer 'stand': things that stand on the board (a use's foot: how far below its spot it touches the ground, world px), drawn
+   among the heroes and enemies, front to back: render.js asks which there are (standing) and draws each in its turn (only). */
+export const standing = () => board.filter(p => p.use.layer === 'stand' && p.c2 && p.rows);
+export function drawBoard(ctx, layer, at, unsquash, only = null) {
+  for (const p of only ? [only] : board) {
     if ((p.use.layer || 'over') !== layer || !p.c2 || !p.rows) continue;
     const up = p.use.flat ? 1 : unsquash();
     at(ctx, p.x, p.y, () => {

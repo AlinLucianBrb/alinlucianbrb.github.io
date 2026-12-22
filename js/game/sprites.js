@@ -228,7 +228,7 @@ export const SPRITES = [...new Set([
   'fx_impact_lightning',
   'fx_hit', 'fx_slash', 'fx_explosion', 'fx_strike', 'fx_spikes', 'fx_moon', 'fx_moonburst', 'minion_wolf', 'anim_wolf_idle', 'anim_wolf_run', 'anim_wolf_bite',
   ...['bleed', 'burn', 'poison', 'slow', 'freeze', 'shock', 'root', 'corruption', 'hex', 'doom', 'verdict', 'purge', 'link', 'stun'].map(n => 'ail_' + n),
-  ...['poison', 'oil', 'storm_cloud', 'barrier', 'trap', 'thorns'].map(n => 'zone_' + n),
+  ...['poison', 'oil', 'barrier', 'trap', 'thorns'].map(n => 'zone_' + n),
   ...Object.values(ATTACK_ICON).map(n => 'ability_' + n), ...Object.keys(ULTIMATES).map(n => 'ability_' + (ULT_ICON[n] || 'ult_' + n)),
   ...['tree', 'tree_2', 'bush', 'rock', 'flowers', 'mushrooms'].map(n => 'deco_' + n),
   ...['tree_oak', 'tree_pine', 'bush', 'rock', 'flowers', 'mushrooms'].map(n => 'deco2_' + n),

@@ -2,6 +2,7 @@
 
 A list of every effect he has called good, what they have in common, and a checklist for bringing every other effect
 up to them. Taken from his words (design docs, calls) and from reading their code. Use it before changing any effect.
+The numbers behind them (sizes, speeds, timing, how full a circle is) are in `EFFECTS-RECIPES.md` (Dec 22).
 
 ## 1. The list
 
@@ -17,6 +18,12 @@ up to them. Taken from his words (design docs, calls) and from reading their cod
   crisp dotted rim, a white core in the middle, many small ice pieces inside filling out to the reach;
 - the Totemist's lightning circle (`SURGE` 'storm', the lightning surge): one bright edge band running out flat on the
   ground, jagged cracks from the totem, a yellow tint inside, a crisp dotted rim held at the reach.
+- the Lightning Mage's ultimate, the Storm (`STORM_ZONE`, `fx/tempest.js`), added Dec 22 once its ring of clouds was
+  removed: rain falling only inside the circle, wind curling round it, a solid flat band of light with lightning running
+  round the edge, bolts from the sky.
+- the Commander's ultimate, Rally (`RALLY_BANNER`, `fx/rally-banner.js`), approved Dec 23: a banner of blue light drops from the sky
+  and breaks the floor, a round gust with a glowing front runs to the reach, each ally lights up from feet to head as it hits him,
+  comets feed him while it lasts, and it burns away from the top down. One light for every piece, each step causing the next.
 (The fire ring was taken off the top picks: an improvement, not a favourite.)
 
 What these share: a circle on the ground that is alive (it turns, runes or plus signs ride it, a ripple on each
@@ -121,8 +128,10 @@ weight, and movement on curves.
 **M. Clean.** Nothing unrelated: no stray dust, no busy inside dots, no extra hearts. Fewer, bigger pieces.
 
 ## 3. Checklist for any effect
+For building it. Before showing it, the shorter check in `EFFECTS-WORKFLOW.md`, section 2, also has to pass.
 
 1. In one sentence: what does the hero physically do, and what does the name promise? (A)
+   And what is seen happening to the enemy? Is it a chain of 5 or 6 steps that builds up? (Dec 22: `EFFECTS-RECIPES.md`, section 0.)
 2. Which favourite or library effect is closest? Copy its shape and timing, then recolour. (K)
 3. Where is the focal point? Does everything start or end there? (B)
 4. Silhouette: 3 or 4 flat shades, a coloured rim, a white core, a crisp edge line? (C, D)

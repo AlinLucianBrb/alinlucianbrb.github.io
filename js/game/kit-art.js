@@ -9,7 +9,7 @@ import { auraRadius, boostOf, AURA } from '../engine/aura.js';
 import { DOOM, DEMON } from '../engine/kits/warlock.js';
 import { EFFECTS } from '../engine/effects.js';
 import { areaBox } from './fx/impact.js';
-import { hidden } from './hide.js';
+import { hidden, hideUntil } from './hide.js';
 const marked = new WeakSet();   /* meteors whose reach has been lit */
 
 const judged = new WeakMap();   /* Judgement zones -> played as pixelfx (fx/moments.js) */
@@ -57,7 +57,7 @@ export function drawOaths(ctx, g, pos) {
     let live = OATH_LIVE.get(e); if (!live) OATH_LIVE.set(e, live = { mist: {}, seals: {}, m: {}, s: {} });
     const { x, y } = pos(e) || e, h = heightOf(e) / drawScale('seals');
     at(ctx, x, y, () => {
-      if (e.fx.purge) { live.m.h = h; live.m.left = e.fx.purge.t; drawShot(ctx, 'purgeMist', live.mist, x, y, 0, unsquash, false, live.m); }
+      if (e.fx.purge && !hidden(e.fx.purge)) { live.m.bare = hideUntil.has(e.fx.purge); live.m.h = h; live.m.left = e.fx.purge.t; drawShot(ctx, 'purgeMist', live.mist, x, y, 0, unsquash, false, live.m); }
       if (e.fx.verdict) { live.s.h = h; live.s.n = e.fx.verdict.n; live.s.max = EFFECTS.verdict.maxStacks; drawShot(ctx, 'seals', live.seals, x, y, 0, unsquash, false, live.s); }
     });
   }

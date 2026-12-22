@@ -56,6 +56,7 @@ test('with the art loaded the game draws sprites, the painted board and effects 
     w.projs.push({ type: 'sword', owner: w.heroes[0], x: 60, y: 60, dx: 0, dy: 1, dist: 0, max: 100, hit: new Set() });
     dom.frames(30);
     assert.deepEqual(errors, [], 'no drawing errors');
+    assert.ok(!/zone_storm_cloud/.test((await import('node:fs')).readFileSync(new URL('../js/game/render.js', import.meta.url), 'utf8')), 'the Storm has no ring of clouds (Dec 22)');
     assert.ok(w.heroes.length === 3, 'the match runs'); assert.ok(get('hero_warrior') && get('tiles'), 'the art is loaded');
   } finally { console.error = realError; stopGame(); }
 });

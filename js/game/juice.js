@@ -265,9 +265,23 @@ export const squashOf = e => { const q = squeezes.get(e); return q ? keyAt(q.t, 
 const squeezes = new Map();
 const keyAt = (t, ks) => { if (t <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) { const [t0, v0] = ks[i - 1], [t1, v1] = ks[i]; return v0 + (v1 - v0) * (t - t0) / (t1 - t0 || 1); } return ks[ks.length - 1][1]; };
 export function squeeze(e, ks) { if (e) squeezes.set(e, { t: 0, ks, end: ks[ks.length - 1][0] }); }
+/* What a hero does for a moment, drawn only: fn(game seconds) gives { sx, sy, fill, rim, wait }, for end s. sx, sy: stretched from the
+   feet; fill { level 0..1.1, k, white, t }: light standing in the figure up to that height (render.js fillGlass);
+   rim 1..0: a line of light round him;
+   wait: its buff's sparks hold off until it has happened (buffMarks). */
+const acts = new Map();
+export function act(h, fn, end) { acts.set(h, { t: 0, fn, end }); }
+export const actOf = h => { const q = acts.get(h); return q ? q.fn(q.t) : null; };
 /* A shudder (a boss about to split): drawn a pixel this way and that, s game seconds. */
 const shudders = new Map();
 export function shudder(e, s) { shudders.set(e, s); }
+/* Lifted off the ground (Purge's light): drawn world px up over game time, keys [[t, up], ...] (its shadow stays), and what
+   else happens to it on the way: cues [[t, fn], ...]. */
+const lifts = new Map();
+export function raise(e, ks, cues = []) { lifts.set(e, { t: 0, ks, cues: [...cues], end: ks[ks.length - 1][0] }); }
+export const raiseOf = e => { const q = lifts.get(e); return q ? keyAt(q.t, q.ks) : 0; };
+/* White for a moment, with no hit */
+export const flash = e => { flashes.set(e, FLASH); };
 /* A hit-stop (a critical hit's anticipation): the enemy drawn still where it was for s real seconds. holdOf: { x, y, d }
    to draw it at, or null. */
 const holds = new Map();
@@ -641,7 +655,7 @@ export function heroFlash(h) { const f = heroFlashes.get(h); return f && st.cloc
 const cues = [];
 export function shake(amount, speed, delay = 0) { if (delay > 0) cues.push({ at: st.clock + delay, amount, speed }); else shakeBy(amount, speed); }
 export function clear() {
-  cues.length = 0; for (const p of parts) pool.push(p); parts.length = 0; pushes.clear(); holds.clear(); slides.clear(); squeezes.clear(); shudders.clear(); st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
+  cues.length = 0; for (const p of parts) pool.push(p); parts.length = 0; pushes.clear(); holds.clear(); slides.clear(); squeezes.clear(); acts.clear(); lifts.clear(); shudders.clear(); st.shake = 0; st.hurt = 0; st.coinsIn = 0; stunnedHeroes.length = 0; }
 
 /* ---- time ---- */
 /* dt: game seconds this frame (already times the speed); real: seconds of real time (the shake fades in real time) */
@@ -649,7 +663,9 @@ export function tick(dt, real) {
   st.clock += real;
   for (const [e, h] of holds) if ((h.t -= real) <= 0 || e.dead) holds.delete(e);
   for (const [e, s] of slides) if (!holds.has(e) && ((s.t += dt) >= s.dur || e.dead)) slides.delete(e);
+  for (const [h, q] of acts) if ((q.t += dt) > q.end) acts.delete(h);
   for (const [e, q] of squeezes) if ((q.t += dt) > q.end || e.dead) squeezes.delete(e);
+  for (const [e, q] of lifts) { q.t += dt; while (!e.dead && q.cues.length && q.t >= q.cues[0][0]) q.cues.shift()[1](e); if (q.t > q.end || e.dead) lifts.delete(e); }
   for (const [e, s] of shudders) if (s - dt <= 0 || e.dead) shudders.delete(e); else shudders.set(e, s - dt);
   for (const [e, p] of pushes) if ((p.t -= dt) <= 0 || e.dead) pushes.delete(e);
   let j = 0;

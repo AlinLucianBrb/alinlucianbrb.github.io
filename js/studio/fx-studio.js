@@ -10,11 +10,37 @@
    It only reads js/game/pixelfx.js and the effect modules: no match, no engine, no account. */
 import { MODS, USES, drawScale } from '../game/pixelfx.js';
 import { createFrame, clearFrame, createFx } from '../vendor/pixelfx/core/index.js';
+import { GLASS, glassWave } from '../game/fx/rally-banner.js';
 import { toPicture } from '../game/picture.js';
 import { ART_PX } from '../game/pixels.js';
 
 const TILE = 80;                                   /* board px a tile */
 const DUMMY = { src: 'assets/anim_orc_walk.png', frame: 160, foot: [72, 155], height: 130, tiles: 1.4 };   /* sprites.js grunt */
+/* Dec 22: a whole ultimate can bring its stage (meta.stage): its hero in the middle, the enemies of its `foes` option standing in
+   it and reacting (stage.foeAt(t, i, options): { dx, dy, sx, sy, white, fill }), its floor drawn under them and the rest over
+   them. stage.actors: heroes instead of enemies (a buff's ultimate), by name; stage.heroAt(t, options): the same for the hero, and
+   pose: a drawing of his attack sheet. fill { level 0..1.1, k, white, t }: light standing in the figure up to that height */
+const HEROES = {
+  inquisitor: { src: 'assets/anim_inquisitor_idle.png', frame: 160, foot: [65, 139], height: 125, tiles: 1.35 },
+  commander: { src: 'assets/anim_commander_idle.png', frame: 160, foot: [59, 139], height: 125, tiles: 1.35, attack: { src: 'assets/anim_commander_attack.png', frame: 256, foot: [107, 234] } },
+  priest: { src: 'assets/anim_priest_idle.png', frame: 160, foot: [74, 140], height: 123, tiles: 1.35 }, ranger: { src: 'assets/anim_ranger_idle.png', frame: 160, foot: [80, 140], height: 123, tiles: 1.35 },
+  coldmage: { src: 'assets/anim_coldmage_idle.png', frame: 160, foot: [54, 139], height: 125, tiles: 1.35 },
+}, art = {};
+const artOf = q => { if (!art[q.src]) { const i = art[q.src] = new Image(); i.src = q.src; } return art[q.src]; };
+let whiteDummy = null;
+function whiteOf(img) { if (!whiteDummy) { whiteDummy = document.createElement('canvas'); whiteDummy.width = whiteDummy.height = DUMMY.frame; const c = whiteDummy.getContext('2d'); c.drawImage(img, 0, 0, DUMMY.frame, DUMMY.frame, 0, 0, DUMMY.frame, DUMMY.frame); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#fff'; c.fillRect(0, 0, DUMMY.frame, DUMMY.frame); } return whiteDummy; }
+/* a drawing with light standing in it like water in a glass: its own shape, filled from the feet up, a bright wavy top */
+for (const q of Object.values(HEROES)) { artOf(q); if (q.attack) artOf(q.attack); }   /* ready before their first moment */
+let glass = null;
+function filled(img, q, sx0, f) {
+  if (!glass || glass.width !== q.frame) { glass = document.createElement('canvas'); glass.width = glass.height = q.frame; }
+  const c = glass.getContext('2d'), n = q.frame, foot = q.foot[1] + 1, top = foot - f.level * (q.height + 4);
+  c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, n, n);
+  if (f.white) { c.fillStyle = '#ffffff'; c.fillRect(0, 0, n, n); }
+  else for (const [from, to, col, a] of GLASS) { c.globalAlpha = a; c.fillStyle = col; for (let x = 0; x < n; x++) c.fillRect(x, Math.round(top + glassWave(x * 0.5, f.t) * 2) + from, 1, to - from); }
+  c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; c.drawImage(img, sx0, 0, n, n, 0, 0, n, n);
+  return glass;
+}
 const $ = id => document.getElementById(id);
 
 /* ---- what can be shown: game uses first (they carry the size the game draws them at), then bare modules ---- */
@@ -114,16 +140,33 @@ function drawPane(p) {
   if (S.grid) { g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1; const s = TILE * z; for (let x = cx % s; x < W; x += s) { g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, H); g.stroke(); } for (let y = cy % s; y < H; y += s) { g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(W, y + 0.5); g.stroke(); } }
   const mod = modOf(p.key), body = USES[p.key] && USES[p.key].lift === 'body';
   const feetY = cy + (body ? Math.round(DUMMY.tiles * TILE * 0.5) * z : 0);   /* an effect on a body sits at its middle */
-  if (S.dummy && enemy.complete && enemy.naturalWidth) {
+  /* Dec 22: an effect on the ground is drawn under the enemy, as in a match (its use's layer, or meta.under for a bare module) */
+  const under = USES[p.key] ? USES[p.key].layer === 'under' : !!(mod && mod.meta.under);
+  const dummy = () => { if (!S.dummy || (mod && mod.meta.stage) || !enemy.complete || !enemy.naturalWidth) return;
     const k = DUMMY.tiles * TILE / DUMMY.height * z;
     g.globalAlpha = 0.9; g.drawImage(enemy, 0, 0, DUMMY.frame, DUMMY.frame, Math.round(cx - DUMMY.foot[0] * k), Math.round(feetY - DUMMY.foot[1] * k), Math.round(DUMMY.frame * k), Math.round(DUMMY.frame * k)); g.globalAlpha = 1;
-  }
+  };
+  if (!under) dummy();
   if (p.err) { g.fillStyle = '#f88'; g.font = '13px monospace'; g.fillText(String(p.err.message || p.err).slice(0, 120), 8, 20); return; }
   if (!p.fx || !mod) return;
+  if (mod.meta.stage) { drawStage(p, g, mod, cx, cy, z); return; }
   clearFrame(p.frame); try { p.fx.draw(p.frame, 'back'); p.fx.draw(p.frame, 'front'); } catch (e) { p.err = e; console.error(e); return; }
   p.pic.data.fill(0); toPicture(p.frame, p.pic.data); p.off.getContext('2d').putImageData(p.pic, 0, 0);
   const k = boardK(p.key) * z, [ox, oy] = p.origin;
   g.drawImage(p.off, Math.round(cx - ox * k), Math.round(cy - oy * k), p.frame.w * k, p.frame.h * k);
+  if (under) dummy();
+}
+
+function drawStage(p, g, mod, cx, cy, z) {
+  const st = mod.meta.stage, o = { ...mod.meta.options, ...p.opts }, k = boardK(p.key) * z, [ox, oy] = p.origin;
+  const layer = l => { clearFrame(p.frame); try { p.fx.draw(p.frame, l); } catch (e) { p.err = e; console.error(e); return; } p.pic.data.fill(0); toPicture(p.frame, p.pic.data); p.off.getContext('2d').putImageData(p.pic, 0, 0); g.drawImage(p.off, Math.round(cx - ox * k), Math.round(cy - oy * k), p.frame.w * k, p.frame.h * k); };
+  const stand = (img, q, x, y, m = {}, white, n = 0) => { if (!img.naturalWidth) return; const s = q.tiles * TILE / q.height * z, sx = s * (m.sx || 1), sy = s * (m.sy || 1), put = (i, x0) => g.drawImage(i, x0, 0, q.frame, q.frame, Math.round(cx + (x + (m.dx || 0)) * z - q.foot[0] * sx), Math.round(cy + (y + (m.dy || 0)) * z - q.foot[1] * sy), Math.round(q.frame * sx), Math.round(q.frame * sy)); if (m.rim) for (const [d, a] of [[2, 0.5], [1, 1]]) { const w = filled(img, q, n * q.frame, { white: true }); g.globalAlpha = a * Math.ceil(m.rim * 4) / 4; for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) g.drawImage(w, 0, 0, q.frame, q.frame, Math.round(cx + x * z - q.foot[0] * sx) + dx * Math.round(s), Math.round(cy + y * z - q.foot[1] * sy) + dy * Math.round(s), Math.round(q.frame * sx), Math.round(q.frame * sy)); g.globalAlpha = 1; } put(white ? whiteOf(img) : img, n * q.frame); if (m.fill) { g.globalAlpha = m.fill.white ? 1 : m.fill.k; put(filled(img, q, n * q.frame, m.fill), 0); g.globalAlpha = 1; } };
+  const breath = Math.floor(p.fx.t * 5) % 4;
+  layer('back');
+  const who = (S.dummy ? o.foes : []).map((f, i) => ({ y: f.y, draw: () => { const m = st.foeAt ? st.foeAt(p.fx.t, i, o) : {}; const a = st.actors && HEROES[st.actors[i % st.actors.length]]; if (a) stand(artOf(a), a, f.x, f.y, m, false, (breath + i) % 4); else stand(enemy, DUMMY, f.x, f.y, m, m.white); } }));
+  const hero = HEROES[st.hero]; if (hero) who.push({ y: st.heroY || 0, draw: () => { const m = st.heroAt ? st.heroAt(p.fx.t, o) : {}, q = m.pose != null && hero.attack ? { ...hero, ...hero.attack } : hero; stand(artOf(q), q, 0, st.heroY || 0, m, false, q === hero ? (st.heroAt ? breath : 0) : m.pose); } });
+  for (const w of who.sort((a, b) => a.y - b.y)) w.draw();
+  layer('front');
 }
 
 /* ---- the clock: every pane advances in fixed 1/60 s steps, and starts over a moment after it ends ---- */

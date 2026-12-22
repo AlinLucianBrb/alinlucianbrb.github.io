@@ -6,7 +6,7 @@
    - The Heretic's Heresy on each hero is a buff mark (cues.js BUFF_MARK, buff-marks.js).
    - VERDICT, the Inquisitor's debuff (drawn every frame): one golden seal circling the enemy for every stack, so they can be
      counted (aim.n); a new one drops in with a glint; at the most stacks they burn white.
-   - PURGE_WAVE, his ultimate: mist rolls out over his reach. PURGE_MIST (drawn every frame while it lasts): a shield of light
+   - His ultimate is fx/purge.js. PURGE_MIST (drawn every frame while it lasts): a shield of light
      shows over the enemy, cracks and falls apart (its armor is gone), a holy mist closes round it and plates go on flaking off.
      SENTENCE: those it kills: chains of light shoot out of the ground, bind it and pull tight, his spiked flail comes
      down on it, the links fly apart.
@@ -158,39 +158,17 @@ function mist(p, x0, y0, x1, y1, dx, dy, a, within) {
     p.blend(x, y, c, al); p.blend(x + 1, y, c, al); p.blend(x, y + 1, c, al); p.blend(x + 1, y + 1, c, al);
   }
 }
-export const PURGE_WAVE = {
-  meta: { name: 'Purge rolls out', size: [480, 480], origin: [240, 240], duration: 1.1, loop: false, fps: 30, options: { R: 100, seed: 1 } },
-  create(o) {
-    const R = new Rng(o.seed), RR = o.R || 100, ps = new Particles({ rng: R, sparks: SPARKS });
-    let t = 0;
-    return {
-      update(dt) { t += dt; if (t < 0.35) for (let i = 0; i < 3; i++) { const a = R.range(0, TAU), d = RR * ease.outCubic(clamp(t / 0.4)); ps.spawn(P.STAR, Math.cos(a) * d, Math.sin(a) * d, Math.cos(a) * 20, Math.sin(a) * 20 - 14, R.range(0.4, 0.7), R.pick([C[5], WHITE]), 1); } ps.update(dt); },
-      drawBack(p) { const f = 1 - smooth(0.45, 1, t), r = RR * ease.outCubic(clamp(t / 0.4)); wideDisc(p, 0, 0, r, C[4], 0.14 * f);
-        const run = 1 - clamp(t / 0.4), th = (5 + RR * 0.1 * run) * f; if (th < 0.6 || r < 4) return;   /* a solid wave of gold out to exactly his reach; it thins away at the end */
-        eachBand(p, 0, 0, Math.max(0, r - th), r, (x, y, d) => { const q = (r - d) / th; p.blendPx(x, y, q < 0.25 ? WHITE : q < 0.5 ? C[6] : q < 0.78 ? C[4] : C[3], 1); });
-        for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + TAU / 24, L = (i % 2 ? 12 : 20) * ease.outBack(clamp((t - 0.22) / 0.2), 2) * f; if (L > 2) p.tri(Math.cos(a - 0.05) * (r - th), Math.sin(a - 0.05) * (r - th), Math.cos(a + 0.05) * (r - th), Math.sin(a + 0.05) * (r - th), Math.cos(a) * (r - th - L), Math.sin(a) * (r - th - L), C[5]); }   /* spikes turned in on them, like the bars of a cell */
-      },
-      draw(p) {
-        const f = 1 - smooth(0.45, 1, t), r = RR * ease.outCubic(clamp(t / 0.4));
-        if (f > 0) {
-          mist(p, -r, -r, r, r, t * 14, -t * 10, 0.6 * f, (x, y) => { const d = Math.hypot(x, y) / r; return d > 1 ? 0 : clamp((d - 0.35) / 0.45) * clamp((1 - d) / 0.06); });
-          softRing(p, 0, 0, r, 12, C[4], 0.5 * f);
-        }
-        if (t < 0.15) p.glow(0, 0, 40, WHITE, 0.7 * (1 - t / 0.15));
-        ps.draw(p, 'front');
-      },
-    };
-  },
-};
 /* a shield, w half its width, its point h below its middle; half: only its left (-1) or right (1) part of the crack */
 const crackAt = v => Math.sin(v * 0.9) * 2 + Math.sin(v * 0.37 + 1) * 2;
-function shield(p, x0, y0, w, h, a, half, tilt = 0, crack = 0) {
+export function shield(p, x0, y0, w, h, a, half, tilt = 0, crack = 0) {
   if (a <= 0) return;
-  const c = Math.cos(tilt), s = Math.sin(tilt), B0 = h * 1.3;
-  p.shade(x0 - B0, y0 - B0, x0 + B0, y0 + B0, (x, y, out) => {
+  const c = Math.cos(tilt), s = Math.sin(tilt), torn = half || crack; let row = NaN, edge = 0;
+  const bx = Math.abs(w * c) + 2, by = Math.abs(w * s) + 2, xs = [h * 0.8 * s, -h * s], ys = [-h * 0.8 * c, h * c];   /* only the box it stands in, tilted or not */
+  p.shade(x0 + Math.min(...xs) - bx, y0 + Math.min(...ys) - by, x0 + Math.max(...xs) + bx, y0 + Math.max(...ys) + by, (x, y, out) => {
     const dx = x - x0, dy = y - y0, u = dx * c + dy * s, v = dy * c - dx * s;
-    if (v < -h * 0.8 || v > h) return;
-    const hw = v < 0 ? w : w * Math.sqrt(Math.max(0, 1 - (v / h) ** 1.7)), k = crackAt(v);
+    if (v < -h * 0.8 || v > h || u > w || u < -w) return;
+    if (v !== row) { row = v; edge = v < 0 ? w : w * Math.sqrt(Math.max(0, 1 - (v / h) ** 1.7)); }   /* upright: once a row */
+    const hw = edge, k = torn && u < 5.3 && u > -5.3 ? crackAt(v) : 0;   /* the crack strays 4 px from the middle at most */
     if (Math.abs(u) > hw || (half && (half < 0 ? u > k : u < k))) return;
     out.a = a;
     if (!half && crack && Math.abs(u - k) < 1.2 && v < -h * 0.8 + crack * h * 1.8) return OUT;
@@ -205,7 +183,7 @@ export const PURGE_MIST = {
   meta: { name: 'Purged', size: [170, 210], origin: [85, 170], duration: 60, loop: true, fps: 30, options: { aim: null, seed: 1 } },
   create(o) {
     const R = new Rng(o.seed), ps = new FloorParticles({ rng: R, ground: () => 0, sparks: SPARKS }), plates = [];
-    let t = 0, next = 0.7, burst = false;
+    let t = o.aim && o.aim.bare ? APART : 0, next = t + 0.7, burst = t > 0;   /* bare: the ultimate has already torn its shield off (fx/purge.js) */
     const plate = (x, y, vx, vy) => plates.push({ x, y, vx, vy, a: R.range(0, TAU), va: R.range(-5, 5), s: R.range(2, 3.4), age: 0 });
     return {
       update(dt) {

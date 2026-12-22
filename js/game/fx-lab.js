@@ -186,7 +186,8 @@ function build() {
   const types = el('select', { onchange: () => { S.type = types.value; for (const e of dbg().world.enemies) if (e.lab) e.dead = true; } });
   for (const k of Object.keys(ENEMIES)) types.append(el('option', { value: k, textContent: k }));
   const count = el('select', { onchange: () => { S.count = +count.value; } });
-  for (const n of [1, 3, 6, 10]) count.append(el('option', { value: n, textContent: n + (n > 1 ? ' dummies' : ' dummy'), selected: n === S.count }));
+  count.id = 'labCount';
+  for (const n of [1, 3, 6, 10, 16]) count.append(el('option', { value: n, textContent: n + (n > 1 ? ' dummies' : ' dummy'), selected: n === S.count }));
   const walk = btn('Walk', () => { S.walk = !S.walk; refresh(); }), die = btn('Can die', () => { S.die = !S.die; for (const e of dbg().world.enemies) if (e.lab) e.dead = true; refresh(); });
   walk.id = 'labWalk'; die.id = 'labDie';
   p.append(el('div', { className: 'row' }, [el('span', { textContent: 'Targets' }), types, count, walk, die]));

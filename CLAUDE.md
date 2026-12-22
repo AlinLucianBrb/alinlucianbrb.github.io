@@ -59,6 +59,9 @@ He found plain planks tiring and repetitive styles boring: keep variety between 
   gather before the burst), 2. Squash & stretch, 3. Follow-through (things settle, overshoot, trail after the main move),
   4. Timing (fast for light/small, slower for big/heavy; holds on the key moment), 5. Arcs (things move on curves, not
   straight lines). Say in the summary how a new effect uses them.
+- IMPORTANT, `EFFECTS-WORKFLOW.md` (Dec 22): read it before making or changing any effect. Big ones go idea in words, his
+  pick, a rough version, then the finish; every effect passes its check (section 2) before he sees it; after each one,
+  log his corrections and what they teach there. The goal is fewer rounds.
 - Effects work in small steps (Dec 21), in the effects studio (`studio.html`, `js/studio/fx-studio.js`), not in a match:
   change only what he names; make the change, check it alone in the studio (or `tools/`-style frame strips), then once
   in a match before calling it done. Where it isn't obvious, offer 2-3 variants as options he can compare side by side.
@@ -108,6 +111,6 @@ Base heroes' animations: `art/pixellab/anim_<hero>_*.png`; the base Warrior's at
 
 ## Where things stand (Nov 22)
 - Done: every evolution has animated art; the Warrior and his three forms have the hand-timed attack.
-- Next: redo the other heroes' evolution attacks the same way, one hero at a time with his feedback. Write him a short
-  spec per form first (look, idle, attack motion), make 2-3 options when it's not obvious, and show GIFs.
+- Sprites (Dec 22): "Don't bother with animating the sprites, I want to change all of them." No new animations for the current
+  heroes, forms or enemies (this replaces the old plan to redo the other heroes' evolution attacks).
 - Still on old art: the old minions (imp, wolf, totems).

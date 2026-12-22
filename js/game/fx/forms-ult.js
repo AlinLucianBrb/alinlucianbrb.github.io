@@ -1,4 +1,4 @@
-/* The ultimates of the Warrior's three forms, done the way his Ground slam was (Dec 21): first what the man himself does
+/* The ultimates of two of the Warrior's forms (the Commander's is fx/rally-banner.js), done the way his Ground slam was (Dec 21): first what the man himself does
    (his own attack drawings play it, render.js POSES), then the light and the ground answer him. The look keeps what makes
    Soul drain (fx/umbra.js) good: one middle everything runs into or out of, thick tapering shapes with a bright rim, a dark
    heart and a white core that reach every enemy or ally it touches, few small bits.
@@ -7,9 +7,6 @@
      the first one hits is shoved, torn streaks flung off it away from him; the steam pours off his shoulders.
    - FRENZY_FACE, for as long as the Frenzy lasts (render.js frenzyFace): his eyes burn red, flames trailing off them, and
      steam keeps rising off his shoulders.
-   - RALLY_CALL, the Commander: he raises his sword, light runs up the blade and sparks are drawn in to its point; he gives
-     the order: a flash at the point, a ring of light out of it, and a ribbon of royal light leaps from the point to each
-     hero in his reach, one after another, nearest first; each lands with a burst (his stripes stamp on them, game.js).
    - PLANT_SEAM, the Sentinel: he drives his sword into the ground in front of him; a seam of gold light tears along the
      floor from the blade to where the barricade bursts up (fx/pillar.js), and stays lit, beating, as long as he holds it;
      then it shuts, from him out to the stone.
@@ -30,7 +27,7 @@ export const spanBox = (pts, pad, up = 110) => {
   return [2 * w, u + d, w, u];
 };
 export const BLOOD = H('#14030a #3a0810 #6e0f18 #a8161e #e8303a #ff7a6a #ffd2c8 #ffffff');
-export const ROYAL = H('#081232 #142e78 #1f52c0 #3a8cff #7fb3ff #bcdcff #eef6ff #ffffff');
+
 const STEAM = H('#6a4a4e #8c6a6e #b08e90 #d4b6b6'), DUST = hex('#8e7d66');
 
 /* A thick stroke along at(u) (u 0..1), its width wid(u): a bright rim, a dark heart, a hot core (Soul drain's streams). */
@@ -148,73 +145,6 @@ export const FRENZY_FACE = {
           for (let i = 1; i <= 4; i++) p.dot(x - face * i * 0.9, ey - i * 0.7 + Math.sin(t * 14 + i + s) * 0.5, i < 2 ? BLOOD[6] : i < 3 ? BLOOD[5] : BLOOD[4], k * (1 - i / 5));
           p.dot(x, ey, BLOOD[6], k); p.dot(x - face, ey, BLOOD[5], k);
         }
-      },
-    };
-  },
-};
-
-/* ---- the Commander's Rally ---- */
-export const RALLY_TIME = { call: 0.24, gap: 0.09, fly: 0.2, hold: 0.3, end: 1.9 };
-const TIP = face => [face * 5.5, -91], HILT = face => [face * 3, -62];   /* his raised sword (anim_commander_attack, its second picture) */
-/* when the ribbon to the i-th ally (nearest first) lands */
-export const rallyLands = i => RALLY_TIME.call + i * RALLY_TIME.gap + RALLY_TIME.fly;
-export const RALLY_CALL = {
-  meta: { name: 'Rally: the order', size: [480, 480], origin: [240, 300], duration: RALLY_TIME.end, loop: false, fps: 30, options: { allies: null, face: -1, seed: 6 } },
-  create(o) {
-    const Rg = new Rng(o.seed || 6), face = o.face || -1, [tx, ty] = TIP(face), [hx, hy] = HILT(face), Tm = RALLY_TIME, C = ROYAL;
-    const ps = new Particles({ rng: Rg, sparks: [WHITE, C[6], GOLD[3], C[5]] }), lights = new Lights();
-    const allies = (typeof o.allies === 'function' ? o.allies() : []).slice(0, 6).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
-      .map((a, i) => ({ ...a, at: Tm.call + i * Tm.gap, landed: false, bend: Rg.range(0.25, 0.4), ph: Rg.range(0, TAU) }));
-    const motes = Array.from({ length: 14 }, () => ({ a: Rg.range(0, TAU), r: Rg.range(26, 48), spin: Rg.sign() * Rg.range(1.5, 2.4), d: Rg.range(0, 0.08), c: Rg.pick([C[5], C[6], GOLD[3]]) }));
-    let t = 0, called = false;
-    /* an arc thrown up and over; Dec 21 night (CLOUD-TASKS 3, fluid like Soul drain): it sways as it flies, the bend running down it */
-    const way = (a, u) => { const dx = a.x - tx, dy = a.y - ty, L = Math.hypot(dx, dy) || 1, lift = L * a.bend, b = Math.sin(u * Math.PI) * Math.min(20, L * 0.14) * Math.sin(t * 6.5 + a.ph + u * 3.2); return [tx + dx * u - dy / L * b, ty + dy * u - Math.sin(u * Math.PI) * lift + dx / L * b]; };
-    return {
-      update(dt) {
-        t += dt;
-        if (!called && t >= Tm.call) { called = true; lights.add(tx, ty, 70, C[4], 1, 0.3); for (let i = 0; i < 22; i++) { const a = Rg.range(0, TAU), v = Rg.range(80, 200); ps.spawn(P.SPARK, tx, ty, Math.cos(a) * v, Math.sin(a) * v, Rg.range(0.2, 0.45), Rg.pick([WHITE, C[6], GOLD[3]]), 1); } }
-        for (const a of allies) if (!a.landed && t >= a.at + Tm.fly) {
-          a.landed = true; lights.add(a.x, a.y, 34, C[4], 0.9, 0.25);
-          for (let i = 0; i < 12; i++) { const g = -Math.PI / 2 + Rg.range(-1.3, 1.3), v = Rg.range(60, 150); ps.spawn(P.SPARK, a.x, a.y, Math.cos(g) * v, Math.sin(g) * v, Rg.range(0.2, 0.4), Rg.pick([WHITE, C[6], GOLD[3]]), 1); }
-        }
-        if (t > Tm.call && t < Tm.call + 0.9 && Rg.chance(dt * 10)) ps.spawn(P.STAR, tx + Rg.range(-3, 3), ty + Rg.range(-3, 3), Rg.range(-20, 20), Rg.range(-30, 5), Rg.range(0.4, 0.8), Rg.pick([C[6], GOLD[3]]), Rg.range(0.8, 1.6));   /* his point keeps shining */
-        ps.update(dt); lights.update(dt);
-      },
-      draw(p) {
-        const run = ease.outCubic(clamp(t / Tm.call)), out = 1 - clamp((t - 1.1) / 0.5);
-        if (out > 0) {   /* the light runs up his blade to its point */
-          const x = hx + (tx - hx) * run, y = hy + (ty - hy) * run;
-          p.glowLine(hx, hy, x, y, 9, C[4], 0.8 * out); p.line(hx, hy, x, y, WHITE); p.line(hx + face, hy, x + face, y, C[5]);
-        }
-        if (t < Tm.call) for (const q of motes) {   /* sparks drawn in to his point on spirals */
-          const s = clamp((t - q.d) / (Tm.call - q.d)); if (s <= 0) continue;
-          for (let j = 0; j < 3; j++) { const v = Math.max(0, s - j * 0.06), a = q.a + q.spin * v, r = q.r * (1 - ease.inQuad(v)); p.dot(tx + Math.cos(a) * r, ty + Math.sin(a) * r * 0.8, j ? C[4] : q.c, 1 - j * 0.3); }
-          sparkle(p, tx, ty, 3 + 10 * s * s, WHITE, C[4], 1);
-        }
-        if (t >= Tm.call) {
-          const u = (t - Tm.call) / 0.5;
-          if (u < 1) {   /* the order: a star of light bursts off his point, its long rays up, down and across, thick then thin */
-            for (let i = 0; i < 8; i++) {
-              const g = i * TAU / 8 - Math.PI / 2, long = i % 2 ? 0.45 : i % 4 === 0 ? 1.25 : 0.85, L = 46 * long * ease.outCubic(clamp(u * 3.5)), w = (i % 2 ? 2.4 : 3.6) * (1 - u) ** 0.8;
-              if (L < 2 || w < 0.4) continue;
-              tape(p, v => [tx + Math.cos(g) * L * v, ty + Math.sin(g) * L * v], Math.ceil(L / 1.3), v => w * (1 - v) + 0.3, v => (v > 0.5 ? C[4] : C[5]), () => C[1], () => WHITE);
-            }
-            if (u < 0.2) { const f = u / 0.2; disc(p, tx, ty, 7 * (1 - f) + 2, WHITE); }
-          }
-          p.glow(tx, ty, 16, C[4], 0.6 * out);
-        }
-        for (const a of allies) {   /* a ribbon of his light leaping to each hero, nearest first */
-          const s = (t - a.at) / Tm.fly; if (s <= 0) continue;
-          const to = ease.outCubic(Math.min(1, s)), from = clamp((t - a.at - Tm.fly - Tm.hold) / 0.25), n = Math.ceil(Math.hypot(a.x - tx, a.y - ty) / 2);
-          if (from < 1) {
-            tape(p, u => way(a, u), n, u => { const v = clamp((u - from) / Math.max(1e-3, to - from)); return (1.3 + 3.2 * Math.sin(Math.PI * Math.min(1, v * 1.08)) + 0.9 * Math.sin(u * 18 - t * 26)) * (1 + 0.2 * Math.sin(t * 10 + a.ph)) * (1 - from * 0.5); },   /* swelling in its middle and thin at both ends, breathing, waves running down it */ u => (u > 0.75 ? GOLD[3] : C[4]), u => (u < 0.6 ? C[1] : C[2]), () => (s < 1.4 ? WHITE : C[6]), from, to);
-            for (let i = 0; i < 4; i++) { const u = Math.pow((t * 2.2 + i / 4 + a.ph) % 1, 1.5);   /* quicker as they near the hero */ if (u > to || u < from) continue; const [x, y] = way(a, u), [x2, y2] = way(a, Math.max(0, u - 0.06)); p.line(x2, y2, x, y, WHITE); p.glow(x, y, 4, C[5], 0.5); }   /* light riding out along it */
-            if (s < 1) { const [x, y] = way(a, to); sparkle(p, x, y, 7, WHITE, C[5], 1); }   /* its head */
-          }
-          const g = (t - a.at - Tm.fly) / 0.4;
-          if (g > 0 && g < 0.3) { p.glow(a.x, a.y, 20, C[4], 0.8 * (1 - g / 0.3)); sparkle(p, a.x, a.y, 18 * (1 - g / 0.3) + 4, WHITE, GOLD[3], 1); }   /* it lands: he snaps to attention */
-        }
-        ps.draw(p, 'back'); ps.draw(p, 'front'); lights.draw(p);
       },
     };
   },

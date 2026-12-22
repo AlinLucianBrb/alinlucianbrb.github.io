@@ -37,8 +37,8 @@ The general direction, from his picks:
 | boulderHit, boulderCrack | the Sentinel's hit: floor breaking | crack flat (back), chips up. Gold light in the cracks (his colour), like LC's crisp edge. | P2 |
 | stonePillar, pillarLand, pillarCrumble | Barricade (Earth spike) | up. Pillar KEEP (library Earth spike). Landing: a flat dust ring + cracks, not a bare ring. | P2 |
 | plantBack, plantFront | Sentinel's sword into the ground, a gold seam | seam flat, sword up. Seam should pulse like IC's rim while he holds. | P2 |
-| rallyCall, rallyMark | Commander's order, ribbon to each hero | ribbon **fluid** (SD-like, bends, grows and shrinks as it travels); mark up over the head, his banner symbol. | P1 |
-| ultReach | wave out to the reach (Rally, Frenzy, roots, Enrage, Moonfall) | flat. Today it is a plain hoop: replace with each hero's own rim (symbols riding it like IC's plus signs, a lit floor inside). | P1 |
+| rallyGust, rallyGround, rallyBanner, rallyEnergy | Commander's Rally, remade Dec 22 (v0.191.3): the war banner drops, a gust to his reach, light in each hero, sparks while it lasts | gust and cracks flat, banner up. Rough approved; redrawn on Dec 23; the gust carries the energy as a glowing blue front (his pick of 3). Approved Dec 23. | DONE |
+| ultReach | wave out to the reach (Frenzy, roots, Enrage, Moonfall) | flat. Today it is a plain hoop: replace with each hero's own rim (symbols riding it like IC's plus signs, a lit floor inside). | P1 |
 | frenzyBack, frenzyFront, frenzyFace, ragePuff, rageAura | Berserker's roar, steam, eyes | pool flat, roar up, steam **living** (breathes). The aura: a flat ring of red heat at his feet, not a halo. | P2 |
 | swordShot, ghostLaunch, ghostShatter | Commander's thrown sword | up. Sharp ghost blade, a thin fading trail; shatter into 3-shade shards that fall on arcs. | P3 |
 
@@ -74,7 +74,8 @@ The general direction, from his picks:
 | fireWave, pyre, infernoWrap | Inferno: streams, wave, flames on each | streams **fluid** (SD); flames on enemies up and **living**. | P2 |
 | frostNova, rime, blizzard | Blizzard over the map | flat frost spreading like TB (3 flat shades, ice bits inside, a dotted rim); the gusts up. | P1 |
 | fuse, fusionMark, fusionBlast, orb | Fusion orb forming, mark, blast | mark flat (crisp rim, a lit floor); blast with weight (hold, shake, flat scorch). | P2 |
-| stormZone, crackle, beam | the Storm, lightning | the zone's circle flat like LC; rain up. | P2 |
+| stormZone, and its bolts from the sky | the Storm, the Lightning Mage's ultimate | KEEP (top pick since Dec 22, its ring of clouds removed). | KEEP |
+| crackle, beam | lightning | sharp and quick. | P2 |
 
 ### Priest family (Priest, Incantation, Archangel, Gospel)
 | Key | Now | Ideal | Pri |
@@ -102,7 +103,8 @@ The general direction, from his picks:
 | sunBrand | left on whoever they hit | up; the sun symbol, held, then wanes like the Lunar's moon mark. | P3 |
 | seams, holyGround, holyBurn | Consecration: hammer, holy fire, ground | ground flat, IC-like (a lit floor, a rim with sun symbols riding it, a pulse). Burn ticks up. | P2 |
 | heresy, blackFire | Heretic | the red streams to each hero **fluid** (SD); black fire on each hero up and **living**. | P2 |
-| seals, purgeWave, purgeMist, sentence | Inquisitor | mist **living**, low over a flat reach; seals up over the head. | P2 |
+| purgeWindow, purgeLight, purgeMace | Inquisitor | **done** (v0.191.2, practice round 1): the church window that fills as each enemy is stripped. | done |
+| seals, purgeMist, sentence | Inquisitor | mist **living**, low over a flat reach; seals up over the head. | P2 |
 | holySpear, spearFade, flameSpear, spearBlast, spearWave, spearStuck, skid, wallSlam | Crusader | spear up, sharp; the wave flat (LC); skid marks flat. | P2 |
 
 ### Druid family (Druid, Naturist, Animalic, Lunar)
@@ -173,7 +175,7 @@ The general direction, from his picks:
 ---
 
 ## Order of work (overnight, then with him)
-1. **P1, the planes and the bare rings**: ultReach (a hoop), stream (shared by every hero), rallyCall, shadesReturn,
+1. **P1, the planes and the bare rings**: ultReach (a hoop), stream (shared by every hero), shadesReturn,
    fireRing, frostNova/Blizzard, rageRing, the Witch Doctor's link and flies.
 2. **P2** family by family, starting with the weakest (Rogue, Druid, Paladin).
 3. **P3** polish.

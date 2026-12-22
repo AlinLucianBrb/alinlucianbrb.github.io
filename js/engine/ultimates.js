@@ -203,9 +203,10 @@ registerUltimate('frenzy', { buff: 'frenzy', name: 'Frenzy', desc: '+50% damage 
 
 /* Commander: Rally, doubles the energy every hero within 220 px (the Commander too) gets from attacks, for 5 seconds. */
 export const RALLY = { seconds: 5, radius: 220, mods: [{ stat: 'energyPerSecond', type: 'inc', value: 1 }] };
+export const rallyReach = h => { const flag = relicOf(h, 'commander'); return RALLY.radius * (flag ? flag.wider : 1); };   /* Battle standard: further */
 registerUltimate('rally', { buff: 'rally', name: 'Rally', desc: 'Doubles energy gain for nearby heroes, the Commander included, for {t:5}.', damageMult: 1,
   onFire(w, h) {
-    const flag = relicOf(h, 'commander'), radius = RALLY.radius * (flag ? flag.wider : 1);   /* Battle standard: further, and faster */
+    const flag = relicOf(h, 'commander'), radius = rallyReach(h);   /* Battle standard: further, and faster */
     const mods = [...RALLY.mods, ...(upgradeOf(h, 'commander_ult') || { mods: [] }).mods, ...(flag ? [{ stat: 'speed', type: 'more', value: flag.speed }] : [])];
     for (const o of w.heroes) if ((o.x - h.x) ** 2 + (o.y - h.y) ** 2 <= radius ** 2) w.addBuff(o, 'rally', 'Rally', mods, RALLY.seconds, h);
     w.fx?.slash(h.x, h.y, 0, Math.PI, radius, 0.5, 'rgba(127,179,255,.3)');   /* a soft flash: it covers a big area */

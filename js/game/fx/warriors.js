@@ -3,10 +3,10 @@
    - BOULDER_HIT: the Sentinel's blows land like a boulder: the floor breaks under whoever he hits, gold light in the cracks,
      rocks thrown up (the library's Earth spike pieces, small).
    - PILLAR_LAND: his pillar coming down on the path: a ring of dust rolling out over the tile, the floor's edge lit gold.
-   - REACH: a wave of light running out to an ultimate's whole reach, its rim staying lit a moment: the Commander's Rally in
-     royal blue, rank chevrons marching out over the ground; the Berserker's Frenzy in blood red, its edge torn.
-   - RALLY_MARK: on every hero the Rally reached, once: his stripes stamped over him, a ring of blue light at his feet.
-   Disney's rules: light gathers before the wave leaves, the stripes drop in small (anticipation); they land wide and
+   - REACH: a wave of light running out to an ultimate's whole reach, its rim staying lit a moment, the hero's symbol riding it:
+     the Berserker's Frenzy in blood red, its edge torn; the Druids' in moonlight and leaves. (The Commander's Rally had it in
+     royal blue until Dec 22; now fx/rally-banner.js.)
+   Disney's rules: light gathers before the wave leaves (anticipation); the symbols land wide and
    overshoot, the wave starts thick and thins (squash and stretch); cracks cool, dust rolls on, the rim lingers
    (follow-through); blows fast, dust and rim slow (timing); rocks and dust on curves (arcs). */
 import { Particles, Lights, P, Rng, sparkle, ease, clamp, smooth, noise, TAU, WHITE, hex } from '../../vendor/pixelfx/core/index.js';
@@ -160,40 +160,3 @@ export const REACH = {
   },
 };
 export const reachBox = R => { const r = Math.ceil(R + 18); return [2 * r, 2 * r, r, r]; };
-
-/* h: the hero's height (effect px); (0, 0) at his feet */
-export const RALLY_MARK = {
-  meta: meta('Rallied', WINDS.royal, 1.1, 150, 280, 250, { h: 120 }),
-  create(o) {
-    const W = WINDS.royal, R = new Rng(o.seed || 1), h = o.h || 120, ps = new Particles({ rng: R, sparks: [WHITE, W[4], GOLD[3]] }), lights = new Lights(), LAND = 0.2; let t = 0, hit = false;
-    return {
-      update(dt) {
-        t += dt;
-        if (!hit && t >= LAND) { hit = true; lights.add(0, -h - 14, 44, W[2], 0.9, 0.35); for (let i = 0; i < 16; i++) { const a = R.range(0, TAU), v = R.range(60, 170); ps.spawn(P.SPARK, 0, -h - 14, Math.cos(a) * v, Math.sin(a) * v - 30, R.range(0.2, 0.4), WHITE, 1); } }
-        ps.update(dt); lights.update(dt);
-      },
-      drawBack(p) {
-        const k = ease.outBack(clamp(t / 0.16)) * (1 - smooth(0.5, 0.95, t)); if (k <= 0) return;
-        p.glow(0, 0, 34, W[2], 0.5 * k); softRing(p, 0, 0, 30 * Math.min(1.1, 0.4 + k), 4, W[3], 0.9 * k);
-      },
-      /* Dec 21 night (CLOUD-TASKS 3): the Commander's banner over the head, not three stripes: it drops in on its pole, lands
-         with a squash, its cloth waves (each column a little later than the one by the pole), his gold chevron on it */
-      draw(p) {
-        const out = smooth(0.75, 1.05, t), u = clamp(t / LAND); if (out >= 1) return;
-        const drop = 30 * (1 - ease.inQuad(u)), sq = t > LAND ? 1 + 0.35 * Math.max(0, 1 - (t - LAND) / 0.1) * Math.sin((t - LAND) / 0.1 * Math.PI) : 1 - 0.15 * u;
-        const base = -h - 8 - drop - 6 * out, poleH = 30 / sq, fw = 18 * Math.sqrt(sq) * (1 - out * 0.5), fh = 13 / Math.sqrt(sq), top = base - poleH, flash = t > LAND && t < LAND + 0.07, k = 1 - out;
-        for (let y = top - 2; y <= base; y++) { p.dot(-1, y, W[0], k); p.dot(0, y, y < top + 2 ? WHITE : GOLD[3], k); p.dot(1, y, GOLD[2], k); p.dot(2, y, W[0], k); }   /* the pole, a gold knob on top */
-        p.disc(0.5, top - 2, 1.8, GOLD[3], k); p.dot(0, top - 3, WHITE, k);
-        for (let x = 0; x <= fw; x += 0.7) {
-          const f = x / fw, wave = Math.sin(x * 0.42 - t * 11) * 2.2 * f + 1.2 * f, y0 = top + wave, tail = f > 0.82 ? (f - 0.82) / 0.18 * fh * 0.45 : 0;   /* a swallowtail at its end */
-          for (let y = -1; y <= fh + 1; y++) {
-            const yy = y0 + y; if (tail && Math.abs(y - fh / 2) < tail) continue;
-            const edge = y < 0 || y > fh || x + 0.7 > fw, cx = x - fw * 0.22 - Math.abs(y - fh / 2) * 0.9, chev = cx >= 0 && cx < 3.6 && x < fw * 0.75;
-            p.dot(2.5 + x, yy, edge ? W[0] : flash ? WHITE : chev ? GOLD[3] : y < fh * 0.3 ? W[3] : y > fh * 0.75 ? W[1] : W[2], k);
-          }
-        }
-        ps.draw(p, 'front'); lights.draw(p);
-      },
-    };
-  },
-};

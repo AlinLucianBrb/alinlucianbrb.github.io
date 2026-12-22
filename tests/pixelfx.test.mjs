@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { PAL } from '../js/vendor/pixelfx/core/index.js';
+import { PAL, hex } from '../js/vendor/pixelfx/core/index.js';
 import { MODS, USES, WEATHER, SIZE, MAX, MAX_MANY, CAPS, board, playOn, keepOn, clearBoard, tickBoard } from '../js/game/pixelfx.js';
 CAPS.on = true;   /* these tests check the caps (off in the game for now, Dec 13) */
 
@@ -484,8 +484,8 @@ test('Dec 13: the Warrior\'s swing lays a steel band over exactly the wedge he h
   assert.equal(frameAt('swordCut', { a: 0, len, crit: true }, 0.45, cb).length, 0, 'the cut ends');
 });
 
-/* Dec 15: a buff from an ultimate shows as its own particles ("distinct particles that scream commander"), up to 3 */
-test('Dec 15: buff particles: Rally\'s blue and gold rank chevrons rise round the hero; up to 3 buffs show', async () => {
+/* Dec 15: a buff from an ultimate shows as its own particles, up to 3; Dec 22: the Rally's are sparks drawn into the hero */
+test('buff particles: up to 3 buffs show, each with its own; the Rally draws sparks in to his chest until its flag flickers', async () => {
   const { markedBuffs, MARKS, MAX_MARKS } = await import('../js/game/buff-marks.js');
   assert.equal(MAX_MARKS, 3);
   assert.deepEqual(markedBuffs([{ id: 'rally', t: 3 }]).map(b => b.id), ['rally']);
@@ -493,15 +493,14 @@ test('Dec 15: buff particles: Rally\'s blue and gold rank chevrons rise round th
   assert.deepEqual(markedBuffs([{ id: 'frenzy', t: 3 }]), [], 'a buff with no particles yet keeps its old look');
   for (const k of ['a', 'b', 'c', 'd']) MARKS['test' + k] = {};
   try { assert.equal(markedBuffs(['a', 'b', 'c', 'd'].map(k => ({ id: 'test' + k, t: 1 }))).length, 3, 'at most 3'); } finally { for (const k of ['a', 'b', 'c', 'd']) delete MARKS['test' + k]; }
-  const m = MODS[USES.buffMark.effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin;
+  for (const k of Object.keys(MARKS)) if (MARKS[k].use) assert.ok(USES[MARKS[k].use] && MODS[USES[MARKS[k].use].effect], k + ': its effect exists');
+  const m = MODS[USES[MARKS.rally.use].effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin;
   const shot = (aim, t) => { const f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, aim }); for (let s = 0; s < t; s += 1 / 120) fx.update(1 / 120); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
     const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy, f.color[i]]); return px; };
-  const px = shot({ kind: 'rally', pal: 'royal', top: 140 }, 3), ys = px.map(q => q[1]);
-  assert.ok(px.length > 0 && Math.max(...ys) < -10 && Math.min(...ys) > -150, 'round his body, from his knees past his shoulders (' + Math.min(...ys) + '..' + Math.max(...ys) + ')');
-  let gold = 0, blue = 0; for (const q of px) { const r = q[2] & 255, g = (q[2] >>> 8) & 255, b = (q[2] >>> 16) & 255; if (r > 180 && g > 140 && b < 140) gold++; if (b > r + 40) blue++; }
-  assert.ok(gold > 0 && blue > 0, 'blue with gold edges: the Commander\'s colours');
-  assert.ok(shot({ kind: 'rally', pal: 'royal', top: 140, k: 0.01 }, 3).length === 0, 'gone when faded');
-  assert.notDeepEqual(shot({ kind: 'rally', pal: 'royal', top: 140 }, 3).map(q => q[1]), shot({ kind: 'rally', pal: 'royal', top: 140 }, 3.3).map(q => q[1]), 'they rise');
+  const px = shot({ left: 4 }, 2), mean = [0, 8, 16].map(b => px.reduce((n, q) => n + (q[2] >>> b & 255), 0) / px.length);
+  assert.ok(px.length > 100 && px.every(([x, y]) => Math.hypot(x, y + 54) < 112), 'round his chest, never cut off by the picture');
+  assert.ok(new Set(px.map(([x, y]) => Math.floor(Math.atan2(y + 54, x) * 2))).size >= 6, 'from every side'); assert.ok(mean[2] > mean[0] * 1.2, 'blue: the Commander\'s');
+  assert.equal(shot({ left: 0.05 }, 2).length, 0, 'none as it ends');
 });
 /* Dec 15: "ba also needs a crit", then "remove the gold, swing doesnt change color on crit": the same blue, bigger */
 test('Dec 15: a critical spectral sword stays blue and grows', () => {
@@ -664,7 +663,7 @@ test('Doom\'s living bomb grows as its carrier nears death and marks its reach; 
 });
 /* The Paladin and his forms (Dec 19, fx/oath.js). */
 test('the Paladin and his forms: every one-shot shows and ends; crits are bigger; the spears trail behind', () => {
-  for (const [key, o] of [['holyBurn', {}], ['holyBurn', { crit: true }], ['purgeWave', { R: 180 }], ['sentence', { h: 80 }], ['spearFade', {}], ['spearBlast', { dir: [1, 0] }], ['spearBlast', { crit: true }], ['spearWave', { from: [80, 0] }], ['skid', { to: [120, 40] }], ['wallSlam', { dir: [-1, 0], wait: 0.1 }], ['heresy', { h: 100 }], ['heresy', { h: 100, paid: true }]]) {
+  for (const [key, o] of [['holyBurn', {}], ['holyBurn', { crit: true }], ['sentence', { h: 80 }], ['spearFade', {}], ['spearBlast', { dir: [1, 0] }], ['spearBlast', { crit: true }], ['spearWave', { from: [80, 0] }], ['skid', { to: [120, 40] }], ['wallSlam', { dir: [-1, 0], wait: 0.1 }], ['heresy', { h: 100 }], ['heresy', { h: 100, paid: true }]]) {
     const m = MODS[USES[key].effect];
     assert.ok(ink(m, o, 0.25).n > 0, key + ' shows'); assert.equal(ink(m, o, m.meta.duration + 0.05).n, 0, key + ' ends');
   }
@@ -745,7 +744,7 @@ test('Dec 19: the Rogue family: open wounds, the Assassin\'s violet, clinging po
   assert.ok(oil.filter(([x, y]) => Math.hypot(x, y) < 26).length > 1900, 'a full slick'); assert.ok(Math.abs(reach(oil) - 70) < 5, 'and the ring its blast will reach');
 });
 /* Dec 19: the Warrior and his forms (fx/warriors.js): what they leave on the enemy, and the whole reach of their ultimates */
-test('Dec 19: the Warrior family: bleeding wounds, the floor broken under the enemy, the reach of Rally, Frenzy and the slam', async () => {
+test('Dec 19: the Warrior family: bleeding wounds, the floor broken under the enemy, the reach of Frenzy and the slam', async () => {
   const { reachBox } = await import('../js/game/fx/warriors.js'), { slamBox } = await import('../js/game/fx/slam.js');
   const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
     for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
@@ -761,7 +760,6 @@ test('Dec 19: the Warrior family: bleeding wounds, the floor broken under the en
     assert.ok(reach(px) > R - 14 && px.filter(([x, y]) => Math.hypot(x, y) > R + 1).length < px.length * 0.1 && dirs.size >= 24, tint + ': its rim stands all round, at the reach (' + Math.round(reach(px)) + ', ' + dirs.size + ')'); assert.ok(m[way] > m[2 - way] * 1.2, 'in his colour');
     assert.equal(run('ultReach', 1.55, { R, tint }, reachBox(R)).length, 0, 'and goes');
   }
-  assert.ok(run('rallyMark', 0.4, { h: 100 }).some(q => q[1] < -100), 'stripes over each hero the Rally reached');
   assert.ok(run('pillarLand', 0.4).length > 400, 'the pillar lands in a ring of dust');
   const slam = [...run('slamBack', 0.75, { r: 150, part: 'back' }, slamBox(150)), ...run('slamFront', 0.75, { r: 150, part: 'front' }, slamBox(150))]; assert.ok(new Set(slam.filter(([x, y]) => Math.hypot(x, y) > 144).map(([x, y]) => Math.floor(Math.atan2(y, x) * 4))).size >= 24, 'the slam lights the whole edge of his reach');
 });
@@ -781,7 +779,7 @@ test('Dec 20: the Ground slam: his own cut, the floor caves in out to his reach,
   assert.ok(posing({ pose: 'slam', at: 0.6 }) && !posing({ pose: 'slam', at: 1.3 }) && !posing({ at: 0.6 }) && !posing(undefined), 'attacks do not break his pose while the ground settles');
 });
 
-test('Dec 21: the Warrior\'s forms play their ultimates: the Berserker\'s roar shoves every enemy, the Commander\'s order reaches every hero, the Sentinel\'s seam runs to the stone', async () => {
+test('Dec 21: the Warrior\'s forms play their ultimates: the Berserker\'s roar shoves every enemy, the Sentinel\'s seam runs to the stone', async () => {
   const F = await import('../js/game/fx/forms-ult.js'), { posing } = await import('../js/game/render.js'), { LOOK } = await import('../js/game/fx/ult-cast.js');
   const run = (key, t, o = {}, box = null) => { const m = MODS[USES[key].effect], [w, h] = box || m.meta.size, [ox, oy] = box ? box.slice(2) : m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o });
     for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
@@ -796,19 +794,12 @@ test('Dec 21: the Warrior\'s forms play their ultimates: the Berserker\'s roar s
   assert.ok(near(r1, 0, -30, 9) < near(r1, 0, -75, 9) + 60, 'his body is not buried under it');
   assert.ok(roar(F.FRENZY_TIME.end - 0.03).length < 200, 'and it is over, not cut off');
   assert.ok(run('frenzyFace', 0.5, { aim: { face: -1, k: 1 } }).some(q => Math.abs(q[1] + 57) < 2 && (q[2] & 255) > 180), 'while it lasts his eyes burn');
-  /* the Commander: the nearer hero first, a ribbon from his raised sword to each */
-  const allies = [{ x: -150, y: -60 }, { x: 60, y: -38 }], rb = F.spanBox(allies.map(a => [a.x, a.y]), 40, 140), call = t => run('rallyCall', t, { allies: () => allies, face: 1 }, rb);
-  assert.ok(F.rallyLands(0) < F.rallyLands(1) && F.rallyLands(0) > F.RALLY_TIME.call, 'the order first, then each ribbon, one after another');
-  const c0 = call(F.RALLY_TIME.call), c1 = call(F.rallyLands(1) + 0.02);
-  assert.ok(near(c0, 60, -38) === 0 && near(c1, 60, -38) > 40 && near(c1, -150, -60) > 40, 'nothing reaches a hero before the order; then a ribbon reaches each');
-  assert.ok(near(call(F.RALLY_TIME.call + 0.05), 5.5, -91, 20) > 80, 'the order bursts off his raised sword');
-  assert.ok(call(F.RALLY_TIME.end - 0.03).length < 200, 'and it is over');
   /* the Sentinel: the seam from his planted sword to the stone, lit as long as the barricade holds */
   const to = [90, 14], sb = F.spanBox([to, F.plantSpot(1)], 40, 60), seam = (t, hold = 1) => run('plantBack', t, { to, hold, face: 1, part: 'back' }, sb), mid = [(to[0] + F.plantSpot(1)[0]) / 2, (to[1] + F.plantSpot(1)[1]) / 2];
   assert.ok(near(seam(0.03), ...mid) === 0 && near(seam(0.5), ...mid) > 30 && near(seam(1.6, 2), ...mid) > 30, 'it runs out after the blow and holds while the barricade does');
   assert.ok(near(seam(1.6), ...mid) === 0, 'then it shuts');
   /* the poses: his own drawings, held while it plays; attacks don't break them */
-  assert.ok(posing({ pose: 'frenzy' }) && posing({ pose: 'rally', at: 1 }) && !posing({ pose: 'rally', at: 1.4 }), 'a pose lasts its length');
+  assert.ok(posing({ pose: 'frenzy' }) && posing({ pose: 'rally', at: 0.9 }) && !posing({ pose: 'rally', at: 1.1 }), 'a pose lasts its length');
   assert.ok(posing({ pose: 'barricade', hold: 3, at: 2.5 }) && !posing({ pose: 'barricade', hold: 1, at: 1.2 }), 'the Sentinel holds his as long as his barricade stands');
   assert.equal(LOOK.frenzy, 'quick'); assert.equal(LOOK.rally, 'quick');
 });
@@ -968,7 +959,7 @@ test('Dec 20: the Paladin family: a sun, black fire and a spear left on the enem
     assert.ok(USES[key].rides, key + ' stays on the enemy as it walks'); assert.ok(run(key, MODS[USES[key].effect].meta.duration - 0.02, o).length < a * 0.1, key + ': gone by its end, not cut off');
   }
   const sun = mean(run('sunBrand', 0.5)), dark = mean(run('blackFire', 0.5, { h: 80 })); assert.ok(sun[0] > sun[2] * 1.5 && sun[1] > sun[2] * 1.3, 'a golden sun'); assert.ok(dark[0] > dark[1] * 1.8 && dark[0] > dark[2] * 1.8, 'crimson fire');
-  const purge = run('purgeWave', 0.4, { R: 100 }); assert.ok(dirs(purge, 88) >= 24, 'Purge: all round its reach');
+  const purge = run('purgeWindow', 0.6, { part: 'floor', R: 100, foes: [] }); assert.ok(dirs(purge, 88) >= 24, 'Purge: all round its reach');
   const big = [400, 400, 200, 200], wave = run('fireWave', 0.5, { R: 300, speed: 300, big: true, dark: true }, big), c = mean(wave); assert.ok(wave.length > 6000 && c[0] > c[1] * 1.5 && c[0] > c[2] * 1.5, 'Heresy: a thick dark red wave');
   assert.equal(run('heresy', 0.3, { delay: 0.5 }).length, 0, 'a hero waits for the wave'); assert.ok(run('heresy', 0.9, { delay: 0.5 }).length > 300, 'then burns');
 });
@@ -1024,7 +1015,7 @@ test('the effects studio (Dec 21) stands apart from the game: it reads only the 
   const src = readFileSync('js/studio/fx-studio.js', 'utf8'), page = readFileSync('studio.html', 'utf8');
   assert.match(page, /js\/studio\/fx-studio\.js/);
   const imports = [...src.matchAll(/from '([^']+)'/g)].map(m => m[1]);
-  assert.ok(imports.length && imports.every(i => /pixelfx|picture|pixels/.test(i)), imports.join(' '));
+  assert.ok(imports.length && imports.every(i => /pixelfx|picture|pixels|game\/fx\//.test(i)), imports.join(' '));
   assert.ok(!/supabase|config\.js|game\.js|engine\//.test(src));
 });
 
@@ -1048,13 +1039,44 @@ test('the ultimates\' stream is fluid: it sways as it flies, and every tint the 
   assert.ok(differ(mod, { ...o, seed: 1 }, { ...o, seed: 2 }, 0.33) > 40, 'two streams bend their own way');
   const [mid, end] = inkAt(mod, o, [0.33, 1]); assert.ok(mid > 300); assert.ok(end < mid / 10, 'only a few flecks left as it ends');
 });
-test('the Rally: the ribbons sway on their own as they fly, and the mark over each hero is the Commander\'s banner, waving', () => {
-  const call = MODS[USES.rallyCall.effect], allies = () => [{ x: -100, y: -10 }, { x: 80, y: 30 }];
-  assert.ok(differ(call, { face: 1, allies }, { face: 1, allies }, 0.5) === 0, 'the same seed plays the same');
-  const mark = MODS[USES.rallyMark.effect];
-  assert.ok(differ(mark, { h: 60 }, { h: 60 }, 0.5) === 0);
-  const [a, b] = [0.45, 0.55].map(t => { const [n] = inkAt(mark, { h: 60 }, [t]); return n; });
-  assert.ok(a > 200 && b > 200, 'the banner is up');
+/* Dec 22, Alin's own version (fx/rally-banner.js) */
+test('the Rally: the banner drops from the sky and sticks; the gust is a true circle out to his reach; heroes flash nearest first; at the end the banner goes from the top down', async () => {
+  const B = await import('../js/game/fx/rally-banner.js');
+  const piece = (use, box, o) => { const m = MODS[USES[use].effect], [w, h, ox, oy] = box, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o }); let at = 0;
+    return t => { for (; at < t - 1e-6; at += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); const px = []; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24) px.push([i % w - ox, Math.floor(i / w) - oy]); return px; }; };
+  const top = px => Math.min(...px.map(q => q[1])), pole = px => px.filter(([x, y]) => Math.abs(x - 46) < 3 && y < B.HERO_Y && y > -140).length;
+  /* the banner */
+  const box = B.bannerBox(false), ban = piece('rallyBanner', box, { part: 'banner', life: 5 });
+  assert.ok(pole(ban(B.FALL - 0.02)) < 20, 'nothing beside him before it falls, only light gathering where it will land'); const up = ban(5 - 1.4); assert.ok(pole(up) > 300 && top(up) < -140, 'then it stands there');
+  const [a, b] = [5.15, 5.4].map(t => ban(t).filter(([x, y]) => Math.abs(x - 46) < 3)), foot = px => px.filter(q => q[1] > 10).length;
+  assert.ok(pole(a) < pole(up) && pole(b) < pole(a) && foot(a) >= 40 && foot(b) > 20, 'it goes from the top down, the foot of the pole last');
+  assert.ok(ban(B.bannerEnd(5) - 0.02).length < 10, 'and is over before its picture ends');
+  const mir = piece('rallyBanner', B.bannerBox(true), { part: 'banner', life: 5, flip: true })(2); assert.ok(mir.filter(([x]) => x < -30).length > mir.length * 0.9, 'on his other side when he faces right');
+  let gone = false; const cut = piece('rallyBanner', box, { part: 'banner', life: 5, over: () => gone }); cut(2); gone = true; assert.ok(pole(cut(2.7)) < pole(up) * 0.15, 'cast again: the old one goes at once, only its bits still flying');
+  /* one light: the cloth, the sparks and the light in the heroes share their steps (Dec 22: "doesn't match the style of the other things") */
+  const shades = (key, bx, o, t) => { const m = MODS[USES[key].effect], [w, h, ox, oy] = bx, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, ...o }), n = new Map(); for (let q = 0; q < t; q += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'front'); for (const c of f.color) if (c >>> 24 > 200) n.set(c & 0xffffff, (n.get(c & 0xffffff) || 0) + 1); return n; };
+  const cloth = shades('rallyBanner', box, { part: 'banner', life: 5 }, 2), of = h => cloth.get(hex(h) & 0xffffff) || 0; assert.ok(['#1a46b0', '#2f6ee6', '#62a8ff', '#a9d8ff', '#ffffff'].filter(h => of(h) > 60).length >= 4, 'the cloth folds in flat shades of it (' + ['#1a46b0', '#2f6ee6', '#62a8ff', '#a9d8ff', '#ffffff'].map(of) + ')');
+  assert.ok(B.GLASS.every((g, i) => !i || g[0] === B.GLASS[i - 1][1]) && ['#2f6ee6', '#62a8ff', '#a9d8ff'].every(c => B.GLASS.some(g => g[2] === c)), 'the light in a hero is the same light, no gaps in it');
+  const spray = t => { const m = MODS[USES.rallyLit.effect], [w, h] = m.meta.size, [ox, oy] = m.meta.origin, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy }); for (let q = 0; q < t; q += 1 / 120) fx.update(1 / 120); clearFrame(f); fx.draw(f, 'front'); return f.color.reduce((n, c, i) => c >>> 24 ? Math.min(n, Math.floor(i / w) - oy) : n, 0); };
+  assert.ok(spray(0.03) > -90 && spray(0.2) < -125, 'light sprays off it as it rises, then leaps out over his head');
+  /* the gust */
+  const R = 200, gb = B.gustBox(R, [2000, 2000, 1000, 1000]), wind = piece('rallyGust', gb, { part: 'gust', R }), px = new Set(wind(0.3).map(q => q.join())), edge = [];
+  for (let i = 0; i < 360; i++) { let d = R + 5; const c = Math.cos(i * Math.PI / 180), s = Math.sin(i * Math.PI / 180); while (d > 0 && !px.has(Math.floor(c * d) + ',' + Math.floor(B.HERO_Y + s * d))) d--; edge.push(d); }
+  const mid = [...edge].sort((q, z) => q - z)[180]; assert.ok(mid > 60 && edge.filter(d => Math.abs(d - mid) <= 2).length > 340, 'its edge is round and closed (' + Math.min(...edge) + '..' + Math.max(...edge) + ')');
+  const last = piece('rallyGust', gb, { part: 'gust', R })(B.RUN), far = last.reduce((m, [x, y]) => Math.max(m, Math.hypot(x, y - B.HERO_Y)), 0); assert.ok(Math.abs(far - R) < 12, 'it gets to his reach, no further (' + Math.round(far) + ')');
+  assert.equal(wind(B.GUST_END + 0.02).length, 0, 'and blows itself out');
+  /* it carries the banner's energy to them (Dec 23): a glowing blue front, light spilling past its edge, plain air behind an ally who took his share */
+  const ally = { x: 100, y: B.HERO_Y }, air = (o, t) => { const m = MODS[USES.rallyGust.effect], [w, h, ox, oy] = gb, f = createFrame(w, h), fx = createFx(m, { x: ox, y: oy, part: 'gust', R, ...o }); for (let q = 0; q < t; q += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back');
+    const sum = side => { let blue = 0, n = 0, light = 0, mixed = 0; for (let i = 0; i < f.color.length; i++) { const c = f.color[i], x = i % w - ox, y = Math.floor(i / w) - oy - B.HERO_Y; if (f.light[i] & 0xffffff && c >>> 24) mixed++; if (Math.abs(y) > 12 || x * side < 125) continue; if (c >>> 24) { blue += (c >> 16 & 255) - (c & 255); n++; } if (f.light[i] & 0xffffff) light++; } return { blue: blue / Math.max(1, n), light, mixed }; }; return [sum(-1), sum(1)]; };
+  const [there, his] = air({ to: [ally] }, 0.45), [dull] = air({ to: [ally], glow: 0 }, 0.45);
+  assert.ok(there.blue > 60 && his.blue < there.blue - 40, 'blue with it (' + there.blue.toFixed() + '), and gives it to the ally it passed (' + his.blue.toFixed() + ')');
+  assert.ok(there.light > 100 && his.light < there.light / 4 && dull.light === 0, 'its front shines (' + there.light + '), not where he took it (' + his.light + ')');
+  assert.equal(there.mixed, 0, 'no light on the see-through blue itself: that turns mint green');
+  const small = B.gustBox(880, [1120, 640, 300, 200]); assert.deepEqual(small, [1120, 640, 300, 200], 'its picture is never bigger than the map');
+  /* the heroes */
+  assert.ok(B.hitAt(50, R) < B.hitAt(150, R) && B.hitAt(R + 1, R) === null && B.hitAt(R, R) <= B.SNAP + B.RUN, 'nearest first, nobody out of his reach');
+  const lit = [0.02, 0.06, 0.12, 0.2].map(t => B.rallied(1 + t, 1).fill), end = B.rallied(1 + B.RALLIED, 1); assert.ok(lit[0].level < lit[1].level && lit[2].white && lit[3].k < 0.95 && !end.fill, 'light from the feet up, a white moment, gone: a quick flash'); assert.ok(B.rallied(0.9, 1).wait && !end.wait, 'his sparks wait for it');
+  assert.ok(B.flickerOf(3) === 1 && Array.from({ length: 40 }, (_, i) => B.flickerOf(1.2 - i * 0.027)).some(k => k < 1), 'the flag flickers only near the end');
 });
 test('the Assassin\'s shadows flow back joined to their clones until they land, and she swells with each', () => {
   const mod = MODS[USES.shadesReturn.effect], from = [[-150, -20], [120, 10], [60, -90]];
@@ -1091,4 +1113,49 @@ test('the Witch Doctor: the link between enemies is a living stream, and the swa
   const list = [{ x: 0, y: 0, h: 40, r: 10 }, { x: 110, y: -20, h: 40, r: 10 }];
   assert.ok(differ(LINK_FX, { aim: { list, left: 4 } }, { aim: { list, left: 4 } }, 0.7) === 0);
   assert.ok(/swells and thins/.test(readFileSync('js/game/fx/voodoo.js', 'utf8')));
+});
+
+test('Dec 22: Purge as a whole scene: every enemy is stripped in turn and adds to it, it is over in time for none, one or a crowd', () => {
+  const W = 560, H = 620, frames = (key, times, o) => { const m = MODS[key], f = createFrame(W, H), fx = createFx(m, { x: 280, y: 350, seed: 1, ...o }), out = []; let at = 0; for (const t of times) { for (; at < t - 1e-9; at += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); let n = 0, sum = 0; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 >= 95) { n++; sum = (sum * 31 + f.color[i] + i) >>> 0; } out.push({ n, sum }); } return out; };
+  const around = (n, R) => Array.from({ length: n }, (_, i) => ({ x: Math.round(Math.cos(i * 2.4) * R * (0.25 + 0.65 * i / Math.max(1, n))), y: Math.round(Math.sin(i * 2.4) * R * (0.25 + 0.65 * i / Math.max(1, n))), h: 100 }));
+  for (const key of ['game/purge-chains', 'game/purge-window']) {
+    const { duration, stage, options } = MODS[key].meta;
+    for (const R of [120, 200]) for (const n of [0, 1, 12]) { const foes = around(n, R), [mid, end] = frames(key, [0.6, duration - 0.03], { R, foes }); assert.ok(mid.n > 1500, `${key}: seen with ${n} enemies at ${R}`); assert.ok(end.n < 60, `${key}: over by its end with ${n} enemies at ${R} (${end.n})`); }
+    assert.deepEqual(frames(key, [1], {}), frames(key, [1], {}), key + ': the same every time from the same seed');
+    const o = { ...options, foes: around(12, 200) }, first = o.foes.map((_, i) => { for (let t = 0; t < duration; t += 1 / 60) { const m = stage.foeAt(t, i, o); if (m.white && t > 0.4) return t; } return null; });
+    assert.ok(first.every(t => t !== null), key + ': every enemy is struck'); assert.ok(new Set(first).size >= 6, key + ': one after the other, not all at once');
+    assert.ok(o.foes.every((_, i) => { const m = stage.foeAt(duration, i, o); return Math.abs(m.dx || 0) < 1 && Math.abs(m.dy || 0) < 1 && !m.white; }), key + ': they stand where they stood');
+  }
+  const glass = frames('game/purge-window', [0.6, 1.0, 1.4], {}).map(q => q.n); assert.ok(glass[1] > glass[0] * 1.3 && glass[2] > glass[1] * 1.2, 'the window fills with glass as they are stripped: ' + glass);
+});
+test('Dec 22: Purge in a match: the window on the ground, a light that rides on each enemy, the same moments for both', async () => {
+  const { judge, turnOf, foeBox, liftKeys, squashKeys } = await import('../js/game/fx/purge.js');
+  for (const n of [0, 1, 5, 16]) {
+    const { foes, toll } = judge(n), D = MODS['game/purge-window'].meta.duration; assert.equal(foes.length, n); assert.ok(toll + 0.65 < D, 'it ends in time with ' + n);
+    assert.ok(foes.every((f, i) => f.t0 < f.land && f.land < f.split && f.split < toll && (!i || f.t0 > foes[i - 1].t0)), 'one after the other, all before the blaze');
+    for (const f of foes) for (const ks of [liftKeys({ ...f, toll }), squashKeys({ ...f, toll })]) assert.ok(ks.every(([t], i) => !i || t > ks[i - 1][0]), 'its keys run forward');
+  }
+  assert.equal(USES.purgeWindow.layer, 'under', 'the floor lies under everyone'); assert.ok(USES.purgeLight.rides, 'the light goes with the enemy');
+  /* one enemy's piece, small and large, never cut off by its frame, gone at the end; and when it dies half-way its shield goes too */
+  const at = { ...judge(1).foes[0], toll: judge(1).toll }, one = (h, t, o = {}) => { const [w, H, ox, oy] = foeBox(h), f = createFrame(w, H), fx = createFx(MODS['game/purge-window'], { x: ox, y: oy, seed: 3, part: 'foe', h, times: at, ...o }); for (let s = 0; s < t - 1e-9; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    let n = 0, edge = 0; for (let i = 0; i < f.color.length; i++) if (f.color[i] >>> 24 >= 95) { n++; const x = i % w, y = Math.floor(i / w); if (x < 1 || x > w - 2) edge++; } return { n, edge }; };
+  for (const h of [70, 112, 220]) { const mid = one(h, at.split + 0.25); assert.ok(mid.n > 300, 'its armor in the light at ' + h); assert.ok(mid.edge < 4, 'not cut off at ' + h + ': ' + mid.edge); assert.ok(one(h, 2.4).n < 20, 'gone by the end'); }
+  const own = turnOf(judge(5).foes[4], judge(5).toll); assert.ok(Math.abs(own.startIn + own.times.split - judge(5).foes[4].split) < 1e-9, 'its own clock keeps the same moments'); assert.ok(one(112, own.endAt, { times: own.times }).n < 260, 'only a last few sparks when it is let go');
+  const died = one(112, at.split - 0.05, { alive: () => false }).n; assert.ok(died < one(112, at.split - 0.05).n * 0.2, 'no shield left hanging where it died');
+  /* the glass is the only thing at the end: no crosses stamped after the blaze (Alin: "they overdo it with the crosses at the end") */
+  const src = readFileSync('js/game/fx/purge.js', 'utf8') + readFileSync('js/game/fx/purge-chains.js', 'utf8'); assert.ok(!/function cross|floorCross/.test(src));
+  const m = MODS['game/purge-mist'], ink = (bare, t) => { const f = createFrame(170, 210), fx = createFx(m, { x: 85, y: 170, seed: 1, aim: { h: 80, left: 5, bare } }); for (let s = 0; s < t; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); let n = 0; for (const c of f.color) if (c >>> 24 >= 200) n++; return n; };
+  assert.ok(ink(true, 0.1) < ink(false, 0.1) * 0.6, 'after the ultimate the mist shows no second shield');
+});
+
+test('An effect can be given fewer pictures a second for one time (Purge at x3)', () => {
+  const pictures = fps => {
+    clearBoard(); playOn('purgeMace', 100, 100, 0, null, { part: 'mace', tip: [10, 0], box: [240, 180, 120, 130], ...(fps ? { fps } : {}) });
+    const p = board[0], seen = new Set(); assert.ok(p, 'it plays');
+    for (let i = 0; i < 30; i++) { tickBoard(1 / 60); seen.add(Math.floor(p.t * (p.fps || p.use.fps) + p.phase)); }
+    clearBoard(); return [p.fps, seen.size];
+  };
+  const [none, all] = pictures(0), [fps, few] = pictures(10);
+  assert.ok(!none && fps === 10, 'only when it is asked for');
+  assert.ok(few <= 7 && all >= 14, `a third of the pictures (${few} against ${all})`);
 });

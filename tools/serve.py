@@ -10,6 +10,9 @@ class Fresh(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128   # several pages loading at once (the studio's tabs, a check): the default 5 refused some of their files
+
 port = int(os.environ.get('PORT') or (sys.argv[1] if len(sys.argv) > 1 else 8765))
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(Fresh, directory=root)).serve_forever()
+Server(('127.0.0.1', port), functools.partial(Fresh, directory=root)).serve_forever()

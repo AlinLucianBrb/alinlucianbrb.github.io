@@ -14,9 +14,10 @@ import { runBox } from './fx/druids.js';
 import { SPEAR } from '../engine/kits/paladin.js';
 import { TILE_EFFECTS, TILES } from '../content/shop.js';
 import { MAP_EFFECTS } from '../content/map-effects.js';
-import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, holdOf, drawWard, hopOf, ringed } from './juice.js';
+import { drawEnemyFx, drawJuice, trail, pushOf, heroFlash, squashOf, raiseOf, holdOf, actOf, tinted, drawWard, hopOf, ringed } from './juice.js';
 import { swayAt, tickWind, drawWind } from './wind.js';
-import { drawBoard as drawPixelFx, drawWeather, drawShot, playOn as pfxOn, SIZE, drawScale, board as fxBoard } from './pixelfx.js';
+import { GLASS, glassWave } from './fx/rally-banner.js';
+import { drawBoard as drawPixelFx, standing, drawWeather, drawShot, playOn as pfxOn, SIZE, drawScale, board as fxBoard } from './pixelfx.js';
 import { castColor } from './fx/ult-cast.js';
 import { slashBox } from './fx/slash.js';
 import { sweepBox, cutBox, cutAngle, CROSS_AFTER } from './fx/warrior.js';
@@ -571,21 +572,13 @@ export function tickAnims(vfx, dt) {
 
 /* How each zone type looks: a sprite when the art has loaded, otherwise a shape. */
 const ZONE_SPRITE = {
-  storm: (ctx, z) => {   /* a faint dark area ringed by small thunderclouds at their own size (a big storm never stretches the art) */
-    const cloud = sprite('zone_storm_cloud');
-    if (!cloud) return false;
+  storm: (ctx, z) => {   /* a faint dark area under the rain, the wind and the lightning on its edge (Dec 22: no ring of clouds round it, he asked) */
     const a = Math.max(0, Math.min(1, z.t));
     ctx.globalAlpha = a;
     ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 7); ctx.fillStyle = 'rgba(30,34,62,.3)'; ctx.fill();
     const rain = drawShot(ctx, 'stormZone', z, z.x, z.y, 0, null, false, { R: z.r / drawScale('stormZone'), left: z.t });   /* Dec 15: rain, wind and its edge (fx/tempest.js) */
     ctx.globalAlpha = a;
     if (!rain) { ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(196,139,255,.45)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); }
-    const n = Math.max(6, Math.round(2 * Math.PI * z.r / 46)), spin = z.t * 0.25;
-    for (let i = 0; i < n; i++) {
-      const ang = spin + i * 2 * Math.PI / n, bob = Math.sin(z.t * 3 + i) * 1.5;
-      const cs = fitSize(24, cloud.width);
-      ctx.drawImage(cloud, z.x + Math.cos(ang) * z.r - cs / 2, z.y + Math.sin(ang) * z.r - cs / 2 + bob, cs, cs);
-    }
     ctx.globalAlpha = 1;
     return true;
   },
@@ -967,7 +960,7 @@ export function wingsReady(id) {
 }
 /* Timed buffs (Dec 12: a visual cue for each): an aura rising around the hero while it lasts (fx/cues.js BUFF_AURA),
    drawn over the figure (its back half dimmer, as if behind): flames for Frenzy, leaves for Nature's grasp, motes of the
-   buff's colour for the others (Rally soft blue). Two at most. */
+   buff's colour for the others. Two at most. */
 const buffColor = b => (b.id === 'frenzy' ? 'rgba(229,100,90,.85)' : b.id === 'grasp' ? 'rgba(143,191,90,.8)' : BUFF_COLOR[b.id] || 'rgba(127,179,255,.5)');
 function buffAuras(ctx, t) {
   t.buffs.filter(b => b.id !== 'frenzy' && !MARKS[b.id]).slice(0, 2).forEach(b => drawShot(ctx, 'buffAura', 'buff:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id === 'grasp' ? b.id : 'motes', color: buffColor(b) }));   /* Frenzy: its aura, behind him (rageGlow); buffs with their own particles: buffMarks */
@@ -990,7 +983,7 @@ const GLOWS = [
 ];
 const rageOn = new Map();   /* hero id -> [when its glow started (real s), which] */
 const RING = Object.fromEntries([2, 4, 5].map(d => [d, Array.from({ length: 12 }, (_, i) => [Math.round(d * Math.cos(i * Math.PI / 6)), Math.round(d * Math.sin(i * Math.PI / 6))])]));
-let OUTLINE = null;          /* while set, drawAnimFrame draws the figure's shape in this colour, as a ring of offsets (art px) */
+let OUTLINE = null;          /* while set, drawAnimFrame draws the figure's shape in this colour, as a ring of offsets (art px), or as it is */
 function heartbeat(s) { const ph = s % 0.9, bump = (c, w) => Math.exp(-(((ph - c) / w) ** 2)); return Math.min(1, bump(0.05, 0.05) + 0.6 * bump(0.24, 0.05)); }
 /* His outline, from his own picture (Dec 14: "make it fit the berserker"): the first idle frame, row by row up from his feet,
    [left, right] of its opaque pixels in art px from his foot (null where a row is empty). The aura is shaped round it. */
@@ -1014,11 +1007,28 @@ function silhouette(A) {
 }
 /* Buffs with particles of their own (buff-marks.js): each its own shape and colours rising round the hero, over the
    figure; quiet: no aura, no burst; they pulse smoothly in the buff's last seconds (endFlicker). Up to 3 at once. */
-function buffMarks(ctx, t, anim) {
+function buffMarks(ctx, t, anim, act) {
   if (!t.buffs || !anim || calm()) return;
   const rows = silhouette(anim), artK = snapK((T * anim.tiles) / anim.height);
   const top = ((rows ? rows.length : anim.height) * artK) / SLASH_K;   /* his real height (his picture's top row), in their px */
-  for (const b of markedBuffs(t.buffs)) drawShot(ctx, 'buffMark', 'mark:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id, pal: MARKS[b.id].pal, k: endFlicker(b), top, more: !!b.paid });
+  for (const b of markedBuffs(t.buffs)) if (MARKS[b.id].use) { if (!(act && act.wait)) drawShot(ctx, MARKS[b.id].use, 'mark:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { left: b.t }); } else drawShot(ctx, 'buffMark', 'mark:' + b.id + ':' + t.id, t.x, t.y + HERO_FOOT, 0, unsquash, false, { kind: b.id, pal: MARKS[b.id].pal, k: endFlicker(b), top, more: !!b.paid });
+}
+/* Light standing in a hero like water in a glass (Dec 22, the Rally reaching him; juice.js act): his own shape in light up to
+   f.level of his height, brighter near its wavy top, the top itself a white line; f.white: all of him, white. Hard pixels: the
+   shape is cut in columns of whole board px. */
+function fillGlass(ctx, t, anim, f, figure) {
+  const px = 0.5, foot = t.y + HERO_FOOT + px, top = foot - f.level * (T * anim.tiles + 2) * unsquash(), wide = 72;
+  if (f.white) { OUTLINE = { col: '#ffffff' }; figure(); OUTLINE = null; return; }
+  for (const [from, to, col, a] of GLASS) {   /* from, to: board px under the wavy top */
+    if (top + from * px > foot + 4) continue;
+    ctx.save(); ctx.beginPath();
+    for (let x = -wide; x < wide; x += 1) { const y = Math.round((top + glassWave(x, f.t)) / px) * px + from * px, h = Math.min(to * px - from * px, foot + 12 - y); if (h > 0) ctx.rect(Math.round(t.x) + x, y, 1, h); }
+    ctx.clip(); ctx.globalAlpha *= f.k * a; OUTLINE = { col }; figure(); OUTLINE = null; ctx.restore();
+  }
+}
+/* the line of light round him as it settles, under the figure (k 1 to 0, in flat steps) */
+function lightRim(ctx, k, figure) {
+  for (const [col, d, a] of [['#62a8ff', 4, 0.55], ['#e6f5ff', 2, 1]]) { ctx.save(); ctx.globalAlpha *= a * Math.ceil(k * 4) / 4; OUTLINE = { col, offs: RING[d] }; figure(); OUTLINE = null; ctx.restore(); }
 }
 /* What lives round an evolved form (fx/presence.js): its shards, rocks, embers, notes, behind him and in front, mirrored
    with him, following his staff or hand through an attack. The sprites need no effects of their own. */
@@ -1301,19 +1311,22 @@ function drawScene(ctx, g, v) {
   const units = [];
   for (const t of g.heroes) if (!t.def.flying) units.push({ y: t.y, hero: t });
   for (const e of g.enemies) units.push({ y: e.y, enemy: e });
+  for (const p of standing()) units.push({ y: p.y + (p.use.foot || 0), fx: p });   /* and what stands there with them (the Commander's banner) */
   units.sort((a, b) => a.y - b.y);
   /* every unit's soft shadow on the ground first, so no shadow ever lies over another unit's body */
   ctx.fillStyle = 'rgba(6,14,10,.42)';
   for (const u of units) {
+    if (u.fx) continue;
     if (u.hero) groundShadow(ctx, u.hero.x + 3, u.hero.y + HERO_FOOT + 2, 19);
     else { const e = u.enemy, look = ENEMY_ART[e.type], h = enemyHeight(e.type, T); groundShadow(ctx, e.x + 2, e.y + 3, h ? h * (e.type === 'runner' ? 0.36 : 0.3) : look ? look.s * 0.36 : e.def.radius); }
   }
   for (const u of units) {
     if (u.hero) drawHero(ctx, g, v, u.hero);
+    else if (u.fx) drawPixelFx(ctx, 'stand', at, unsquash, u.fx);
     else {   /* n: a hit's push, sq: its squash, held: a critical hit's hit-stop (all drawn only) */
-      const h0 = holdOf(u.enemy), e = h0 ? { ...u.enemy, x: h0.x, y: h0.y, d: h0.d } : u.enemy, n = pushOf(u.enemy), sq = squashOf(u.enemy);
+      const h0 = holdOf(u.enemy), e = h0 ? { ...u.enemy, x: h0.x, y: h0.y, d: h0.d } : u.enemy, n = pushOf(u.enemy), sq = squashOf(u.enemy), up = Math.round(raiseOf(u.enemy) * 2) / 2;   /* up: lifted (whole board px) */
       if (sq <= 0) continue;   /* kept unseen (a minion about to pop up, a boss mid-blink) */
-      at(ctx, e.x, e.y, () => { if (n) ctx.translate(n[0], n[1]); if (sq !== 1) { ctx.translate(e.x, e.y); ctx.scale(1, sq); ctx.translate(-e.x, -e.y); } upright(ctx, e.x, e.y, () => drawEnemy(ctx, e)); });
+      at(ctx, e.x, e.y, () => { if (n) ctx.translate(n[0], n[1]); if (up) ctx.translate(0, -up); if (sq !== 1) { ctx.translate(e.x, e.y); ctx.scale(1, sq); ctx.translate(-e.x, -e.y); } upright(ctx, e.x, e.y, () => drawEnemy(ctx, e)); });
     }
   }
   drawScenery(ctx, v, board && board.g === g ? board : null, false);
@@ -1535,13 +1548,15 @@ function drawHeroHere(ctx, g, v, t) {
      (HERO_ANIM) play their idle loop and their attack instead. */
   const anim = heroAnim(d);
   let art = false;
-  const hop = hopOf(t);   /* the win: it jumps for joy (juice.js), from its feet */
+  const hop = hopOf(t), act = calm() ? null : actOf(t);   /* the win: it jumps for joy (juice.js), from its feet; act: a moment of its own (the Rally reaching it) */
   const figure = () => {
     if (hop) { ctx.save(); ctx.translate(t.x, t.y + HERO_FOOT + hop[0]); ctx.scale(1, hop[1]); ctx.translate(-t.x, -(t.y + HERO_FOOT)); }
+    if (act && act.sy) { ctx.save(); ctx.translate(t.x, t.y + HERO_FOOT); ctx.scale(act.sx, act.sy); ctx.translate(-t.x, -(t.y + HERO_FOOT)); }
     upright(ctx, t.x, t.y + HERO_FOOT, () => {                     /* standing on its tile, smaller further back */
       art = anim ? drawAnimated(ctx, g, v, t, anim)
         : drawSprite(ctx, frameOf(heroSprite(d), ((g.tick + t.id * 17) / 30 | 0) % 2 === 1), t.x, t.y + HERO_FOOT - HERO_S * 0.44, HERO_S);
     });
+    if (act && act.sy) ctx.restore();
     if (hop) ctx.restore();
   };
   if (glow) {
@@ -1557,10 +1572,12 @@ function drawHeroHere(ctx, g, v, t) {
   }
   rageGlow(ctx, t, anim, figure, v);   /* Frenzy: its aura and a blood-red rim round him, under the figure */
   holdGlow(ctx, t, figure, v);   /* the Sentinel holding his barricade: a rim of gold round him */
+  if (act && act.rim && anim) lightRim(ctx, act.rim, figure);
   presence(ctx, t, anim, 'back');
   figure();
   presence(ctx, t, anim, 'front');
-  buffMarks(ctx, t, anim);   /* the quiet buffs: each its own particles round him (buff-marks.js) */
+  if (act && act.fill && anim) fillGlass(ctx, t, anim, act.fill, figure);
+  buffMarks(ctx, t, anim, act);   /* the quiet buffs: each its own particles round him (buff-marks.js) */
   frenzyFace(ctx, t, anim, v);   /* Frenzy: his eyes burn, steam rises off him */
   if ('filter' in ctx) ctx.filter = 'none';
   const flash = heroFlash(t);   /* an ultimate or an evolution: the figure again, added on top, so it lights up white */
@@ -1584,12 +1601,12 @@ const FOOT_DY = T * 0.42;
 /* the Ground slam plays the Warrior's overhead cut (Dec 20), though his attacks don't (sprites.js ATTACK_OFF): the blade held up,
    the blow as it lands (game.js SLAM_LANDS), then he stays bent over it while the ground settles; attacks meanwhile don't break it */
 /* Dec 21: the same for his forms' ultimates, from their own attack drawings (0 the blade cocked back, 1 raised high, 2 the cut,
-   3 the blade down): the Berserker throws his up and roars, the Commander raises his for the order, the Sentinel drives his
+   3 the blade down): the Berserker throws his up and roars, the Commander raises his and brings it down as his banner lands, the Sentinel drives his
    into the ground and holds it there as long as the barricade stands (sw.hold). [until (s), frame] */
 const POSES = {
   slam: [[0.3, 0], [0.37, 1], [1.25, 2]],
   frenzy: [[0.2, 0], [1.15, 1]],
-  rally: [[0.12, 0], [1.3, 1]],
+  rally: [[0.05, 0], [0.31, 1], [0.39, 2], [1, 3]],   /* Dec 22: up, and down as the banner lands (fx/rally-banner.js LAND) */
   barricade: [[0.07, 2], [Infinity, 3]],
   /* the Hunter's family (attack drawings: 0 the bow up or the blade back, 1 drawing, 2 drawn, 3 loosed): the Hunter holds her
      draw while the wind gathers; the Ranger shoots her ring's arrow; the Poacher shoots three, one for each trap
@@ -1621,7 +1638,7 @@ const POSES = {
      Inquisitor's 2 the flail lifted; the Crusader's 3 the spear levelled to throw) */
   consecration: [[0.15, 0], [0.34, 1], [0.55, 2], [1.0, 3]],
   heresy: [[0.1, 0], [0.22, 1], [0.8, 2]],
-  purge: [[0.1, 0], [0.22, 1], [0.8, 2]],
+  purge: [[0.14, 2], [0.9, 0]],   /* the flail lifted, then down on the ground as the window starts (fx/purge.js STRIKE) */
   spear: [[0.1, 2], [0.5, 3]],
   /* the Shaman's family (the Shaman's 0 the staff thrust out, blazing; the Witch Doctor's 3 his hand flung out; the
      Totemist's 1 and 2 the staff head blazing; the Earthcaller's 2 the hammer slammed down) */
@@ -1673,7 +1690,7 @@ function drawAnimated(ctx, g, v, t, A) {
   return drawAnimFrame(ctx, A, part, f, t.x, t.y + HERO_FOOT - FOOT_DY, face);
 }
 function drawAnimFrame(ctx, A, part, f, x, y, face) {
-  const img = OUTLINE ? ringed(part.name, OUTLINE.col, OUTLINE.offs) : sprite(part.name);   /* OUTLINE: its shape in one colour, ringed (rageGlow) */
+  const img = !OUTLINE ? sprite(part.name) : OUTLINE.offs ? ringed(part.name, OUTLINE.col, OUTLINE.offs) : tinted(part.name, OUTLINE.col);   /* OUTLINE: its shape in one colour, ringed (rageGlow) or as it is (fillGlass) */
   if (!img) return false;
   const k = snapK((T * A.tiles) / A.height);   /* its own pixels at the board's 1:1 (pixels.js), hard edges */
   ctx.save();

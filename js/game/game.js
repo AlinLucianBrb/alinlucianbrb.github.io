@@ -15,11 +15,13 @@ import { lookOf, castColor } from './fx/ult-cast.js';
 import { mitigate } from '../engine/combat.js';
 import { DOUBLE_SWING_GAP } from '../engine/behaviors.js';
 import { NOVA_SPEED, NOVA_WAIT } from '../engine/ultimates.js';
-import { RALLY, FAN } from '../engine/ultimates.js';
+import { RALLY, rallyReach, FAN } from '../engine/ultimates.js';
 import { HOLY_NOVA } from '../engine/kits/priest.js';
 import { DEMON } from '../engine/kits/warlock.js';
 import { SPEAR } from '../engine/kits/paladin.js';
 import { FALL } from './fx/oath.js';
+import { hitAt, rallied, gustBox, bannerBox, crackBox, bannerEnd, GUST_END, RALLIED, SNAP, LAND } from './fx/rally-banner.js';
+import { judge, turnOf, foeBox, liftKeys, squashKeys, STRIKE } from './fx/purge.js';
 import { shamanCues } from './shaman-fx.js';
 import { downward } from './fx/warrior.js';
 import { BLOCKED } from './juice-looks.js';
@@ -45,7 +47,7 @@ import { LINK_TIME, ROOTS_AT } from './fx/druids-ult.js';
 import { SLAM_AT, SEAM_RUN } from './fx/paladins-ult.js';
 import { hidden } from './hide.js';
 import { ORBIT_SPIN, ORBIT_MORE } from '../engine/projectiles.js';
-import { FRENZY_TIME, RALLY_TIME, rallyLands, frenzyBox, spanBox, plantSpot } from './fx/forms-ult.js';
+import { FRENZY_TIME, frenzyBox, spanBox, plantSpot } from './fx/forms-ult.js';
 import { PX } from './pixels.js';
 import { createCamera, fitCamera, clampCamera, zoomAt, panBy, toWorld, toScreen, scaleAt } from './camera.js';
 import * as ui from './ui.js';
@@ -522,7 +524,8 @@ const OIL_SHOTS = [0.16, 0.34, 0.52].map(x => x - 0.04);   /* when the Alchemist
 const TRAP_SHOTS = [0.24, 0.46, 0.8].map(x => x - 0.06);   /* when the Poacher looses each trap's arrow (render.js POSES traps) */
 /* Dec 21: streams from a hero's weapon to each of pts (world points), nearest first (fx/druids-ult.js LINK); returns when
    each lands (game s from now) */
-const WEAPON = { heresy: [13, -24], purge: [12, -19], tornado: [25, -50], flies: [14, -57], surge: [17, -57], judgement: [12, -56], conversion: [12, -50], infernal: [28, -57] };   /* where each one's weapon is, from the feet (facing +x) */
+const JUDGED = 16;   /* enemies Purge's light falls on, the nearest */
+const WEAPON = { heresy: [13, -24], tornado: [25, -50], flies: [14, -57], surge: [17, -57], judgement: [12, -56], conversion: [12, -50], infernal: [28, -57] };   /* where each one's weapon is, from the feet (facing +x) */
 function streamTo(hero, pose, pts, tint) {
   const face = strike(hero, pose, pts.length ? Math.atan2(pts[0][1] - hero.y, pts[0][0] - hero.x) : undefined), k = pfx.drawScale('stream'), fy = hero.y + HERO_FEET, s = Math.max(0.05, v.speed || 1);
   const [wx, wy] = WEAPON[pose] || [12, -30], from = [face * wx / k, wy / k];
@@ -537,6 +540,7 @@ function strike(hero, pose, ang, hold) {
   v.swings.set(hero.id, { ang: ang ?? (old ? old.ang : Math.PI), start: -1, pose, hold });
   return heroFace(v, hero);
 }
+const flags = new WeakMap();   /* each Commander's standing banner */
 function ultCue(hero) {
   const u = hero.def.ultimate;
   if (u === 'inferno') {   /* Dec 15: the board turns red and every enemy is engulfed in fire. Dec 21: she raises her staff, the fire gathers in its head and streams out of it to every enemy, nearest first, each catching fire as its stream lands (fx/mages-ult.js PYRE, fx/pyre.js) */
@@ -560,11 +564,19 @@ function ultCue(hero) {
   } else if (u === 'nova') {   /* Dec 19: the Priest's Holy nova rolls out to her range at the rules' pace (fx/holy.js) */
     const k = pfx.drawScale('holyNova');
     pfx.playOn('holyNova', hero.x, hero.y, 0, null, { R: hero.s.range / k, speed: HOLY_NOVA.speed / k, wait: HOLY_NOVA.wait, seed: hero.id + 1 });
-  } else if (u === 'purge') {   /* Dec 19: mist rolls out over the Inquisitor's reach (fx/oath.js) */
-    /* Dec 21: she lifts her flail and gold streams run from it to every enemy she judges, nearest first; the mist rolls out as the first lands */
-    const k = pfx.drawScale('purgeWave'), R = hero.s.range / k, s = Math.max(0.05, v.speed || 1);
-    setTimeout(() => { pfx.playOn('purgeWave', hero.x, hero.y, 0, null, { R, box: areaBox(R, 20), seed: hero.id + 1 }); juice.shake(0.2, v.speed); }, (0.12 + LINK_TIME.wait + LINK_TIME.run) * 1000 / s);
-    streamTo(hero, 'purge', w.enemies.filter(e => !e.dead && Math.hypot(e.x - hero.x, e.y - hero.y) <= hero.s.range).sort((a, b) => Math.hypot(a.x - hero.x, a.y - hero.y) - Math.hypot(b.x - hero.x, b.y - hero.y)).slice(0, 12).map(e => [e.x, e.y - bodyOf(e).lift * 0.5]), 'sand');
+  } else if (u === 'purge') {   /* Dec 22: the mace strikes and a church window opens on the ground; a shaft of light strips each enemy in turn (nearest first) and fills its part of the window; full, it blazes and breaks (fx/purge.js) */
+    const face = strike(hero, 'purge'), k = pfx.drawScale('purgeWindow'), R = Math.round(hero.s.range / k), now = performance.now() / 1000, s = Math.max(0.05, v.speed || 1), far = e => Math.hypot(e.x - hero.x, e.y - hero.y);
+    const judged = w.enemies.filter(e => !e.dead && far(e) <= hero.s.range).sort((a, b) => far(a) - far(b)).slice(0, JUDGED), { foes: when, toll } = judge(judged.length), fps = 30 / Math.max(1, s);   /* past JUDGED: only the old way, its shield cracking (drawOaths) */
+    pfx.playOn('purgeWindow', hero.x, hero.y, 0, null, { fps, part: 'floor', R, foes: () => judged.map(e => ({ x: (e.x - hero.x) / k, y: (e.y - hero.y) / k, h: 0 })), box: areaBox(R, 40), seed: hero.id + 1 });
+    pfx.playOn('purgeMace', hero.x, hero.y + HERO_FEET, 0, null, { fps, part: 'mace', tip: [face * 11 / k, -4 / k], endAt: STRIKE + 0.5, box: [240, 180, 120, 130], seed: hero.id + 1 });
+    judged.forEach((e, i) => {
+      const at = { ...when[i], toll }, h = Math.round(bodyOf(e).h / k);
+      pfx.playOn('purgeLight', e.x, e.y, 0, e, { fps, part: 'foe', h, ...turnOf(when[i], toll), n: judged.length, alive: () => !e.dead, box: foeBox(h), seed: (e.id || i) % 97 + 1 });
+      if (calm()) return;
+      juice.raise(e, liftKeys(at).map(([t, y]) => [t, y * k]), [[at.land, juice.flash], [at.split - 0.14, q => juice.shudder(q, 0.14)], [at.split, juice.flash], [toll, juice.flash]]); juice.squeeze(e, squashKeys(at));
+      if (e.fx.purge) hideUntil.set(e.fx.purge, now + (toll + 0.35) / s);   /* its mist, once the window has broken: not over the scene */
+    });
+    juice.shake(0.2, v.speed, STRIKE / s); juice.shake(0.4, v.speed, toll / s);
   } else if (u === 'roots' || u === 'spikes') {   /* Dec 21: green gathers into his staff and runs down it into the floor; roots race to each enemy in reach (the Naturist's to her patches: render.js thorns), each caught as they arrive */
     const face = strike(hero, u), s = Math.max(0.05, v.speed || 1);
     pfx.playOn('rime', hero.x, hero.y + HERO_FEET, 0, null, { face, tint: 'leaf', ult: u, seed: hero.id + 1 });
@@ -588,15 +600,20 @@ function ultCue(hero) {
     const o = { R: r / k, foes, face, box: frenzyBox(r / k), seed: hero.id + 1 };
     pfx.playOn('frenzyBack', hero.x, fy, 0, null, { ...o, part: 'back' }); pfx.playOn('frenzyFront', hero.x, fy, 0, null, { ...o, part: 'front' });
     juice.shake(0.45, v.speed, FRENZY_TIME.roar / Math.max(1, v.speed));
-  } else if (u === 'rally') {   /* Dec 21: he raises his sword and gives the order: a ribbon of light to each hero it reaches, nearest first; his stripes land on each, and the wave runs out to its reach */
-    const face = strike(hero, 'rally'), k = pfx.drawScale('rallyCall'), fy = hero.y + HERO_FEET, s = Math.max(0.05, v.speed || 1);
-    const got = w.heroes.filter(h => (h.buffs || []).some(b => b.id === 'rally' && b.t > 0 && Math.hypot(h.x - hero.x, h.y - hero.y) <= RALLY.radius * 1.6));
-    const allies = got.filter(h => h !== hero && !h.echoOf).map(h => [h, [(h.x - hero.x) / k, (h.y + HERO_FEET - fy) / k - 38]]).sort((a, b) => Math.hypot(...a[1]) - Math.hypot(...b[1]));
-    const pts = allies.map(a => a[1]), R = Math.max(RALLY.radius, ...got.map(h => Math.hypot(h.x - hero.x, h.y - hero.y))) / pfx.drawScale('ultReach');   /* at least its reach; further with Battle standard */
-    pfx.playOn('rallyCall', hero.x, fy, 0, null, { allies: () => pts.map(([x, y]) => ({ x, y })), face, box: spanBox(pts, 40, 140), seed: hero.id + 1 });
-    const mark = h => pfx.playOn('rallyMark', h.x, h.y + HERO_FEET, 0, h, { h: Math.round(T * 1.35 / pfx.drawScale('rallyMark')), seed: h.id + 1 });
-    setTimeout(() => { pfx.playOn('ultReach', hero.x, hero.y, 0, null, { R, box: reachBox(R), tint: 'royal', marks: true, torn: false, seed: hero.id + 1 }); if (got.includes(hero)) mark(hero); }, RALLY_TIME.call * 1000 / s);
-    allies.forEach(([h], i) => { setTimeout(() => mark(h), rallyLands(i) * 1000 / s); juice.flashHero(h, 0.15, rallyLands(i) / Math.max(1, s)); });
+  } else if (u === 'rally') {   /* Dec 22: his war banner drops from the sky and sticks beside him; it snaps open and a gust runs out to his reach; each hero it hits flashes with light, then sparks are drawn into them (buff-marks.js) until the banner vaporizes (fx/rally-banner.js) */
+    const face = strike(hero, 'rally'), k = pfx.drawScale('rallyBanner'), s = Math.max(0.05, v.speed || 1), reach = rallyReach(hero), far = h => Math.hypot(h.x - hero.x, h.y - hero.y);
+    const mine = h => (h.buffs || []).find(b => b.id === 'rally' && b.t > 0), life = mine(hero) ? mine(hero).t : RALLY.seconds, flip = face > 0, fps = 30 / Math.max(1, s), seed = hero.id + 1;
+    const flag = { gone: false }, old = flags.get(hero); if (old) old.gone = true; flags.set(hero, flag);   /* cast again while it stands: the old one goes as the new one comes */
+    const to = w.heroes.filter(h => h !== hero && !h.echoOf && mine(h)).map(h => ({ x: (h.x - hero.x) / k, y: (h.y + HERO_FEET - hero.y) / k }));   /* who takes the energy the wind carries */
+    pfx.playOn('rallyGust', hero.x, hero.y, 0, null, { fps, part: 'gust', to, R: reach / k, box: gustBox(reach / k, waveBox(hero.x, hero.y, k)), startIn: SNAP, endAt: GUST_END, seed });
+    const o = { fps, life, flip, over: () => flag.gone, endAt: bannerEnd(life), seed };
+    pfx.playOn('rallyGround', hero.x, hero.y, 0, null, { ...o, part: 'ground', box: crackBox(flip) }); pfx.playOn('rallyBanner', hero.x, hero.y, 0, null, { ...o, part: 'banner', box: bannerBox(flip) });
+    for (const h of w.heroes) {
+      const b = mine(h), hit = h === hero ? SNAP : hitAt(far(h), reach); if (!b || hit === null || h.echoOf) continue;
+      pfx.playOn('rallyLit', h.x, h.y + HERO_FEET, 0, null, { fps, startIn: hit, seed: h.id + 1 });
+      if (!calm()) juice.act(h, t => rallied(t, hit), hit + RALLIED);   /* no sparks before the gust has got there (its wait) */
+    }
+    juice.shake(0.45, v.speed, LAND / s);
   } else if (u === 'barricade') {   /* Dec 21: he drives his sword into the ground; a seam of gold runs from it to where the stone bursts up, lit while he holds it */
     const z = w.zones.filter(q => q.type === 'barrier' && q.owner === hero).at(-1); if (!z) return;
     const face = strike(hero, 'barricade', z.x > hero.x ? 0 : Math.PI, z.t), k = pfx.drawScale('plantBack'), fy = hero.y + HERO_FEET, to = [(z.x - hero.x) / k, (z.y - fy) / k];
