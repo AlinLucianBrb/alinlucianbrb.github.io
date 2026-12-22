@@ -260,6 +260,20 @@ The map fills the window and the HUD floats on top: level, wave and lives in the
 - **Choosing heroes for a level** starts with none picked; you can clear them all, but Start waits for at least one.
 - **Balance (bot):** lineups of three at a level-10 player win levels 1 and 2 every time and level 3 about two times in three; levels 4 and 5 are out of reach for the bot now (they reach waves 21 to 27). Solo heroes have a harder time on level 2 than before, since ultimates are now rare. The bot no longer evolves into the Occult when it plays alone, since that form deals no damage.
 
+## Purge's window in glowing yellow (Dec 23, v0.191.4)
+Alin on the Inquisitor's ultimate: "It looks good, I would change the colors on the floor with just glowing yellow." Art only: no
+rules, no SQL.
+- **The floor** (`js/game/fx/purge.js`): the window's red, blue and gold panes are all one yellow now, lighter towards the middle
+  of each pane, as if lit from inside. Each lit pane also throws its light on the ground around it, in four soft steps that breathe.
+- **It fills from the middle to the edge**, as one circle with a bright front, instead of a slice for each enemy: "it should fill
+  from middle to the edges", "at the same time as the rays and the shields, not after those are done". The light starts with the
+  first ray and reaches the edge as the last shield breaks, with one enemy or a crowd.
+- **Shorter:** over at 1.5 s, before 2.45 ("already everything is in place at second 1, and it should end around 1.5"). Every shield is
+  broken by 0.95 s, however many enemies there are, the window blazes at 1.1, and the armor, the glass and the edge are gone 0.4 s
+  later. Purge's mist on the enemies follows right after.
+- The last blaze floods the ground with the same yellow, and the glass that flies apart is yellow too.
+- **Speed:** with 16 enemies about 3 frames a second more than before in the test browser (x1: 41, before 38; x3: 34, before 31).
+
 ## The Commander's Rally: the war banner (Dec 23, v0.191.3)
 The Commander's ultimate, remade: the first effect made the new way (`EFFECTS-WORKFLOW.md`: the idea in words, a rough version,
 then the finish). What Rally does is the same: no rules, no SQL (engine version still 75).

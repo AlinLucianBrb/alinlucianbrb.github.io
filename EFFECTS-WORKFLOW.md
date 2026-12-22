@@ -42,14 +42,14 @@ so roughly right; they say where rounds were lost. One "no" means fix it first, 
 | **Does every piece have a job?** Cover each piece: if nothing is lost, delete it. | 10 |
 | **Would you know the hero and the ability with the name hidden?** Ice looks like ice, not like magic; wind like wind, not like cuts. | 10 |
 | **Next to its reference, is it as good?** Same shape, colours and polish, compared on a paused frame. | 9 |
-| **Do the pieces agree?** They start, land and end together, sit exactly on the edge or centre, in the right plane, and are all made of the same stuff (a cloth flag among sparks of light is not). | 10 |
+| **Do the pieces agree?** They start, land and end together, sit exactly on the edge or centre, in the right plane, and are all made of the same stuff, in one colour of light (a cloth flag among sparks, or red and blue glass in a gold effect, is not). | 11 |
 | **Can you read it?** Where it hits, how far it reaches, who has the buff. | 6 |
 | **Is it the right size**, and are the parts inside it too? | 5 |
 | **Does it show every time**, on every enemy, over them, and leave when it should? | 4 |
 | **Does the frame rate hold** with 16 enemies and at x3, next to the effect it replaces? | 4 |
 | **In a redo, is what he liked still there?** List it before starting. | 3 |
 | **Does one step hand something to the next, and do you see it pass?** A cause that only happens at the same time isn't seen as the cause. | new, Dec 23 |
-| **Does it end at the peak?** | new, Dec 22 |
+| **Does it end at the peak, and soon enough?** No waiting once everything is in place; a one-burst ultimate is over by about 1.5 s. | 2, new Dec 22 |
 | **A finish: is every piece clearly better than in the rough,** at 3x, next to a favourite? | new, Dec 23 |
 
 **More impact, less decoration.** The first two lines look like opposites and are the same lesson. What he asks for more of
@@ -65,11 +65,17 @@ A correction whose kind is in section 2 already means the check was skipped or i
 
 | Date | Effect | Way of working | Corrections | What they were |
 |---|---|---|---|---|
-| Dec 22 | Purge, the Inquisitor's ultimate | the old way: finished versions first | 2, not approved yet | the idea didn't show defenses stripped; crosses after the peak |
+| Dec 23 | Purge, the Inquisitor's ultimate | the old way: finished versions first | **5, approved.** "It looks good" after 2, then 3 small ones; pushed Dec 23 | the idea didn't show defenses stripped; crosses after the peak; the floor's red and blue panes: "just glowing yellow"; it filled in slices, after the shields: from the middle to the edge, at the same time as them; too long, 2.45 s instead of about 1.5 |
 | Dec 23 | Rally, the Commander's ultimate | the new way: words, rough, finish | **5, approved.** Rough 2 (5 notes, then 1), finish 1, then 2 small ones on the gust (carry the energy; more glow) | arrival, wind like cuts, slow fill, flag of another material, way it vanishes; gust's edge not round; the finish looked like the rough; nothing passed from the banner to the heroes |
 
 ### Being made now
 Nothing. The next one starts with idea cards (section 1).
+Lesson from Purge's floor (Dec 23): an effect has one colour of light. Red and blue glass was true to a church window, but it was a
+second and third colour beside the gold of everything else. The same note as Rally's gold-trimmed flag: check it before showing.
+Lesson from how it fills (Dec 23): a circle fills from its middle outwards, in one move, like his favourites (Holy nova, the totem's
+breath). Pieces of a circle filling one by one read as a pie chart. And what belongs together happens together: overlap the steps.
+Lesson from its length (Dec 23): once everything is in place, the peak comes at once. An ultimate that is one burst is over in about 1.5 s,
+and nothing waits: Purge stood full for half a second, then took another to fade.
 
 ### Last one, and what each note taught
 **Rally, the Commander's ultimate: the war banner** (Dec 22, picked from 3 ideas in words; he made it simpler)

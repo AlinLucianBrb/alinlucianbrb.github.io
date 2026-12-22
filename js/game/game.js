@@ -574,7 +574,7 @@ function ultCue(hero) {
       pfx.playOn('purgeLight', e.x, e.y, 0, e, { fps, part: 'foe', h, ...turnOf(when[i], toll), n: judged.length, alive: () => !e.dead, box: foeBox(h), seed: (e.id || i) % 97 + 1 });
       if (calm()) return;
       juice.raise(e, liftKeys(at).map(([t, y]) => [t, y * k]), [[at.land, juice.flash], [at.split - 0.14, q => juice.shudder(q, 0.14)], [at.split, juice.flash], [toll, juice.flash]]); juice.squeeze(e, squashKeys(at));
-      if (e.fx.purge) hideUntil.set(e.fx.purge, now + (toll + 0.35) / s);   /* its mist, once the window has broken: not over the scene */
+      if (e.fx.purge) hideUntil.set(e.fx.purge, now + (toll + 0.3) / s);   /* its mist, once the window has broken: not over the scene */
     });
     juice.shake(0.2, v.speed, STRIKE / s); juice.shake(0.4, v.speed, toll / s);
   } else if (u === 'roots' || u === 'spikes') {   /* Dec 21: green gathers into his staff and runs down it into the floor; roots race to each enemy in reach (the Naturist's to her patches: render.js thorns), each caught as they arrive */

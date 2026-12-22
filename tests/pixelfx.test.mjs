@@ -1126,12 +1126,29 @@ test('Dec 22: Purge as a whole scene: every enemy is stripped in turn and adds t
     assert.ok(first.every(t => t !== null), key + ': every enemy is struck'); assert.ok(new Set(first).size >= 6, key + ': one after the other, not all at once');
     assert.ok(o.foes.every((_, i) => { const m = stage.foeAt(duration, i, o); return Math.abs(m.dx || 0) < 1 && Math.abs(m.dy || 0) < 1 && !m.white; }), key + ': they stand where they stood');
   }
-  const glass = frames('game/purge-window', [0.6, 1.0, 1.4], {}).map(q => q.n); assert.ok(glass[1] > glass[0] * 1.3 && glass[2] > glass[1] * 1.2, 'the window fills with glass as they are stripped: ' + glass);
+  const glass = frames('game/purge-window', [0.5, 0.68, 0.98], {}).map(q => q.n); assert.ok(glass[1] > glass[0] * 1.3 && glass[2] > glass[1] * 1.2, 'the window fills with glass as they are stripped: ' + glass);
+});
+test('Dec 23: Purge\'s window is one glowing yellow (no red or blue panes), and its light falls on the ground beside a lit pane', () => {
+  const W = 440, H = 440, look = (t, foes) => { const f = createFrame(W, H), fx = createFx(MODS['game/purge-window'], { x: 220, y: 220, seed: 1, part: 'floor', R: 200, foes }); for (let s = 0; s < t - 1e-9; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); return f; };
+  const one = [{ x: 150, y: 0, h: 100 }], shone = f => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (Math.hypot(x - 220, y - 220) < 180 && !(f.color[i] >>> 24) && (f.light[i] & 255) > 15) n++; } return n; };
+  for (const t of [0.6, 0.72, 0.86, 1.0]) for (const c of look(t, one).color) if (c >>> 24 > 200) { const r = c & 255, g = c >>> 8 & 255, b = c >>> 16 & 255; assert.ok(r >= g && g >= b && g > r * 0.68, `yellow or white, never red or blue: ${r},${g},${b} at ${t}`); }
+  assert.ok(shone(look(0.86, one)) > shone(look(0.44, one)) + 6000, 'the lit panes light the ground around them');
+});
+test('Dec 23: Purge\'s light runs from the middle to the edge as one circle, while the shafts fall and the shields crack', async () => {
+  const { judge } = await import('../js/game/fx/purge.js'), GLASS = [[255, 192, 28], [255, 208, 46], [255, 222, 80], [255, 238, 152]];
+  /* how far out the yellow glass is, in each of 12 directions */
+  const lit = (foes, t) => { const W = 440, f = createFrame(W, W), fx = createFx(MODS['game/purge-window'], { x: 220, y: 220, seed: 1, part: 'floor', R: 200, foes }); for (let s = 0; s < t - 1e-9; s += 1 / 60) fx.update(1 / 60); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+    const out = new Array(12).fill(0); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const c = f.color[y * W + x]; if (GLASS.some(([r, g, b]) => (c & 0xffffff) === (b << 16 | g << 8 | r))) { const k = (Math.round(Math.atan2(y - 220, x - 220) / Math.PI * 6) + 12) % 12; out[k] = Math.max(out[k], Math.hypot(x - 220, y - 220)); } } return out; };
+  for (const n of [1, 4, 16]) {
+    const foes = Array.from({ length: n }, (_, i) => ({ x: 60 + i * 5, y: -20 + i * 3, h: 100 })), { foes: at } = judge(n), first = at[0], last = at[n - 1], mid = lit(foes, (first.t0 + last.split) / 2);
+    assert.ok(Math.max(...lit(foes, first.t0)) < 10, 'nothing before the first shaft, ' + n); assert.ok(Math.min(...mid) > 60 && Math.max(...mid) < 130, `half-way out while they are judged, ${n}: ${mid.map(Math.round)}`);
+    assert.ok(Math.max(...mid) - Math.min(...mid) < 8, 'the same in every direction, wherever the enemies stand'); assert.ok(Math.min(...lit(foes, last.split + 0.02)) > 140, 'full when the last shield breaks, ' + n);
+  }
 });
 test('Dec 22: Purge in a match: the window on the ground, a light that rides on each enemy, the same moments for both', async () => {
   const { judge, turnOf, foeBox, liftKeys, squashKeys } = await import('../js/game/fx/purge.js');
   for (const n of [0, 1, 5, 16]) {
-    const { foes, toll } = judge(n), D = MODS['game/purge-window'].meta.duration; assert.equal(foes.length, n); assert.ok(toll + 0.65 < D, 'it ends in time with ' + n);
+    const { foes, toll } = judge(n), D = MODS['game/purge-window'].meta.duration; assert.equal(foes.length, n); assert.ok(toll <= 1.15 && toll + 0.4 < D && D <= 1.6, `quick, over by about 1.5 s with ${n}: ${toll}`);   /* Alin: "it should end around 1.5" */
     assert.ok(foes.every((f, i) => f.t0 < f.land && f.land < f.split && f.split < toll && (!i || f.t0 > foes[i - 1].t0)), 'one after the other, all before the blaze');
     for (const f of foes) for (const ks of [liftKeys({ ...f, toll }), squashKeys({ ...f, toll })]) assert.ok(ks.every(([t], i) => !i || t > ks[i - 1][0]), 'its keys run forward');
   }
