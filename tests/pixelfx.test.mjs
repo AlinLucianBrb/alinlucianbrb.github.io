@@ -1027,3 +1027,16 @@ test('the effects studio (Dec 21) stands apart from the game: it reads only the 
   assert.ok(imports.length && imports.every(i => /pixelfx|picture|pixels/.test(i)), imports.join(' '));
   assert.ok(!/supabase|config\.js|game\.js|engine\//.test(src));
 });
+
+/* CLOUD-TASKS (Dec 21 night): the effects brought up to his picks, one per task */
+const inkAt = (mod, o, times) => { const [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin, f = createFrame(w, h), fx = createFx(mod, { x: ox, y: oy, ...o }); let age = 0; return times.map(t => { while (age < t - 1e-9) { const s = Math.min(1 / 60, t - age); fx.update(s); age += s; } clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); let n = 0; for (let i = 0; i < f.color.length; i++) if (f.color[i] || f.light[i]) n++; return n; }); };
+const differ = (mod, a, b, t) => { const pic = o => { const [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin, f = createFrame(w, h), fx = createFx(mod, { x: ox, y: oy, ...o }); for (let age = 0; age < t - 1e-9; age += 1 / 60) fx.update(Math.min(1 / 60, t - age)); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front'); return f.color; }; const A = pic(a), B = pic(b); let n = 0; for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) n++; return n; };
+test('an ultimate\'s reach is no plain hoop: a lit floor, a crisp rim held at the reach, and the hero\'s symbol riding it', () => {
+  const mod = MODS[USES.ultReach.effect];
+  for (const tint of ['royal', 'moon', 'blood', 'leaf']) {
+    const [bare] = inkAt(mod, { R: 150, tint, marks: false }, [0.8]);
+    assert.ok(differ(mod, { R: 150, tint, marks: false }, { R: 150, tint }, 0.8) > 150, tint + ': its symbols ride the rim');
+    assert.ok(bare > Math.PI * 140 * 140 * 0.8, tint + ': the floor inside is lit, held after the band has run out');
+  }
+  const [late] = inkAt(mod, { R: 150 }, [1.5]); assert.equal(late, 0, 'then it is gone');
+});

@@ -15,7 +15,7 @@ import { stoneShape, drawRock, drawLeaf } from '../../vendor/pixelfx/fx/nature/_
 import { HIT_META } from './shots.js';
 import { WINDS } from './gust.js';
 import { EARTH, GOLD } from './pillar.js';
-import { eachBand, softRing } from './wide.js';
+import { eachBand, softRing, wideDisc } from './wide.js';
 
 const meta = (name, pal, dur, w, h, oy, options) => { const m = HIT_META(name, pal, dur); return { ...m, size: [w, h], origin: [w / 2, oy], options: { ...m.options, ...options } }; };
 const DUSTS = ['#6a5844', '#8a765c', '#a8947a'].map(hex);
@@ -88,13 +88,33 @@ function stripe(p, x, y, a, s, C, k) {
   const ca = Math.cos(a), sa = Math.sin(a);
   for (let v = -s; v <= s; v += 0.6) for (let q = 0; q < 5; q += 0.6) { const u = -Math.abs(v) * 0.75 - q; p.dot(x + u * ca - v * sa, y + u * sa + v * ca, q < 1.2 ? GOLD[3] : q < 3 ? C[3] : C[2], k); }
 }
-/* R: the reach (effect px); tint: 'royal' or 'blood'; marks: rank stripes marching out; torn: a ragged edge */
+/* the hero's own symbol, lying flat on the floor at (x, y), facing along a (out from the middle), s its size, in 3 flat shades
+   and a white hot spot (Dec 21 night, after the Incantation circle's plus signs riding its ring) */
+function crescent(p, x, y, a, s, C, k) {   /* the Lunar's moon, horns pointing along the rim */
+  const ca = Math.cos(a), sa = Math.sin(a), o = s * 0.45;
+  for (let v = -s; v <= s; v += 0.6) for (let u = -s; u <= s; u += 0.6) {
+    const d = Math.hypot(u, v); if (d > s) continue; const e = Math.hypot(u + o, v); if (e < s * 0.82) continue;
+    p.dot(x + u * ca - v * sa, y + u * sa + v * ca, d > s - 1 ? C[2] : e < s * 0.82 + 1.2 ? WHITE : u > s * 0.4 ? C[4] : C[3], k);
+  }
+}
+function fang(p, x, y, a, s, C, k) {   /* the Berserker's: three claw rakes, torn across the rim */
+  const ca = Math.cos(a), sa = Math.sin(a);
+  for (const off of [-0.55, 0, 0.55]) for (let q = -s; q <= s; q += 0.5) { const w = 1.4 * (1 - Math.abs(q) / s) + 0.4; for (let v = -w; v <= w; v += 0.5) { const u = off * s + v + q * 0.25, tv = q; p.dot(x + u * ca - tv * sa, y + u * sa + tv * ca, Math.abs(v) < 0.6 ? (Math.abs(q) < s * 0.4 ? WHITE : C[4]) : C[2], k); } }
+}
+const SYMBOL = { royal: (p, x, y, a, s, C, k) => stripe(p, x - Math.cos(a) * s * 0.3, y - Math.sin(a) * s * 0.3, a, s, C, k), moon: crescent, blood: fang,
+  leaf: (p, x, y, a, s, C, k) => drawLeaf(p, x, y, s * 2, s * 0.55, a + Math.PI / 2, 0.3, [C[0], C[1], C[2], C[3]], k) };
+/* R: the reach (effect px); tint: 'royal', 'moon', 'blood' or 'leaf'; marks: the hero's symbol riding the rim ('leaf': roots
+   running out under it); torn: a ragged edge.
+   Dec 21 night (CLOUD-TASKS 1: "no plain hoop"): built like the lightning surge and the Incantation circle: light gathers, a
+   white-hot band runs out over a lit floor, then a crisp dotted rim holds at the reach with the hero's symbol riding it,
+   turning slowly, each symbol stamped as the band passes its spot. */
 export const REACH = {
   meta: meta('An ultimate\'s reach', WINDS.royal, 1.5, 480, 480, 240, { R: 220, tint: 'royal', marks: true, torn: false }),
   create(o) {
     const W = WINDS[o.tint] || WINDS.royal, Rr = new Rng(o.seed || 1), ps = new Particles({ rng: Rr, sparks: [WHITE, W[4], W[3]] }), R = o.R || 220, WAIT = 0.08, RUN = 0.42, lights = new Lights(); let t = 0, gone = false;
     const at = () => R * ease.outCubic(clamp((t - WAIT) / RUN));
     const roots = o.marks === 'leaf' ? Array.from({ length: 9 }, (_, i) => ({ a: i / 9 * TAU + Rr.range(-0.12, 0.12), ph: Rr.range(0, TAU), bend: Rr.range(-0.25, 0.25) })) : [];
+    const sym = SYMBOL[o.tint] || SYMBOL.royal, N = Math.max(6, Math.min(12, Math.round(R * TAU / 110))), turn = Rr.range(0, TAU);
     return {
       /* Dec 19, the Druid's: roots running out under the grass to the rim, leaves opening along them as they pass; then they draw back into the ground */
       grow(p, r, k) {
@@ -107,23 +127,31 @@ export const REACH = {
       update(dt) {
         t += dt; const r = at();
         if (!gone && t > WAIT) { gone = true; lights.add(0, 0, Math.min(120, R), W[2], 0.8, 0.4); }
-        if (t > WAIT && t < WAIT + RUN) for (let i = 0; i < 3; i++) { const a = Rr.range(0, TAU); ps.spawn(P.STAR, Math.cos(a) * r, Math.sin(a) * r, Math.cos(a) * 30, Math.sin(a) * 30 - 20, Rr.range(0.4, 0.8), W[4], Rr.range(0.8, 1.8)); }
+        if (t > WAIT && t < WAIT + RUN) for (let i = 0; i < 2; i++) { const a = Rr.range(0, TAU); ps.spawn(P.STAR, Math.cos(a) * r, Math.sin(a) * r, Math.cos(a) * 40, Math.sin(a) * 40 - 20, Rr.range(0.3, 0.6), W[4], Rr.range(0.8, 1.6)); }   /* thrown off the band on arcs */
         ps.update(dt); lights.update(dt);
       },
       drawBack(p) {
-        if (t < WAIT) { softRing(p, 0, 0, 40 * (1 - t / WAIT) + 8, 8, W[3], 0.9); return; }
-        const r = at(), u = clamp((t - WAIT) / RUN), k = 1 - smooth(1.05, 1.45, t), th = ((o.torn ? 6 : 4) + R * 0.12 * (1 - u)) * (0.3 + 0.7 * k);
+        if (t < WAIT) { softRing(p, 0, 0, 40 * (1 - t / WAIT) + 8, 8, W[3], 0.9); p.glow(0, 0, 16, W[3], 0.7 * t / WAIT); return; }   /* light drawn in first */
+        const r = at(), u = clamp((t - WAIT) / RUN), k = 1 - smooth(1.05, 1.45, t), hot = 1 - smooth(WAIT, WAIT + RUN + 0.15, t);
         if (k <= 0 || r < 4) return;
-        const torn = o.torn ? (x, y) => Math.abs(noise(Math.atan2(y, x) * 9 + 40, 3)) * 9 + Math.abs(noise(Math.atan2(y, x) * 23 + 80, 5)) * 4 : null, cx = p.toX(0, 0), cy = p.toY(0, 0);
-        eachBand(p, 0, 0, Math.max(0, r - th - (torn ? 15 : 0)), r, (x, y, d) => {
-          const q = (r - d - (torn ? torn(x - cx, y - cy) : 0)) / th; if (q < 0 || q > 1) return;
-          p.blendPx(x, y, q < 0.2 && u < 1 ? WHITE : q < 0.45 ? W[4] : q < 0.75 ? W[3] : W[2], Math.min(1, 1.4 * k));
-        });
-        softRing(p, 0, 0, r, 10, W[2], 0.55 * k);
+        wideDisc(p, 0, 0, r, W[2], (0.1 + 0.16 * hot) * k);   /* the lit floor inside, as the lightning's tint */
+        if (u < 1) {   /* the band running out: thick and white-hot at first, thinning as it slows (stretch, then settle) */
+          const th = (4 + R * 0.1 * (1 - u)) * (1 - 0.6 * u), torn = o.torn ? (x, y) => Math.abs(noise(Math.atan2(y, x) * 9 + 40, 3)) * 9 + Math.abs(noise(Math.atan2(y, x) * 23 + 80, 5)) * 4 : null, cx = p.toX(0, 0), cy = p.toY(0, 0);
+          eachBand(p, 0, 0, Math.max(0, r - th - (torn ? 15 : 0)), r, (x, y, d) => {
+            const q = (r - d - (torn ? torn(x - cx, y - cy) : 0)) / th; if (q < 0 || q > 1) return;
+            p.blendPx(x, y, q < 0.25 && u < 0.6 ? WHITE : q < 0.5 ? W[4] : q < 0.8 ? W[3] : W[2], (1 - u * 0.7) * k);
+          });
+        }
+        const m = Math.round(r * TAU / 1.2), e = t < WAIT + RUN + 0.2 ? 1 : k;   /* the crisp dotted rim (the lightning's), exactly at the reach */
+        for (let i = 0; i < m; i++) { const a = i / m * TAU, c = Math.cos(a), s = Math.sin(a), ragged = o.torn ? Math.abs(noise(a * 9 + 40, 3)) * 3 : 0; for (let j = 0; j < 4; j++) p.dot(c * (r - ragged - j * 1.2), s * (r - ragged - j * 1.2), j === 0 ? WHITE : j === 1 ? W[4] : j === 2 ? W[3] : W[2], (1 - j / 6) * e); }
+        softRing(p, 0, 0, r, 12, W[2], (0.35 + 0.3 * hot) * k);
         if (o.marks === 'leaf') this.grow(p, r, k);
-        else if (o.marks) for (let i = 0; i < 8; i++) for (const back of [0, 0.16]) {   /* the stripes march out with the wave, and halt inside its rim */
-          const a = i / 8 * TAU + TAU / 16, f = ease.outBack(clamp((t - WAIT - back) / (RUN + 0.1)), 0.8) * (0.8 - back * 0.8);
-          if (f > 0.12) stripe(p, Math.cos(a) * R * f, Math.sin(a) * R * f, a, 8 * Math.min(1, f * 3) * k, W, 1);
+        else if (o.marks !== false) {   /* the symbols ride the band out, then turn slowly on the rim; each beats as it lands */
+          const spin = turn + 0.35 * Math.max(0, t - WAIT - RUN), land = ease.outBack(clamp((t - WAIT) / (RUN * 0.6)), 2.2);
+          for (let i = 0; i < N; i++) {
+            const a = spin + i / N * TAU, tw = 0.8 + 0.2 * Math.sin(t * 5 + i * 1.7), s = (7.5 + Math.min(5, R / 50)) * land * (u < 1 ? 0.7 + 0.3 * u : 1), rr = r - s - 4;
+            if (s > 1) { p.glow(Math.cos(a) * rr, Math.sin(a) * rr, s * 1.6, W[2], 0.35 * k); sym(p, Math.cos(a) * rr, Math.sin(a) * rr, a + Math.PI / 2, s, W, tw * k); }
+          }
         }
         ps.draw(p, 'back');
       },
